@@ -1,7 +1,7 @@
 hg = hg or {}
-hg.Version = "Closed Beta 0.1"
-hg.GitHub_ReposOwner = "uzelezz123"
-hg.GitHub_ReposName = "Z-City" -- please add your real git fork!
+hg.Version = "Closed Beta 0.2"
+hg.GitHub_ReposOwner = "1nazuma"
+hg.GitHub_ReposName = "I-City-Source" -- please add your real git fork!
 hg.WorkshopBuild = false
 
 local hg_loadcontent = CreateConVar("hg_loadcontent", 1, {FCVAR_ARCHIVE, FCVAR_NOTIFY, FCVAR_REPLICATED}, "Toggle loading content to clients using 'resource.AddWorkshop' (need server restart to apply)")
