@@ -458,7 +458,8 @@ hook.Add( "PlayerBindPress", "PlayerBindPressExample2huy", function( ply, bind, 
 end)
 
 hook.Add("Think", "hg-radial-menu", function()
-	if (lply.organism and lply.organism.otrub) then
+	local organism = lply.organism
+	if (organism and organism.otrub) then
 
 		if IsValid(menuPanel) then
 			hook_Run("RadialMenuPressed")
@@ -467,6 +468,9 @@ hook.Add("Think", "hg-radial-menu", function()
 
 		return
 	end
+	-- The Think only handles an already-open menu. Menu opening is driven by
+	-- PlayerBindPress, so leave the Think immediately while it is closed.
+	if not IsValid(menuPanel) then return end
 	
 	if (engine.ActiveGamemode() ~= "sandbox" and input.IsKeyDown(KEY_Q)) or (engine.ActiveGamemode() == "sandbox" and input.IsKeyDown(KEY_C)) then
 		if firstTime then

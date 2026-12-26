@@ -151,18 +151,14 @@ function SWEP:DrawAttachments()
 	if SERVER then return end
 
 	local gun = self:GetWeaponEntity()
-	local att = self:GetMuzzleAtt(self:GetWM(), true)
-	if not att then return end
-	local pos, ang = att.Pos, att.Ang
-	
+	if not IsValid(gun) then return end
 	local available = self.availableAttachments
-
-	if not IsValid(gun) or not att then return end
 	
 	if self.attachments == nil and CLIENT then
 		self:SyncAtts()
 		return
 	end
+	if table.IsEmpty(self.attachments) then return end
 	
 
 	if self.availableAttachments.mount then
@@ -178,6 +174,11 @@ function SWEP:DrawAttachments()
 
 	self.modelAtt = self.modelAtt or {}
 	local flagRemovehuy = false
+	local localPlayer = LocalPlayer()
+	local attachmentDrawDistance = hg_attachment_draw_distance:GetInt()
+	local attachmentDrawDistanceSqr = attachmentDrawDistance ~= 0 and attachmentDrawDistance * attachmentDrawDistance or nil
+	local localToGunSqr = attachmentDrawDistanceSqr and localPlayer:GetPos():DistToSqr(gun:GetPos()) or nil
+	local muzzlePos, muzzleAng, muzzleChecked = nil, nil, false
 	for plc,att in pairs(self.attachments) do
 		local attdata = hg.attachments[plc][att[1]]
 		
@@ -199,7 +200,12 @@ function SWEP:DrawAttachments()
 
 		local model = self.modelAtt[plc]
 		
-		if owner ~= LocalPlayer() and hg_attachment_draw_distance:GetInt() ~= 0 and (hg_attachment_draw_distance:GetInt() ^ 2) < ((LocalPlayer():GetPos() - gun:GetPos()):LengthSqr()) and not attdata.shouldalwaysdraw then if IsValid(model) then model:Remove() end continue end
+		if owner ~= localPlayer and attachmentDrawDistanceSqr
+			and attachmentDrawDistanceSqr < localToGunSqr
+			and not attdata.shouldalwaysdraw then
+			if IsValid(model) then model:Remove() end
+			continue
+		end
 		
 		if not IsValid(model) and attdata[2] and attdata[2] ~= "" then
 			self.modelAtt[plc] = ClientsideModel(attdata[2])
@@ -218,7 +224,13 @@ function SWEP:DrawAttachments()
 			end
 		end
 
-		self:Attachment_Transform(model,pos,ang,plc,att,attdata,available)
+		if not muzzleChecked then
+			muzzleChecked = true
+			local muzzle = self:GetMuzzleAtt(self:GetWM(), true)
+			if not muzzle then return end
+			muzzlePos, muzzleAng = muzzle.Pos, muzzle.Ang
+		end
+		self:Attachment_Transform(model,muzzlePos,muzzleAng,plc,att,attdata,available)
 
 		if attdata.drawFunction then
 			attdata.drawFunction(self,model)

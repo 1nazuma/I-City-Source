@@ -583,22 +583,59 @@ players : 1 humans, 0 bots (20 max)
 	local math_rad = math.rad
 	local util_DistanceToLine = util.DistanceToLine
 	local table_Add = table.Add
+	local table_Empty = table.Empty
+	local player_Iterator = player.Iterator
+
+	-- Keep a stable ragdoll set and reuse the visibility output tables. The
+	-- old path rebuilt several arrays and re-enumerated every ragdoll each
+	-- Think, creating a large amount of GC churn.
+	local visibilityRagdolls = {}
+	local function visibilityTrackRagdoll(ent)
+		if IsValid(ent) and ent:GetClass() == "prop_ragdoll" then
+			visibilityRagdolls[ent] = ent
+		end
+	end
+	local function visibilityRebuildRagdolls()
+		visibilityRagdolls = {}
+		for _, ent in ipairs(ents_FindByClass("prop_ragdoll")) do
+			if IsValid(ent) then visibilityRagdolls[ent] = ent end
+		end
+	end
+	for _, ent in ipairs(ents_FindByClass("prop_ragdoll")) do
+		if IsValid(ent) then visibilityRagdolls[ent] = ent end
+	end
+	hook.Add("OnEntityCreated", "ZCityFork.VisibilityRagdollAdd", visibilityTrackRagdoll)
+	hook.Add("EntityRemoved", "ZCityFork.VisibilityRagdollRemove", function(ent) visibilityRagdolls[ent] = nil end)
+	hook.Add("PostCleanupMap", "ZCityFork.VisibilityRagdollRebuild", visibilityRebuildRagdolls)
+
+	local visibilityCandidates = {}
+	local visibilitySeen = hg.seenents or {}
+	local visibilitySeen2 = hg.seenents2 or {}
 
 	hook.Add("Think", "CanBeSeenOrNot", function()
 		--if checkcd > CurTime() then return end
 		--checkcd = CurTime() + 1
-		local entities = ents_FindByClass("prop_ragdoll")
-		table_Add(entities, player_GetAll())
-
-		local orgents = {}
+		local entities = visibilityCandidates
+		table_Empty(entities)
+		for ent in pairs(visibilityRagdolls) do
+			if IsValid(ent) and ent:GetClass() == "prop_ragdoll" then
+				entities[#entities + 1] = ent
+			else
+				visibilityRagdolls[ent] = nil
+			end
+		end
+		for _, ply in player_Iterator() do
+			entities[#entities + 1] = ply
+		end
 		for ent in pairs(hg.organism_ents) do
 			if !IsValid(ent) then hg.organism_ents[ent] = nil continue end
-
-			table.insert(entities, ent)
+			entities[#entities + 1] = ent
 		end
 
-		hg.seenents = {}
-		hg.seenents2 = {}
+		table_Empty(visibilitySeen)
+		table_Empty(visibilitySeen2)
+		hg.seenents = visibilitySeen
+		hg.seenents2 = visibilitySeen2
 
 		if g_VR and g_VR.active then return end
 
@@ -609,14 +646,14 @@ players : 1 humans, 0 bots (20 max)
 		for i = 1, #entities do
 			v = entities[i]
 			if v.shouldTransmit then
-				hg.seenents2[#hg.seenents2 + 1] = v
+				visibilitySeen2[#visibilitySeen2 + 1] = v
 			end
 
 			local nochange = (v == lply.FakeRagdoll) or (lply:Alive() and v == lply) or (not lply:Alive() and v == lply:GetNWEntity("spect"))
 
 			if nochange then
 				v.NotSeen = false
-				hg.seenents[#hg.seenents + 1] = v
+				visibilitySeen[#visibilitySeen + 1] = v
 				continue
 			end
 
@@ -633,7 +670,7 @@ players : 1 humans, 0 bots (20 max)
 			else
 				if not nochange then v.NotSeen = false end
 				if v == lply then LocalPlayerSeen = true end
-				hg.seenents[#hg.seenents + 1] = v
+				visibilitySeen[#visibilitySeen + 1] = v
 			end
 		end
 	end)

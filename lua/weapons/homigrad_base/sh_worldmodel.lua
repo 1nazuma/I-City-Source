@@ -606,14 +606,20 @@ function SWEP:WorldModel_Transform(bNoApply, bNoAdditional, model)
 
 		//self:ChangeGunPos()
 		
-		local matrixRAngRot = matrixR:GetAngles()
-		matrixRAngRot:RotateAroundAxis(matrixRAngRot:Forward(),180)
-		local lerp = self:KeyDown(IN_ATTACK2) and 1 or 1
-		local _, ang = WorldToLocal(vecZero,matrixRAngRot,vecZero,aimvec)
-		ang = ang * lerp
-		local _,ang = LocalToWorld(vecZero,ang,vecZero,aimvec)
-		ang[3] = matrixRAngRot[3]
-		local desiredAng = ((ent~=owner)) and ang or aimvec
+		local desiredAng
+		if ent ~= owner then
+			local matrixRAngRot = matrixR:GetAngles()
+			matrixRAngRot:RotateAroundAxis(matrixRAngRot:Forward(),180)
+			local _, ang = WorldToLocal(vecZero,matrixRAngRot,vecZero,aimvec)
+			local _, worldAng = LocalToWorld(vecZero,ang,vecZero,aimvec)
+			worldAng[3] = matrixRAngRot[3]
+			desiredAng = worldAng
+		else
+			-- For the owning character the rotations cancel out and the
+			-- original code selected aimvec directly. Avoid the matrix
+			-- round-trip on this common path.
+			desiredAng = aimvec
+		end
 		desiredAng[3] = desiredAng[3] + (owner:EyeAngles()[3])
 		desiredAng:RotateAroundAxis(desiredAng:Forward(), ent:IsNPC() and 0 or 180)
 		local desiredPos = matrixR:GetTranslation()
@@ -892,5 +898,4 @@ end)
 function SWEP:ShouldDrawViewModel()
 	return false
 end
-
 
