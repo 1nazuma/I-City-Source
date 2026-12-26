@@ -320,6 +320,9 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 		hg.organism.list[owner] = nil
 		return
 	end
+	if org.owner ~= owner then
+		org.owner = owner
+	end
 
 	if owner:IsPlayer() and not owner:Alive() then return end
 

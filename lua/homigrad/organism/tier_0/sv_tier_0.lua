@@ -21,7 +21,9 @@ end
 
 function hg.organism.Remove(ent)
 	local org = hg.organism.list[ent] or ent.organism
-	if org then org.owner = nil end
+	-- Fake ragdolls share ent.organism with their living player. Only clear
+	-- the owner when this entity is actually that organism's owner.
+	if org and org.owner == ent then org.owner = nil end
 	hg.organism.list[ent] = nil
 end
 
@@ -79,6 +81,11 @@ hook.Add("Think", "homigrad-organism", function()
 
 	start = SysTime()
 	for owner, org in pairs(hg.organism.list) do -- теперь ясно почему от трупов лагает...
+		-- The list key is the authoritative owner. Repair stale ownership
+		-- before any Org Think hook (for example after shared ragdoll cleanup).
+		if IsValid(owner) and org.owner ~= owner then
+			org.owner = owner
+		end
 		--if org.godmode then continue end
 		hook_Run("Org Think", owner, org, mulTime)
 	end

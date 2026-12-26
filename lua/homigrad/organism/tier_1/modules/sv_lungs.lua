@@ -32,6 +32,7 @@ module[1] = function(org)
 end
 
 function hg.organism.OxygenateBlood(org)
+	if not org or not IsValid(org.owner) then return 0 end
 	return (math.max(((1 - org.lungsL[1]) + (1 - org.lungsR[1])) / 2, 0.5) * (1 - org.trachea)) * org.o2.regen / 4 * (org.owner:WaterLevel() < 3 and 1 or 0)// * (1 - org.pneumothorax)
 end
 
@@ -168,6 +169,7 @@ module[2] = function(owner, org, timeValue)
 	-- main loop already, but keep this guard for direct module calls and NPCs.
 	if owner:IsPlayer() and not owner:Alive() then return end
 	if org.alive == false then return end
+	if not IsValid(org.owner) then return end
 
 	local o2 = org.o2
 	local losing_oxy = timeValue * 1 * math.Clamp(org.o2[1] / 30, 0.25, 1)
