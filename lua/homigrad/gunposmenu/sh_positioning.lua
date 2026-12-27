@@ -46,9 +46,11 @@ if SERVER then
             end
         end
 
-        net.Start("send_positioning",true)
-            net.WriteTable(NetworkingTable)
-        net.Broadcast()
+        if next(NetworkingTable) ~= nil then
+            net.Start("send_positioning",true)
+                net.WriteTable(NetworkingTable)
+            net.Broadcast()
+        end
     end)
 
     hook.Add("PlayerInitialSpawn", "SendGunPos", function(ply)

@@ -648,12 +648,26 @@ end
 	--CopyRight("ЖДИ ДОКС ЖДИ СВАТ","HomigradFontBig",ScrW()/2 +(math.cos(CurTime()*1)*15*i),ScrH()/2+(math.sin(CurTime()*1)*55*i)+15,Color(255,255,255),math.cos(CurTime()*1)*1,2+math.sin(CurTime()*1)*0.5)
 --end)
 
+-- Identifier and EntHints run back-to-back during HUDPaint and request the
+-- exact same eye trace. Reuse the result for this player and frame so only
+-- the first hook pays for the bone/hull/trace work.
+local hudTraceFrame, hudTraceOwner, hudTrace
+local function getHudTrace()
+	local frame = FrameNumber()
+	if hudTraceFrame ~= frame or hudTraceOwner ~= lply then
+		hudTraceFrame = frame
+		hudTraceOwner = lply
+		hudTrace = hg.eyeTrace(lply)
+	end
+	return hudTrace
+end
+
 hook.Add("HUDPaint","Identifier",function()
 	if lply.organism and lply.organism.otrub then return end
 	if !lply:Alive() then return end
 	if lply:GetNetVar("disappearance", nil) then return end 
 	
-	local trace = hg.eyeTrace(lply)
+	local trace = getHudTrace()
 	
 	if not trace then return end
 
@@ -701,7 +715,7 @@ hook.Add("HUDPaint","EntHints",function()
 	if lply.organism and lply.organism.otrub then return end
 	if !lply:Alive() then return end
 	
-	local trace = hg.eyeTrace(lply)
+	local trace = getHudTrace()
 
 	if not trace then return end
 

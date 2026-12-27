@@ -170,13 +170,13 @@ timer.Create("homigrad-corpse-vitals", 1, 0, function()
 			local dt = math.Clamp(now - (data.lastTime or now), 0, 5)
 			data.lastTime = now
 
-			-- Keep the head-gib fountain while the corpse still has blood.
-			-- Only stop it after the blood volume has been drained.
-			if (tonumber(org.blood) or 0) <= BLOOD_FLOOR then
-				ClearCorpseFountain(org)
-			end
 			if not data.done then
 				data.done = DecayCorpseVitals(org, dt)
+			end
+			-- Vitals are fully decayed and the blood module handles any later
+			-- changes, so this corpse no longer needs the 1s vitals timer.
+			if data.done then
+				corpseVitals[org] = nil
 			end
 		end
 	end
@@ -194,6 +194,14 @@ timer.Create("homigrad-corpse-blood", 0.1, 0, function()
 			org.isPly = false
 			blood[2](org.owner, org, 0.1)
 			org.isPly = wasPly
+
+			-- Keep the head-gib fountain while the corpse still has blood.
+			-- The long-lived blood timer also clears fountains created later
+			-- (for example by a head gib or after a transfusion).
+			if (tonumber(org.blood) or 0) <= BLOOD_FLOOR then
+				ClearCorpseFountain(org)
+			end
+
 			-- The normal Org Think sync is gone now. Reproduce its client
 			-- updates here, otherwise the ragdoll never gets a client-side
 			-- organism table and blood particles are never drawn.

@@ -1265,6 +1265,7 @@ if CLIENT then
 	-- Draw our glow calls, arguably better than drawing seperate sprites because we
 	-- only set our material once?
 	hook.Add("PostDrawTranslucentRenderables", "_vFireLightCallbacks", function()
+		if #glowCalls == 0 then return end
 		render.SetMaterial(lightmat)
 		for key, glowData in pairs(glowCalls) do
 			render.DrawSprite(
@@ -1274,7 +1275,7 @@ if CLIENT then
 				Color(255, yellow, blue, math.Min(glowData.aSqrd * 0.85, 255)) -- Color
 			)
 		end
-		glowCalls = {}
+		table.Empty(glowCalls)
 	end)
 
 	-- We need to cache our r_maxdlights ConVar for the sake of performance
@@ -1282,6 +1283,14 @@ if CLIENT then
 
 	-- Draw our light calls so that priority is given to larger fires
 	hook.Add("Think", "_vFireLightCallbacks", function()
+		local hasLights = false
+		for state = vFireMaxState, 1, -1 do
+			if next(lightCalls[state]) ~= nil then
+				hasLights = true
+				break
+			end
+		end
+		if not hasLights then return end
 
 		-- Draw lights from biggest to smallest to prioritize big lights in case of limit breach
 		local lightsDrawn = 0
@@ -1302,7 +1311,7 @@ if CLIENT then
 					if lightsDrawn >= maxLights then break end
 				end
 			end
-			lightCalls[state] = {}
+			table.Empty(lightCalls[state])
 			if lightsDrawn >= maxLights then break end
 		end
 

@@ -1,5 +1,5 @@
 hg = hg or {}
-hg.Version = "Closed Beta 0.2"
+hg.Version = "Closed Beta 0.45"
 hg.GitHub_ReposOwner = "1nazuma"
 hg.GitHub_ReposName = "I-City-Source" -- please add your real git fork!
 hg.WorkshopBuild = false

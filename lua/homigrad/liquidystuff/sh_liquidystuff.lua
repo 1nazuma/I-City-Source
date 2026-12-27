@@ -63,6 +63,7 @@ if SERVER then
 	hook.Add("Think", "drum_think", function()
 		if time > CurTime() then return end
 		time = time + 0.1
+		if next(hg.drums) == nil then return end
 
 		for i, drum in pairs(hg.drums) do
 			hook.Run("Drum Think", i, drum)
@@ -74,6 +75,7 @@ if SERVER then
 	hook.Add("Think", "path_think", function()
 		if time2 > CurTime() then return end
 		time2 = time2 + 1
+		if next(hg.gasolinePath) == nil then return end
 
 		for i, tbl in ipairs(hg.gasolinePath) do
 			local pos, ignited = tbl[1], tbl[2]

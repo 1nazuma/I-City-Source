@@ -106,9 +106,32 @@ hook.Add( "OnEntityCreated", "HelicopterGunshipInit", function( ent )
 	end )
 end )
 
+local trackedSnipers = {}
+
+local function trackSniper(ent)
+	if IsValid(ent) and ent:GetClass() == "npc_sniper" then
+		trackedSnipers[ent] = ent
+	end
+end
+
+local function rebuildSnipers()
+	trackedSnipers = {}
+	for _, ent in ipairs(ents.FindByClass("npc_sniper")) do
+		if IsValid(ent) then trackedSnipers[ent] = ent end
+	end
+end
+
+hook.Add("OnEntityCreated", "ZCityFork.SniperCache", trackSniper)
+hook.Add("EntityRemoved", "ZCityFork.SniperCache", function(ent) trackedSnipers[ent] = nil end)
+hook.Add("InitPostEntity", "ZCityFork.SniperCache", rebuildSnipers)
+hook.Add("PostCleanupMap", "ZCityFork.SniperCache", rebuildSnipers)
+
 hook.Add( "Think", "Dumalkasniper", function()
-	for _, sniper in ipairs( ents.FindByClass( "npc_sniper" ) ) do
-		if not IsValid( sniper ) then continue end
+	for _, sniper in pairs( trackedSnipers ) do
+		if not IsValid( sniper ) then
+			trackedSnipers[sniper] = nil
+			continue
+		end
 		
 		if (sniper.NextSuppressionCheck or 0) > CurTime() then continue end
 		sniper.NextSuppressionCheck = CurTime() + 0.1

@@ -55,6 +55,15 @@ local IsValid = IsValid
 
 		hook.Add("Think", "vp_think", function()
 			if IsValid(lply.FakeRagdoll) and hg.InGame() then return end
+			-- No active punch and no velocity: the spring simulation cannot
+			-- change any state this frame. Avoid the ViewpunchThink dispatch
+			-- and consciousness calculation on the idle path.
+			if vp_punch_angle:IsZero() and vp_punch_angle_velocity:IsZero()
+				and vp_punch_angle2:IsZero() and vp_punch_angle_velocity2:IsZero()
+				and vp_punch_angle3:IsZero() and vp_punch_angle_velocity3:IsZero()
+				and vp_punch_angle4:IsZero() and vp_punch_angle_velocity4:IsZero() then
+				return
+			end
 			
 			hook.Run("ViewpunchThink")
 		end)

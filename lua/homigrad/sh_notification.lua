@@ -260,6 +260,7 @@ if CLIENT then
 	local bluewhite = Color(187, 187, 255)
 
 	local function NotificationsDraw()
+		if not hg.currentNotification and (not hg.notifications or #hg.notifications == 0) then return end
 		time_spent = CurTime()
 		lply = LocalPlayer()
 		local org = lply.organism

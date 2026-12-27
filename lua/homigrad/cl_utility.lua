@@ -2,7 +2,7 @@ local plymeta = FindMetaTable("Player")
 hg.ConVars = hg.ConVars or {}
 --\\ AimVector fix
 	hg.GetAimVector = hg.GetAimVector or plymeta.GetAimVector
-
+	
 	function plymeta:GetAimVector()
 		if self == LocalPlayer() then
 			return hg.GetAimVector(self)
@@ -344,6 +344,7 @@ players : 1 humans, 0 bots (20 max)
 		-- SIB - Salatis Imersive Base
 		SIB_suppress = SIB_suppress or {}
 		SIB_suppress.Force = 0
+		local SIB_SUPPRESS_EPSILON = 0.001
 
 		function Suppress(force)
 			SIB_suppress.Force = math.Clamp(SIB_suppress.Force + force / 1, 0, 10)
@@ -369,6 +370,7 @@ players : 1 humans, 0 bots (20 max)
 
 		local vignetteMat = Material( "effects/shaders/zb_vignette" )
 		hook.Add("RenderScreenspaceEffects","SIB_Suppresss",function()
+			if SIB_suppress.Force <= SIB_SUPPRESS_EPSILON then return end
 			if not LocalPlayer():Alive() then return end
 
 			local fraction = math.Clamp(SIB_suppress.Force / 5, 0, 1)
@@ -396,6 +398,10 @@ players : 1 humans, 0 bots (20 max)
 		end)
 
 		hook.Add("Think","SIB_Suppresss_Think",function()
+			if SIB_suppress.Force <= SIB_SUPPRESS_EPSILON then
+				SIB_suppress.Force = 0
+				return
+			end
 			SIB_suppress.Force = Lerp(0.25 * FrameTime(), SIB_suppress.Force,0)
 		end)
 
@@ -642,6 +648,12 @@ players : 1 humans, 0 bots (20 max)
 		local view = render_GetViewSetup()
 		local origin = view.origin
 		local angles = view.angles
+		local forward = angles:Forward()
+		local farPos = origin + forward * 9999
+		local fovCos = math_cos(math_rad(hg_fov:GetInt()))
+		local alive = lply:Alive()
+		local spect = not alive and lply:GetNWEntity("spect") or nil
+		local fakeRagdoll = lply.FakeRagdoll
 
 		for i = 1, #entities do
 			v = entities[i]
@@ -649,7 +661,7 @@ players : 1 humans, 0 bots (20 max)
 				visibilitySeen2[#visibilitySeen2 + 1] = v
 			end
 
-			local nochange = (v == lply.FakeRagdoll) or (lply:Alive() and v == lply) or (not lply:Alive() and v == lply:GetNWEntity("spect"))
+			local nochange = (v == fakeRagdoll) or (alive and v == lply) or (not alive and v == spect)
 
 			if nochange then
 				v.NotSeen = false
@@ -657,18 +669,24 @@ players : 1 humans, 0 bots (20 max)
 				continue
 			end
 
+			if not v.shouldTransmit then
+				v.NotSeen = true
+				if v == lply then LocalPlayerSeen = false end
+				continue
+			end
+
 			local min,max = v:GetModelBounds()
 			local len = (max - min):Length()
 			local vPos = v:GetPos()
-			local _, point, _ = util_DistanceToLine(origin, origin + angles:Forward() * 9999, vPos)
+			local _, point, _ = util_DistanceToLine(origin, farPos, vPos)
 			local vSize = (point - vPos):GetNormalized() * len
 			local diff = (vPos + vSize - origin):GetNormalized()
 
-			if !v.shouldTransmit or (angles:Forward():Dot(diff) <= math_cos(math_rad(hg_fov:GetInt()))) then
-				if not nochange then v.NotSeen = true end
+			if forward:Dot(diff) <= fovCos then
+				v.NotSeen = true
 				if v == lply then LocalPlayerSeen = false end
 			else
-				if not nochange then v.NotSeen = false end
+				v.NotSeen = false
 				if v == lply then LocalPlayerSeen = true end
 				visibilitySeen[#visibilitySeen + 1] = v
 			end
@@ -822,6 +840,7 @@ players : 1 humans, 0 bots (20 max)
 	local windSndStation
 	local windSnd_Volume = 0
 	local windSnd_VolumeSpeed = 0
+	local fallSndIdle = false
 
 	local function createSnd()
 		if IsValid(fallSndStation) then
@@ -909,9 +928,29 @@ players : 1 humans, 0 bots (20 max)
 
 	hook.Add("Think","hg_FallSnd",function()
 		if not IsValid(fallSndStation) or not IsValid(windSndStation) then
+			fallSndIdle = false
 			createSnd()
 			return 
 		end
+
+		-- Both sounds are silent and no longer requested. Pause/reset them
+		-- once, then skip the per-frame channel and interpolation work.
+		if not fallsnd and not windsnd and fallSnd_Volume < 0.01 and windSnd_Volume < 0.01 then
+			if not fallSndIdle then
+				fallSndIdle = true
+				fallSnd_Volume = 0
+				windSnd_Volume = 0
+				fallSndStation:SetVolume(0)
+				fallSndStation:Pause()
+				fallSndStation:SetTime(0)
+				windSndStation:SetVolume(0)
+				windSndStation:Pause()
+				windSndStation:SetTime(0)
+			end
+			return
+		end
+
+		fallSndIdle = false
 		-- Fall
 		if fallSndStation:GetState() != GMOD_CHANNEL_PLAYING and fallSnd_Volume > 0.01 then
 			fallSndStation:Play()

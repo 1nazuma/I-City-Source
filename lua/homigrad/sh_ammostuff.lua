@@ -27,6 +27,7 @@ else
 	end
 	
 	hook.Add("Think", "HGAmmo_PhysSilkTranslationTable", function()
+		if next(HGAmmo_PhysSilkTranslationTable) == nil then return end
 		for bullet_key, translation_info in pairs(HGAmmo_PhysSilkTranslationTable) do
 			if(translation_info.DeathTime <= CurTime())then
 				for key, silk in pairs(translation_info.Silks) do
@@ -219,6 +220,7 @@ end
 APScheduledExplosions = APScheduledExplosions or {}
 
 hook.Add("Think", "APScheduledExplosions", function()	--; AimPoint Mr.Point
+	if next(APScheduledExplosions) == nil then return end
 	for id, coroutine_example in pairs(APScheduledExplosions) do
 		if(!coroutine.resume(coroutine_example))then
 			APScheduledExplosions[id] = nil
