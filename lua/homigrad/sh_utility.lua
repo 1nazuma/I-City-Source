@@ -1590,6 +1590,7 @@ duplicator.Allow( "homigrad_base" )
 		["76561198214474459"] = true, -- Sh1r0ko
 		["76561199480206661"] = true, -- Rhode3
 		["76561199505526305"] = true, -- Aoba
+		["76561199529474890"] = true, -- Mouse
 		["76561199850725948"] = true, -- Lexandro
 	}
 
