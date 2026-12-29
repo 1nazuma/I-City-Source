@@ -1,7 +1,7 @@
 --ents.Reg(nil,"weapon_m4super")
 SWEP.Base = "weapon_m4super"
 SWEP.Spawnable = true
-SWEP.AdminOnly = false
+SWEP.AdminOnly = true
 SWEP.PrintName = "GAMBLER SHOTGUN"
 SWEP.Author = "Remington Arms and Gambling HELL"
 SWEP.Instructions = "Afraid?"

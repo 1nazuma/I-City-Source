@@ -8,44 +8,13 @@ local mapsize = 7500
 
 local roundend = false
 
-local snds = {
-	"https://kappa.vgmsite.com/soundtracks/superfighters-deluxe-original-soundtrack-2018/ujuwzquyre/01.%20A%20Grim%20Feeling.mp3",
-	"https://kappa.vgmsite.com/soundtracks/superfighters-deluxe-original-soundtrack-2018/zgagxqybov/02.%20Alley%20.mp3",
-	"https://kappa.vgmsite.com/soundtracks/superfighters-deluxe-original-soundtrack-2018/qsoislqepd/17.%20Hazardous.mp3",
-	"https://kappa.vgmsite.com/soundtracks/superfighters-deluxe-original-soundtrack-2018/zqxkrixwbn/26.%20Rooftops.mp3",
-	"https://kappa.vgmsite.com/soundtracks/superfighters-deluxe-original-soundtrack-2018/kvlgywwwnt/13.%20Escape.mp3"
-}
-
 local deathmatch_nozone = ConVarExists("deathmatch_nozone") and GetConVar("deathmatch_nozone") or CreateConVar("deathmatch_nozone", 0, FCVAR_REPLICATED, "Allows to disable deathmatch mode zone.", 0, 1)
-
-local function restartMusic()
-	local snd = snds[math.random(#snds)]
-
-	if IsValid(dmmusic) then
-		dmmusic:Stop()
-		dmmusic = nil
-	end
-	
-	sound.PlayURL(snd, "mono noblock noplay", function(station, errID, err)
-		if IsValid(station) then
-			station:EnableLooping(true)
-			station:SetVolume(0.1)
-			
-			dmmusic = station
-		else
-			print(errID, err)
-		end
-	end)
-end
-
 
 net.Receive("dm_start",function()
 	roundend = false
 
 	hg.DynaMusic:Start( "mirrors_edge" )
 
-	zb.RemoveFade()
-	
 	ZonePos = net.ReadVector()
 	zonedistance = net.ReadFloat()
 
@@ -133,7 +102,6 @@ function MODE:HUDPaint()
 	 
 	if not lply:Alive() then return end
     if zb.ROUND_START + 8.5 < CurTime() then return end
-	zb.RemoveFade()
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(),0,1)
     
     draw.SimpleText("Homicide | DeathMatch", "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -146,14 +114,6 @@ function MODE:HUDPaint()
     local ColorObj = fighter.color1
     ColorObj.a = 255 * fade
     draw.SimpleText( Objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, ColorObj, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-	if hg.PluvTown.Active then
-		surface.SetMaterial(hg.PluvTown.PluvMadness)
-		surface.SetDrawColor(255, 255, 255, math.random(175, 255) * fade / 2)
-		surface.DrawTexturedRect(sw * 0.25, sh * 0.44 - ScreenScale(15), sw / 2, ScreenScale(30))
-
-		draw.SimpleText("SOMEWHERE IN PLUVTOWN", "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), Color(0, 0, 0, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	end
 end
 
 local CreateEndMenu = nil

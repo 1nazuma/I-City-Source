@@ -1,3 +1,4 @@
+SWEP.Base = "weapon_zcity_base"
 if SERVER then AddCSLuaFile() end
 SWEP.PrintName = "Combat Knife"
 SWEP.Instructions = "A military grade combat knife designed to neutralize the enemy during combat operations and special operations."

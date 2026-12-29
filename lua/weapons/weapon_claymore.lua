@@ -1,3 +1,4 @@
+SWEP.Base = "weapon_zcity_base"
 if SERVER then AddCSLuaFile() end
 SWEP.PrintName = "Claymore"
 SWEP.Category = "Weapons - Explosive"

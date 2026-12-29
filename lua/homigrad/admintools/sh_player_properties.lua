@@ -199,44 +199,6 @@ properties.Add( "freeze", {
 	end 
 } )
 
-properties.Add( "snatch", {
-	MenuLabel = "Snatch", -- Name to display on the context menu
-	Order = 7, -- The order to display this property relative to other properties
-	MenuIcon = "icon16/cross.png", -- The icon to display next to the property
-
-	Filter = function(self, ent, ply)
-        if !CurrentRound then return false end
-        
-        return check(self, ent, ply)
-    end,
-	Action = function( self, ent ) -- The action to perform upon using the property ( Clientside )
-        Derma_Query(
-            "If no players are around, he will simply disappear.",
-            "Are you sure?",
-            "Yes",
-            function()
-                self:MsgStart()
-                    net.WriteEntity( ent )
-                self:MsgEnd()
-            end,
-        	"No"
-        )
-
-	end,
-	Receive = function( self, length, ply ) -- The action to perform upon using the property ( Serverside )
-		local ent = net.ReadEntity()
-
-		--if ( !properties.CanBeTargeted( ent, ply ) ) then return end
-		if ( !self:Filter( ent, ply ) ) then return end
-        ent = hg.RagdollOwner( ent ) or ent
-
-		local bot = ents.Create("bot_fear")
-        bot.Victim = ent
-        bot:Spawn()
-		print(tostring(ply:Nick() or ply) .." has snatched ".. tostring(ent:Nick() or ent))
-	end 
-} )
-
 properties.Add( "ragdollize", {
 	MenuLabel = "Stun/Get up", -- Name to display on the context menu
 	Order = 8, -- The order to display this property relative to other properties
@@ -267,7 +229,7 @@ properties.Add( "ragdollize", {
 properties.Add( "vomit", {
 	MenuLabel = "Make vomit", -- Name to display on the context menu
 	Order = 9, -- The order to display this property relative to other properties
-	MenuIcon = "pluv/pluv51.png", -- The icon to display next to the property
+	MenuIcon = "icon16/bug.png", -- The icon to display next to the property
 
 	Filter = check,
 	Action = function( self, ent ) -- The action to perform upon using the property ( Clientside )
@@ -289,7 +251,7 @@ properties.Add( "vomit", {
 properties.Add( "lobotomize", {
 	MenuLabel = "Lobotomize", -- Name to display on the context menu
 	Order = 10, -- The order to display this property relative to other properties
-	MenuIcon = "pluv/pluv51.png", -- The icon to display next to the property
+	MenuIcon = "icon16/pill.png", -- The icon to display next to the property
 
 	Filter = check,
 	Action = function( self, ent ) -- The action to perform upon using the property ( Clientside )
@@ -401,7 +363,7 @@ properties.Add( "setplayerclass", {
 properties.Add( "break_limb", {
 	MenuLabel = "Break Limb",
 	Order = 13,
-	MenuIcon = "pluv/pluv51.png",
+	MenuIcon = "icon16/wrench.png",
 
 	Filter = check,
 	MenuOpen = function( self, option, ent, tr )

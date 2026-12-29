@@ -1,4 +1,4 @@
-SWEP.Base = "weapon_base"
+SWEP.Base = "weapon_zcity_base"
 SWEP.PrintName = "base_hg"
 SWEP.Category = "Other"
 SWEP.Spawnable = false
@@ -532,14 +532,7 @@ local CantDoIt = {
 --qol lmao
 function SWEP:CanPrimaryAttack()
 	local owner = self:GetOwner()
-	if !IsValid(owner) then return end
-
-	if owner.PlayerClassName and owner.PlayerClassName == "furry" and owner.suiciding then
-		if SERVER then
-			owner:Notify(table.Random(CantDoIt), 20, "cantdoit", 0)
-		end
-		return false
-	end
+	if not IsValid(owner) then return end
 
 	//local owner = self:GetOwner()
 	--[[if owner.suiciding then

@@ -237,19 +237,11 @@ function hg.GenerateLoot(ply,ent,func)
 		local _, tabs = hg.WeightedRandomSelect(chances, mul)
 
 		tab = tabs
-		
-		if curRound.name == "pathowogen" and time < 90 then
-			tab = chances[1][2]
-		end
 	end
 
 	--print(tab)
 
 	local _, entName = hg.WeightedRandomSelect(tab)
-
-	if hg.PluvTown.Active and (entName == "weapon_bigconsumable" or entName == "weapon_smallconsumable") then
-		entName = "weapon_pluviska"
-	end
 
 	-- if curRound and curRound.name == "scrappers" and math.random(100) < 80 then
 	-- 	local random = math.random(1, 3)

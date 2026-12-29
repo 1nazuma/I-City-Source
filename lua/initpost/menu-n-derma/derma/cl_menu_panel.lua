@@ -105,8 +105,6 @@ surface.CreateFont("ZC_MM_Title", {
 })
 -- local Title = markup.Parse("error")
 
-local Pluv = Material("pluv/pluvkid.jpg")
-
 function PANEL:InitializeMarkup()
 	local mapname = game.GetMap()
 	local prefix = string.find(mapname, "_")
@@ -114,14 +112,6 @@ function PANEL:InitializeMarkup()
 		mapname = string.sub(mapname, prefix + 1)
 	end
 	local gm = splasheh[math.random(#splasheh)] .. " | " .. string.NiceName(mapname) 
-
-    if hg.PluvTown.Active then
-        local text = "<font=ZC_MM_Title><colour=139,69,19,255>I</colour>-City: Source</font>\n<font=ZCity_Tiny><colour=105,105,105>" .. gm .. "</colour></font>"
-
-        self.SelectedPluv = table.Random(hg.PluvTown.PluvMats)
-
-        return markup.Parse(text)
-    end
 
     local text = "<font=ZC_MM_Title><colour=139,69,19,255>I</colour>-City: Source</font>\n<font=ZCity_Tiny><colour=105,105,105>" .. gm .. "</colour></font>"
     return markup.Parse(text)
@@ -156,12 +146,6 @@ function PANEL:Init()
     lDock:SetSize(ScrW() / 4, ScrH())
     lDock:DockMargin(ScreenScale(0), ScreenScaleH(90), ScreenScale(10), ScreenScaleH(90))
     lDock.Paint = function(this, w, h)
-        if hg.PluvTown.Active then
-            surface.SetDrawColor(color_white)
-            surface.SetMaterial(self.SelectedPluv or Pluv)
-            surface.DrawTexturedRect(0, ScreenScale(27), ScreenScale(35), ScreenScale(27))
-        end
-
     end
 
     self.Buttons = {}

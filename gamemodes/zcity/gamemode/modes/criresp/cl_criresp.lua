@@ -969,10 +969,6 @@ song = song or nil
 songfade = songfade or 0
 
 function MODE:RenderScreenspaceEffects()
-	if (menuShownAt or 0) + 1 < CurTime() then
-		zb.RemoveFade()
-	end
-
 	if zb.ROUND_BEGIN + 85 < CurTime() then
 		if songfade <= 0.01 and IsValid(song) then
 			song:Stop()

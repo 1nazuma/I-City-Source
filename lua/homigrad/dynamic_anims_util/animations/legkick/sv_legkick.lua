@@ -8,13 +8,7 @@ function PLAYER:LegAttack()
     if self:GetNWBool("TauntStopMoving", false) then return end
     if hook.Run( "PlayerCanLegAttack", self ) == false then return end
 
-	local handClass = "weapon_hands_sh"
-	if self:HasWeapon("weapon_hg_coolhands") then
-		handClass = "weapon_hg_coolhands"
-	else
-		handClass = "weapon_hands_sh"
-	end
-
+    local handClass = "weapon_hands_sh"
     local hands = self:GetWeapon(handClass)
     if not IsValid(hands) then
         self:Notify("Where is your hands swep???", 1, "WHERE YOUR HANDS AT??", 0)

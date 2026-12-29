@@ -4,7 +4,6 @@ local MODE = MODE
 
 net.Receive("coop_start",function()
     surface.PlaySound("hl2mode1.wav")
-	zb.RemoveFade()
 	hg.DynaMusic:Start("hl_coop")
 end)
 
@@ -46,7 +45,6 @@ function MODE:HUDPaint()
     if zb.ROUND_START + 8.5 < CurTime() then return end
 
 	if not lply:Alive() then return end
-	zb.RemoveFade()
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(),0,1)
 	local team_ = lply:Team()
     draw.SimpleText("Homicide | CO-OP", "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)

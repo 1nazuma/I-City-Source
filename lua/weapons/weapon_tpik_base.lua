@@ -1,3 +1,4 @@
+SWEP.Base = "weapon_zcity_base"
 if SERVER then AddCSLuaFile() end
 SWEP.PrintName = "TPIK Base"
 SWEP.Instructions = "Tpik Base"

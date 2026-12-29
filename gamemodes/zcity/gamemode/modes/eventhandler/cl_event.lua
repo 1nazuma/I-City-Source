@@ -13,7 +13,6 @@ local roundend = false
 
 net.Receive("event_start",function()
     roundend = false
-    zb.RemoveFade()
 end)
 
 
@@ -51,7 +50,6 @@ function MODE:HUDPaint()
 	 
 	if not lply:Alive() then return end
     if zb.ROUND_START + 8.5 < CurTime() then return end
-	zb.RemoveFade()
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(),0,1)
 
     local eventname = GetGlobalString("ZB_EventName","Event")

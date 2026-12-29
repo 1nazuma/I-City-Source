@@ -35,6 +35,7 @@ function hg.DrawBlur(panel, amount, passes, alpha)
 		end
 	end
 end
+hg.BlurBackground = hg.DrawBlur
 
 local function BlockSpawn(ply, ent)
 	if game.SinglePlayer() or ply:IsAdmin() then return true end

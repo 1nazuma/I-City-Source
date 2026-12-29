@@ -432,26 +432,6 @@ MODE.Roles.gunfreezone = {
 	},
 }
 
-MODE.Roles.supermario = {
-	traitor = {
-		objective = "You're the evil Mario! Jump around and take down everyone.",
-		name = "Traitor Mario",
-		color = Color(190,0,0)
-	},
-
-	gunner = {
-		objective = "You're the hero Mario! Use your jumping ability to stop the traitor.",
-		name = "Hero Mario",
-		color = Color(158,0,190)
-	},
-
-	innocent = {
-		objective = "You're a bystander Mario, survive and avoid the traitor's traps!",
-		name = "Innocent Mario",
-		color = Color(0,120,190)
-	},
-}
-
 function MODE.GetPlayerTraceToOther(ply, aim_vector, dist)
 	local trace = hg.eyeTrace(ply, dist, nil, aim_vector)
 	

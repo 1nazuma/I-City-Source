@@ -1,5 +1,5 @@
 if SERVER then AddCSLuaFile() end
-SWEP.Base = "weapon_base"
+SWEP.Base = "weapon_zcity_base"
 SWEP.PrintName = "Suit"
 SWEP.Instructions = "A simple costume, along with a mask, can help hide your identity, your clothes will stay in the suitcase in the future you can put them back on."
 SWEP.Category = "ZCity Other"
@@ -276,9 +276,6 @@ if SERVER then
                 net.Send(ply)
 
                 wep:EmitSound("snds_jack_gmod/equip"..math.random(1,5)..".wav")
-
-                wep.StoredPluv = ply:GetNetVar("CurPluv", "pluv")
-                ply:SetNetVar("CurPluv", "pluv51")
             end
         end
     end)
@@ -295,8 +292,6 @@ function SWEP:SecondaryAttack()
             net.Start("SuitCostumeStatus")
             net.WriteBool(false)
             net.Send(self:GetOwner())
-
-            self:GetOwner():SetNetVar("CurPluv", self.StoredPluv or "pluv")
         else
             net.Start("SuitCostumeStatus")
             net.WriteBool(false)

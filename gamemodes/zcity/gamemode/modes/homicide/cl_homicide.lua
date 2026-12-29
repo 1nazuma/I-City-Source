@@ -12,8 +12,7 @@ MODE.TypeSounds = {
 	["soe"] = "snd_jack_hmcd_disaster.mp3",
 	["gunfreezone"] = "snd_jack_hmcd_panic.mp3" ,
 	["suicidelunatic"] = "zbattle/jihadmode.mp3",
-	["wildwest"] = "snd_jack_hmcd_wildwest.mp3",
-	["supermario"] = "snd_jack_hmcd_psycho.mp3"
+	["wildwest"] = "snd_jack_hmcd_wildwest.mp3"
 }
 local fade = 0
 net.Receive("HMCD_RoundStart",function()
@@ -92,8 +91,7 @@ MODE.TypeNames = {
 	["soe"] = "State of Emergency",
 	["gunfreezone"] = "Gun Free Zone",
 	["suicidelunatic"] = "Suicide Lunatic",
-	["wildwest"] = "Wild west",
-	["supermario"] = "Super Mario"
+	["wildwest"] = "Wild west"
 }
 
 --local hg_coolvetica = ConVarExists("hg_coolvetica") and GetConVar("hg_coolvetica") or CreateClientConVar("hg_coolvetica", "0", true, false, "changes every text to coolvetica because its good", 0, 1)
@@ -241,37 +239,14 @@ MODE.TypeObjectives.suicidelunatic = {
 	},
 
 	gunner = {
-		objective = "Sheep fucker's gone crazy, now you need to survive.",
+		objective = "A suicide bomber has gone rogue. Survive at all costs.",
 		name = "an Innocent",
 		color1 = Color(0,120,190)
 	},
 
 	innocent = {
-		objective = "Sheep fucker's gone crazy, now you need to survive.",
+		objective = "A suicide bomber has gone rogue. Survive at all costs.",
 		name = "an Innocent",
-		color1 = Color(0,120,190)
-	},
-}
-
-
-MODE.TypeObjectives.supermario = {
-	traitor = {
-		objective = "You're the evil Mario! Jump around and take down everyone.",
-		name = "Traitor Mario",
-		color1 = Color(190,0,0),
-		color2 = Color(190,0,0)
-	},
-
-	gunner = {
-		objective = "You're the hero Mario! Use your jumping ability to stop the traitor.",
-		name = "Hero Mario",
-		color1 = Color(158,0,190),
-		color2 = Color(158,0,190)
-	},
-
-	innocent = {
-		objective = "You're a bystander Mario, survive and avoid the traitor's traps!",
-		name = "Innocent Mario",
 		color1 = Color(0,120,190)
 	},
 }
@@ -282,8 +257,6 @@ function MODE:RenderScreenspaceEffects()
 	local time_diff = fade_end_time - CurTime()
 
 	if(time_diff > 0)then
-		zb.RemoveFade()
-
 		local fade = math.min(time_diff / MODE.FadeScreenTime, 1)
 
 		surface.SetDrawColor(0, 0, 0, 255 * fade)
@@ -399,14 +372,6 @@ function MODE:HUDPaint()
 	local ColorObj = ( lply.isTraitor and MODE.TypeObjectives[MODE.Type].traitor.color2 ) or ( lply.isGunner and MODE.TypeObjectives[MODE.Type].gunner.color2 ) or MODE.TypeObjectives[MODE.Type].innocent.color2 or Color(255,255,255)
 	ColorObj.a = 255 * fade
 	draw.SimpleText( Objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, ColorObj, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-	if hg.PluvTown.Active then
-		surface.SetMaterial(hg.PluvTown.PluvMadness)
-		surface.SetDrawColor(255, 255, 255, math.random(175, 255) * fade / 2)
-		surface.DrawTexturedRect(sw * 0.25, sh * 0.44 - ScreenScale(15), sw / 2, ScreenScale(30))
-
-		draw.SimpleText("SOMEWHERE IN PLUVTOWN", "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), Color(0, 0, 0, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	end
 end
 
 local CreateEndMenu
@@ -632,8 +597,7 @@ function hg.SelectPlayerRole(role, mode)
 	end
 
 	if(MODE.RoleChooseRoundTypes[mode])then
-		//VGUI_HMCD_RolePanelList = vgui.Create("ZB_TraitorSelectionMenu")
-		//VGUI_HMCD_RolePanelList:Center()
+			//VGUI_HMCD_RolePanelList:Center()
 		VGUI_HMCD_RolePanelList = vgui.Create("HMCD_RolePanelList")
 		VGUI_HMCD_RolePanelList.RolesIDsList = MODE.RoleChooseRoundTypes[mode][role]	--; WARNING TCP Reroute
 		VGUI_HMCD_RolePanelList.Mode = mode
