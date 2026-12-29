@@ -276,7 +276,11 @@ MODE.Types.standard = {
 		ply:Give("weapon_traitor_poison_consumable")
 		ply:Give("weapon_traitor_suit")
 		local wep = ply:Give("weapon_zoraki")
-		timer.Simple(1,function() wep:ApplyAmmoChanges(2) end)
+		timer.Simple(1, function()
+			if IsValid(wep) then
+				wep:ApplyAmmoChanges(2)
+			end
+		end)
 
 		ply.organism.stamina.range = 220
 
@@ -295,12 +299,12 @@ MODE.Types.standard = {
 		ply:SetPlayerClass("police")
 		local glock = ply:Give("weapon_glock17")
 		ply:GiveAmmo(glock:GetMaxClip1() * 3,glock:GetPrimaryAmmoType(),true)
-		if math.random(0,1) then
-			hg.AddAttachmentForce(ply,gun,"holo16")
+		if math.random(0, 1) == 1 then
+			hg.AddAttachmentForce(ply, glock, "holo16")
 		end
 
-		if math.random(0,1) then
-			hg.AddAttachmentForce(ply,gun,"laser3")
+		if math.random(0, 1) == 1 then
+			hg.AddAttachmentForce(ply, glock, "laser3")
 		end
 
 		ply:Give("weapon_medkit_sh")
@@ -310,7 +314,7 @@ MODE.Types.standard = {
 		ply:Give("weapon_handcuffs")
 		ply:Give("weapon_handcuffs_key")
 		ply:Give("weapon_hg_tonfa")
-		
+
 		local gun = ply:Give("weapon_taser")
 		ply:GiveAmmo(gun:GetMaxClip1() * 3,gun:GetPrimaryAmmoType(),true)
 
@@ -428,12 +432,12 @@ MODE.Types.wildwest = {
 		ply:SetPlayerClass("police")
 		local glock = ply:Give("weapon_glock17")
 		ply:GiveAmmo(glock:GetMaxClip1() * 3,glock:GetPrimaryAmmoType(),true)
-		if math.random(0,1) then
-			hg.AddAttachmentForce(ply,gun,"holo16")
+		if math.random(0, 1) == 1 then
+			hg.AddAttachmentForce(ply, glock, "holo16")
 		end
 
-		if math.random(0,1) then
-			hg.AddAttachmentForce(ply,gun,"laser3")
+		if math.random(0, 1) == 1 then
+			hg.AddAttachmentForce(ply, glock, "laser3")
 		end
 
 		ply:Give("weapon_medkit_sh")
@@ -485,7 +489,11 @@ MODE.Types.gunfreezone = {
 		ply:Give("weapon_traitor_suit")
 
 		local wep = ply:Give("weapon_zoraki")
-		timer.Simple(1,function() wep:ApplyAmmoChanges(2) end)
+		timer.Simple(1, function()
+			if IsValid(wep) then
+				wep:ApplyAmmoChanges(2)
+			end
+		end)
 
 		ply.organism.stamina.range = 220
 
@@ -502,12 +510,12 @@ MODE.Types.gunfreezone = {
 		ply:SetPlayerClass("police")
 		local glock = ply:Give("weapon_glock17")
 		ply:GiveAmmo(glock:GetMaxClip1() * 3,glock:GetPrimaryAmmoType(),true)
-		if math.random(0,1) then
-			hg.AddAttachmentForce(ply,glock,"holo16")
+		if math.random(0, 1) == 1 then
+			hg.AddAttachmentForce(ply, glock, "holo16")
 		end
 
-		if math.random(0,1) then
-			hg.AddAttachmentForce(ply,glock,"laser3")
+		if math.random(0, 1) == 1 then
+			hg.AddAttachmentForce(ply, glock, "laser3")
 		end
 
 		ply:Give("weapon_medkit_sh")
@@ -1360,32 +1368,46 @@ function MODE:EndRound()
 				end
 			end)
 		else
-			if traitor and IsValid(traitor) then
-				--local CheckAlive = #self:CheckAlivePlayers()[1]
-				PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Messages[winner]..(winner == 0 and (traitor:Alive() and " neutralized." or " killed.") or ""))
-				
+			local traitor = (#traitors == 1) and traitors[1] or nil
+
+			if IsValid(traitor) then
+				PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Messages[winner] .. (winner == 0 and (traitor:Alive() and " neutralized." or " killed.") or ""))
+
 				timer.Simple(2, function()
-					PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Message..traitor:Name())
+					if IsValid(traitor) then
+						PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Message .. traitor:Name())
+					end
 				end)
 
 				if winner == 1 then
-					traitor:GiveExp( math.Rand(30,50) )
-					traitor:GiveSkill( math.Rand(0.15,0.3) )
-					traitor:SetPData("zb_hmcd_t_wins",traitor:GetPData("zb_hmcd_t_wins",0) + 1)
+					traitor:GiveExp(math.Rand(30, 50))
+					traitor:GiveSkill(math.Rand(0.15, 0.3))
+					traitor:SetPData("zb_hmcd_t_wins", traitor:GetPData("zb_hmcd_t_wins", 0) + 1)
 				else
-					traitor:GiveSkill( -math.Rand(0.05,0.1) )
+					traitor:GiveSkill(-math.Rand(0.05, 0.1))
 				end
-				
+
 				hook.Run("ZB_TraitorWinOrNot", traitor, winner)
 			else
-				PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Messages[winner]..(winner == 0 and (" killed.") or ""))
-				for _, traitor in ipairs(traitors) do
-					net.Start("hmcd_announce_traitor_lose")
-						net.WriteEntity(traitor)
-						net.WriteBool(traitor:Alive())
-					net.Broadcast()
+				PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Messages[winner] .. (winner == 0 and " killed." or ""))
 
-					hook.Run("ZB_TraitorWinOrNot", traitor, winner)
+				for _, tPly in ipairs(traitors) do
+					if not IsValid(tPly) then continue end
+
+					if winner == 1 then
+						tPly:GiveExp(math.Rand(30, 50))
+						tPly:GiveSkill(math.Rand(0.15, 0.3))
+						tPly:SetPData("zb_hmcd_t_wins", tPly:GetPData("zb_hmcd_t_wins", 0) + 1)
+					else
+						tPly:GiveSkill(-math.Rand(0.05, 0.1))
+
+						net.Start("hmcd_announce_traitor_lose")
+							net.WriteEntity(tPly)
+							net.WriteBool(tPly:Alive())
+						net.Broadcast()
+					end
+
+					hook.Run("ZB_TraitorWinOrNot", tPly, winner)
 				end
 			end
 		end

@@ -227,13 +227,16 @@ hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, har
     zb.HarmDoneKarma[Victim][Attacker] = zb.HarmDoneKarma[Victim][Attacker] + add
 
     if shouldBanGuilt and Attacker.Guilt >= 100 then
-		-- if ULib then
-        	ULib.addBan( Attacker:SteamID(), 30, "Kicked and banned for dealing too much team damage.", Attacker:Name(), "System" )
-		-- else
-		-- 	Attacker:Ban(30, true)
-		-- end
+        local reason = "Kicked and banned for dealing too much team damage."
 
-        PrintMessage(HUD_PRINTTALK, "Player "..Attacker:Name().." has been banned for 30 minutes for RDMing in a team based gamemode.")
+        if ULib and ULib.addBan then
+            ULib.addBan(Attacker:SteamID(), 30, reason, Attacker:Name(), "System")
+        elseif IsValid(Attacker) then
+            Attacker:Ban(30, false)
+            Attacker:Kick(reason)
+        end
+
+        PrintMessage(HUD_PRINTTALK, "Player " .. Attacker:Name() .. " has been banned for 30 minutes for RDMing in a team based gamemode.")
     end
 
     Attacker:SetNetVar("Karma", Attacker.Karma)
@@ -255,20 +258,24 @@ hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, har
             end
 
             local time = math.Round(60 - karma * 4, 0)
+            local reason = "Kicked and banned for having too low karma."
 
-			-- if ULib then
-				ULib.addBan( steamID, 60, "Kicked and banned for having too low karma.", name, "System" )
-			-- else
-			-- 	Attacker:Ban(60, true)
-			-- end
-            
-            PrintMessage(HUD_PRINTTALK, "Player "..name.." has been banned for "..time.." minutes for having too low karma.")
+            if ULib and ULib.addBan then
+                ULib.addBan(steamID, 60, reason, name, "System")
+            elseif IsValid(Attacker) then
+                Attacker:Ban(60, false)
+                Attacker:Kick(reason)
+            end
+
+            PrintMessage(HUD_PRINTTALK, "Player " .. name .. " has been banned for " .. time .. " minutes for having too low karma.")
         end)
     end
 end)
 
 function zb.IsForce(Attacker)
-    return Attacker.PlayerClassName == "police" and Attacker.PlayerClassName == "nationalguard" and Attacker.PlayerClassName == "swat"
+    local cls = Attacker.PlayerClassName
+
+    return cls == "police" or cls == "nationalguard" or cls == "swat"
 end
 
 local function IsLookingAt(ply, targetVec)
@@ -399,40 +406,48 @@ net.Receive("get_karma",function(len, ply)
     net.Send(ply)
 end)
 
-concommand.Add("hg_setkarma",function(ply,cmd,args)
+concommand.Add("hg_setkarma", function(ply, cmd, args)
     if not ply:IsAdmin() then return end
-    
+
     local lenargs = #args
     local newply = player.GetListByName(lenargs > 1 and args[1] or ply:Name())[1]
+    local val = tonumber(lenargs > 1 and args[2] or args[1])
 
-    newply.Karma = tonumber(lenargs > 1 and args[2] or args[1])
-    newply:SetNetVar("Karma",ply.Karma)
-    //newply:guilt_SetValue( ply.Karma or 100 )
+    if not IsValid(newply) or not val then return end
+
+    newply.Karma = val
+    newply:SetNetVar("Karma", newply.Karma)
 end)
 
 util.AddNetworkString("open_guilt_menu")
 util.AddNetworkString("forgive_player")
 
-net.Receive("open_guilt_menu",function(len, ply)
+net.Receive("open_guilt_menu", function(len, ply)
     if ply:Alive() then return end
     local tbl = zb.HarmDoneKarma[ply] or {}
     net.Start("open_guilt_menu")
     net.WriteTable(tbl)
     net.Send(ply)
-    //current round guilt
 end)
 
 net.Receive("forgive_player", function(len, ply)
+    if not IsValid(ply) or ply:Alive() then return end
+    if (ply._nextForgiveCD or 0) > CurTime() then return end
+    ply._nextForgiveCD = CurTime() + 0.2
+
     local ent = net.ReadEntity()
     if not IsValid(ent) or not zb.HarmDoneKarma[ply] then return end
+
     local harm = zb.HarmDoneKarma[ply][ent]
-    if not harm then return end
+    if not harm or harm <= 0 then return end
 
-    ent.Karma = math.Clamp(ent.Karma + harm, 0, zb.MaxKarma)
-    ent:SetNetVar("Karma",ent.Karma)
-    //ent:guilt_SetValue((ent.Karma or 100))
+    ent.Karma = math.Clamp((ent.Karma or zb.MaxKarma) + harm, 0, zb.MaxKarma)
+    ent:SetNetVar("Karma", ent.Karma)
 
-    zb.HarmDone[ply][ent] = 0
+    if zb.HarmDone[ply] then
+        zb.HarmDone[ply][ent] = 0
+    end
+
     zb.HarmDoneKarma[ply][ent] = 0
     net.Start("open_guilt_menu")
     net.WriteTable(zb.HarmDoneKarma[ply])

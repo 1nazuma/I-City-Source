@@ -20,20 +20,11 @@ net.Receive("ZB_AttachAdd", function(len, ply)
 	//ply:SetNetVar("Inventory",ply.inventory)
 end)
 
-function hg.AddAttachment(ply,wep,att)
+function hg.AddAttachment(ply, wep, att)
+	if not IsValid(ply) or not IsValid(wep) or not wep.attachments or not isstring(att) or att == "" then return end
 	if wep:GetNWFloat("addAttachment", 0) + 1 > CurTime() then return end
-
-	if not IsValid(wep) or not wep.attachments or att == "" then return end
-	if not IsValid(ply) then return end
-	if not table.HasValue(ply.inventory.Attachments, att) then return end --oops :(
-	if ply.organism.larmamputated or ply.organism.rarmamputated then return end -- зубами
-
-	if att and istable(att) then
-		for i,atta in pairs(att) do
-			hg.AddAttachment(ply,wep,atta)
-		end
-		return
-	end
+	if not ply.inventory or not table.HasValue(ply.inventory.Attachments, att) then return end -- oops :(
+	if ply.organism and (ply.organism.larmamputated or ply.organism.rarmamputated) then return end -- зубами
 
 	local placement = nil
 
@@ -88,12 +79,11 @@ function hg.AddAttachment(ply,wep,att)
 	
 
 	wep:AttachAnim()
-	timer.Simple(0.5,function()
-		if wep:IsValid() then
+	timer.Simple(0.5, function()
+		if IsValid(ply) and IsValid(wep) and wep:GetOwner() == ply and ply.inventory then
 			if not table.HasValue(ply.inventory.Attachments, att) then return end
-				
+
 			table.RemoveByValue(ply.inventory.Attachments, att)
-			
 			ply:SetNetVar("Inventory", ply.inventory)
 
 			wep.attachments[placement] = i and wep.availableAttachments[placement][i] or {att, {}}
@@ -159,16 +149,13 @@ function hg.AddAttachmentForce(ply,wep,att)
 end
 
 net.Receive("ZB_AttachRemove", function(len, ply)
+	if not IsValid(ply) then return end
 	local att = net.ReadString()
 	local wep = ply:GetActiveWeapon()
 	if not IsValid(wep) or not wep.attachments then return end
 	if wep:GetNWFloat("addAttachment", 0) + 1 > CurTime() then return end
-	if not IsValid(ply) then return end
-	if ply.organism.larmamputated or ply.organism.rarmamputated then return end
-	--[[if table.HasValue(ply.inventory.Attachments, att) then
-		ply:ChatPrint("You already have that attachment.")
-		return
-	end--]]
+	if (wep._pendingAttRemove or 0) > CurTime() then return end
+	if not ply.organism or ply.organism.larmamputated or ply.organism.rarmamputated then return end
 
 	local placement = nil
 	for plc, tbl in pairs(hg.attachments) do
@@ -176,21 +163,23 @@ net.Receive("ZB_AttachRemove", function(len, ply)
 	end
 
 	if not placement then return end
-	if wep.attachments[placement][1] != att then return end
+	if wep.attachments[placement][1] ~= att then return end
 	if table.IsEmpty(wep.attachments[placement]) or wep.attachments[placement][1] == "empty" then return end
 	if wep.availableAttachments[placement].cannotremove then return end
-	ply.inventory.Attachments[#ply.inventory.Attachments + 1] = att
+
 	local i
 	for n, atta in pairs(wep.availableAttachments[placement]) do
 		i = istable(atta) and atta[1] == "empty" and n or i
 	end
-	
+
+	wep._pendingAttRemove = CurTime() + 0.6
 	wep:AttachAnim()
 	timer.Simple(0.5, function()
-		if IsValid(wep) then
-			if wep.attachments[placement][1] != att then return end
+		if IsValid(ply) and IsValid(wep) and wep:GetOwner() == ply and ply.inventory then
+			if wep.attachments[placement][1] ~= att then return end
+			ply.inventory.Attachments[#ply.inventory.Attachments + 1] = att
 			wep.attachments[placement] = i and wep.availableAttachments[placement][i] or {}
-			ply:SetNetVar("Inventory",ply.inventory)
+			ply:SetNetVar("Inventory", ply.inventory)
 			wep:SyncAtts()
 			wep:EmitSound(attachsounds[math.random(#attachsounds)], 40)
 		end

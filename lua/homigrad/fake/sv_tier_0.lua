@@ -13,7 +13,7 @@ local hook_Run = hook.Run
 hook.Add("OnEntityCreated", "bull_add", function(npc)
 	timer.Simple(0, function()
 		if IsValid(npc) then
-			if npc:IsNPC() or string.Explode( "_" , npc:GetClass() ) == "terminator" then
+			if npc:IsNPC() or string.Explode("_", npc:GetClass())[1] == "terminator" then
 				for i, ent in pairs(ents.FindByClass("npc_bullseye")) do
 					if IsValid(ent) and IsValid(ent.ply) then npc:AddEntityRelationship(ent, npc:Disposition(ent.ply)) end
 				end
@@ -409,8 +409,8 @@ hook.Add("PlayerSpawn", "Fake", function(ply)
 		ply.gottarespawn = nil
 	end
 	--NET_Fake2(0, ply)
-	timer.Simple(.1, function()
-		if IsValid(ply.organism) then
+	timer.Simple(0.1, function()
+		if IsValid(ply) and ply.organism then
 			ply.organism.holdingbreath = false
 		end
 	end)

@@ -388,18 +388,22 @@ function zb.WeightedChanceMode(modes_chances)
 	return "hmcd"
 end
 
-function zb.GetWorldSize()
-	/*
-	local world = game.GetWorld()
-	local worldMin = world:GetInternalVariable("m_WorldMins")
-	local worldMax = world:GetInternalVariable("m_WorldMaxs")
-	local size = worldMin:Distance(worldMax)
+local cachedWorldSize = nil
 
-	return size + (zb.BigMaps[ game.GetMap() ] and 5000 or 0)
-	*/
+local function InvalidateWorldSizeCache()
+	cachedWorldSize = nil
+end
+
+hook.Add("InitPostEntity", "ZB_ResetWorldSizeCache", InvalidateWorldSizeCache)
+hook.Add("PostCleanupMap", "ZB_ResetWorldSizeCache", InvalidateWorldSizeCache)
+
+function zb.GetWorldSize()
+	if cachedWorldSize then
+		return cachedWorldSize
+	end
 
 	local dist = 0
-	local pts = zb.GetMapPoints( "RandomSpawns" )
+	local pts = zb.GetMapPoints("RandomSpawns")
 
 	for _, pnt in pairs(pts) do
 		for _, pnt2 in pairs(pts) do
@@ -407,7 +411,9 @@ function zb.GetWorldSize()
 		end
 	end
 
-	return math.sqrt(dist)
+	cachedWorldSize = math.sqrt(dist)
+
+	return cachedWorldSize
 end
 
 function zb.GetRoundName(name)
@@ -417,7 +423,6 @@ function zb.GetRoundName(name)
 end
 
 zb.RoundList = zb.RoundList or {}
-zb.QueuedModes = zb.QueuedModes or {}
 
 function zb.CheckChances()
 	if #zb.RoundList == 0 then
@@ -427,15 +432,8 @@ function zb.CheckChances()
 	local nextrnd = zb.nextround or zb.RoundList[1]
 	print("Next round is: "..zb.GetRoundName(nextrnd).." ("..nextrnd..")")
 
-	if #zb.QueuedModes > 0 then
-		print("Queued game modes:")
-		for i=1, #zb.QueuedModes do
-			print("  "..i..": "..zb.GetRoundName(zb.QueuedModes[i]).." ("..zb.QueuedModes[i]..")")
-		end
-	else
-		for i=1,#zb.RoundList do
-			print("Round "..(i+1).." will be "..zb.GetRoundName(zb.RoundList[i]).." ("..zb.RoundList[i]..")")
-		end
+	for i = 1, #zb.RoundList do
+		print("Round " .. (i + 1) .. " will be " .. zb.GetRoundName(zb.RoundList[i]) .. " (" .. zb.RoundList[i] .. ")")
 	end
 end
 
@@ -616,10 +614,9 @@ end
 concommand.Add("zb_checkchances",function(ply) if ply:IsAdmin() then zb.CheckChances() end end)
 concommand.Add("zb_rerollchances",function(ply) if ply:IsAdmin() then zb.RerollChances() zb.CheckChances() end end)
 
-function zb.NotifyQueueEmptied()
-	net.Start("QueueEmptiedNotification")
-	net.Send(zb.GetAllAdmins())
-end
+util.AddNetworkString("SendAvailableModes")
+util.AddNetworkString("AdminSetGameMode")
+util.AddNetworkString("AdminEndRound")
 
 hook.Add("PlayerInitialSpawn", "SendGameModesToClient", function(ply)
 	if ply:IsAdmin() then
@@ -635,23 +632,17 @@ hook.Add("PlayerInitialSpawn", "SendGameModesToClient", function(ply)
 end)
 
 net.Receive("AdminSetGameMode", function(len, ply)
-	if not ply:IsAdmin() then return end
+	if not IsValid(ply) or not ply:IsAdmin() then return end
 
 	local command = net.ReadString()
 	local modeKey = net.ReadString()
-	local addToQueue = net.ReadBool() or false
 
 	if command == "setmode" then
+		if not zb.modes[modeKey] then return end
 		NextRound(modeKey)
 		ply:ChatPrint("Game mode set to: " .. modeKey)
-
-		if addToQueue then
-			table.insert(zb.QueuedModes, modeKey)
-			zb.NotifyQueueModified(ply, "added " .. modeKey .. " to")
-
-			zb.SyncQueueToAdmins()
-		end
 	elseif command == "setforcemode" then
+		if modeKey ~= "random" and not zb.modes[modeKey] then return end
 		forcemodeconvar:SetString(modeKey)
 		forcemode = modeKey
 
@@ -666,72 +657,15 @@ net.Receive("AdminSetGameMode", function(len, ply)
 		end
 
 		zb.SyncForceModeToAdmins()
-
-		if addToQueue then
-			table.insert(zb.QueuedModes, modeKey)
-			zb.NotifyQueueModified(ply, "added " .. modeKey .. " to")
-
-			zb.SyncQueueToAdmins()
-		end
 	end
 end)
 
 net.Receive("AdminEndRound", function(len, ply)
-	if not ply:IsAdmin() then return end
+	if not IsValid(ply) or not ply:IsAdmin() then return end
 
 	ply:ChatPrint("Round ended!")
 	zb:EndRound()
 end)
-
-function zb.SyncQueueToAdmins()
-	timer.Simple(0.1, function()
-		net.Start("SendGameQueue")
-		net.WriteTable(zb.QueuedModes)
-		net.Send(zb.GetAllAdmins())
-	end)
-end
-
-net.Receive("AdminSetGameQueue", function(len, ply)
-	if not ply:IsAdmin() then return end
-
-	local modeQueue = net.ReadTable()
-	zb.QueuedModes = modeQueue
-
-	if #modeQueue == 0 then
-		ply:ChatPrint("Game mode queue has been cleared")
-		zb.NotifyQueueModified(ply, "cleared")
-
-
-		timer.Simple(0.2, function()
-			net.Start("QueueEmptiedNotification")
-			net.Send(zb.GetAllAdmins())
-		end)
-	else
-		ply:ChatPrint("Game mode queue set with " .. #modeQueue .. " modes")
-		zb.NotifyQueueModified(ply, "updated")
-	end
-
-	zb.SyncQueueToAdmins()
-end)
-
-function zb.NotifyQueueModified(ply, action)
-	local admins = zb.GetAllAdmins()
-
-	local recipients = {}
-	for _, admin in ipairs(admins) do
-		if admin ~= ply then
-			table.insert(recipients, admin)
-		end
-	end
-
-
-	if #recipients > 0 then
-		net.Start("QueueModifiedNotification")
-		net.WriteString(IsValid(ply) and ply:Nick() or "Server")
-		net.WriteString(action)
-		net.Send(recipients)
-	end
-end
 
 function zb:Unfreeze()
 	for i, ply in player.Iterator() do
@@ -787,103 +721,3 @@ COMMANDS.endround = {
 	 	zb:EndRound()
 	end, 0
 }
-
-if SERVER then
-	util.AddNetworkString("SendAvailableModes")
-	util.AddNetworkString("AdminSetGameMode")
-	util.AddNetworkString("AdminEndRound")
-	util.AddNetworkString("AdminSetGameQueue")
-	util.AddNetworkString("RequestGameQueue")
-	util.AddNetworkString("SendGameQueue")
-	util.AddNetworkString("QueueEmptiedNotification")
-	util.AddNetworkString("QueueModifiedNotification")
-
-	hook.Add("PlayerInitialSpawn", "SendGameModesToClient", function(ply)
-		if ply:IsAdmin() then
-			local modesToSend = {}
-			for key, mode in pairs(zb.modes) do
-				table.insert(modesToSend, {key = key, name = mode.PrintName or mode.name})
-			end
-
-			net.Start("SendAvailableModes")
-				net.WriteTable(modesToSend)
-			net.Send(ply)
-		end
-	end)
-
-	net.Receive("AdminSetGameMode", function(len, ply)
-		if not ply:IsAdmin() then return end
-
-		local command = net.ReadString()
-		local modeKey = net.ReadString()
-		local addToQueue = net.ReadBool() or false
-
-		if !(ply:IsSuperAdmin() or ply:IsAdmin()) and not zb.modes[modeKey]:CanLaunch() then
-			ply:ChatPrint("This mode can't launch (No points or Is blocked): " .. modeKey)
-			return
-		end
-
-		if command == "setmode" then
-			NextRound(modeKey)
-			ply:ChatPrint("Game mode set to: " .. modeKey)
-
-			if addToQueue then
-				table.insert(zb.QueuedModes, modeKey)
-				zb.NotifyQueueModified(ply, "added " .. modeKey .. " to")
-
-				zb.SyncQueueToAdmins()
-			end
-		elseif command == "setforcemode" then
-			forcemodeconvar:SetString(modeKey)
-			forcemode = modeKey
-
-			if modeKey == "random" then
-				ply:ChatPrint("Force mode disabled")
-			else
-				NextRound(forcemode)
-				ply:ChatPrint("Force mode set to: " .. modeKey)
-			end
-
-			zb.SyncForceModeToAdmins()
-
-			if addToQueue then
-				table.insert(zb.QueuedModes, modeKey)
-				zb.NotifyQueueModified(ply, "added " .. modeKey .. " to")
-
-				zb.SyncQueueToAdmins()
-			end
-		end
-	end)
-
-	function zb.SyncQueueToAdmins()
-		timer.Simple(0.1, function()
-			net.Start("SendGameQueue")
-			net.WriteTable(zb.QueuedModes)
-			net.Send(zb.GetAllAdmins())
-		end)
-	end
-
-	net.Receive("AdminSetGameQueue", function(len, ply)
-		if not ply:IsAdmin() then return end
-
-		local modeQueue = net.ReadTable()
-		zb.QueuedModes = modeQueue
-
-		if #modeQueue == 0 then
-			ply:ChatPrint("Game mode queue has been cleared")
-			zb.NotifyQueueModified(ply, "cleared")
-
-
-			timer.Simple(0.2, function()
-				net.Start("QueueEmptiedNotification")
-				net.Send(zb.GetAllAdmins())
-			end)
-		else
-			ply:ChatPrint("Game mode queue set with " .. #modeQueue .. " modes")
-			zb.NotifyQueueModified(ply, "updated")
-		end
-
-		zb.SyncQueueToAdmins()
-	end)
-
-end

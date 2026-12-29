@@ -56,14 +56,6 @@ do
 
 	function math.MD5Random(iSeed)
 		--gs.CheckType(iSeed, 1, TYPE_NUMBER)
-		
-		-- FIXME: https://github.com/Facepunch/garrysmod-issues/issues/2820
-		local bEnabled = jit.status()
-		
-		if (bEnabled) then
-			jit.off()
-		end
-		
 		iSeed = iSeed % 0x100000000
 		
 		local a = Step1(0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, iSeed + 0xd76aa478, 7)
@@ -136,12 +128,17 @@ do
 		
 		c = (c + 0x98badcfe) % 0x100000000
 		a = floor(b / 0x10000) % 0x100 + floor(b / 0x1000000) % 0x100 * 0x100 + c % 0x100 * 0x10000 + floor(c / 0x100) % 0x100 * 0x1000000
-		
-		if (bEnabled) then
-			jit.on()
-		end
-		
+
 		return a
+	end
+
+	-- Disable JIT only on the MD5 prototypes once (avoids flushing the entire VM trace cache per bullet)
+	if jit and jit.off then
+		jit.off(Step1)
+		jit.off(Step2)
+		jit.off(Step3)
+		jit.off(Step4)
+		jit.off(math.MD5Random)
 	end
 end
 

@@ -602,28 +602,35 @@ net.Receive("defense_commander_purchase", function(len, ply)
     end
     
     local items = net.ReadTable()
-    if not items or #items > 20 then return end 
+    if not istable(items) or table.Count(items) > 20 then return end
+
     local totalCost = 0
     local itemEntities = {}
     local specialItems = {}
-    
-    
+    local validatedDrops = {}
+
     for _, item in pairs(items) do
-        if not item or not item.entity then continue end
-        
+        if not istable(item) or not isstring(item.entity) then continue end
+
         local foundItem = FindItemByEntity(item.entity)
-        
+
         if foundItem then
-            local quantity = math.min(item.quantity or 1, 10) 
+            local rawQty = tonumber(item.quantity) or 1
+            local quantity = math.Clamp(math.floor(rawQty), 1, 10)
             local itemCost = foundItem.price * quantity
             totalCost = totalCost + itemCost
-            
+
             if foundItem.special then
                 table.insert(specialItems, {
                     item = foundItem,
                     quantity = quantity
                 })
             else
+                validatedDrops[#validatedDrops + 1] = {
+                    price = foundItem.price,
+                    quantity = quantity
+                }
+
                 for i = 1, quantity do
                     table.insert(itemEntities, item.entity)
                 end
@@ -673,14 +680,9 @@ net.Receive("defense_commander_purchase", function(len, ply)
             
             if not success and IsValid(ply) then
                 local refundAmount = 0
-                
-                for _, item in pairs(items) do
-                    if not item.special then
-                        local foundItem = FindItemByEntity(item.entity)
-                        if foundItem then
-                            refundAmount = refundAmount + (foundItem.price * (item.quantity or 1))
-                        end
-                    end
+
+                for _, drop in ipairs(validatedDrops) do
+                    refundAmount = refundAmount + (drop.price * drop.quantity)
                 end
                 
                 if refundAmount > 0 and IsValid(ply) then

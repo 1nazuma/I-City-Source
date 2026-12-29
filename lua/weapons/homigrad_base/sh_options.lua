@@ -22,13 +22,16 @@ if CLIENT then
 	    end
 	end)
 
-	net.Receive("unload_ammo",function()
+	net.Receive("unload_ammo", function()
 		local wep = net.ReadEntity()
-		if wep.AnimList["unload"] then
+		if not IsValid(wep) then return end
+
+		if wep.AnimList and wep.AnimList["unload"] then
 			wep:PlayAnim("unload", wep.UnloadAnimTime)
 		else
 			wep:AttachAnim()
 		end
+
 		if wep.Unload then
 			wep:Unload()
 		end
@@ -39,14 +42,17 @@ else
 
 	net.Receive("unload_ammo", function(len, ply)
 		local wep = net.ReadEntity()
-        if ply:GetNWFloat("willsuicide", 0) > 0 then return end -- you cant escape.
-        wep.drawBullet = nil
-        if wep and wep:GetOwner() == ply and ishgweapon(wep) and wep:Clip1() > 0 and wep:CanUse() then
+		if not IsValid(ply) or ply:GetNWFloat("willsuicide", 0) > 0 then return end -- you cant escape.
+
+		if IsValid(wep) and wep:GetOwner() == ply and ishgweapon(wep) and wep:Clip1() > 0 and wep:CanUse() then
+			wep.drawBullet = nil
 			ply:GiveAmmo(wep:Clip1(), wep:GetPrimaryAmmoType(), true)
 			wep:SetClip1(0)
+
 			if wep.Unload then
 				wep:Unload()
 			end
+
 			net.Start("unload_ammo")
 			net.WriteEntity(wep)
 			net.Broadcast()
@@ -105,13 +111,16 @@ if CLIENT then
 	net.Receive("change_posture", function()
 		local ply = net.ReadEntity()
 		local pos = net.ReadInt(8)
-		
+		if not IsValid(ply) then return end
+
 		ply.posture = pos
 	end)
 else
 	util.AddNetworkString("change_posture")
 	net.Receive("change_posture", function(len, ply)
 		local pos = net.ReadInt(8)
+		if not IsValid(ply) then return end
+		if pos ~= -1 and not hg.postures[pos] then return end
 
 		if (ply.change_posture_cooldown or 0) > CurTime() then return end
 		ply.change_posture_cooldown = CurTime() + 0.1
@@ -124,7 +133,6 @@ else
 		if pos ~= -1 then
 			if pos == ply.posture then
 				ply.posture = 0
-				pos = 0
 			else
 				ply.posture = pos
 			end
@@ -132,9 +140,10 @@ else
 			ply.posture = ply.posture or 0
 			ply.posture = (ply.posture + 1) > #hg.postures and 0 or ply.posture + 1
 		end
+
 		net.Start("change_posture")
 		net.WriteEntity(ply)
-		net.WriteInt(ply.posture, 9)
+		net.WriteInt(ply.posture, 8)
 		net.Broadcast()
 	end)
 end
@@ -152,9 +161,11 @@ if SERVER then
 		net.Broadcast()
 	end)
 else
-	net.Receive("hg_viewgun", function() 
+	net.Receive("hg_viewgun", function()
 		local ent = net.ReadEntity()
 		local time = net.ReadFloat()
+		if not IsValid(ent) then return end
+
 		ent.inspect = time
 		ent.hudinspect = time
 	end)

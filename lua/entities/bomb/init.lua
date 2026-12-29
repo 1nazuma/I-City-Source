@@ -43,20 +43,21 @@ function BombInSite(pos, site)
 	return (#pts >= 2 and pos:WithinAABox(vec1, vec2))
 end
 
-net.Receive("bomb_enter",function(len, ply)
-	if !ply:Alive() then return end
-	
-	local org = ply.organism
+net.Receive("bomb_enter", function(len, ply)
+	if not IsValid(ply) or not ply:Alive() then return end
 
-	if !org.canmove then return end
+	local org = ply.organism
+	if not org or not org.canmove then return end
+
+	if (ply._nextBombEnter or 0) > CurTime() then return end
+	ply._nextBombEnter = CurTime() + 0.5
 
 	local txt = net.ReadString()
-	local num = tonumber(txt)
-	
-	--ply:ChatPrint(txt)
+	if not isstring(txt) or #txt ~= 6 or not string.match(txt, "^%d+$") then return end
+
 	local ent = ply.bomb
-	
-	if ent.isbomb then
+	if not IsValid(ent) or not ent.isbomb then return end
+	if ply:GetPos():DistToSqr(ent:GetPos()) > (130 * 130) then return end
 		if not ent.active then
 			local isSandbox = engine.ActiveGamemode() == "sandbox"
 			if isSandbox or BombInSite(ent:GetPos(), 1) or BombInSite(ent:GetPos(), 2) then
@@ -88,7 +89,6 @@ net.Receive("bomb_enter",function(len, ply)
 				ply:ChatPrint(newknownnumbers)
 			end
 		end
-	end
 end)
 
 function ENT:DisableBomb()
@@ -181,9 +181,11 @@ function ENT:Think()
 	if self.active then
 		if self:GetNetVar("timer") < CurTime() then
 			zb.bombexploded = true
-			util.ScreenShake( selfPos, 95, 500, 4, 1000 )
+			util.ScreenShake(self:GetPos(), 95, 500, 4, 1000)
 			hg.PropExplosion(self, "Fire", 300, 100)
-			zb.bomb:SetNWBool("active",false)
+			if IsValid(zb.bomb) then
+				zb.bomb:SetNWBool("active", false)
+			end
 		end
 
 		--;; WHAT THE FAK YUUUUUUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH

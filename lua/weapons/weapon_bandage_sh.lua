@@ -368,8 +368,12 @@ end
 if SERVER then
 	util.AddNetworkString("select_mode")
 else
-	net.Receive("select_mode",function()
-		net.ReadEntity().mode = net.ReadInt(4)
+	net.Receive("select_mode", function()
+		local wep = net.ReadEntity()
+		local mode = net.ReadInt(4)
+		if not IsValid(wep) then return end
+
+		wep.mode = mode
 	end)
 end
 

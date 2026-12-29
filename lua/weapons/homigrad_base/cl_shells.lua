@@ -87,7 +87,14 @@ function SWEP:MakeShell(shell, pos, ang, vel)
 	ent:SetModelScale(t.vCustomScale and t.vCustomScale or 1)
 	ent:SetSolid(SOLID_VPHYSICS) 
 	ent:SetCollisionGroup(COLLISION_GROUP_DEBRIS)
-    hg_shelles[#hg_shelles+1] = ent
+	if #hg_shelles > 64 then
+		for i = #hg_shelles, 1, -1 do
+			if not IsValid(hg_shelles[i]) then
+				table.remove(hg_shelles, i)
+			end
+		end
+	end
+	hg_shelles[#hg_shelles + 1] = ent
 	
 	local phys = ent:GetPhysicsObject()
 	phys:SetMaterial("gmod_silent")
@@ -162,7 +169,14 @@ function hg.CreateMag( self, vel, bodygroups, bDontChangePhys )
 	local pos, ang = LocalToWorld(lpos2, lang2, pos, ang)
 	ang:RotateAroundAxis(ang:Up(),-90)
 	local ent = ClientsideModel(self.MagModel or "models/weapons/upgrades/w_magazine_m1a1_30.mdl")
-	hg_shelles[#hg_shelles+1] = ent
+	if #hg_shelles > 64 then
+		for i = #hg_shelles, 1, -1 do
+			if not IsValid(hg_shelles[i]) then
+				table.remove(hg_shelles, i)
+			end
+		end
+	end
+	hg_shelles[#hg_shelles + 1] = ent
 	ent.RenderOverride = function(self)
 		if (LocalPlayer():EyePos() - self:GetPos()):LengthSqr() < 512*512 then -- так быстрее
 			if not bDontChangePhys then
@@ -258,10 +272,12 @@ function hg.addBulletHoleEffect(pos)
 	end
 end
 
-hook.Add("PostCleanupMap","cleanupshells",function()
-    for k,v in ipairs(hg_shelles) do
-        --print("huy")
-        v:Remove()
+hook.Add("PostCleanupMap", "cleanupshells", function()
+    for _, v in ipairs(hg_shelles) do
+        if IsValid(v) then
+            v:Remove()
+        end
     end
+
     hg_shelles = {}
 end)

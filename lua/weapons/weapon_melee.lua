@@ -1712,7 +1712,7 @@ function SWEP:PlayAnim(anim, time, cycling, callback, reverse, sendtoclient)
                 anim = anim,
                 time = time,
                 cycling = cycling,
-                callback = callback,
+                callback = isfunction(callback) and nil or callback,
                 reverse = reverse
             }
             net.WriteTable(netTbl) 

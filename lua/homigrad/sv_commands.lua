@@ -74,16 +74,25 @@ function COMMAND_Input(ply,args)
 
 	return true,cmd[1](ply,args)
 end
--- Мдаааа А ПЛЕЙРСЕЙ ДЛЯ КОГО НУЖЕН????
-hook.Add("HG_PlayerSay","commands-chat",function(ply, txtTbl, text)
+hook.Add("HG_PlayerSay", "commands-chat", function(ply, txtTbl, text)
+	if not isstring(text) or #text < 2 then return end
+
+	local prefix = string.sub(text, 1, 1)
+	if prefix ~= "!" and prefix ~= "/" then return end
+
 	COMMAND_Input(ply, COMMAND_GETARGS(string.Split(string.sub(text, 2, #text), " ")))
 end)
 
-COMMANDS.help = {function(ply,args)
+COMMANDS.help = {function(ply, args)
 	local text = ""
 
 	if args[1] then
 		local cmd = COMMANDS[args[1]]
+		if not cmd then
+			ply:ChatPrint("Unknown command: " .. tostring(args[1]))
+			return
+		end
+
 		local argsList = cmd[3]
 		if argsList then argsList = " - " .. argsList else argsList = "" end
 
@@ -152,6 +161,7 @@ if SERVER then
             return
         end
 
+        local targetNick = target:Nick()
         target = hg.GetCurrentCharacter(target)
 
         net.Start("AnotherLightningEffect")
@@ -171,7 +181,7 @@ if SERVER then
         dmg:SetDamageType(DMG_SHOCK)
         target:TakeDamageInfo(dmg)
 
-        ply:ChatPrint(target:Nick() .. " has been punished.")
+        ply:ChatPrint(targetNick .. " has been punished.")
     end, 2, "ник игрока"}
 
     COMMANDS.notify = {function(ply, args)

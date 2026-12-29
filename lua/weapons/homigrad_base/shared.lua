@@ -148,10 +148,13 @@ function SWEP:Initialize()
 	self:SetClip1(self.Primary.DefaultClip)
 	self:Draw()
 
-	self.AdditionalPos = Vector(0,0,0)
-	self.AdditionalPos2 = Vector(0,0,0)
-	self.AdditionalAng = Angle(0,0,0)
-	self.AdditionalAng2 = Angle(0,0,0)
+	self.AdditionalPos = Vector(0, 0, 0)
+	self.AdditionalPos2 = Vector(0, 0, 0)
+	self.AdditionalPosPreLerp = Vector(0, 0, 0)
+	self.AdditionalAng = Angle(0, 0, 0)
+	self.AdditionalAng2 = Angle(0, 0, 0)
+	self.AdditionalAngPreLerp = Angle(0, 0, 0)
+	self.anglefinger = Angle(0, 0, 0)
 
 	if CLIENT then
 		self.HudHintMarkup = markup.Parse("<font=ZCity_Tiny>".. self.PrintName .."</font>\n<font=ZCity_SuperTiny><colour=125,125,125>".. self.HowToUseInstructions .."</colour></font>",450)
@@ -249,6 +252,7 @@ if CLIENT then
 	hook.Add("OnNetVarSet","weapons-net-var",function(index,key,var)
 		if key == "attachments" then
 			local ent = Entity(index)
+			if not IsValid(ent) then return end
 
 			ent.attachments = nil
 			if ent.modelAtt then
@@ -544,9 +548,11 @@ function SWEP:CanPrimaryAttack()
 end
 
 if SERVER then
-	hook.Add("Player Think","huyhuy",function(ply)
+	hook.Add("Player Think", "huyhuy", function(ply)
 		local wep = ply:GetActiveWeapon()
-		if (!wep.ishgweapon and !wep.ismelee2) or !wep.CanSuicide then ply.suiciding = false end
+		if not IsValid(wep) or (not wep.ishgweapon and not wep.ismelee2) or not wep.CanSuicide then
+			ply.suiciding = false
+		end
 	end)
 end
 
@@ -911,7 +917,7 @@ end
 
 local scale = 1
 local developer = GetConVar("developer")
-
+local matPistolAmmo = CLIENT and Material("vgui/hud/bullets/low_caliber.png") or nil
 
 local function DrawBullet(matIcon, x, y, size, cColor)
 	render.PushFilterMin(TEXFILTER.ANISOTROPIC)
@@ -977,7 +983,7 @@ if CLIENT then
 			end
 
 			lerpAmmoCheck = LerpFT((ammoCheck > CurTime()) and 0.2 or 0.1, lerpAmmoCheck, ammoCheck > CurTime() and 1 or 0)
-			local Yellow = (( clipsize/clip )-1)/(clipsize/5)
+			local Yellow = (clip > 0 and clipsize > 0) and (((clipsize / clip) - 1) / (clipsize / 5)) or 1
 			--print(Yellow)
 			color_bg.r = 55*Yellow
 			--draw.RoundedBox(0,scrW*0.75-(scrH*0.12/2),scrH*0.72,scrH*0.12,scrH*0.18,ColorAlpha(color_black,50))
@@ -2558,9 +2564,12 @@ function SWEP:PlayAnim(anim, data, cycling, callback, reverse, sendtoclient, cur
 end
 
 function SWEP:VM_RemoveAllEvents()
-	for k,v in ipairs(self.VM_TimerEvents) do
+	if not self.VM_TimerEvents then return end
+
+	for _, v in pairs(self.VM_TimerEvents) do
 		timer.Remove(v)
 	end
+
 	table.Empty(self.VM_TimerEvents)
 end
 

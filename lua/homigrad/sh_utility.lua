@@ -1819,20 +1819,22 @@ local ScreenShakers = {} -- Shake your a... don't :3
 --]]
 function util.ScreenShake(vPos, nAmplitude, nFrequency, nDuration, nRadius, bAirshake, crfFilter)
 	if SERVER then -- SERVER SIDE
-		vPos = vPos or Vector(0,0,0)
+		vPos = vPos or Vector(0, 0, 0)
 		nRadius = nRadius or (nAmplitude * 100)
-		local tEnts = ents.FindInSphere(vPos, nRadius * nRadius)
-		--PrintTable(tEnts)
-		local crf = RecipientFilter()
-		--print(#tEnts)
-		for i = 1, #tEnts do
-			local eEnt = tEnts[i]
-			if !IsValid(eEnt) then continue end
-			if !eEnt:IsPlayer() then continue end
-			crf:AddPlayer(eEnt)
+
+		local crf = crfFilter
+		if not crf then
+			crf = RecipientFilter()
+			local radiusSqr = nRadius * nRadius
+
+			for _, ply in player.Iterator() do
+				if not IsValid(ply) then continue end
+				if vPos:DistToSqr(ply:GetPos()) <= radiusSqr then
+					crf:AddPlayer(ply)
+				end
+			end
 		end
-		crf = crf or crfFilter
-		--print(crf)
+
 		net.Start("util.ScreenShake")
 			net.WriteVector(vPos)
 			net.WriteFloat(nAmplitude)
@@ -1880,8 +1882,8 @@ if CLIENT then
 		util.ScreenShake(vPos, nAmplitude, nFrequency, nDuration, nRadius, bAirshake)
 	end)
 
-	hook.Add("PostHGCalcView","util.ScreenShake",function(ply, view)
-		for i = 1, #ScreenShakers do
+	hook.Add("PostHGCalcView", "util.ScreenShake", function(ply, view)
+		for i = #ScreenShakers, 1, -1 do
 			local shake = ScreenShakers[i]
 			if shake then
 				if !ply:IsOnGround() and !shake.bAirshake then continue end

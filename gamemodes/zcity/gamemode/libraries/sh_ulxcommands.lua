@@ -1,4 +1,4 @@
-if not ulx then return end
+if not ulx or not ULib then return end
 
 local CATEGORY_NAME = "Voting"
 
@@ -29,7 +29,7 @@ local function voteModeDone(t)
             str = "Vote results: Mode '" .. t.options[winner] .. "' cannot be launched."
         end
     end
-    ULib.tsay(_, str)
+    ULib.tsay(nil, str)
     ulx.logString(str)
     Msg(str .. "\n")
 end
@@ -73,7 +73,7 @@ function ulx.votemode(calling_ply, ...)
             if yesVotes > noVotes then
                 voteModeDone({results = {[1] = yesVotes}, options = argv, voters = t.voters})
             else
-                ULib.tsay(_, "Vote results: Mode change to '" .. argv[1] .. "' was rejected.")
+                ULib.tsay(nil, "Vote results: Mode change to '" .. argv[1] .. "' was rejected.")
                 ulx.logString("Vote results: Mode change to '" .. argv[1] .. "' was rejected.")
                 Msg("Vote results: Mode change to '" .. argv[1] .. "' was rejected.\n")
             end

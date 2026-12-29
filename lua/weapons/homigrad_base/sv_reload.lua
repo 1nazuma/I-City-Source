@@ -52,7 +52,7 @@ local function FailSafe(ply)
 end
 
 local function SafeCheck(ply, ent, dist)
-	if not IsValid(ply) and not ply:Alive() then return false end
+	if not IsValid(ply) or not ply:Alive() then return false end
 	if (ply:GetNetVar("carryent2") ~= ent and not IsValid(ply.FakeRagdoll)) or dist then FailSafe(ply) return false end
 
 	local org = ply.organism
@@ -65,7 +65,7 @@ end
 local mRandom, mRand, mClamp = math.random, math.Rand, math.Clamp
 
 concommand.Add("hg_reloadfloorweapon", function(ply, cmd, args)
-	if not IsValid(ply) and not ply:Alive() then return end
+	if not IsValid(ply) or not ply:Alive() then return end
 	local org = ply.organism
 	if org.rarmamputated and org.larmamputated then return end
 
@@ -97,7 +97,8 @@ concommand.Add("hg_reloadfloorweapon", function(ply, cmd, args)
 					timer.Simple(i * mRand(3.2, 3.6) * ((isshotgun and ammocount <= 0 and not ent.drawBullet) and 0.5 or 1), function()
 						if not SafeCheck(ply, ent, dist) then FailSafe(ply) return end
 
-						if mRandom(10 * org.consciousness) == (5 * org.consciousness) then
+						local maxRoll = math.max(math.floor(10 * (org.consciousness or 0)), 1)
+						if mRandom(maxRoll) == math.max(math.floor(5 * (org.consciousness or 0)), 1) then
 							if IsValid(ply:GetNetVar("carryent2")) then
 								local ent2 = ply:GetNetVar("carryent2")
 								ply:SetNetVar("carryent2",NULL)

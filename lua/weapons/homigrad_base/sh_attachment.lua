@@ -466,6 +466,8 @@ else
 	net.Receive("hmcd_togglelaser", function()
 		local wep = net.ReadEntity()
 		local turn = net.ReadInt(5)
+		if not IsValid(wep) then return end
+
 		wep.lasertoggle = turn
 	end)
 end

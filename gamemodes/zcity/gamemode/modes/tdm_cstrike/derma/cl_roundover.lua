@@ -7,7 +7,7 @@ local neutral_color = Color(65,65,65)
 local color_bg = Color(0,0,0,155)
 
 net.Receive("CS_Roundover", function()
-	winner = net.ReadBool()
+	winner = net.ReadUInt(3) == 1
 	winnerprt = net.ReadString()
     vgui.Create("CS_Roundover")
 end)

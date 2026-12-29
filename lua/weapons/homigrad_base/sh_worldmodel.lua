@@ -229,11 +229,11 @@ function SWEP:PosAngChanges(ply, desiredPos, desiredAng, bNoAdditional, closeani
     
 	local restpos
 
-    if self:GetNWVector("RestPos") and IsValid(self:GetNWEntity("RestEntity")) or self:GetNWEntity("RestEntity"):IsWorld() then
+	if self:IsResting() and self:GetNWVector("RestPos") and (IsValid(self:GetNWEntity("RestEntity")) or self:GetNWEntity("RestEntity"):IsWorld()) then
 		local posa, anga2, anga = self:GetBipodPosAng()
 
-        restpos = LocalToWorld(self:GetNWVector("RestPos"), angle_zero, posa, anga)
-    end
+		restpos = LocalToWorld(self:GetNWVector("RestPos"), angle_zero, posa, anga)
+	end
 	
     if restpos then
         localPos:Zero()
@@ -560,32 +560,29 @@ end)
 
 function SWEP:WorldModel_Transform(bNoApply, bNoAdditional, model)
 	local model, owner = model or self.worldModel, self:GetOwner()
-	if not IsValid(model) then self.worldModel = self:CreateWorldModel() model = self.worldModel end
-	
+
 	if IsValid(owner) and (owner:IsNPC() or owner:IsPlayer()) then
 		local ent = IsValid(owner.FakeRagdoll) and owner.FakeRagdoll or owner
 		local inuse = self:InUse()
-		
-		local dtime = SysTime() - (self.last_transform or SysTime())
-		self.last_transform = SysTime()
+		local should = hg.ShouldTPIK(owner) and not (ent ~= owner and not inuse)
 
-		local should = hg.ShouldTPIK(owner) and not (ent ~= owner and not (inuse))
 		if not should and not IsValid(owner.FakeRagdoll) then
 			if IsValid(model) then
-				-- local ownAngs = owner:EyeAngles()
-				-- model:SetRenderAngles(ownAngs)
-				-- model:SetRenderOrigin(owner:EyePos() + ownAngs:Forward() * 15 + owner:GetUp() * -10)
-
-				model:SetModel(self.WorldModel)
-				model:AddEffects(EF_BONEMERGE)
-				model:SetParent(owner)
 				model:Remove()
-				model = nil
+				self.worldModel = nil
 			end
 
 			return
 		end
-		
+
+		if not IsValid(model) then
+			self.worldModel = self:CreateWorldModel()
+			model = self.worldModel
+		end
+
+		local dtime = SysTime() - (self.last_transform or SysTime())
+		self.last_transform = SysTime()
+
 		-- if not should then ent:SetupBones() end
 		
 		local RHand = ent:LookupBone("ValveBiped.Bip01_R_Hand")
@@ -661,6 +658,11 @@ function SWEP:WorldModel_Transform(bNoApply, bNoAdditional, model)
 		model:SetAngles(newAng)
 		self:DrawShadow(true)
 	else
+		if not IsValid(model) then
+			self.worldModel = self:CreateWorldModel()
+			model = self.worldModel
+		end
+
 		local pos, ang = self:GetPos(), self:GetAngles()
 
 		if self:ShouldUseFakeModel() then
@@ -770,6 +772,11 @@ function SWEP:WorldModel_Transform_Holstered()
 		self.desiredPos = newPos
 		self.desiredAng = newAng
 	else
+		if not IsValid(model) then
+			self.worldModel = self:CreateWorldModel()
+			model = self.worldModel
+		end
+
 		local pos, ang = self:GetPos(), self:GetAngles()
 
 		if self:ShouldUseFakeModel() then
@@ -889,17 +896,19 @@ local string_find = string.find
 
 hook.Add("PostDrawTranslucentRenderables", "huyCock333", function()
 	hg.weapons = hg.weapons or {}
-	for i=1, #hg.weapons do
-		self = hg.weapons[i]
-		if not IsValid(self) then table.remove(hg.weapons,i) continue end
-		if IsValid(self:GetOwner()) and self:GetOwner().GetActiveWeapon and self:GetOwner():GetActiveWeapon() ~= self and self.shouldntDrawHolstered then removeFlashlights(self) continue end
-		if not self.attachments then removeFlashlights(self) continue end
-		if not self.lasertoggle then removeFlashlights(self) end
-		local underbarrel = self.attachments.underbarrel
-		if (underbarrel and not table_IsEmpty(underbarrel) and string_find(underbarrel[1] or "", "laser")) or self.laser then
-			self:DrawLaser()
+
+	for i = #hg.weapons, 1, -1 do
+		local wep = hg.weapons[i]
+		if not IsValid(wep) then table.remove(hg.weapons, i) continue end
+		if IsValid(wep:GetOwner()) and wep:GetOwner().GetActiveWeapon and wep:GetOwner():GetActiveWeapon() ~= wep and wep.shouldntDrawHolstered then removeFlashlights(wep) continue end
+		if not wep.attachments then removeFlashlights(wep) continue end
+		if not wep.lasertoggle then removeFlashlights(wep) end
+
+		local underbarrel = wep.attachments.underbarrel
+		if (underbarrel and not table_IsEmpty(underbarrel) and string_find(underbarrel[1] or "", "laser")) or wep.laser then
+			wep:DrawLaser()
 		else
-			removeFlashlights(self)
+			removeFlashlights(wep)
 		end
 	end
 end)

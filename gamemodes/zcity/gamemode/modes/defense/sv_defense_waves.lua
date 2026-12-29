@@ -231,7 +231,7 @@ function MODE:StartNewWave()
         self.WaveCompleted = true
         timer.Simple(5, function()
             if zb and zb.ROUND_STATE == 1 then
-                zb.EndMatch()
+                zb:EndRound()
             end
         end)
     end

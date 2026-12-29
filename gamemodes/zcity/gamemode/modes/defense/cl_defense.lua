@@ -856,25 +856,6 @@ end
 
 hook.Remove("radialOptions", "CommanderSupportOptions")
 
-net.Receive("defense_submit_vote", function(len, ply)
-    if not IsValid(ply) then return end
-    
-    local vote = net.ReadInt(4)
-    if vote < 1 or vote > 3 then return end
-    
-    local MODE = CurrentRound()
-    if not MODE or MODE.name ~= "defense" or not MODE.VoteInProgress then return end
-    
-    if not ply.HasVoted then
-        MODE.VoteResults[vote] = MODE.VoteResults[vote] + 1
-        ply.HasVoted = vote 
-        
-        net.Start("defense_vote_update")
-        net.WriteTable(MODE.VoteResults)
-        net.Broadcast()
-    end
-end)
-
 hook.Add("Think", "MonitorPlayerRoleChange", function()
     local ply = LocalPlayer()
     if not IsValid(ply) then return end

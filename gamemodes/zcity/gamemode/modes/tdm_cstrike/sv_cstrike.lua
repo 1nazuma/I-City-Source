@@ -172,10 +172,6 @@ COMMANDS.nextcsround = {
 	0
 }
 
-function MODE:CanLaunch()
-    return true
-end
-
 function MODE:EndRound()
     zb.RoundsLeft = zb.RoundsLeft or self.Rounds
     zb.Winners = zb.Winners or {}
@@ -192,18 +188,20 @@ function MODE:EndRound()
     local ctcount = #tbl[1]
 
     if zb.rtype == "bomb" then
+        local bombExploded = zb.bombexploded
+        zb.bombexploded = nil
+
         if not IsValid(zb.bomb) then
             winner = 1
         end
 
-        if zb.bombexploded then
+        if bombExploded then
             winner = 0
-            zb.bombexploded = nil
         else
             winner = 1
         end
 
-        if IsValid(zb.bomb) and tcount == 0 and not zb.bombexploded then
+        if IsValid(zb.bomb) and tcount == 0 and not bombExploded then
             winner = 1
         end
 
@@ -211,7 +209,7 @@ function MODE:EndRound()
             winner = 0
         end
 
-        if IsValid(zb.bomb) and ctcount == 0 and tcount == 0 and zb.bombexploded then
+        if IsValid(zb.bomb) and ctcount == 0 and tcount == 0 and bombExploded then
             winner = 0
         end
 
@@ -274,9 +272,9 @@ function MODE:EndRound()
 	end
     
     net.Start("CS_Roundover")
-        net.WriteBool(winner)
+        net.WriteUInt(winner, 3)
         net.WriteString(winnerprt)
-        net.Broadcast()
+    net.Broadcast()
     winreason = 0
 
 	local winsTeam0 = zb.Winners[0] or 0

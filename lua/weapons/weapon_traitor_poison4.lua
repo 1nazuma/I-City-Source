@@ -217,22 +217,23 @@ if SERVER then
 
 	net.Receive("choose_poison", function(len, ply)
 		local wep = net.ReadEntity()
-		if not IsValid(ply) or not ply:Alive() or ply.organism.otrub then return end
+		if not IsValid(ply) or not ply:Alive() or not ply.organism or ply.organism.otrub then return end
+		local org = ply.organism
 
 		local weps = ply:GetWeapons()
-		for i, wep in ipairs(ents.FindInSphere(ply:GetPos(), 64)) do
-			if !wep:IsWeapon() or IsValid(wep:GetOwner()) then continue end
-			
-			table.insert(weps, wep)
+		for i, ent in ipairs(ents.FindInSphere(ply:GetPos(), 64)) do
+			if not ent:IsWeapon() or IsValid(ent:GetOwner()) then continue end
+
+			table.insert(weps, ent)
 		end
 
 		local plywep = ply:GetActiveWeapon()
-		if table.HasValue(weps, wep) and IsValid(plywep) and plywep ~= NULL and plywep ~= nil and plywep:GetClass() == "weapon_traitor_poison4" and plywep:GetOwner() == ply and whitelist[wep:GetClass()] then
+		if IsValid(wep) and table.HasValue(weps, wep) and IsValid(plywep) and plywep:GetClass() == "weapon_traitor_poison4" and plywep:GetOwner() == ply and whitelist[wep:GetClass()] then
 			plywep:DoPoison(wep)
 			plywep:Remove()
 			ply:SelectWeapon(wep)
 		else -- prank
-			if (not org.poison4notificate) and ((org.poison4 + 20) < CurTime()) then
+			if not org.poison4notificate and ((org.poison4 or 0) + 20) < CurTime() then
 				org.poison4notificate = true
 				org.owner:Notify("I'm doing.. Something.. Wrong...", true, "poison4", 3)
 				org.owner:EmitSound( ( ThatPlyIsFemale(org.owner) and "vo/npc/female01/moan0"..math.random(5)..".wav" ) or "vo/npc/male01/moan0"..math.random(5)..".wav")

@@ -182,27 +182,40 @@ end
 util.AddNetworkString( "tdm_buyitem" )
 
 local AttachmentPrice = 50
-net.Receive("tdm_buyitem",function(len,ply)
-	if !CurrentRound().buymenu then return end
-	if ((zb.ROUND_START or 0) + 40 < CurTime()) then ply:ChatPrint("Time's up!") return end
+net.Receive("tdm_buyitem", function(len, ply)
+	if not IsValid(ply) or not ply:Alive() or ply:Team() == TEAM_SPECTATOR then return end
+	if not CurrentRound().buymenu then return end
+	if (zb.ROUND_START or 0) + 40 < CurTime() then ply:ChatPrint("Time's up!") return end
+
+	if (ply._nextTDMBuyCD or 0) > CurTime() then return end
+	ply._nextTDMBuyCD = CurTime() + 0.1
+
 	local tItem = net.ReadTable()
 	if not istable(tItem) then return end
+
 	local category = tItem[1]
 	local index = tItem[2]
 	if not category or not index then return end
+
 	local buyItems = CurrentRound().BuyItems
 	if not buyItems or not buyItems[category] or not buyItems[category][index] then return end
+
 	local item = buyItems[category][index]
-
 	if not item then return end
+	if item.TeamBased ~= nil and item.TeamBased ~= ply:Team() then
+		ply:ChatPrint("This item is not available for your team.")
+		return
+	end
 
-	if tItem[3] then
+	if tItem[3] ~= nil then
+		if not isstring(tItem[3]) then return end
 		if not ply:HasWeapon(item.ItemClass) then ply:ChatPrint("You can't buy this attachment without a weapon.") return end
-		if ((ply:GetNWInt("TDM_Money",0) - AttachmentPrice) < 0) then ply:ChatPrint("Not enough money.") return end
+		if item.Attachments and not table.HasValue(item.Attachments, tItem[3]) then return end
+		if (ply:GetNWInt("TDM_Money", 0) - AttachmentPrice) < 0 then ply:ChatPrint("Not enough money.") return end
 
 		local wep = ply:GetWeapon(item.ItemClass)
-		hg.AddAttachmentForce( ply,wep,tItem[3] )
-		ply:SetNWInt( "TDM_Money", ply:GetNWInt("TDM_Money",0) - AttachmentPrice )
+		hg.AddAttachmentForce(ply, wep, tItem[3])
+		ply:SetNWInt("TDM_Money", ply:GetNWInt("TDM_Money", 0) - AttachmentPrice)
 		ply:EmitSound("items/itempickup.wav")
 
 		return

@@ -510,7 +510,7 @@ function SWEP:PlayAnim(anim,time,cycling,callbackFuncName,reverse,sendtoclient,c
                 anim = anim,
                 time = time,
                 cycling = cycling,
-                callback = callbackFuncName,
+                callback = isfunction(callbackFuncName) and nil or callbackFuncName,
                 reverse = reverse,
                 curtime = CurTime()
             }

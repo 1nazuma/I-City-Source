@@ -151,6 +151,8 @@ if SERVER then
 else
 	net.Receive("gdraco", function(len)
 		local self = net.ReadEntity()
+		if not IsValid(self) then return end
+
 		self.WorldModel = "models/draco/w_gdraco.mdl"
 		self.ViewModel = "models/draco/w_gdraco.mdl"
 	end)
@@ -167,6 +169,7 @@ else
 	net.Receive("send_huyhuy2", function(len)
 		local self = net.ReadEntity()
 		local twohands = net.ReadBool()
+		if not IsValid(self) then return end
 		--print(twohands)
 		self.HoldType = twohands and "ar2" or "revolver"
 		self.SprayRand = twohands and recoilAng1 or recoilAng2

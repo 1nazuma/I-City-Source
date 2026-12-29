@@ -104,7 +104,9 @@ function plyMeta:GiveExp( ammout )
 
     local points = math.min(ammout / 5, 10) * (1 + (self.EA_HasAccess and self:EA_HasAccess() and 2 or 0))
     local mul = math.min(player.GetCount() / 10, 1)
-    self:PS_AddPoints(math.Round(points * mul,0))
+    if self.PS_AddPoints then
+        self:PS_AddPoints(math.Round(points * mul, 0))
+    end
     --self:SetNWInt( "experience", exp + ammout )
 end
 
@@ -212,24 +214,33 @@ end
 
 util.AddNetworkString("zb_xp_get")
 
-net.Receive("zb_xp_get",function(len,ply)
+net.Receive("zb_xp_get", function(len, ply)
+    if not IsValid(ply) then return end
+
+    local now = CurTime()
+    if (ply._xpReqReset or 0) <= now then
+        ply._xpReqReset = now + 1
+        ply._xpReqCount = 0
+    end
+
+    ply._xpReqCount = (ply._xpReqCount or 0) + 1
+    if ply._xpReqCount > 15 then return end
 
     local steamID64 = ply:SteamID64()
 
     if not zb.Experience.Active then
         zb.Experience.PlayerInstances[steamID64] = {}
         return
-    end 
+    end
 
     local get_ply = net.ReadEntity()
+    if not IsValid(get_ply) or not get_ply:IsPlayer() then return end
 
     net.Start("zb_xp_get")
-        --print( ply:GetExp() )
-        net.WriteEntity( get_ply )
-        net.WriteFloat( get_ply:GetSkill() )
-        net.WriteInt( get_ply:GetExp(), 19 )
+        net.WriteEntity(get_ply)
+        net.WriteFloat(get_ply:GetSkill())
+        net.WriteInt(get_ply:GetExp(), 19)
     net.Send(ply)
-
 end)
 
 

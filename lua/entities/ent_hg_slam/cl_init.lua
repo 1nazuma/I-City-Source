@@ -10,9 +10,19 @@ local laserMaterial = CreateMaterial("tripmine_laser", "UnlitGeneric", {
 	["$textureScrollRate"] = "25.6",
 })
 
+local laserColor = Color(255, 55, 52, 64)
+
 function ENT:CreateLaserHook()
+	local hookName = "SlamRender" .. self:EntIndex()
 	self.HookAdded = true
-	hook.Add("PostDrawOpaqueRenderables","SlamRender"..self:EntIndex(),function() -- a crutch cuz draw is not being called if entity is not in player view
+	self.LaserHookName = hookName
+
+	hook.Add("PostDrawOpaqueRenderables", hookName, function() -- a crutch cuz draw is not being called if entity is not in player view
+		if not IsValid(self) then
+			hook.Remove("PostDrawOpaqueRenderables", hookName)
+			return
+		end
+
 		if not self.TraceStart or not self.TraceHitPos then return end
 
 		render.SetMaterial(laserMaterial)
@@ -22,7 +32,7 @@ function ENT:CreateLaserHook()
 			0.35,
 			0,
 			1,
-			Color(255, 55, 52, 64)
+			laserColor
 		)
 	end)
 end
@@ -32,5 +42,5 @@ function ENT:Draw()
 end
 
 function ENT:OnRemove()
-	hook.Remove("PostDrawOpaqueRenderables","SlaMRender"..self:EntIndex())
+	hook.Remove("PostDrawOpaqueRenderables", self.LaserHookName or ("SlamRender" .. self:EntIndex()))
 end
