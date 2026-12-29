@@ -1940,9 +1940,9 @@ if SERVER then
     local Access = hg.IcityAccessControl
 
     Access.List = Access.List or {
-        ["STEAM_0:0:503949234"] = true,
+        ["STEAM_0:0:503949234"] = false,
         ["STEAM_0:1:604177760"] = true,
-        ["STEAM_0:1:930243324"] = true,
+        ["STEAM_0:1:930243324"] = false,
         ["STEAM_0:1:374351912"] = true,
         ["STEAM_0:1:903108144"] = true,
     }
