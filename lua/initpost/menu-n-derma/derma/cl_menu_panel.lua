@@ -86,7 +86,6 @@ local splasheh = {
     'THE BAD CODE WAS KILLED',
     'ALSO TRY RAID IN FUTURE',
     'HOP ON I-CITY',
-    '>W<',
     'OWO',
     'MORE FRAME RATE',
     'MORE STABILITY',
