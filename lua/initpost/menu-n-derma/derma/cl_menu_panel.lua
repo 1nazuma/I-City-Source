@@ -81,21 +81,20 @@ local Selects = {
 }
 
 local splasheh = {
-    'LIKE HOMICIDED',
-    'PLUV PLUV PLUVISKI',
-    'LULU IS NOT DEAD | !PLUV',
-    'THE TRAITOR WAS KILLED',
-    'NAB HOMICIDE SERVER',
-    'ALSO TRY MODDED HOMICIDE 2',
-    'HOP ON Z-CITY',
-    'JOHN Z-CITY',
-    ':pluvrare:',
-    'SAW51 IS REAL',
-    'MORE SMALLTOWN',
-    'MORE CLUE2022',
-    'BACKROOMS == CLUE',
-    'HELL IS NEAR',
-    'I WISH YOU GOOD HEALTH, JASON STATHAM'
+    'LIKE Z-CITY BUT MORE OPTIMIZATION',
+    'INAZUMA 1NAZUMA NAZUMA',
+    'THE BAD CODE WAS KILLED',
+    'ALSO TRY RAID IN FUTURE',
+    'HOP ON I-CITY',
+    '>W<',
+    'OWO',
+    'MORE FRAME RATE',
+    'MORE STABILITY',
+    'OPTIMIZATION IS REAL',
+    'MANKIND IS DEAD',
+    'BLOOD IS FUEL',
+    'HELL IS FULL',
+    'I WISH YOU GOOD HEALTH, DUST_ZED'
 }
 
 --print(string.upper('I wish you good health, Jason Statham'))

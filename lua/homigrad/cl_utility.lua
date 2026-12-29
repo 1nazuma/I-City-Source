@@ -551,7 +551,21 @@ players : 1 humans, 0 bots (20 max)
 --//
 
 --\\ flashlighs move to CL util
+	local hg_flashlight_distance = ConVarExists("hg_flashlight_distance") and GetConVar("hg_flashlight_distance") or CreateClientConVar("hg_flashlight_distance", 2048, true, false, "Do not render other players' flashlight projectors beyond this distance. 0 = unlimited.", 0, 8192)
+	local hg_flashlight_shadows = ConVarExists("hg_flashlight_shadows") and GetConVar("hg_flashlight_shadows") or CreateClientConVar("hg_flashlight_shadows", 1, true, false, "Render shadows from flashlight projected textures. Disabling can improve performance.", 0, 1)
 	local flashlightPos,flashlightAng = Vector(3, -2, -1),Angle(0, 0, 0)
+
+	function hg.FlashlightInRange(pos, owner)
+		if owner == LocalPlayer() or owner == GetViewEntity() then return true end
+		local distance = hg_flashlight_distance:GetInt()
+		if distance == 0 then return true end
+		local view = render.GetViewSetup(true)
+		return pos:DistToSqr(view.origin) <= distance * distance
+	end
+
+	function hg.FlashlightShadowsEnabled()
+		return hg_flashlight_shadows:GetBool()
+	end
 
 	function hg.FlashlightTransform(ply)
 		local lh = ply:LookupBone("ValveBiped.Bip01_L_Hand")
@@ -1085,17 +1099,19 @@ players : 1 humans, 0 bots (20 max)
 		end
 		if (#hg.flashes <= 0) and (amtflashed2 <= 0) then return end
 		amtflashed = 0
-		for i = 1,#hg.flashes do
+		for i = #hg.flashes, 1, -1 do
 			flash = hg.flashes[i]
 
-			if (flash.time or 0) < CurTime() then table.remove(hg.flashes[i]) continue end
+			if (flash.time or 0) < CurTime() then
+				table.remove(hg.flashes, i)
+			else
+				local animpos = (flash.time - CurTime()) / flash.lentime
+				local size = flash.size
 
-			local animpos = (flash.time - CurTime()) / flash.lentime
-			local size = flash.size
+				flash.animpos = animpos
 
-			flash.animpos = animpos
-
-			amtflashed = amtflashed + animpos * size / 5000
+				amtflashed = amtflashed + animpos * size / 5000
+			end
 		end
 		
 		amtflashed = amtflashed + amtflashed2
@@ -1134,3 +1150,89 @@ players : 1 humans, 0 bots (20 max)
 		end
 	end)
 --//
+
+
+-- I-City access-control notice for a denylisted listen-server host.
+if CLIENT then
+    local ACCESS_NOTICE_NET = "ICity_AccessControl_DisconnectHost"
+    local ACCESS_DECISION_TIMEOUT = 10
+
+    net.Receive(ACCESS_NOTICE_NET, function()
+        local reason = tostring(net.ReadString() or "")
+        if reason == "" then
+            reason = "Think about what have you done"
+        end
+
+        local title = "I-City - Access Restricted"
+        local body = "Your SteamID has been added to the server blacklist.\n\nDisconnect reason:\n"
+            .. reason
+            .. "\n\nYou will be disconnected automatically if you do not choose."
+
+        print("[I-City] Listen-server host denylisted. Reason: " .. reason)
+
+        local frame = vgui.Create("DFrame")
+        if not IsValid(frame) then
+            notification.AddLegacy(
+                "Access restricted: " .. reason .. ". Disconnecting in " .. ACCESS_DECISION_TIMEOUT .. " seconds.",
+                NOTIFY_ERROR,
+                ACCESS_DECISION_TIMEOUT
+            )
+            surface.PlaySound("buttons/button10.wav")
+            timer.Simple(ACCESS_DECISION_TIMEOUT, function()
+                RunConsoleCommand("disconnect")
+            end)
+            return
+        end
+
+        frame:SetTitle(title)
+        frame:SetSize(480, 225)
+        frame:Center()
+        frame:SetDraggable(false)
+        frame:ShowCloseButton(false)
+        frame:MakePopup()
+
+        local disconnectStarted = false
+        local function DisconnectNow()
+            if disconnectStarted then return end
+            disconnectStarted = true
+            if IsValid(frame) then frame:Close() end
+            RunConsoleCommand("disconnect")
+        end
+
+        local button = vgui.Create("DButton", frame)
+        button:Dock(BOTTOM)
+        button:DockMargin(18, 4, 18, 14)
+        button:SetTall(32)
+        button:SetText("Disconnect Now")
+        button.DoClick = DisconnectNow
+
+        local label = vgui.Create("DLabel", frame)
+        label:Dock(FILL)
+        label:DockMargin(18, 12, 18, 8)
+        label:SetText(body)
+        label:SetWrap(true)
+        label:SetContentAlignment(7)
+
+        local countdown = vgui.Create("DLabel", frame)
+        countdown:Dock(BOTTOM)
+        countdown:DockMargin(18, 0, 18, 4)
+        countdown:SetTall(20)
+        countdown:SetContentAlignment(5)
+
+        local deadline = CurTime() + ACCESS_DECISION_TIMEOUT
+        countdown.Think = function(self)
+            if disconnectStarted then return end
+            local remaining = math.max(0, math.ceil(deadline - CurTime()))
+            self:SetText("Automatic disconnect in " .. remaining .. " seconds")
+        end
+
+        surface.PlaySound("buttons/button10.wav")
+
+        timer.Simple(ACCESS_DECISION_TIMEOUT, function()
+            if not disconnectStarted then
+                DisconnectNow()
+            end
+        end)
+    end)
+end
+

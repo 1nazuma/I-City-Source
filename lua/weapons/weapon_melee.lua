@@ -1,4 +1,4 @@
-﻿if SERVER then AddCSLuaFile() end
+if SERVER then AddCSLuaFile() end
 SWEP.PrintName = "Combat Knife"
 SWEP.Instructions = "A military grade combat knife designed to neutralize the enemy during combat operations and special operations."
 SWEP.Category = "Weapons - Melee"
@@ -189,9 +189,9 @@ if CLIENT then
         end
         
         if ent:IsNPC() then
-			local RHand = ent:LookupBone("ValveBiped.Bip01_R_Hand")
+			local RHand = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Hand")
 			if not RHand then return end
-			local matrixR = ent:GetBoneMatrix(RHand) or ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_R_Forearm"))
+			local matrixR = ent:GetBoneMatrix(RHand) or ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Forearm"))
 			if not matrixR then 
 				//matrixR = Matrix()
 				//local att = ent:GetAttachment(ent:LookupAttachment("anim_attachment_RH"))
@@ -293,7 +293,7 @@ if CLIENT then
         WorldModel:SetupBones()
         
         if IsValid(owner) and !inuse then
-            local bon = ent:LookupBone("ValveBiped.Bip01_R_Hand")
+            local bon = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Hand")
             if not bon then return end
             local mat = ent:GetBoneMatrix(bon)
             if not mat then return end
@@ -311,7 +311,7 @@ if CLIENT then
             WorldModel:SetPos(pos)
             WorldModel:SetAngles(ang)
 
-            local bon = WorldModel:LookupBone("ValveBiped.Bip01_R_Hand")
+            local bon = hg.LookupBoneCached(WorldModel, "ValveBiped.Bip01_R_Hand")
             local matW = WorldModel:GetBoneMatrix(bon)
 
             if !matW then return end
@@ -548,7 +548,7 @@ function SWEP:Camera(eyePos, eyeAng, view, vellen)
 
     if not IsValid(WorldModel) then return end
 
-    local camBone = (WorldModel:LookupBone(self.FakeViewBobBone) or (self.FakeVPShouldUseHand and WorldModel:LookupBone("ValveBiped.Bip01_R_Hand") or WorldModel:LookupBone("Weapon"))) or WorldModel:LookupBone("ValveBiped.Bip01_R_Hand")
+    local camBone = (hg.LookupBoneCached(WorldModel, self.FakeViewBobBone) or (self.FakeVPShouldUseHand and hg.LookupBoneCached(WorldModel, "ValveBiped.Bip01_R_Hand") or hg.LookupBoneCached(WorldModel, "Weapon"))) or hg.LookupBoneCached(WorldModel, "ValveBiped.Bip01_R_Hand")
     
     if camBone then
         local matrix = WorldModel:GetBoneMatrix(camBone)
@@ -596,7 +596,7 @@ function SWEP:SetHandPos(noset)
 
 	local bones = hg.TPIKBonesLH
 
-    local ply_spine_index = ent:LookupBone("ValveBiped.Bip01_Spine4")
+    local ply_spine_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine4")
     if !ply_spine_index then return end
     local ply_spine_matrix = ent:GetBoneMatrix(ply_spine_index)
     if !ply_spine_matrix then return end
@@ -609,19 +609,19 @@ function SWEP:SetHandPos(noset)
 	self.rhandik = self.setrh and IsValid(owner)//self.setrh
 	self.lhandik = self.setlh and IsValid(owner) and (ply:GetTable().ChatGestureWeight < 0.1) and hg.CanUseLeftHand(ply) and !(owner.suiciding and self.SuicideNoLH)
 
-    local rhmat, lhmat = ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_R_Hand")), ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_L_Hand"))
+    local rhmat, lhmat = ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Hand")), ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand"))
 
 	ply.rhold = rhmat
 	ply.lhold = lhmat
 
 	if self.lhandik and self:InUse() then
 		for _, bone in ipairs(bones) do
-			local wm_boneindex = wm:LookupBone(bone)
+			local wm_boneindex = hg.LookupBoneCached(wm, bone)
 			if !wm_boneindex then continue end
 			local wm_bonematrix = wm:GetBoneMatrix(wm_boneindex)
 			if !wm_bonematrix then continue end
 			
-			local ply_boneindex = ent:LookupBone(bone)
+			local ply_boneindex = hg.LookupBoneCached(ent, bone)
 			if !ply_boneindex then continue end
 			local ply_bonematrix = ent:GetBoneMatrix(ply_boneindex)
 			if !ply_bonematrix then continue end
@@ -642,7 +642,7 @@ function SWEP:SetHandPos(noset)
 		end
     else
         if ply == ent then
-            local ply_spine_index = ply:LookupBone("ValveBiped.Bip01_Spine4")
+            local ply_spine_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_Spine4")
             if !ply_spine_index then return end
             local ply_spine_matrix = ply:GetBoneMatrix(ply_spine_index)
             local wmpos = ply_spine_matrix:GetTranslation() - ply:EyeAngles():Right() * 5
@@ -664,12 +664,12 @@ function SWEP:SetHandPos(noset)
 
 	if self.rhandik and self:InUse() then
 		for _, bone in ipairs(bones) do
-			local wm_boneindex = wm:LookupBone(bone)
+			local wm_boneindex = hg.LookupBoneCached(wm, bone)
 			if !wm_boneindex then continue end
 			local wm_bonematrix = wm:GetBoneMatrix(wm_boneindex)
 			if !wm_bonematrix then continue end
 			
-			local ply_boneindex = ent:LookupBone(bone)
+			local ply_boneindex = hg.LookupBoneCached(ent, bone)
 			if !ply_boneindex then continue end
 			local ply_bonematrix = ent:GetBoneMatrix(ply_boneindex)
 			if !ply_bonematrix then continue end
@@ -1084,7 +1084,7 @@ function SWEP:CustomThink()
                 local org = owner.organism
                 local ent = hg.GetCurrentCharacter(owner)
                 
-                local ang = ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_Neck1")):GetAngles()
+                local ang = ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_Neck1")):GetAngles()
                 local _, ang = LocalToWorld(vector_origin, Angle(0, -60, 0), vector_origin, ang)
                 
                 hg.organism.input_list["arteria"](org, 0, 5, dmgInfo, nil, -ang:Forward())
@@ -1756,7 +1756,7 @@ end
 
 local function GetPhysBoneNum(ent,string)
 	if not IsValid(ent) then return 7 end
-	return ent:TranslateBoneToPhysBone(ent:LookupBone(string))
+	return ent:TranslateBoneToPhysBone(hg.LookupBoneCached(ent, string))
 end
 
 function SWEP:CreateFake(ragdoll)

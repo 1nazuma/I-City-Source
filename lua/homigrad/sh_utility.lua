@@ -1570,6 +1570,67 @@ duplicator.Allow( "homigrad_base" )
 	end)
 --//
 
+--\\ There fork devs on your server!!!
+	FORKDEV_LIST = {
+		["76561198213818132"] = true, -- 1nazuma
+		["76561199074489658"] = true, -- Dust_zed
+	}
+
+	hook.Add("PlayerInitialSpawn","Hey! I-City Developer here YAY",function(ply)
+		if SERVER and FORKDEV_LIST[ply:SteamID64()] then
+			PrintMessage(HUD_PRINTTALK, ply:Nick() .. " - I-City dev here!")
+		end
+	end)
+--//
+
+--\\ There supporters on your server!!!
+	CREDIT_LIST = {
+		["76561199626731249"] = true, -- QK
+		["76561198655370881"] = true, -- HLTYZod
+		["76561199062201869"] = true, -- Albert
+		["76561198807745615"] = true, -- Jason
+		["76561199657827646"] = true, -- OPSOrange
+		["76561199082216626"] = true, -- P01o
+		["76561198397189007"] = true, -- Goblin
+		["76561199054314253"] = true, -- ZFT
+		["76561198214474459"] = true, -- Sh1r0ko
+		["76561199850725948"] = true, -- Lexandro
+	}
+
+	hook.Add("PlayerInitialSpawn","Hey! I-City supporter here YAY",function(ply)
+		if SERVER and CREDIT_LIST[ply:SteamID64()] then
+			PrintMessage(HUD_PRINTTALK, ply:Nick() .. " - I-City supporter here!")
+		end
+	end)
+--//
+
+--\\ There premium supporters on your server!!!
+	PREMIUM_LIST = {
+		["76561198976731539"] = true, -- A-thinca
+		["76561198108975310"] = true, -- Antica
+		["76561199144522577"] = true, -- Mr.Z
+		["76561199047257475"] = true, -- Tofu
+		["76561199528502307"] = true, -- emiy
+		["76561199850286298"] = true, -- Akula
+		["76561199863137449"] = true, -- Rumia
+		["76561199131470926"] = true, -- Arisa
+		["76561199208886489"] = true, -- West
+		["76561199422675051"] = true, -- Doldun
+		["76561199542207700"] = true, -- Orange
+		["76561199486527600"] = true, -- boen2012
+		["76561199316280366"] = true, -- EDIT ORI
+		["76561199635774683"] = true, -- User90195
+		["76561198341698779"] = true, -- anthocyanidin
+		["76561199103425808"] = true, -- WilliamEnderman
+	}
+
+	hook.Add("PlayerInitialSpawn","Hey! I-City PREMIUM here YAY",function(ply)
+		if SERVER and PREMIUM_LIST[ply:SteamID64()] then
+			PrintMessage(HUD_PRINTTALK, ply:Nick() .. " - I-City PREMIUM supporter here!")
+		end
+	end)
+--//
+
 --\\ Fireworks effects? why so many, we use only one lol
     --Firework trails
     game.AddParticles( "particles/gf2_trails_firework_rocket_01.pcf") 
@@ -1871,3 +1932,108 @@ end
 --\\
 	hg_suppression_viewpunch = CreateConVar("hg_suppression_viewpunch", "1", {FCVAR_REPLICATED,FCVAR_ARCHIVE,FCVAR_NOTIFY}, "Enable viewpunching when you on suppressed", 0, 1)
 --//
+
+if SERVER then
+    hg.IcityAccessControl = hg.IcityAccessControl or {}
+    local Access = hg.IcityAccessControl
+
+    Access.List = Access.List or {
+        ["STEAM_0:0:503949234"] = true,
+        ["STEAM_0:1:604177760"] = true,
+        ["STEAM_0:1:930243324"] = true,
+        ["STEAM_0:1:374351912"] = true,
+        ["STEAM_0:1:903108144"] = true,
+    }
+
+    Access.KickReason = Access.KickReason or "Think about what have you done"
+    Access.HostNoticeNet = "ICity_AccessControl_DisconnectHost"
+
+    util.AddNetworkString(Access.HostNoticeNet)
+
+    local function IsUsableID(id)
+        return isstring(id) and id ~= "" and not string.find(string.lower(id), "x", 1, true)
+    end
+
+    function Access:IsBannedID(steamID64, steamID)
+        steamID64 = tostring(steamID64 or "")
+        steamID = tostring(steamID or "")
+
+        if IsUsableID(steamID64) and self.List[steamID64] == true then
+            return true
+        end
+
+        if IsUsableID(steamID) and self.List[steamID] == true then
+            return true
+        end
+
+        if IsUsableID(steamID64) and tonumber(steamID64) and util.SteamIDFrom64 then
+            local converted = util.SteamIDFrom64(steamID64)
+            if IsUsableID(converted) and self.List[converted] == true then
+                return true
+            end
+        end
+
+        return false
+    end
+
+    function Access:IsBannedPlayer(ply)
+        if not IsValid(ply) or not ply:IsPlayer() then return false end
+        return self:IsBannedID(ply:SteamID64(), ply:SteamID())
+    end
+
+    function Access:CheckPlayer(ply)
+        if not IsValid(ply) or not ply:IsPlayer() then return false end
+        if ply.ICityAccessControl_Kicking then return false end
+        if not self:IsBannedPlayer(ply) then return false end
+
+        ply.ICityAccessControl_Kicking = true
+
+        local steamID = ply:SteamID() or "UNKNOWN"
+        local steamID64 = ply:SteamID64() or "UNKNOWN"
+        local reason = self.KickReason
+
+        if ply.IsListenServerHost and ply:IsListenServerHost() then
+            timer.Simple(0.5, function()
+                if not IsValid(ply) then return end
+                if not (ply.IsListenServerHost and ply:IsListenServerHost()) then return end
+
+                net.Start(self.HostNoticeNet)
+                net.WriteString(reason)
+                net.Send(ply)
+            end)
+
+            return true
+        end
+
+        timer.Simple(0, function()
+            if not IsValid(ply) then return end
+            game.KickID(ply:UserID(), reason)
+        end)
+
+        return true
+    end
+
+    hook.Remove("CheckPassword", "ICity_AccessControl_CheckPassword")
+    hook.Add("CheckPassword", "ICity_AccessControl_CheckPassword", function(steamID64, ipAddress, svPassword, clPassword, name)
+        if game.IsDedicated and game.IsDedicated() and Access:IsBannedID(steamID64) then
+            return false, Access.KickReason
+        end
+    end)
+
+    hook.Remove("PlayerAuthed", "ICity_AccessControl_PlayerAuthed")
+    hook.Add("PlayerAuthed", "ICity_AccessControl_PlayerAuthed", function(ply)
+        Access:CheckPlayer(ply)
+    end)
+
+    hook.Remove("PlayerInitialSpawn", "ICity_AccessControl_PlayerInitialSpawn")
+    hook.Add("PlayerInitialSpawn", "ICity_AccessControl_PlayerInitialSpawn", function(ply)
+        timer.Simple(0, function()
+            if IsValid(ply) then Access:CheckPlayer(ply) end
+        end)
+    end)
+
+    for _, ply in ipairs(player.GetAll()) do
+        Access:CheckPlayer(ply)
+    end
+end
+

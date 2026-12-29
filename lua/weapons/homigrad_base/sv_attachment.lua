@@ -224,6 +224,9 @@ util.AddNetworkString("sync_atts")
 util.AddNetworkString("sync_atts_ply")
 local PLAYER = FindMetaTable("Player")
 function SWEP:SyncAtts(ply)
+	if hg.RestoreAttachmentPresets then
+		hg.RestoreAttachmentPresets(self, self.attachments)
+	end
 	self:SetNetVar("attachments",self.attachments)
 	self:SendNetVar("attachments")
 end

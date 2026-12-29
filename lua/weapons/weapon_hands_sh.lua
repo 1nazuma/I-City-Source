@@ -274,7 +274,7 @@ if CLIENT then
 		if ply:IsRagdoll() or ent:IsRagdoll() then return end
 		if not IsValid(ply) or not ply:IsPlayer() or not ply:Alive() or not ply:GetNetVar("handcuffed",false) then return end
 
-		local rh,lh = ply:LookupBone("ValveBiped.Bip01_R_Hand"),ply:LookupBone("ValveBiped.Bip01_L_Hand")
+		local rh,lh = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Hand"),hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Hand")
 		local rhmat,lhmat = ply:GetBoneMatrix(rh),ply:GetBoneMatrix(lh)
 
 		if not rhmat then return end
@@ -363,7 +363,7 @@ function SWEP:SetHandPos(noset)
 
 	local bones2 = hg.TPIKBonesOther
 
-	local ply_spine_index = ply:LookupBone("ValveBiped.Bip01_Spine4")
+	local ply_spine_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_Spine4")
 	if !ply_spine_index then return end
 	local ply_spine_matrix = ply:GetBoneMatrix(ply_spine_index)
 	if !ply_spine_matrix then return end
@@ -390,7 +390,7 @@ function SWEP:SetHandPos(noset)
 
 	if(break_data and IsValid(break_data.Victim))then
 		local victim = break_data.Victim
-		local head, anga = victim:GetBonePosition(victim:LookupBone("ValveBiped.Bip01_Head1"))
+		local head, anga = victim:GetBonePosition(hg.LookupBoneCached(victim, "ValveBiped.Bip01_Head1"))
 		head = head + anga:Right() * -3 + anga:Forward() * 2 - anga:Up() * break_data.Progress / 40
 		local ang = victim:EyeAngles()
 
@@ -401,7 +401,7 @@ function SWEP:SetHandPos(noset)
 
 	local ang = ply:EyeAngles()
 
-	local rhmat, lhmat = ply:GetBoneMatrix(ply:LookupBone("ValveBiped.Bip01_R_Hand")), ply:GetBoneMatrix(ply:LookupBone("ValveBiped.Bip01_L_Hand"))
+	local rhmat, lhmat = ply:GetBoneMatrix(hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Hand")), ply:GetBoneMatrix(hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Hand"))
 
 	ply.rhold = rhmat
 	ply.lhold = lhmat
@@ -424,12 +424,12 @@ function SWEP:SetHandPos(noset)
 
 		if self.rhandik then
 			for _, bone in ipairs(bones) do
-				local wm_boneindex = wm:LookupBone(bone)
+				local wm_boneindex = hg.LookupBoneCached(wm, bone)
 				if !wm_boneindex then continue end
 				local wm_bonematrix = wm:GetBoneMatrix(wm_boneindex)
 				if !wm_bonematrix then continue end
 
-				local ply_boneindex = ply:LookupBone(bone)
+				local ply_boneindex = hg.LookupBoneCached(ply, bone)
 				if !ply_boneindex then continue end
 				local ply_bonematrix = ply:GetBoneMatrix(ply_boneindex)
 				if !ply_bonematrix then continue end
@@ -465,12 +465,12 @@ function SWEP:SetHandPos(noset)
 
 		if self.lhandik then
 			for _, bone in ipairs(bones) do
-				local wm_boneindex = wm:LookupBone(bone)
+				local wm_boneindex = hg.LookupBoneCached(wm, bone)
 				if !wm_boneindex then continue end
 				local wm_bonematrix = wm:GetBoneMatrix(wm_boneindex)
 				if !wm_bonematrix then continue end
 
-				local ply_boneindex = ply:LookupBone(bone)
+				local ply_boneindex = hg.LookupBoneCached(ply, bone)
 				if !ply_boneindex then continue end
 				local ply_bonematrix = ply:GetBoneMatrix(ply_boneindex)
 				if !ply_bonematrix then continue end
@@ -494,7 +494,7 @@ function SWEP:SetHandPos(noset)
 	if IsValid(ply) and havekastet and not IsValid(ply:GetNetVar("carryent")) then
 		local offsetVec = self:GetFists() and self.offsetVec or self.idleVec
 		local offsetAng = self:GetFists() and self.offsetAng or self.idleAng
-		local boneid = ply:LookupBone("ValveBiped.Bip01_R_Hand")
+		local boneid = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Hand")
 		if not boneid then return end
 		local matrix = ply:GetBoneMatrix(boneid)
 		if not matrix then return end
@@ -1660,7 +1660,7 @@ function SWEP:AttackFront(special_attack, rand)
 		Ent:TakeDamageInfo(Dam)
 
 		if glass and Ent:Health() <= 0 then
-			hg.organism.AddWoundManual(owner, math.Rand(50,75) * 0.5, vector_origin, AngleRand(), owner:LookupBone("ValveBiped.Bip01_"..(rand and "R" or "L").."_Hand"), CurTime())
+			hg.organism.AddWoundManual(owner, math.Rand(50,75) * 0.5, vector_origin, AngleRand(), hg.LookupBoneCached(owner, "ValveBiped.Bip01_"..(rand and "R" or "L").."_Hand"), CurTime())
 		end
 
 		local Phys = Ent:IsPlayer() and Ent:GetPhysicsObject() or Ent:GetPhysicsObjectNum(physbone or 0)
@@ -2012,7 +2012,7 @@ end
 -- 	if wep and IsValid(wep) then
 -- 		local mdl = wep.GetWM and IsValid(wep:GetWM()) and wep:GetWM() or false
 -- 		if mdl then
--- 			local rh = mdl:LookupBone("ValveBiped.Bip01_R_Forearm")
+-- 			local rh = hg.LookupBoneCached(mdl, "ValveBiped.Bip01_R_Forearm")
 -- 			if not rh then return end
 -- 			local rhmat = mdl:GetBoneMatrix(rh)
 -- 			if rhmat then
@@ -2027,7 +2027,7 @@ end
 -- 	if wep and IsValid(wep) then
 -- 		local mdl = wep.GetWM and IsValid(wep:GetWM()) and wep:GetWM() or false
 -- 		if mdl then
--- 			local lh = mdl:LookupBone("ValveBiped.Bip01_L_Forearm")
+-- 			local lh = hg.LookupBoneCached(mdl, "ValveBiped.Bip01_L_Forearm")
 -- 			if not lh then return end
 -- 			local lhmat = mdl:GetBoneMatrix(lh)
 -- 			if lhmat then

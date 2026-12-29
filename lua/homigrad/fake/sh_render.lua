@@ -26,7 +26,7 @@ local IsValid, math_Clamp = IsValid, math.Clamp
 				newmat:SetAngles(q3:Angle())
 				newmat:SetScale(m1:GetScale())
 
-				if i == ent:LookupBone("ValveBiped.Bip01_Head1") and lply == GetViewEntity() and lply == ply then
+				if i == hg.LookupBoneCached(ent, "ValveBiped.Bip01_Head1") and lply == GetViewEntity() and lply == ply then
 					newmat:SetScale(vecSmall)
 					//ply.headm = newmat
 				end
@@ -66,20 +66,25 @@ local IsValid, math_Clamp = IsValid, math.Clamp
 
 		local wep = ply.GetActiveWeapon and ply:GetActiveWeapon()
 
-		local lkp = ent.LookupBone and ent:LookupBone("ValveBiped.Bip01_Head1")
+		local lkp = ent.LookupBone and hg.LookupBoneCached(ent, "ValveBiped.Bip01_Head1")
 		if !ent.GetManipulateBoneScale or !lkp then return end
 
-		if IsValid(ply.OldRagdoll) then
+		local oldRagdollValid = IsValid(ply.OldRagdoll)
+		if oldRagdollValid then
 			ply:SetupBones()
 		end
 
 		hg.RenderWeapons(ent, ply)
 
-		ent:SetupBones()
+		-- When both names point at the player, the old-ragdoll path already
+		-- rebuilt this exact skeleton above.
+		if not (oldRagdollValid and ent == ply) then
+			ent:SetupBones()
+		end
 
 		hg.MainTPIKFunction(ent, ply, wep)
 
-		if IsValid(ply.OldRagdoll) then
+		if oldRagdollValid then
 			hg.SmoothUnfake(ent, ply)
 		end
 
@@ -110,9 +115,13 @@ local IsValid, math_Clamp = IsValid, math.Clamp
 		--if !current:IsEqualTol(wawanted, 0.01) then
 			--ent:ManipulateBoneScale(lkp, wawanted)
 			local mat = ent:GetBoneMatrix(lkp)
+			local headScaleChanged = false
 			if !(Glide and Glide.Camera and !Glide.Camera.isInFirstPerson and lply == ply and lply:InVehicle() and hg.NoCameraInCar(lply:GetVehicle())) then
 				if (!hg_thirdperson:GetBool() and !hg_gopro:GetBool() and (ent == ply or (!hg_ragdollcombat:GetBool() or hg_firstperson_ragdoll:GetBool()))) or (hg_firstperson_death:GetBool() and follow == ent) then
-					mat:SetScale(wawanted)
+					if not mat:GetScale():IsEqualTol(wawanted, 0.01) then
+						mat:SetScale(wawanted)
+						headScaleChanged = true
+					end
 				end
 			end
 			--angfuck[3] = -GetViewPunchAngles2()[2] - GetViewPunchAngles3()[2]
@@ -120,7 +129,12 @@ local IsValid, math_Clamp = IsValid, math.Clamp
 			--local _, ang = LocalToWorld(vector_origin, angfuck, vector_origin, mat:GetAngles())
 			--mat:SetAngles(ang)
 
-			hg.bone_apply_matrix(ent, lkp, mat)
+			-- No scale change means the head subtree is already in the
+			-- desired state. Do not recursively rewrite every facial and hair
+			-- bone under the head on this frame.
+			if headScaleChanged then
+				hg.bone_apply_matrix(ent, lkp, mat)
+			end
 		--end
 
 		--hg.CoolGloves(ent, ply, wep)

@@ -95,11 +95,83 @@ lodset = false
 
 local hg_optimise_scopes = GetConVar("hg_optimise_scopes") or CreateClientConVar("hg_optimise_scopes", "1", true, false, "Enable this if scoping makes your fps cry (1 - lowers quality of props around you, 2 - \"disables\" main render)", 0, 2)
 local hg_show_hitposmuzzle = ConVarExists("hg_show_hitposmuzzle") and GetConVar("hg_show_hitposmuzzle") or CreateClientConVar("hg_show_hitposmuzzle", "0", false, false, "shows weapons crosshair, work only ведьма admin rank or sv_cheats 1")
+local hg_scope_always_render = ConVarExists("hg_scope_always_render") and GetConVar("hg_scope_always_render") or CreateClientConVar("hg_scope_always_render", 0, true, false, "Render the magnified scope view even when not aiming (legacy behavior).", 0, 1)
 
 local angaddhuy = Angle(0,0,0)
 local scrw, scrh = ScrW(), ScrH() --retarded
+local SCOPE_FADE_TIME = 1
+
+local function clearScopeRT(self)
+	render.PushRenderTarget(rtmat, 0, 0, rtsize, rtsize)
+	render.Clear(0, 0, 0, 255)
+	render.PopRenderTarget()
+	local scopeMat = self.mat or mat2
+	scopeMat:SetTexture("$basetexture", rtmat)
+end
+
+local function drawScopeCloseOverlay(scopeMat, fade)
+	-- The scope mask is opaque except for a soft transparent circle in its
+	-- center. Shrinking the quad closes that circle while the solid rectangles
+	-- cover everything outside the quad, giving a smooth black-ring closure.
+	local ease = fade * fade * (3 - 2 * fade)
+	local size = rtsize * 12 * (1 - ease)
+	local center = rtsize * 0.5
+	local half = size * 0.5
+	local left = math.max(center - half, 0)
+	local right = math.min(center + half, rtsize)
+	local top = math.max(center - half, 0)
+	local bottom = math.min(center + half, rtsize)
+
+	surface.SetDrawColor(0, 0, 0, 255)
+	if top > 0 then surface.DrawRect(0, 0, rtsize, top) end
+	if bottom < rtsize then surface.DrawRect(0, bottom, rtsize, rtsize - bottom) end
+	if left > 0 then surface.DrawRect(0, top, left, bottom - top) end
+	if right < rtsize then surface.DrawRect(right, top, rtsize - right, bottom - top) end
+
+	if size > 0 then
+		surface.SetMaterial(scopeMat)
+		surface.DrawTexturedRect(center - half, center - half, size, size)
+	end
+end
+
 function SWEP:DoRT()
 	LOW_RENDER = nil
+
+	-- DrawHUD calls every attached scope's sightFunction each frame. The
+	-- screen-space proximity check below is not an aiming test: with TPIK/Fake
+	-- world models the weapon points along the player's aim vector even when
+	-- it is lowered, so the scope can stay within the check radius and render
+	-- its scene every frame without aiming. Gate the render target on the same
+	-- zoom state used by the camera instead. On leaving zoom keep rendering
+	-- briefly while the black ring closes over the lens, then stop.
+	local fadeT
+	if hg_scope_always_render:GetBool() then
+		self.scopeFadeStart = nil
+	else
+		local zoomed = self:IsZoom()
+		if zoomed then
+			self.scopeFadeStart = nil
+		else
+			if self.scopeFadeStart == nil then
+				if not self.scopeRTRendered then
+					self.isscoping = false
+					return
+				end
+				self.scopeFadeStart = CurTime()
+			end
+
+			local elapsed = CurTime() - self.scopeFadeStart
+			if elapsed >= SCOPE_FADE_TIME then
+				self.scopeFadeStart = nil
+				self.scopeRTRendered = nil
+				self.isscoping = false
+				clearScopeRT(self)
+				return
+			end
+
+			fadeT = math.Clamp(elapsed / SCOPE_FADE_TIME, 0, 1)
+		end
+	end
 	
 	local gun = self:GetWeaponEntity()
 	local att = self:GetMuzzleAtt(gun, true)
@@ -177,6 +249,7 @@ function SWEP:DoRT()
 	local diffa = Vector((scr1.x-scr2.x) / scrw,(scr1.y-scr2.y) / scrh)
 
 	render.PushRenderTarget(rtmat, 0, 0, rtsize, rtsize)
+	self.scopeRTRendered = true
 	RENDERING_SCOPE = self
 	render.Clear(1, 1, 1, 255)
 	render.SetWriteDepthToDestAlpha( false )
@@ -186,7 +259,7 @@ function SWEP:DoRT()
 	diffa[1] = diffa[1] * ScrW() * 2
 	diffa[2] = diffa[2] * ScrH() * 2
 
-	if diffa:LengthSqr() < 10000.0 * (rtsize / 512) / (self.scope_blackout / 400) then
+	if fadeT or diffa:LengthSqr() < 10000.0 * (rtsize / 512) / (self.scope_blackout / 400) then
 		if hg_optimise_scopes:GetInt() >= 2 then
 			--LOW_RENDER = true
 			--render.UpdateScreenEffectTexture()
@@ -250,6 +323,7 @@ function SWEP:DoRT()
 			surface.DrawTexturedRectRotatedHuy(0, 0, blackout * 0.75 * rtsize / 512 + 512, blackout * rtsize / 512 * 0.75 + 512, 0, -diffa[2] * 2 * distMul + rtsize / 2, -diffa[1] * 2 * distMul + rtsize / 2)
 			if self.SightDrawFunc then self:SightDrawFunc() end
 			if optic and foundatt.SightDrawFunc then foundatt.SightDrawFunc(self) end
+			if fadeT then drawScopeCloseOverlay(self.scopemat, fadeT) end
 			--surface.DrawTexturedRectRotatedHuy(rtsize / 2, rtsize / 2, blackout * rtsize / 512 + 100, blackout * rtsize / 512 + 100, self.rot, -scope_pos[3] * (self.scope_blackout * blackout / 4000), -scope_pos[2] * (self.scope_blackout * blackout / 4000))
 		cam.End2D()
 		render.PopFilterMin()

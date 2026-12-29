@@ -91,6 +91,45 @@ function hg.SetAttachment(tbl,att,wep)
 	tbl[placement] = i and wep.availableAttachments[placement][i] or {att, {}}
 end
 
+-- Preset/loadout addons often store SWEP:GetInfo() through JSON. JSON cannot
+-- represent the Vector in availableAttachments[slot][n][2], so the saved
+-- attachment keeps its ID but loses the weapon-specific position offset.
+-- Restore the entry from the current weapon definition so restored presets
+-- place attachments exactly like a fresh manual install.
+function hg.RestoreAttachmentPresets(wep, attachments)
+	if not IsValid(wep) and not istable(wep) then return attachments end
+	if not istable(attachments) then return attachments end
+
+	local available = wep.availableAttachments
+	if not istable(available) then return attachments end
+	local controlKeys = {
+		mount = true,
+		mountAngle = true,
+		mountType = true,
+		empty = true,
+		removehuy = true,
+		cannotremove = true,
+		noblock = true,
+	}
+
+	for plc, att in pairs(attachments) do
+		local attName = istable(att) and (att[1] or att["1"]) or att
+		if isstring(attName) and attName ~= "" then
+			local list = available[plc]
+			if istable(list) then
+				for key, preset in pairs(list) do
+					if not (isstring(key) and controlKeys[key]) and istable(preset) and (preset[1] or preset["1"]) == attName then
+						attachments[plc] = preset
+						break
+					end
+				end
+			end
+		end
+	end
+
+	return attachments
+end
+
 function SWEP:HasAttachment(whereabouts, attachment)
 	if whereabouts == "sight" and attachment == "optic" and self.scopedef then return true, false end
 	if not self.attachments then return false end
@@ -435,8 +474,12 @@ if CLIENT then
 	local function removeFlashlights(self)
 		if self.flashlight and self.flashlight:IsValid() then
 			self.flashlight:Remove()
-			self.flashlight = nil
 		end
+		self.flashlight = nil
+		self.flashlightConfig = nil
+		self.flashlightConfigMat = nil
+		self.flashlightConfigShadows = nil
+		self.flashlightupdate = nil
 	end
 
 	local vecZero, angZero = Vector(0, 0, 0), Angle(0, 0, 0)
@@ -445,8 +488,12 @@ if CLIENT then
 	local mat3 = Material("effects/flashlight/soft")
 	local mat4 = Material("sprites/light_ignorez", "alphatest")
 	local colorTransparent = Color(0,0,0,0)
+	local FLASHLIGHT_UPDATE_INTERVAL = 0.033
 	function SWEP:DrawLaser()
-		if not self.shouldTransmit then return end
+		if not self.shouldTransmit then
+			removeFlashlights(self)
+			return
+		end
 		local laser = self.attachments.underbarrel
 		if not laser or table.IsEmpty(laser) and not self.laser then return end
 		local attachmentData
@@ -487,58 +534,57 @@ if CLIENT then
 			end
 		--]]
 
-		if (self.lasertoggle == 2 or self.lasertoggle == 3) and attachmentData.supportFlashlight and (not attachmentData.nvgFlashlight or (lply.NVGEnabled)) then
-			self.flashlight = self.flashlight or ProjectedTexture()
-			local tr = util.TraceLine({
-				start = pos + ang:Forward() * 10,
-				endpos = pos + ang:Forward() * 400 ,
-				filter = {self, self:GetOwner(), self:GetWeaponEntity(), model, LocalPlayer()},
-				mask = MASK_VISIBLE
-			})
-			if tr.Hit then
-				--local dlight = DynamicLight( self:EntIndex() )
-				--if ( dlight ) then
-				--	local frac = (1 - tr.Fraction)
-				--	if (1 - tr.Fraction) > 0.96 then
-				--		frac = 0
-				--	end
-				--	self.DynmanicFlashlightLerpFrac = LerpFT(0.05,self.DynmanicFlashlightLerpFrac or frac, frac)
-				--	dlight.pos = tr.HitPos + tr.HitNormal * 30
-				--	dlight.r = 255
-				--	dlight.g = 255
-				--	dlight.b = 255
-				--	dlight.brightness = 1 * self.DynmanicFlashlightLerpFrac
-				--	dlight.decay = 200
-				--	dlight.size = 556 * self.DynmanicFlashlightLerpFrac
-				--	dlight.dietime = CurTime() + 0.1
-				--end
+		local owner = self:GetOwner()
+		local ownerActive = IsValid(owner) and (not owner:IsPlayer() or owner:GetActiveWeapon() == self)
+		if ownerActive and hg.FlashlightInRange(pos + ang:Forward() * 10, owner) and (self.lasertoggle == 2 or self.lasertoggle == 3) and attachmentData.supportFlashlight and (not attachmentData.nvgFlashlight or (lply.NVGEnabled)) then
+			if not self.flashlight or not self.flashlight:IsValid() then
+				self.flashlight = ProjectedTexture()
+				self.flashlightConfig = nil
+				self.flashlightConfigMat = nil
+				self.flashlightConfigShadows = nil
+				self.flashlightupdate = nil
 			end
-			if self.flashlight and self.flashlight:IsValid() then
-				self.flashlight:SetTexture((attachmentData.mat or mat3):GetTexture("$basetexture"))
-				self.flashlight:SetFarZ(attachmentData.farZ or 1500)
-				self.flashlight:SetHorizontalFOV(attachmentData.size or 50)
-				self.flashlight:SetVerticalFOV(attachmentData.size or 50)
-				self.flashlight:SetConstantAttenuation(attachmentData.brightness2 or 1)
-				self.flashlight:SetLinearAttenuation(attachmentData.brightness or 50)
-				self.flashlight:SetPos(pos + ang:Forward() * 10)
-				self.flashlight:SetAngles(ang)
-				if (self.flashlightupdate or 0) < CurTime() then 
-					self.flashlightupdate = CurTime() + 0.01
-					self.flashlight:Update()
+
+			local flashlightMat = attachmentData.mat or mat3
+			local useShadows = hg.FlashlightShadowsEnabled()
+			if self.flashlightConfig ~= attachmentData or self.flashlightConfigMat ~= flashlightMat or self.flashlightConfigShadows ~= useShadows then
+				local flash = self.flashlight
+				flash:SetTexture(flashlightMat:GetTexture("$basetexture"))
+				flash:SetFarZ(attachmentData.farZ or 1500)
+				flash:SetHorizontalFOV(attachmentData.size or 50)
+				flash:SetVerticalFOV(attachmentData.size or 50)
+				flash:SetConstantAttenuation(attachmentData.brightness2 or 1)
+				flash:SetLinearAttenuation(attachmentData.brightness or 50)
+				flash:SetEnableShadows(useShadows)
+				self.flashlightConfig = attachmentData
+				self.flashlightConfigMat = flashlightMat
+				self.flashlightConfigShadows = useShadows
+				self.flashlightupdate = 0
+			end
+
+			local flash = self.flashlight
+			if flash and flash:IsValid() then
+				if (self.flashlightupdate or 0) < CurTime() then
+					self.flashlightupdate = CurTime() + FLASHLIGHT_UPDATE_INTERVAL
+					flash:SetPos(pos + ang:Forward() * 10)
+					flash:SetAngles(ang)
+					flash:Update()
 				end
+
 				local view = render.GetViewSetup(true)
 				local deg = ang:Forward():Dot(view.angles:Forward())
-				
-				local chekvisible = util.TraceLine({
-					start = pos + ang:Forward() * 10,
-					endpos = view.origin,
-					filter = {self, self:GetOwner(), self:GetWeaponEntity(), model, LocalPlayer()},
-					mask = MASK_VISIBLE
-				})
-				if deg < 0 and not chekvisible.Hit then
-					render.SetMaterial(mat2)
-					render.DrawSprite(pos + ang:Forward() * 0.5, 200 * math.min(deg, 0), 20 * math.min(deg, 0), color_white)
-					render.DrawSprite(pos + ang:Forward() * 0.5, 50 * math.min(deg, 0), 150 * math.min(deg, 0), color_white)
+				if deg < 0 then
+					local chekvisible = util.TraceLine({
+						start = pos + ang:Forward() * 10,
+						endpos = view.origin,
+						filter = {self, self:GetOwner(), self:GetWeaponEntity(), model, LocalPlayer()},
+						mask = MASK_VISIBLE
+					})
+					if not chekvisible.Hit then
+						render.SetMaterial(mat2)
+						render.DrawSprite(pos + ang:Forward() * 0.5, 200 * math.min(deg, 0), 20 * math.min(deg, 0), color_white)
+						render.DrawSprite(pos + ang:Forward() * 0.5, 50 * math.min(deg, 0), 150 * math.min(deg, 0), color_white)
+					end
 				end
 			end
 		else
@@ -609,16 +655,18 @@ if CLIENT then
 				deg = math.ease.InBack(-deg-0.355)*40
 				deg = -deg
 				local distance = math.min(pos:Distance(view.origin)/200,3)
-				local chekvisible = util.TraceLine({
-					start = pos + ang:Forward() * 10,
-					endpos = view.origin,
-					filter = {self, self:GetOwner(), self:GetWeaponEntity(), model, LocalPlayer()},
-					mask = MASK_VISIBLE
-				})
-				if deg < 0 and not chekvisible.Hit then
-					render.SetMaterial(mat2)
-					render.DrawSprite(pos + ang:Forward() * 3, 125 * math.min(deg, 0)*math.max(distance,1), 55 * math.min(deg, 0)*math.max(distance,1), attachmentData.color)
-					render.DrawSprite(pos + ang:Forward() * 3, 55 * math.min(deg, 0)*math.max(distance,1), 125 * math.min(deg, 0)*math.max(distance,1), attachmentData.color)
+				if deg < 0 then
+					local chekvisible = util.TraceLine({
+						start = pos + ang:Forward() * 10,
+						endpos = view.origin,
+						filter = {self, self:GetOwner(), self:GetWeaponEntity(), model, LocalPlayer()},
+						mask = MASK_VISIBLE
+					})
+					if not chekvisible.Hit then
+						render.SetMaterial(mat2)
+						render.DrawSprite(pos + ang:Forward() * 3, 125 * math.min(deg, 0)*math.max(distance,1), 55 * math.min(deg, 0)*math.max(distance,1), attachmentData.color)
+						render.DrawSprite(pos + ang:Forward() * 3, 55 * math.min(deg, 0)*math.max(distance,1), 125 * math.min(deg, 0)*math.max(distance,1), attachmentData.color)
+					end
 				end
 			--end
 		end

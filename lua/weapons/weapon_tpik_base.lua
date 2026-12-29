@@ -1,4 +1,4 @@
-﻿if SERVER then AddCSLuaFile() end
+if SERVER then AddCSLuaFile() end
 SWEP.PrintName = "TPIK Base"
 SWEP.Instructions = "Tpik Base"
 SWEP.Category = "ZCity Anims items"
@@ -183,7 +183,7 @@ if CLIENT then
 		end
 
         if IsValid(owner) and not (ent == owner or hg.KeyDown(owner,IN_USE) or (owner:GetNetVar("lastFake",0) > CurTime())) then
-            local bon = ent:LookupBone("ValveBiped.Bip01_R_Hand")
+            local bon = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Hand")
             if not bon then return end
             local mat = ent:GetBoneMatrix(bon)
             if not mat then return end
@@ -201,16 +201,16 @@ if CLIENT then
         if not self.WorldModelExchange or self.HideMeshBones then
             if self.HideMeshBones then
                 for k,v in ipairs(self.HideMeshBones) do
-                    if not WorldModel:LookupBone(v) then continue end
+                    if not hg.LookupBoneCached(WorldModel, v) then continue end
                     --print(v)
-                    --WorldModel:ManipulateBoneScale(WorldModel:LookupBone(v),vecPochtiZero)
-                    local matrix = WorldModel:GetBoneMatrix(WorldModel:LookupBone(v))
+                    --WorldModel:ManipulateBoneScale(hg.LookupBoneCached(WorldModel, v),vecPochtiZero)
+                    local matrix = WorldModel:GetBoneMatrix(hg.LookupBoneCached(WorldModel, v))
                     if self.HideMeshOnlyScale and self.HideMeshOnlyScale[v] then
                         matrix:SetScale(vecPochtiZero)
                     else
                         matrix:Zero()
                     end
-                    WorldModel:SetBoneMatrix(WorldModel:LookupBone(v),matrix)
+                    WorldModel:SetBoneMatrix(hg.LookupBoneCached(WorldModel, v),matrix)
                 end
             end
             WorldModel:DrawModel()
@@ -245,10 +245,10 @@ if CLIENT then
         end
 
         if self:IsLocal() and self.isTPIKBase then
-            local camBone = WorldModel:LookupBone(self.ViewBobCamBone or "Camera_animated") or WorldModel:LookupBone("ValveBiped.Bip01_R_Hand")
+            local camBone = hg.LookupBoneCached(WorldModel, self.ViewBobCamBone or "Camera_animated") or hg.LookupBoneCached(WorldModel, "ValveBiped.Bip01_R_Hand")
             if camBone then
                 local gAngles = WorldModel:GetBoneMatrix(camBone):GetAngles()
-                local _,gAngles = WorldToLocal(vector_origin,gAngles, WorldModel:GetPos(), WorldModel:GetBoneMatrix(WorldModel:LookupBone(self.ViewBobCamBase or "") or 0):GetAngles())
+                local _,gAngles = WorldToLocal(vector_origin,gAngles, WorldModel:GetPos(), WorldModel:GetBoneMatrix(hg.LookupBoneCached(WorldModel, self.ViewBobCamBase or "") or 0):GetAngles())
                 self.OldAngPunch = self.OldAngPunch or gAngles
                 ViewPunch( ( self.OldAngPunch - gAngles )/(self.ViewPunchDiv or 100) )
                 self.OldAngPunch = gAngles
@@ -317,7 +317,7 @@ function SWEP:SetHandPos(noset)
 
 	local bones = hg.TPIKBonesLH
 
-    local ply_spine_index = ent:LookupBone("ValveBiped.Bip01_Spine4")
+    local ply_spine_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine4")
     if !ply_spine_index then return end
     local ply_spine_matrix = ent:GetBoneMatrix(ply_spine_index)
     if !ply_spine_matrix then return end
@@ -330,19 +330,19 @@ function SWEP:SetHandPos(noset)
 	self.rhandik = self.setrh
 	self.lhandik = self.setlh and (ply:GetTable().ChatGestureWeight < 0.1)
 
-    local rhmat, lhmat = ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_R_Hand")), ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_L_Hand"))
+    local rhmat, lhmat = ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Hand")), ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand"))
 
 	ply.rhold = rhmat
 	ply.lhold = lhmat
 
 	if self.lhandik and (ent == ply or hg.KeyDown(ply,IN_USE) or (ply:GetNetVar("lastFake",0) > CurTime())) and hg.CanUseLeftHand(ply) then
 		for _, bone in ipairs(bones) do
-			local wm_boneindex = wm:LookupBone(bone)
+			local wm_boneindex = hg.LookupBoneCached(wm, bone)
 			if !wm_boneindex then continue end
 			local wm_bonematrix = wm:GetBoneMatrix(wm_boneindex)
 			if !wm_bonematrix then continue end
 			
-			local ply_boneindex = ent:LookupBone(bone)
+			local ply_boneindex = hg.LookupBoneCached(ent, bone)
 			if !ply_boneindex then continue end
 			local ply_bonematrix = ent:GetBoneMatrix(ply_boneindex)
 			if !ply_bonematrix then continue end
@@ -367,12 +367,12 @@ function SWEP:SetHandPos(noset)
 
 	if self.rhandik and (ent == ply or hg.KeyDown(ply,IN_USE) or (ply:GetNetVar("lastFake",0) > CurTime())) then
 		for _, bone in ipairs(bones) do
-			local wm_boneindex = wm:LookupBone(bone)
+			local wm_boneindex = hg.LookupBoneCached(wm, bone)
 			if !wm_boneindex then continue end
 			local wm_bonematrix = wm:GetBoneMatrix(wm_boneindex)
 			if !wm_bonematrix then continue end
 			
-			local ply_boneindex = ent:LookupBone(bone)
+			local ply_boneindex = hg.LookupBoneCached(ent, bone)
 			if !ply_boneindex then continue end
 			local ply_bonematrix = ent:GetBoneMatrix(ply_boneindex)
 			if !ply_bonematrix then continue end
@@ -654,7 +654,7 @@ end
 
 local function GetPhysBoneNum(ent,string)
 	if not IsValid(ent) then return 7 end
-	return ent:TranslateBoneToPhysBone(ent:LookupBone(string))
+	return ent:TranslateBoneToPhysBone(hg.LookupBoneCached(ent, string))
 end
 
 function SWEP:CreateFake(ragdoll)

@@ -89,8 +89,8 @@ function SWEP:SetHandPos(noset)
 	
 	if not IsValid(ply) or not ply:IsPlayer() then return end
 	
-	local rh,lh = ply:LookupBone("ValveBiped.Bip01_R_Hand"), ply:LookupBone("ValveBiped.Bip01_L_Hand")
-	local base = ply:LookupBone(self.BaseBone)
+	local rh,lh = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Hand"), hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Hand")
+	local base = hg.LookupBoneCached(ply, self.BaseBone)
 
 	local rhmat = ent:GetBoneMatrix(rh)
 	local lhmat = ent:GetBoneMatrix(lh)
@@ -184,7 +184,7 @@ function SWEP:DrawWorldModel()
 
 	WorldModel:SetModelScale(self.ModelScale or 1)
 	if IsValid(owner) then
-		local rhmat = self:SetHandPos()--owner:GetBoneMatrix(owner:LookupBone("ValveBiped.Bip01_R_Hand")) 
+		local rhmat = self:SetHandPos()--owner:GetBoneMatrix(hg.LookupBoneCached(owner, "ValveBiped.Bip01_R_Hand")) 
 		local offsetVec = self.offsetVec
 		local offsetAng = self.offsetAng
 		local matrix = rhmat

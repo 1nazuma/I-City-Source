@@ -316,11 +316,11 @@ function hg._DeprecatedDoTPIK(ply, ent, rhmat, lhmat)
         shouldfullupdate = true
     end
 
-    local ply_spine_index = ply:LookupBone("ValveBiped.Bip01_Spine4")
+    local ply_spine_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_Spine4")
     if !ply_spine_index then return end
     local ply_spine_matrix = ent:GetBoneMatrix(ply_spine_index)
 
-    local ply_head_index = ply:LookupBone("ValveBiped.Bip01_Head1")
+    local ply_head_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_Head1")
     if !ply_head_index then return end
     local ply_head_matrix = ent:GetBoneMatrix(ply_head_index)
 
@@ -336,12 +336,12 @@ function hg._DeprecatedDoTPIK(ply, ent, rhmat, lhmat)
     
     if not rhik and not lhik then return end
 
-    local ply_l_upperarm_index = ply:LookupBone("ValveBiped.Bip01_L_UpperArm")
-    local ply_r_upperarm_index = ply:LookupBone("ValveBiped.Bip01_R_UpperArm")
-    local ply_l_forearm_index = ply:LookupBone("ValveBiped.Bip01_L_Forearm")
-    local ply_r_forearm_index = ply:LookupBone("ValveBiped.Bip01_R_Forearm")
-    local ply_l_hand_index = ply:LookupBone("ValveBiped.Bip01_L_Hand")
-    local ply_r_hand_index = ply:LookupBone("ValveBiped.Bip01_R_Hand")
+    local ply_l_upperarm_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_UpperArm")
+    local ply_r_upperarm_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_UpperArm")
+    local ply_l_forearm_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Forearm")
+    local ply_r_forearm_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Forearm")
+    local ply_l_hand_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Hand")
+    local ply_r_hand_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Hand")
 
     if !ply_l_upperarm_index then return end
     if !ply_r_upperarm_index then return end
@@ -396,7 +396,7 @@ function hg._DeprecatedDoTPIK(ply, ent, rhmat, lhmat)
     local offset = vector_origin
     local r_arm_endpos = ply_r_hand_matrix:GetTranslation() + offset
     
-    local angasd = ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_Head1")):GetAngles()
+    local angasd = ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_Head1")):GetAngles()
     angasd:RotateAroundAxis(angasd:Up(), -90)
     angasd:RotateAroundAxis(angasd:Forward(), -90)
     --debugoverlay.Line(r_arm_startingpos + vector_up * 10, r_arm_startingpos + vector_up * 10 + angasd:Right() * 10, 1, color_white)
@@ -428,14 +428,14 @@ function hg._DeprecatedDoTPIK(ply, ent, rhmat, lhmat)
             hg.bone_apply_matrix(ply, ply_r_hand_index, ply_r_hand_matrix)
         end
 
-        local wrst = ent:LookupBone("ValveBiped.Bip01_R_Wrist")
+        local wrst = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Wrist")
         local wmat = wrst and ent:GetBoneMatrix(wrst)
         if wrst and wmat then
             wmat:SetAngles(ply_r_forearm_angle)
             ent:SetBoneMatrix(wrst, wmat)
         end
  
-        local wrst = ent:LookupBone("ValveBiped.Bip01_R_Ulna")
+        local wrst = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Ulna")
         local wmat = wrst and ent:GetBoneMatrix(wrst)
         if wrst and wmat then
             wmat:SetAngles(ply_r_forearm_angle)
@@ -475,12 +475,12 @@ function hg._DeprecatedDoTPIK(ply, ent, rhmat, lhmat)
                 else
                     lerp = math.ease.InOutSine(1 - math.abs(((ply.pullingTowardsStart + ply.pullingTowardsTime - CurTime()) / ply.pullingTowardsTime) * 2 - 1))
                     
-                    local ang = ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_Spine2")):GetAngles()
+                    local ang = ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine2")):GetAngles()
                     ang:RotateAroundAxis(ang:Right(), -90)
                     ang:RotateAroundAxis(ang:Up(), 90)
                     ang:RotateAroundAxis(ang:Right(), -30)
 
-                    ply_l_hand_matrix:SetTranslation(LerpVector(lerp, ply_l_hand_matrix:GetTranslation(), (ent:GetBoneMatrix(ent:LookupBone(ply.pullingTowards)):GetTranslation() + ent:GetBoneMatrix(ent:LookupBone(ply.pullingTowards)):GetAngles():Right() * -4 + ent:GetBoneMatrix(ent:LookupBone(ply.pullingTowards)):GetAngles():Up() * 5) or pos))
+                    ply_l_hand_matrix:SetTranslation(LerpVector(lerp, ply_l_hand_matrix:GetTranslation(), (ent:GetBoneMatrix(hg.LookupBoneCached(ent, ply.pullingTowards)):GetTranslation() + ent:GetBoneMatrix(hg.LookupBoneCached(ent, ply.pullingTowards)):GetAngles():Right() * -4 + ent:GetBoneMatrix(hg.LookupBoneCached(ent, ply.pullingTowards)):GetAngles():Up() * 5) or pos))
                     ply_l_hand_matrix:SetAngles(LerpAngle(math.min(lerp * 2,1), ply_l_hand_matrix:GetAngles(), ang))
 
                     if ((((ply.pullingTowardsStart + ply.pullingTowardsTime - CurTime()) / ply.pullingTowardsTime) * 2 - 1) < 0) then// || ply.pullingMagNow then
@@ -567,14 +567,14 @@ function hg._DeprecatedDoTPIK(ply, ent, rhmat, lhmat)
             hg.bone_apply_matrix(ply, ply_l_hand_index, ply_l_hand_matrix)
         end
 
-        local wrst = ent:LookupBone("ValveBiped.Bip01_L_Wrist")
+        local wrst = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Wrist")
         local wmat = wrst and ent:GetBoneMatrix(wrst)
         if wrst and wmat then
             wmat:SetAngles(ply_l_forearm_angle)
             ent:SetBoneMatrix(wrst, wmat)
         end
 
-        local wrst = ent:LookupBone("ValveBiped.Bip01_L_Ulna")
+        local wrst = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Ulna")
         local wmat = wrst and ent:GetBoneMatrix(wrst)
         if wrst and wmat then
            wmat:SetAngles(ply_l_forearm_angle)
@@ -645,7 +645,7 @@ function hg.HandMap(mdl, ent, count, left, right)
 		if not name or name == "__INVALIDBONE__" then return end
 		local dest = right[name] or left[name]
 		if dest then
-			map[#map + 1] = {index = index, name = name, bone = ent:LookupBone(dest)}
+			map[#map + 1] = {index = index, name = name, bone = hg.LookupBoneCached(ent, dest)}
 		end
 	end
 	cache[mdl] = map
@@ -684,7 +684,7 @@ function hg.MainTPIKFunction(ent, ply, wpn)
         
         //local systime = SysTime()
         if wpn.SetHandPos then
-            wpn:SetHandPos()
+            wpn:SetHandPos(nil, pass)
         end
 
         //print("sethandpos: ", SysTime() - systime)
@@ -715,7 +715,7 @@ function hg.MainTPIKFunction(ent, ply, wpn)
                 end
             end
             
-            --hg.DragHandsToPos(ent,self,ply:GetBoneMatrix(ply:LookupBone("ValveBiped.Bip01_L_Hand")):GetTranslation(),false,0,vector_up,angle_zero,ply:GetBoneMatrix(ply:LookupBone("ValveBiped.Bip01_L_Hand")):GetAngles())
+            --hg.DragHandsToPos(ent,self,ply:GetBoneMatrix(hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Hand")):GetTranslation(),false,0,vector_up,angle_zero,ply:GetBoneMatrix(hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Hand")):GetAngles())
         end
 
         //local systime = SysTime()
@@ -728,7 +728,7 @@ function hg.MainTPIKFunction(ent, ply, wpn)
         end
 		
 		if IsValid(wpn) and wpn:GetClass() == "weapon_hands_sh" and ply:GetNetVar("headcrab") then
-			local bone_matrix = ent:GetBoneMatrix(ply:LookupBone("ValveBiped.Bip01_Head1"))
+			local bone_matrix = ent:GetBoneMatrix(hg.LookupBoneCached(ply, "ValveBiped.Bip01_Head1"))
 			local pos, ang = bone_matrix:GetTranslation(), bone_matrix:GetAngles()
 			hg.DragHandsToPos(ply, ply:GetActiveWeapon(), pos + ang:Right() * 7 - ang:Forward() * 5, true, 5.5, ang:Right(), ang_head1, ang_head2)
 		end
@@ -741,12 +741,12 @@ function hg.MainTPIKFunction(ent, ply, wpn)
         //print("DoTPIK: ", SysTime() - systime)
     end
 
-    if ent ~= ply and ent.organism and ent.organism.stamina and ent.organism.stamina[1] then
+    if should and ent ~= ply and ent.organism and ent.organism.stamina and ent.organism.stamina[1] then
         local stammul = math_Clamp(1 - ent.organism.stamina[1] / 90, 0, 1)
 
-        local holdingrh = ent:GetManipulateBoneAngles(ent:LookupBone("ValveBiped.Bip01_R_Finger11"))[2] < 0
+        local holdingrh = ent:GetManipulateBoneAngles(hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Finger11"))[2] < 0
         if holdingrh then
-            local rh = ent:LookupBone("ValveBiped.Bip01_R_Hand")
+            local rh = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Hand")
             local rhmat = ent:GetBoneMatrix(rh)
 
             rhmat:SetTranslation(rhmat:GetTranslation() + VectorRand(-0.2, 0.2) * stammul)
@@ -754,9 +754,9 @@ function hg.MainTPIKFunction(ent, ply, wpn)
             hg.bone_apply_matrix(ent, rh, rhmat, nil, pass)
         end
         
-        local holdinglh = ent:GetManipulateBoneAngles(ent:LookupBone("ValveBiped.Bip01_L_Finger11"))[2] < 0
+        local holdinglh = ent:GetManipulateBoneAngles(hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Finger11"))[2] < 0
         if holdinglh then
-            local lh = ent:LookupBone("ValveBiped.Bip01_L_Hand")
+            local lh = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand")
             local lhmat = ent:GetBoneMatrix(lh)
 
             lhmat:SetTranslation(lhmat:GetTranslation() + VectorRand(-0.2, 0.2) * stammul)
@@ -818,14 +818,14 @@ function hg.CoolGloves(ent, ply)
         if not cached_huy[mdlmodel][bone1] then cached_huy[mdlmodel][bone1] = mdl:GetBoneName(bone1) end
         local bone = cached_huy[mdlmodel][bone1]
         
-        local wm_boneindex = mdl:LookupBone(bone)
+        local wm_boneindex = hg.LookupBoneCached(mdl, bone)
         if !wm_boneindex then continue end
         local wm_bonematrix = mdl:GetBoneMatrix(wm_boneindex)
         if !wm_bonematrix then continue end
         
-        local ply_boneindex = ent:LookupBone(bone) or TPIKBonesTranslate[bone] and ent:LookupBone(TPIKBonesTranslate[bone])
+        local ply_boneindex = hg.LookupBoneCached(ent, bone) or TPIKBonesTranslate[bone] and hg.LookupBoneCached(ent, TPIKBonesTranslate[bone])
         if !ply_boneindex then continue end
-        local ply_bonematrix = ent:GetBoneMatrix(ply_boneindex) or TPIKBonesTranslate[bone] and ent:GetBoneMatrix(ent:LookupBone(TPIKBonesTranslate[bone]))
+        local ply_bonematrix = ent:GetBoneMatrix(ply_boneindex) or TPIKBonesTranslate[bone] and ent:GetBoneMatrix(hg.LookupBoneCached(ent, TPIKBonesTranslate[bone]))
         if !ply_bonematrix then continue end
 
         local bonepos = ply_bonematrix:GetTranslation()
@@ -835,7 +835,7 @@ function hg.CoolGloves(ent, ply)
         if TPIKBonesTranslate[bone] == bone then
             ply_bonematrix:SetScale(vector_small2)
             //ply_bonematrix:SetTranslation(ent:GetBoneMatrix(ent:GetBoneParent(ply_boneindex)):GetTranslation())
-            ent:SetBoneMatrix(ent:LookupBone(bone), ply_bonematrix)
+            ent:SetBoneMatrix(hg.LookupBoneCached(ent, bone), ply_bonematrix)
             ply_bonematrix:SetScale(scl)
         end
         
@@ -989,30 +989,30 @@ local function solve(segments, iter, turn, pass)
 end
 
 function hg.DoTPIK(ply, ent, pass)
-    local ply_spine_index = ent:LookupBone("ValveBiped.Bip01_Head1")
+    local ply_spine_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_Head1")
     if !ply_spine_index then return end
     local ply_spine_matrix = ent:GetBoneMatrix(ply_spine_index)
 
-    local ply_pelvis_index = ent:LookupBone("ValveBiped.Bip01_Pelvis")
+    local ply_pelvis_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_Pelvis")
     if !ply_pelvis_index then return end
     local ply_pelvis_matrix = ent:GetBoneMatrix(ply_pelvis_index)
 
-    local ply_head_index = ent:LookupBone("ValveBiped.Bip01_Head1")
+    local ply_head_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_Head1")
     if !ply_head_index then return end
     local ply_head_matrix = ent:GetBoneMatrix(ply_head_index)
 
-    local ply_l_clavicle_index = ent:LookupBone("ValveBiped.Bip01_L_Clavicle")
-    local ply_r_clavicle_index = ent:LookupBone("ValveBiped.Bip01_R_Clavicle")
-    local ply_l_upperarm_index = ent:LookupBone("ValveBiped.Bip01_L_UpperArm")
-    local ply_r_upperarm_index = ent:LookupBone("ValveBiped.Bip01_R_UpperArm")
-    local ply_l_forearm_index = ent:LookupBone("ValveBiped.Bip01_L_Forearm")
-    local ply_r_forearm_index = ent:LookupBone("ValveBiped.Bip01_R_Forearm")
-    local ply_l_hand_index = ent:LookupBone("ValveBiped.Bip01_L_Hand")
-    local ply_r_hand_index = ent:LookupBone("ValveBiped.Bip01_R_Hand")
-    local ply_l_ulna_index = ent:LookupBone("ValveBiped.Bip01_L_Ulna")
-    local ply_r_ulna_index = ent:LookupBone("ValveBiped.Bip01_R_Ulna")
-    local ply_l_wrist_index = ent:LookupBone("ValveBiped.Bip01_L_Wrist")
-    local ply_r_wrist_index = ent:LookupBone("ValveBiped.Bip01_R_Wrist")
+    local ply_l_clavicle_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Clavicle")
+    local ply_r_clavicle_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Clavicle")
+    local ply_l_upperarm_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_UpperArm")
+    local ply_r_upperarm_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_UpperArm")
+    local ply_l_forearm_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Forearm")
+    local ply_r_forearm_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Forearm")
+    local ply_l_hand_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand")
+    local ply_r_hand_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Hand")
+    local ply_l_ulna_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Ulna")
+    local ply_r_ulna_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Ulna")
+    local ply_l_wrist_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Wrist")
+    local ply_r_wrist_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Wrist")
 
     if !ply_l_upperarm_index then return end
     if !ply_r_upperarm_index then return end
@@ -1211,14 +1211,14 @@ function hg.DoTPIK(ply, ent, pass)
         hg.bone_apply_matrix(ent, ply_r_hand_index, ply_r_hand_matrix, nil, pass)
 
         if IsValid(ply.OldRagdoll) then
-            hg.bone_apply_matrix(ply, ply_r_upperarm_index, ply_r_upperarm_matrix, ply_r_forearm_index)
-            hg.bone_apply_matrix(ply, ply_r_forearm_index, ply_r_forearm_matrix, ply_r_hand_index)
-            hg.bone_apply_matrix(ply, ply_r_hand_index, ply_r_hand_matrix)
+            hg.bone_apply_matrix(ply, ply_r_upperarm_index, ply_r_upperarm_matrix, ply_r_forearm_index, pass)
+            hg.bone_apply_matrix(ply, ply_r_forearm_index, ply_r_forearm_matrix, ply_r_hand_index, pass)
+            hg.bone_apply_matrix(ply, ply_r_hand_index, ply_r_hand_matrix, nil, pass)
         end
 
         local angrotate = math.NormalizeAngle(-eyeang.r + ply_r_hand_matrix:GetAngles().r + math.NormalizeAngle((eyeang.y - ply_r_hand_matrix:GetAngles().y)) * (math.NormalizeAngle(ply_r_hand_matrix:GetAngles().p)) / 90 + -90)
         
-        local wrst = ent:LookupBone("ValveBiped.Bip01_R_Ulna")
+        local wrst = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Ulna")
         local wmat = wrst and ent:GetBoneMatrix(wrst)
         if wrst and wmat then
             ang:RotateAroundAxis(ang:Forward(), angrotate * 0.5 + -30)
@@ -1226,7 +1226,7 @@ function hg.DoTPIK(ply, ent, pass)
             ent:SetBoneMatrix(wrst, wmat)
         end
 
-        local wrst = ent:LookupBone("ValveBiped.Bip01_R_Wrist")
+        local wrst = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Wrist")
         local wmat = wrst and ent:GetBoneMatrix(wrst)
         if wrst and wmat then
             ang:RotateAroundAxis(ang:Forward(), angrotate * 0.5 - 30)
@@ -1319,14 +1319,14 @@ function hg.DoTPIK(ply, ent, pass)
         hg.bone_apply_matrix(ent, ply_l_hand_index, ply_l_hand_matrix, nil, pass)
 
         if IsValid(ply.OldRagdoll) then
-            hg.bone_apply_matrix(ply, ply_l_upperarm_index, ply_l_upperarm_matrix, ply_l_forearm_index)
-            hg.bone_apply_matrix(ply, ply_l_forearm_index, ply_l_forearm_matrix, ply_l_hand_index)
-            hg.bone_apply_matrix(ply, ply_l_hand_index, ply_l_hand_matrix)
+            hg.bone_apply_matrix(ply, ply_l_upperarm_index, ply_l_upperarm_matrix, ply_l_forearm_index, pass)
+            hg.bone_apply_matrix(ply, ply_l_forearm_index, ply_l_forearm_matrix, ply_l_hand_index, pass)
+            hg.bone_apply_matrix(ply, ply_l_hand_index, ply_l_hand_matrix, nil, pass)
         end
 
         local angrotate = math.NormalizeAngle(-eyeang.r + ply_l_hand_matrix:GetAngles().r + math.NormalizeAngle((eyeang.y - ply_l_hand_matrix:GetAngles().y)) * (math.NormalizeAngle(ply_l_hand_matrix:GetAngles().p)) / 90 - 45)
 
-        local wrst = ent:LookupBone("ValveBiped.Bip01_L_Ulna")
+        local wrst = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Ulna")
         local wmat = wrst and ent:GetBoneMatrix(wrst)
         if wrst and wmat then
             ang:RotateAroundAxis(ang:Forward(), angrotate * 0.5 + 00)
@@ -1334,7 +1334,7 @@ function hg.DoTPIK(ply, ent, pass)
             ent:SetBoneMatrix(wrst, wmat)
         end
 
-        local wrst = ent:LookupBone("ValveBiped.Bip01_L_Wrist")
+        local wrst = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Wrist")
         local wmat = wrst and ent:GetBoneMatrix(wrst)
         if wrst and wmat then
             ang:RotateAroundAxis(ang:Forward(), angrotate * 0.5 + 00)
@@ -1459,12 +1459,12 @@ function hg.FlashlightPos(ply)
     if flashlightwep then if IsValid(ply.flashlight) then ply.flashlight:Remove() end return end -- может хуки добавить для подобной хрени
     
     local ent = ply.FakeRagdoll
-	local rh,lh = ply:LookupBone("ValveBiped.Bip01_R_Hand"), ply:LookupBone("ValveBiped.Bip01_L_Hand")
+	local rh,lh = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Hand"), hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Hand")
 
 	local rhmat = ply:GetBoneMatrix(rh)
 	local lhmat = ply:GetBoneMatrix(lh)
 
-    local headmat = ply:GetBoneMatrix(ply:LookupBone("ValveBiped.Bip01_Head1"))
+    local headmat = ply:GetBoneMatrix(hg.LookupBoneCached(ply, "ValveBiped.Bip01_Head1"))
 	
     local veclh,lang
     if ply == lply and ply == GetViewEntity() then
@@ -1496,7 +1496,7 @@ local ang2 = Angle(-30,-5,110)
 function hg.DragHands(ply,self)
     if not IsValid(ply) then return end
     	
-    local ply_spine_index = ply:LookupBone("ValveBiped.Bip01_Spine4")
+    local ply_spine_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_Spine4")
     if !ply_spine_index then return end
     local ply_spine_matrix = ply:GetBoneMatrix(ply_spine_index)
     local wmpos = ply_spine_matrix:GetTranslation()
@@ -1541,7 +1541,7 @@ function hg.DragHands(ply,self)
 		norm = wanted_pos - ply:EyePos()
 	end
 
-	local rh,lh = ply:LookupBone("ValveBiped.Bip01_R_Hand"), ply:LookupBone("ValveBiped.Bip01_L_Hand")
+	local rh,lh = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Hand"), hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Hand")
 	local rhmat,lhmat = ply:GetBoneMatrix(rh), ply:GetBoneMatrix(lh)
     
 	if pos then
@@ -1621,7 +1621,7 @@ end
 function hg.DragRightHand(ply,self,pos,norm,anglh)
     if not IsValid(ply) then return end   	
 
-	local ply_spine_index = ply:LookupBone("ValveBiped.Bip01_Spine4")
+	local ply_spine_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_Spine4")
 	if !ply_spine_index then return end
 	local ply_spine_matrix = ply:GetBoneMatrix(ply_spine_index)
 	local wmpos = ply_spine_matrix:GetTranslation()
@@ -1634,7 +1634,7 @@ function hg.DragRightHand(ply,self,pos,norm,anglh)
 	
 	local norm = norm
 
-	local rh = ply:LookupBone("ValveBiped.Bip01_R_Hand")
+	local rh = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Hand")
 	local rhmat = ply:GetBoneMatrix(rh)
     
     self.rhandik = true
@@ -1659,7 +1659,7 @@ end
 function hg.DragLeftHand(ply, self, pos, norm, anglh)
     if not IsValid(ply) then return end
 
-	local ply_spine_index = ply:LookupBone("ValveBiped.Bip01_Spine4")
+	local ply_spine_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_Spine4")
 	if !ply_spine_index then return end
 	local ply_spine_matrix = ply:GetBoneMatrix(ply_spine_index)
 	local wmpos = ply_spine_matrix:GetTranslation()
@@ -1672,7 +1672,7 @@ function hg.DragLeftHand(ply, self, pos, norm, anglh)
 	
 	local norm = norm
 
-	local lh = ply:LookupBone("ValveBiped.Bip01_L_Hand")
+	local lh = hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Hand")
 	local lhmat = ply:GetBoneMatrix(lh)
     
     self.lhandik = true
@@ -1697,12 +1697,12 @@ end
 function hg.DragLeftHand_Ex(ply, self, pos, ang, anglh)
     if not IsValid(ply) then return end
 
-	local ply_spine_index = ply:LookupBone("ValveBiped.Bip01_Spine4")
+	local ply_spine_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_Spine4")
 	if !ply_spine_index then return end
 	local ply_spine_matrix = ply:GetBoneMatrix(ply_spine_index)
 	local wmpos = ply_spine_matrix:GetTranslation()
 
-	local lh = ply:LookupBone("ValveBiped.Bip01_L_Hand")
+	local lh = hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Hand")
 	local lhmat = ply:GetBoneMatrix(lh)
     
     self.lhandik = true
@@ -1727,12 +1727,12 @@ end
 function hg.DragRightHand_Ex(ply, self, pos, ang, angrh)
     if not IsValid(ply) then return end
 
-	local ply_spine_index = ply:LookupBone("ValveBiped.Bip01_Spine4")
+	local ply_spine_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_Spine4")
 	if !ply_spine_index then return end
 	local ply_spine_matrix = ply:GetBoneMatrix(ply_spine_index)
 	local wmpos = ply_spine_matrix:GetTranslation()
 
-	local rh = ply:LookupBone("ValveBiped.Bip01_R_Hand")
+	local rh = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Hand")
 	local rhmat = ply:GetBoneMatrix(rh)
     
     self.rhandik = true
@@ -1757,12 +1757,12 @@ end
 function hg.DragHandsToPos(ply,self,pos,twohanded,twohanddist,norm,angrh,anglh)
     if not IsValid(ply) then return end
     	
-    local ply_spine_index = ply:LookupBone("ValveBiped.Bip01_Spine4")
+    local ply_spine_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_Spine4")
     if !ply_spine_index then return end
     local ply_spine_matrix = ply:GetBoneMatrix(ply_spine_index)
     local wmpos = ply_spine_matrix:GetTranslation()
 
-	local ply_spine_index = ply:LookupBone("ValveBiped.Bip01_Spine4")
+	local ply_spine_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_Spine4")
 	if !ply_spine_index then return end
 	local ply_spine_matrix = ply:GetBoneMatrix(ply_spine_index)
 	local wmpos = ply_spine_matrix:GetTranslation()
@@ -1776,7 +1776,7 @@ function hg.DragHandsToPos(ply,self,pos,twohanded,twohanddist,norm,angrh,anglh)
 	
 	local norm = norm
 
-	local rh,lh = ply:LookupBone("ValveBiped.Bip01_R_Hand"), ply:LookupBone("ValveBiped.Bip01_L_Hand")
+	local rh,lh = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Hand"), hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Hand")
 	local rhmat,lhmat = ply:GetBoneMatrix(rh),ply:GetBoneMatrix(lh)
     
     self.lhandik = true

@@ -131,6 +131,18 @@ function RenderAccessories(ply, accessories, setup)
 	end
 end
 
+local accessoryModelStemCache = {}
+local accessoryFlexCache = setmetatable({}, {__mode = "k"})
+local accessorySkinCache = setmetatable({}, {__mode = "k"})
+
+local function getAccessoryModelStem(modelPath)
+	local cached = accessoryModelStemCache[modelPath]
+	if cached ~= nil then return cached or nil end
+	local stem = string.match(modelPath or "", "([^/]+)%.[^./]+$") or false
+	accessoryModelStemCache[modelPath] = stem
+	return stem or nil
+end
+
 local huy_addvec = Vector(0.4,0,0.4)
 function DrawAccesories(ply, ent, accessories,accessData, islply, force, setup, tAccessories)
 	if not accessories then return end
@@ -148,7 +160,7 @@ function DrawAccesories(ply, ent, accessories,accessData, islply, force, setup, 
 		model:SetModelScale( accessData[fem and "fempos" or "malepos"][3] )
 		model:SetSkin( isfunction(accessData["skin"]) and accessData["skin"](ent) or accessData["skin"] )
 		model:SetBodyGroups( accessData["bodygroups"] or "" )
-		model:SetParent(ent, ent:LookupBone(accessData["bone"]))
+		model:SetParent(ent, hg.LookupBoneCached(ent, accessData["bone"]))
 		if accessData.bonemerge then
 			model:AddEffects(EF_BONEMERGE)
 		end
@@ -180,9 +192,15 @@ function DrawAccesories(ply, ent, accessories,accessData, islply, force, setup, 
 
 	local model = ply.modelAccess[accessories]
 	--print(ent:GetModel(),ent)
-	local mdl = string.Split(string.sub(ent:GetModel(),1,-5),"/")[#string.Split(string.sub(ent:GetModel(),1,-5),"/")]
-	if mdl and model:GetFlexIDByName(mdl) then
-		model:SetFlexWeight(model:GetFlexIDByName(mdl),1)
+	local mdl = getAccessoryModelStem(ent:GetModel())
+	if mdl then
+		local modelName = model:GetModel()
+		local flex = accessoryFlexCache[model]
+		if not flex or flex.model ~= modelName or flex.stem ~= mdl then
+			flex = {model = modelName, stem = mdl, id = model:GetFlexIDByName(mdl)}
+			accessoryFlexCache[model] = flex
+		end
+		if flex.id then model:SetFlexWeight(flex.id, 1) end
 	end
 
 	if accessData["modelPreRenderCallback"] then
@@ -191,7 +209,13 @@ function DrawAccesories(ply, ent, accessories,accessData, islply, force, setup, 
 	--if model:GetFlexIDByName(ThatPlyIsFemale(ply) and "F" or "M") then
 	--	model:SetFlexWeight(model:GetFlexIDByName(ThatPlyIsFemale(ply) and "F" or "M"),1)
 	--end
-	model:SetSkin( isfunction(accessData["skin"]) and accessData["skin"](ent) or accessData["skin"] )
+	local skin = isfunction(accessData["skin"]) and accessData["skin"](ent) or accessData["skin"]
+	local skinCache = accessorySkinCache[model]
+	local modelName = model:GetModel()
+	if not skinCache or skinCache.model ~= modelName or skinCache.data ~= accessData or skinCache.skin ~= skin then
+		model:SetSkin(skin)
+		accessorySkinCache[model] = {model = modelName, data = accessData, skin = skin}
+	end
 
 	if not IsValid(model) then ply.modelAccess[accessories] = nil return end
 
@@ -213,7 +237,7 @@ function DrawAccesories(ply, ent, accessories,accessData, islply, force, setup, 
 	if ply.organism and hg.amputatedlimbs2[accessData["bone"]] and ent.organism and ent.organism[hg.amputatedlimbs2[accessData["bone"]].."amputated"] then return end
 
 	if setup != false then
-		local bone = ent:LookupBone(accessData["bone"])
+		local bone = hg.LookupBoneCached(ent, accessData["bone"])
 		if not bone then return end
 		if ent:GetManipulateBoneScale(bone):LengthSqr() < 0.1 then return end
 		local matrix = ent:GetBoneMatrix(bone)
@@ -250,8 +274,9 @@ local flpos,flang = Vector(4,-1,0),Angle(0,0,0)
 
 local offsetVec,offsetAng = Vector(1,0,0),Angle(100,90,0)
 
-local mat2 = Material("sprites/light_glow02_add_noz")
-local mat3 = Material("effects/flashlight/soft")
+	local mat2 = Material("sprites/light_glow02_add_noz")
+	local mat3 = Material("effects/flashlight/soft")
+	local HANDHELD_FLASHLIGHT_UPDATE_INTERVAL = 0.033
 
 function DrawAppearance(ent, ply, setup)
     local Access = ent:GetNetVar("Accessories") or ent.PredictedAccessories
@@ -299,7 +324,7 @@ function DrawAppearance(ent, ply, setup)
 	end
 
 	if ply:GetNetVar("flashlight") and not flashlightwep and (!wep.IsPistolHoldType or wep:IsPistolHoldType() or ply.PlayerClassName == "Gordon") and not wep.reload then
-		local hand = ent:LookupBone("ValveBiped.Bip01_L_Hand")
+		local hand = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand")
 		if not hand then return end
 
 		local handmat = ent:GetBoneMatrix(hand)
@@ -321,19 +346,40 @@ function DrawAppearance(ent, ply, setup)
 
 		ply.flmodel:DrawModel()
 
-		ply.flashlight = IsValid(ply.flashlight) and ply.flashlight or ProjectedTexture()
-		if ply.flashlight and ply.flashlight:IsValid() and (ply.FlashlightUpdateTime or 0) < CurTime() then
-			local flash = ply.flashlight
-			ply.FlashlightUpdateTime = CurTime() + 0.01
-			flash:SetTexture(mat3:GetTexture("$basetexture"))
-			flash:SetFarZ(1500)
-			flash:SetHorizontalFOV(60)
-			flash:SetVerticalFOV(60)
-			flash:SetConstantAttenuation(0.1)
-			flash:SetLinearAttenuation(50)
-			flash:SetPos(ply.flmodel:GetPos() + ply.flmodel:GetAngles():Forward() * (ply:GetVelocity():Length() / 10 + 15))
-			flash:SetAngles(ply.flmodel:GetAngles())
-			flash:Update()
+		if hg.FlashlightInRange(ply:GetPos(), ply) then
+			local useShadows = hg.FlashlightShadowsEnabled()
+			if not (ply.flashlight and ply.flashlight:IsValid()) then
+				ply.flashlight = ProjectedTexture()
+				local flash = ply.flashlight
+				flash:SetTexture(mat3:GetTexture("$basetexture"))
+				flash:SetFarZ(1500)
+				flash:SetHorizontalFOV(60)
+				flash:SetVerticalFOV(60)
+				flash:SetConstantAttenuation(0.1)
+				flash:SetLinearAttenuation(50)
+				flash:SetEnableShadows(useShadows)
+				ply.FlashlightShadows = useShadows
+				ply.FlashlightUpdateTime = nil
+			elseif ply.FlashlightShadows ~= useShadows then
+				ply.flashlight:SetEnableShadows(useShadows)
+				ply.FlashlightShadows = useShadows
+				ply.FlashlightUpdateTime = nil
+			end
+
+			if ply.flashlight and ply.flashlight:IsValid() and (ply.FlashlightUpdateTime or 0) < CurTime() then
+				local flash = ply.flashlight
+				ply.FlashlightUpdateTime = CurTime() + HANDHELD_FLASHLIGHT_UPDATE_INTERVAL
+				flash:SetPos(ply.flmodel:GetPos() + ply.flmodel:GetAngles():Forward() * (ply:GetVelocity():Length() / 10 + 15))
+				flash:SetAngles(ply.flmodel:GetAngles())
+				flash:Update()
+			end
+		else
+			if ply.flashlight and ply.flashlight:IsValid() then
+				ply.flashlight:Remove()
+			end
+			ply.flashlight = nil
+			ply.FlashlightShadows = nil
+			ply.FlashlightUpdateTime = nil
 		end
 
 		--[[ply.dlight = DynamicLight( ply:EntIndex() )
@@ -354,16 +400,17 @@ function DrawAppearance(ent, ply, setup)
 		local deg = ply.flmodel:GetAngles():Forward():Dot(view.angles:Forward())
 		deg = math.ease.InBack(-deg + 0.05) * 2
 		deg = -deg
-		local chekvisible = util.TraceLine({
-			start = ply.flmodel:GetPos() + ply.flmodel:GetAngles():Forward() * 6,
-			endpos = view.origin,
-			filter = {ply, ent, ply.flmodel, LocalPlayer()},
-			mask = MASK_VISIBLE
-		})
-
-		if deg < 0 and not chekvisible.Hit then
-			render.SetMaterial(mat2)
-			render.DrawSprite(ply.flmodel:GetPos() + ply.flmodel:GetAngles():Forward() * 5 + ply.flmodel:GetAngles():Right() * -0.5, 50 * math.min(deg, 0), 50 * math.min(deg, 0), color_white)
+		if deg < 0 then
+			local chekvisible = util.TraceLine({
+				start = ply.flmodel:GetPos() + ply.flmodel:GetAngles():Forward() * 6,
+				endpos = view.origin,
+				filter = {ply, ent, ply.flmodel, LocalPlayer()},
+				mask = MASK_VISIBLE
+			})
+			if not chekvisible.Hit then
+				render.SetMaterial(mat2)
+				render.DrawSprite(ply.flmodel:GetPos() + ply.flmodel:GetAngles():Forward() * 5 + ply.flmodel:GetAngles():Right() * -0.5, 50 * math.min(deg, 0), 50 * math.min(deg, 0), color_white)
+			end
 		end
 	else
 		if ply.flashlight and IsValid(ply.flashlight) then

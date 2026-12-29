@@ -809,8 +809,12 @@ end
 local function removeFlashlights(self)
 	if self.flashlight and self.flashlight:IsValid() then
 		self.flashlight:Remove()
-		self.flashlight = nil
 	end
+	self.flashlight = nil
+	self.flashlightConfig = nil
+	self.flashlightConfigMat = nil
+	self.flashlightConfigShadows = nil
+	self.flashlightupdate = nil
 end
 
 function SWEP:DrawWorldModel()
@@ -889,13 +893,17 @@ hook.Add("PostDrawTranslucentRenderables", "huyCock333", function()
 		self = hg.weapons[i]
 		if not IsValid(self) then table.remove(hg.weapons,i) continue end
 		if IsValid(self:GetOwner()) and self:GetOwner().GetActiveWeapon and self:GetOwner():GetActiveWeapon() ~= self and self.shouldntDrawHolstered then removeFlashlights(self) continue end
-		if not self.attachments then continue end
+		if not self.attachments then removeFlashlights(self) continue end
 		if not self.lasertoggle then removeFlashlights(self) end
-		if self.attachments.underbarrel and not table_IsEmpty(self.attachments.underbarrel) and string_find(self.attachments.underbarrel[1], "laser") or self.laser then self:DrawLaser() end
+		local underbarrel = self.attachments.underbarrel
+		if (underbarrel and not table_IsEmpty(underbarrel) and string_find(underbarrel[1] or "", "laser")) or self.laser then
+			self:DrawLaser()
+		else
+			removeFlashlights(self)
+		end
 	end
 end)
 
 function SWEP:ShouldDrawViewModel()
 	return false
 end
-

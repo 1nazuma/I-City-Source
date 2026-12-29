@@ -260,6 +260,9 @@ if CLIENT then
 			end
 
 			ent.attachments = var
+			if hg.RestoreAttachmentPresets then
+				hg.RestoreAttachmentPresets(ent, ent.attachments)
+			end
 		end
 	end)
 end
@@ -800,6 +803,9 @@ function SWEP:SetInfo(info)
 	if not info then return end
 	self:SetClip1(info[1] or self:GetMaxClip1())
 	self.attachments = info[2] or {}
+	if hg.RestoreAttachmentPresets then
+		hg.RestoreAttachmentPresets(self, self.attachments)
+	end
 	self:SetNetVar("attachments", self.attachments)
 end
 
@@ -2030,7 +2036,7 @@ function SWEP:GetAdditionalValues()
 	self.pitch = Lerp(hg.lerpFrameTime(0.001,dtime), self.pitch, ply:GetNWFloat("InLegKick",0) > CurTime() and 0.5 or suiciding and 1 or huypitch and 0.65 or (self.reload and self.ReloadNoPitch) and 0.75 or 0)
 	
 	if not huypitch then
-		local torso = ply:LookupBone("ValveBiped.Bip01_Spine1")
+		local torso = hg.LookupBoneCached(ply, "ValveBiped.Bip01_Spine1")
 		local tmat = torso and ent:GetBoneMatrix(torso) or nil
 		
 		if tmat then
@@ -2173,7 +2179,7 @@ end
 
 local veczero = Vector(0, 0, 0)
 SWEP.anglefinger = Angle()
-function SWEP:SetHandPos(noset)
+function SWEP:SetHandPos(noset, pass)
 	self.addvec = self.addvec or veczero
 	self.rhandik = self.setrhik
 	self.lhandik = self.setlhik
@@ -2194,7 +2200,7 @@ function SWEP:SetHandPos(noset)
 	end
 	
 	if (ent ~= ply and ent ~= ply.OldRagdoll and !hg.RagdollCombatInUse(ply)) then
-		self.lhandik = self.lhandik and !((hg.KeyDown(ply, IN_FORWARD + IN_BACK) or ent:GetManipulateBoneAngles(ent:LookupBone("ValveBiped.Bip01_L_Finger11"))[2] < 0) and !self.reload and !ply:InVehicle())
+		self.lhandik = self.lhandik and !((hg.KeyDown(ply, IN_FORWARD + IN_BACK) or ent:GetManipulateBoneAngles(hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Finger11"))[2] < 0) and !self.reload and !ply:InVehicle())
 	end
 
 	--ply:SetIK(false)
@@ -2210,7 +2216,7 @@ function SWEP:SetHandPos(noset)
 	end*/
 
 	//self.lhandik = self.setlhik != false and !(ply.organism and ply.organism.larm == 1 or ply.organism.larmdislocation)
-	local rh, lh = ply:LookupBone("ValveBiped.Bip01_R_Hand"), ply:LookupBone("ValveBiped.Bip01_L_Hand")
+	local rh, lh = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Hand"), hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Hand")
 	
 	local rhmat = ent:GetBoneMatrix(rh)
 	local lhmat = ent:GetBoneMatrix(lh)
@@ -2244,7 +2250,7 @@ function SWEP:SetHandPos(noset)
 		end
 
 		if not ply.holdingWeapon or ply.holdingWeapon ~= self then
-			hg.bone_apply_matrix(ent, rh, rhmat)
+			hg.bone_apply_matrix(ent, rh, rhmat, nil, pass)
 			--ent:SetBoneMatrix(rh, rhmat)
 			
 			hg.set_holdrh(ent, self.hold_type or (self:IsPistolHoldType() and "pistol_hold2" or "ak_hold"))
@@ -2262,7 +2268,7 @@ function SWEP:SetHandPos(noset)
 				--lhmat = self:GetWM():GetBoneMatrix(self:GetWM():LookupBone("ValveBiped.Bip01_L_Hand"))
 			--end
 
-			hg.bone_apply_matrix(ent, lh, lhmat)
+			hg.bone_apply_matrix(ent, lh, lhmat, nil, pass)
 			
 			--ent:SetBoneMatrix(lh, lhmat)
 			
@@ -2310,7 +2316,7 @@ function SWEP:SetHandPos(noset)
 			local wm_bonematrix = mdl:GetBoneMatrix(wm_boneindex)
 			if !wm_bonematrix then continue end
 			
-			local ply_boneindex = entry and entry.bone or ent:LookupBone(TPIKBonesRHDict[name] or TPIKBonesLHDict[name] or name)
+			local ply_boneindex = entry and entry.bone or hg.LookupBoneCached(ent, TPIKBonesRHDict[name] or TPIKBonesLHDict[name] or name)
 			if !ply_boneindex then continue end
 			local ply_bonematrix = ent:GetBoneMatrix(ply_boneindex)
 			if !ply_bonematrix then continue end
@@ -2319,7 +2325,7 @@ function SWEP:SetHandPos(noset)
 			if name == "ValveBiped.Bip01_R_Finger12" then wm_bonematrix:SetAngles(wm_bonematrix:GetAngles() + self.anglefinger) end
 
 			--[[if ent.organism and ent.organism.rarmamputated then
-				local mirrormat = mdl:GetBoneMatrix(mdl:LookupBone("ValveBiped.Bip01_R_Hand"))
+			local mirrormat = mdl:GetBoneMatrix(hg.LookupBoneCached(mdl, "ValveBiped.Bip01_R_Hand"))
 				
 				local pos = wm_bonematrix:GetTranslation()
 				local mirrorpos = mirrormat:GetTranslation() - angs:Right() * 1
@@ -2329,7 +2335,7 @@ function SWEP:SetHandPos(noset)
 			end--]]
 
 			ent:SetBoneMatrix(ply_boneindex, wm_bonematrix)
-			if ply:LookupBone(ply:GetBoneName(ply_boneindex)) then ply:SetBoneMatrix(ply_boneindex, wm_bonematrix) end
+			if hg.LookupBoneCached(ply, ply:GetBoneName(ply_boneindex)) then ply:SetBoneMatrix(ply_boneindex, wm_bonematrix) end
 		end
 		//rhmat = self:GetWM():GetBoneMatrix(self:GetWM():LookupBone("ValveBiped.Bip01_R_Hand"))
 	end

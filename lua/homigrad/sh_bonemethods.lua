@@ -1,5 +1,29 @@
 hg.bone = hg.bone or {} -- посттравматический синдром личности
 
+hg.bone.lookupCache = hg.bone.lookupCache or {}
+
+-- Bone indices are static for a given model. Many TPIK/render paths lookup the
+-- same named bones every frame, which becomes expensive on high-bone models.
+function hg.LookupBoneCached(ent, name)
+	if not IsValid(ent) then return end
+	if not isstring(name) then return ent:LookupBone(name) end
+
+	local model = ent:GetModel() or ""
+	local cache = hg.bone.lookupCache[model]
+	if not cache then
+		cache = {}
+		hg.bone.lookupCache[model] = cache
+	end
+
+	local index = cache[name]
+	if index == nil then
+		index = ent:LookupBone(name)
+		cache[name] = index or false
+	end
+
+	return index or nil
+end
+
 local tbl = {
 	["head"] = "ValveBiped.Bip01_Head1",
 	["spine"] = "ValveBiped.Bip01_Spine",
@@ -72,7 +96,7 @@ end
 
 local function createLayer(ply, layer, lookup_name)
 	boneName = hg.bone.matrixManual_Name[lookup_name]
-	boneID = isnumber(lookup_name) and lookup_name or ply:LookupBone(boneName)
+	boneID = isnumber(lookup_name) and lookup_name or hg.LookupBoneCached(ply, boneName)
 	
 	if not boneID then return end
 
@@ -314,8 +338,8 @@ function hg.HomigradBones(ply, dtime)
 	--reset(ply)
 
 	
-	local arm = ply:LookupBone("ValveBiped.Bip01_R_Forearm")
-	local uparm = ply:LookupBone("ValveBiped.Bip01_R_UpperArm")
+	local arm = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Forearm")
+	local uparm = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_UpperArm")
 	local mat = ply:GetBoneMatrix(arm)
 	local unmanip = ply.unmanipulated[arm]
 
@@ -391,7 +415,7 @@ end)
 function hg.bone.Set(ply, lookup_name, vec, ang, layer, lerp, dtime2)
 	local dtime = dtime2 or dtime
 	boneName = hg.bone.matrixManual_Name[lookup_name]
-	boneID = isnumber(lookup_name) and lookup_name or ply:LookupBone(boneName ~= nil and boneName or lookup_name)
+	boneID = isnumber(lookup_name) and lookup_name or hg.LookupBoneCached(ply, boneName ~= nil and boneName or lookup_name)
 
 	if not boneID then return end
 	
@@ -433,7 +457,7 @@ end
 
 function hg.bone.Get(ply, lookup_name)
 	boneName = hg.bone.matrixManual_Name[lookup_name]
-	boneID = isnumber(lookup_name) and lookup_name or ply:LookupBone(boneName)
+	boneID = isnumber(lookup_name) and lookup_name or hg.LookupBoneCached(ply, boneName)
 
 	if not boneID or not ply.manipulated[boneID] then return end
 

@@ -668,6 +668,8 @@ end
 
 local hg_old_blood = ConVarExists("hg_old_blood") and GetConVar("hg_old_blood") or CreateClientConVar("hg_old_blood", 0, true, false, "new decals, or old", 0, 1)
 local vecTorso = Vector(1, 1, 1)
+local nextTorsoBoneUpdate = setmetatable({}, {__mode = "k"})
+local TORSO_BONE_UPDATE_INTERVAL = 0.05
 local checkpulsebones = {
 	["ValveBiped.Bip01_Head1"] = true,
 	["ValveBiped.Bip01_R_Hand"] = true,
@@ -705,8 +707,8 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 		local speed = math.Clamp(org.heartbeat / 60, 1, 3.3) * 0.5 * (org.o2[1] < 8 and 0 or 1)
 		org.pulsethink = org.pulsethink + (org.heartbeat > 1 and 1 or 0) * (org.holdingbreath and 0 or 1) * FrameTime() * 5.6 * (speed) * (org.lungsfunction and 1 or 0) * ((org.alive and !ent.headexploded) and 1 or 0)
 		
-		local torso = ent:LookupBone("ValveBiped.Bip01_Spine2")
-		--local chest = ent:LookupBone("ValveBiped.Bip01_Spine1")
+		local torso = hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine2")
+		--local chest = hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine1")
 		
 		if torso then
 			if ent:GetPos():DistToSqr(lply:GetPos()) > 450 * 450 then return end
@@ -718,7 +720,13 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 			vecTorso[2] = size
 			vecTorso[3] = size
 			
-			ent:ManipulateBoneScale(torso, vecTorso)
+			-- The chest scale is a subtle heartbeat visual. Updating it at 20Hz
+			-- avoids dirtying the whole skeleton every frame on high-bone models.
+			local now = CurTime()
+			if (nextTorsoBoneUpdate[ent] or 0) <= now then
+				nextTorsoBoneUpdate[ent] = now + TORSO_BONE_UPDATE_INTERVAL
+				ent:ManipulateBoneScale(torso, vecTorso)
+			end
 			//ent:ManipulateBoneAngles(torso, Angle(0, amt, 0))
 
 			vecTorso[1] = 0
@@ -867,13 +875,13 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 				local size = math.random(0, 1) * math.max(math.min(wound[1], 1), 0.5)
 				
 				if wound[5] + beatsPerSecond < time then
-					if seen and ent:LookupBone(wound[4]) then
+					if seen and hg.LookupBoneCached(ent, wound[4]) then
 						local bone = wound[4]
 						local should = !(hg.amputatedlimbs2[bone] and org[hg.amputatedlimbs2[bone].."amputated"])
 
 						if !should then continue end
 
-						local mat = ent:GetBoneMatrix(ent:LookupBone(bone))
+						local mat = ent:GetBoneMatrix(hg.LookupBoneCached(ent, bone))
 						if not mat then return end
 						local bonePos, boneAng = mat:GetTranslation(), mat:GetAngles()
 						if not wound[2] or not wound[3] or not bonePos or not boneAng then return end
@@ -909,18 +917,18 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 	if org and org.blood and org.blood > 10 and arterialwounds and #arterialwounds > 0 then
 		for i, wound in pairs(arterialwounds) do
 			local addtime = seen and 1 / math.Clamp(org.pulse or 70, 1,15) * 0.25 or 0.06
-			if wound[5] + addtime < time and ent:LookupBone(wound[4]) then
-				local pos, ang = ent:GetBonePosition(ent:LookupBone(wound[4]))
+			if wound[5] + addtime < time and hg.LookupBoneCached(ent, wound[4]) then
+				local pos, ang = ent:GetBonePosition(hg.LookupBoneCached(ent, wound[4]))
 				if (owner:IsPlayer() and owner:Alive()) or not owner:IsPlayer() then
 					local size = math.random(1, 2) * math.max(math.min(wound[1], 1), 0.5)
-					if seen and ent:LookupBone(wound[4]) then
+					if seen and hg.LookupBoneCached(ent, wound[4]) then
 						local bone = wound[4]
 
 						local should = !(hg.amputatedlimbs2[bone] and org[hg.amputatedlimbs2[bone].."amputated"])
 
 						if !should then continue end
 						
-						local mat = ent:GetBoneMatrix(ent:LookupBone(bone))
+						local mat = ent:GetBoneMatrix(hg.LookupBoneCached(ent, bone))
 						if not mat then return end
 						local bonePos, boneAng = mat:GetTranslation(), mat:GetAngles()
 						if not wound[2] or not wound[3] or not bonePos or not boneAng then return end
@@ -1007,7 +1015,7 @@ function hg.GoreCalc(ent, ply)
 
 	for bone, nam in pairs(limbs) do
 		if !org[bone.."amputated"] then
-			local bon = ent:LookupBone(nam)
+			local bon = hg.LookupBoneCached(ent, nam)
 
 			if !ent:GetManipulateBoneScale(bon):IsEqualTol(vecFull, 0.01) then
 				ent:ManipulateBoneScale(bon, vecFull)
@@ -1016,7 +1024,7 @@ function hg.GoreCalc(ent, ply)
 			continue
 		end
 		
-		local bon = ent:LookupBone(nam)
+		local bon = hg.LookupBoneCached(ent, nam)
 		local mat = ent:GetBoneMatrix(bon)
 		local mat2 = ent:GetBoneMatrix(bon - 1)
 		mat:SetScale(vecalmostzero)
@@ -1075,7 +1083,7 @@ hook.Add("HG.InputMouseApply","zzzzzzzzzzzzbrain_death",function(tbl)
 	local ply = hg.GetCurrentCharacter(Entity(2))
 	local dist = ply:EyePos():Distance(LocalPlayer():EyePos())
 	ply:SetupBones()
-	scr = ply:GetBoneMatrix(ply:LookupBone("ValveBiped.Bip01_Head1")):GetTranslation():ToScreen()
+	scr = ply:GetBoneMatrix(hg.LookupBoneCached(ply, "ValveBiped.Bip01_Head1")):GetTranslation():ToScreen()
 
 	angle.pitch = math.Clamp(angle.pitch + (scr.y - (pos+ang:Forward() * dist):ToScreen().y) / 50, -89, 89)
 	angle.yaw = angle.yaw - (scr.x - (pos+ang:Forward() * dist):ToScreen().x) / 50

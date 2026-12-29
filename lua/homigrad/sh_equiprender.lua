@@ -30,6 +30,8 @@ if CLIENT then
 	local PixVis
 	hook.Add("Initialize", "SetupPixVis", function() PixVis = util.GetPixelVisibleHandle() end)
 	local islply
+	local armorModelStemCache = {}
+	local armorFlexCache = setmetatable({}, {__mode = "k"})
 	
 	local blmodels = {
 		["models/monolithservers/kerry/swat_male_02.mdl"] = true,
@@ -185,12 +187,23 @@ if CLIENT then
 				return
 			end
 
-			local mdl = string.Split(string.sub(ent:GetModel(),1,-5),"/")[#string.Split(string.sub(ent:GetModel(),1,-5),"/")]
-			if mdl and model:GetFlexIDByName(mdl) then
-				model:SetFlexWeight(model:GetFlexIDByName(mdl),1)
+			local modelPath = ent:GetModel()
+			local mdl = armorModelStemCache[modelPath]
+			if mdl == nil then
+				mdl = string.match(modelPath or "", "([^/]+)%.[^./]+$") or false
+				armorModelStemCache[modelPath] = mdl
+			end
+			if mdl then
+				local mdlPath = model:GetModel()
+				local flex = armorFlexCache[model]
+				if not flex or flex.model ~= mdlPath or flex.stem ~= mdl then
+					flex = {model = mdlPath, stem = mdl, id = model:GetFlexIDByName(mdl)}
+					armorFlexCache[model] = flex
+				end
+				if flex.id then model:SetFlexWeight(flex.id, 1) end
 			end
 			
-			local matrix = ent:GetBoneMatrix(ent:LookupBone(armorData["bone"]))
+			local matrix = ent:GetBoneMatrix(hg.LookupBoneCached(ent, armorData["bone"]))
 			if not matrix then
 				return
 			end
@@ -201,7 +214,7 @@ if CLIENT then
 			model:SetRenderOrigin(pos)
 			model:SetRenderAngles(ang)
 
-			model:SetParent(ent,ent:LookupBone(armorData["bone"]))
+			model:SetParent(ent,hg.LookupBoneCached(ent, armorData["bone"]))
 			
 			--model:SetupBones()
 			

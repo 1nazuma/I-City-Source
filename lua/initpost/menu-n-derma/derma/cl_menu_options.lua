@@ -8,6 +8,9 @@ end
 local hg_firstperson_death = CreateClientConVar("hg_firstperson_death", "0", true, false, "Toggle first-person death camera view", 0, 1)
 local hg_font = CreateClientConVar("hg_font", "Bahnschrift", true, false, "change every text font to selected because ui customization is cool")
 local hg_attachment_draw_distance = CreateClientConVar("hg_attachment_draw_distance", 0, true, nil, "distance to draw attachments", 0, 4096)
+local hg_flashlight_distance = CreateClientConVar("hg_flashlight_distance", 2048, true, false, "Do not render other players' flashlight projectors beyond this distance. 0 = unlimited.", 0, 8192)
+local hg_flashlight_shadows = CreateClientConVar("hg_flashlight_shadows", 1, true, false, "Render shadows from flashlight projected textures. Disabling can improve performance.", 0, 1)
+local hg_scope_always_render = CreateClientConVar("hg_scope_always_render", 0, true, false, "Render the magnified scope view even when not aiming (legacy behavior).", 0, 1)
 
 xbars = 17
 ybars = 30
@@ -89,6 +92,9 @@ hg.settings:AddOpt("Optimization","hg_anim_fps", "Animations FPS", nil, nil, "in
 hg.settings:AddOpt("Optimization","hg_attachment_draw_distance", "Attachment Draw Distance", true, nil, "int")
 hg.settings:AddOpt("Optimization","hg_maxsmoketrails", "Maximum Smoke Trails", nil, nil, "int")
 hg.settings:AddOpt("Optimization","hg_tpik_distance", "TPIK Render Distance", true, nil, "int")
+hg.settings:AddOpt("Optimization","hg_flashlight_distance", "Flashlight Render Distance", true, nil, "int")
+hg.settings:AddOpt("Optimization","hg_flashlight_shadows", "Flashlight Shadows", nil, nil, "bool")
+hg.settings:AddOpt("Optimization","hg_scope_always_render", "Always Render Scope", nil, nil, "bool")
 
 hg.settings:AddOpt("Blood","hg_blood_draw_distance", "Blood Draw Distance")
 hg.settings:AddOpt("Blood","hg_blood_fps", "Blood FPS")

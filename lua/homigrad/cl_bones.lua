@@ -1,9 +1,14 @@
 --\\ CL Bones
 	if CLIENT then
-		hg.cached_children = hg.cached_children or {}
+		-- The cache format changed in this fork. Start clean so entries written
+		-- by older code cannot be mistaken for the new per-endbone structure.
+		hg.cached_children = {}
+		local cached_children = hg.cached_children
+		if hg.bone and hg.bone.lookupCache then table.Empty(hg.bone.lookupCache) end
 		local huytimer = CurTime()
 		hook.Add("PostCleanupMap", "just_in_case_children", function()
-			hg.cached_children = {}
+			table.Empty(cached_children)
+			if hg.bone and hg.bone.lookupCache then table.Empty(hg.bone.lookupCache) end
 			huytimer = CurTime()
 		end)
 
@@ -12,6 +17,16 @@
 		hg.SetModel = hg.SetModel or entmeta.SetModel
 
 		function entmeta:SetModel(mdl)
+			local oldModel = self:GetModel()
+			if oldModel then cached_children[oldModel] = nil end
+			if mdl then cached_children[mdl] = nil end
+
+			local lookupCache = hg.bone and hg.bone.lookupCache
+			if lookupCache then
+				if oldModel then lookupCache[oldModel] = nil end
+				if mdl then lookupCache[mdl] = nil end
+			end
+
 			self.setmodeltimer = CurTime()
 
 			return hg.SetModel(self, mdl)
@@ -38,40 +53,63 @@
 
 		hg.recursive_get_children = recursive_get_children
 		
-		local cached_children = hg.cached_children
-		local mdl
-
-		function hg.get_children(ent, bone, endbone)		
-			bone = isstring(bone) and ent:LookupBone(bone) or bone
+		local function get_children_cached(ent, bone, endbone)
+			bone = isstring(bone) and hg.LookupBoneCached(ent, bone) or bone
 			
 			if not bone or isstring(bone) or bone == -1 then return end
+			if isstring(endbone) then endbone = hg.LookupBoneCached(ent, endbone) end
+
+			local endKey = endbone or -1
+			local mdl = ent:GetModel() or ""
+			local modelCache = cached_children[mdl]
+			local boneCache = modelCache and modelCache[bone]
+			local cached = boneCache and boneCache[endKey]
+			if cached then return cached end
+
+			if not modelCache then
+				modelCache = {}
+				cached_children[mdl] = modelCache
+			end
+			if not boneCache then
+				boneCache = {}
+				modelCache[bone] = boneCache
+			end
+
 			local bones = {}
-
-			mdl = ent:GetModel()
-			--if ((math.max(huytimer) + 1) < CurTime()) and cached_children[mdl] and cached_children[mdl][bone] then return cached_children[mdl][bone] end
-			
 			recursive_get_children(ent, bone, bones, endbone)
-			
-			cached_children[mdl] = cached_children[mdl] or {}
-			cached_children[mdl][bone] = bones
-
+			boneCache[endKey] = bones
 			return bones
 		end
 
+		-- Keep the public helper backward compatible: external callers (for
+		-- example medical weapons) may append to the returned list. Internal
+		-- hot paths use get_children_cached directly and never mutate it.
+		function hg.get_children(ent, bone, endbone)
+			local cached = get_children_cached(ent, bone, endbone)
+			if not cached then return end
+
+			local copy = {}
+			for i = 1, #cached do
+				copy[i] = cached[i]
+			end
+			return copy
+		end
+
 		local function armChildren(pass, ent, bone, endbone)
+			local mdl = ent:GetModel()
 			local entry = pass.trees[bone]
-			if entry and entry.frame == pass.frame and entry.stop == endbone then
+			if entry and entry.frame == pass.frame and entry.stop == endbone and entry.model == mdl then
 				return entry.ids
 			end
 			entry = entry or {}
 			pass.trees[bone] = entry
-			entry.frame, entry.stop = pass.frame, endbone
-			entry.ids = hg.get_children(ent, bone, endbone)
+			entry.frame, entry.stop, entry.model = pass.frame, endbone, mdl
+			entry.ids = get_children_cached(ent, bone, endbone)
 			return entry.ids
 		end
 
 		function hg.bone_apply_matrix(ent, bone, new_matrix, endbone, pass)
-			bone = isstring(bone) and ent:LookupBone(bone) or bone
+			bone = isstring(bone) and hg.LookupBoneCached(ent, bone) or bone
 
 			if not bone or isstring(bone) or bone == -1 then return end
 
@@ -80,7 +118,7 @@
 			local inv_matrix = matrix:GetInverse()
 			if not inv_matrix then return end -- this is shit...
 
-			local children = pass and armChildren(pass, ent, bone, endbone) or hg.get_children(ent, bone, endbone)
+			local children = pass and armChildren(pass, ent, bone, endbone) or get_children_cached(ent, bone, endbone)
 
 			local translate = new_matrix * inv_matrix
 
@@ -708,16 +746,16 @@
 		}
 
 		function hg.set_hold(ent, hold, copyent)
-			local lhmat = ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_L_Hand"))
+			local lhmat = ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand"))
 			ent.hold = hold
 			if not hand_poses[hold] then return end
 			for bone, invmat in pairs(hand_poses[hold]) do
 				local name = bone
-				bone = isstring(bone) and ent:LookupBone(bone) or bone
+				bone = isstring(bone) and hg.LookupBoneCached(ent, bone) or bone
 				if not bone or isstring(bone) or bone == -1 then continue end
 				if not ent:GetBoneMatrix(bone) then continue end
-				if IsValid(copyent) and copyent:LookupBone(name) then
-					local mat = copyent:GetBoneMatrix(copyent:LookupBone(name))
+				if IsValid(copyent) and hg.LookupBoneCached(copyent, name) then
+					local mat = copyent:GetBoneMatrix(hg.LookupBoneCached(copyent, name))
 					if mat then
 						ent:SetBoneMatrix(bone, mat)
 					else
@@ -730,15 +768,15 @@
 		end
 
 		function hg.set_holdrh(ent, hold, copyent)
-			local lhmat = ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_R_Hand"))
+			local lhmat = ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Hand"))
 			ent.holdrh = hold
 			for bone,invmat in pairs(hand_posesrh[hold]) do
 				local name = bone
-				bone = isstring(bone) and ent:LookupBone(bone) or bone
+				bone = isstring(bone) and hg.LookupBoneCached(ent, bone) or bone
 				if not bone or isstring(bone) or bone == -1 then continue end
 				if not ent:GetBoneMatrix(bone) then continue end
-				if IsValid(copyent) and copyent:LookupBone(name) then
-					local mat = copyent:GetBoneMatrix(copyent:LookupBone(name))
+				if IsValid(copyent) and hg.LookupBoneCached(copyent, name) then
+					local mat = copyent:GetBoneMatrix(hg.LookupBoneCached(copyent, name))
 					if mat then
 						ent:SetBoneMatrix(bone, mat)
 					else
@@ -751,7 +789,7 @@
 		end
 
 		function hg.copy_hold(ply)
-			local lh = ply:LookupBone("ValveBiped.Bip01_L_Hand")
+			local lh = hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Hand")
 			local lhmat = ply:GetBoneMatrix(lh)
 			print("\n")
 			for i,bone in pairs(hg.get_children(ply,lh)) do
@@ -762,7 +800,7 @@
 		end
 
 		function hg.copy_holdrh(ply)
-			local lh = ply:LookupBone("ValveBiped.Bip01_R_Hand")
+			local lh = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Hand")
 			local lhmat = ply:GetBoneMatrix(lh)
 			print("\n")
 			for i,bone in pairs(hg.get_children(ply,lh)) do
@@ -773,6 +811,7 @@
 		end
 
 		local hg_tpik_distance = ConVarExists("hg_tpik_distance") and GetConVar("hg_tpik_distance") or CreateClientConVar("hg_tpik_distance",1024,true,false,"The distance (in hammer units) at which the third person inverse kinematics enables, 0 = inf",0,2048)
+		local hg_tpik_min_pixels = ConVarExists("hg_tpik_min_pixels") and GetConVar("hg_tpik_min_pixels") or CreateClientConVar("hg_tpik_min_pixels",8,true,false,"Skip third person IK when the projected model radius is below this many pixels. 0 disables this LOD check.",0,256)
 
 		local render_GetViewSetup = render.GetViewSetup
 		function hg.ShouldTPIK(ply)
@@ -787,9 +826,25 @@
 			end
 
 			local view = render.GetViewSetup(true)
-			if (ply:GetPos():DistToSqr(view.origin) > int * int) then
+			local distSqr = ply:GetPos():DistToSqr(view.origin)
+			if (distSqr > int * int) then
 				ply.cachedval = false 
 				return false
+			end
+
+			local minPixels = hg_tpik_min_pixels:GetInt()
+			if minPixels > 0 then
+				local ent = IsValid(ply.FakeRagdoll) and ply.FakeRagdoll or ply
+				local min, max = ent:GetModelBounds()
+				if min and max then
+					local radius = (max - min):Length() * 0.5
+					local halfFov = math.rad(math.max(view.fov or 90, 1) * 0.5)
+					local pixels = radius / math.max(math.sqrt(distSqr) * math.tan(halfFov), 1) * (ScrH() * 0.5)
+					if pixels < minPixels then
+						ply.cachedval = false
+						return false
+					end
+				end
 			end
 
 			ply.cachedval = true

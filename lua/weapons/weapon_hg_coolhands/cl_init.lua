@@ -362,7 +362,7 @@ function SWEP:SetHandPos(noset)
 
 	local bones2 = hg.TPIKBonesOther
 
-	local ply_spine_index = ply:LookupBone("ValveBiped.Bip01_Spine4")
+	local ply_spine_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_Spine4")
 	if !ply_spine_index then return end
 	local ply_spine_matrix = ply:GetBoneMatrix(ply_spine_index)
 	if !ply_spine_matrix then return end
@@ -389,7 +389,7 @@ function SWEP:SetHandPos(noset)
 
 	if(break_data and IsValid(break_data.Victim))then
 		local victim = break_data.Victim
-		local head, anga = victim:GetBonePosition(victim:LookupBone("ValveBiped.Bip01_Head1"))
+		local head, anga = victim:GetBonePosition(hg.LookupBoneCached(victim, "ValveBiped.Bip01_Head1"))
 		head = head + anga:Right() * -3 + anga:Forward() * 2 - anga:Up() * break_data.Progress / 40
 		local ang = victim:EyeAngles()
 
@@ -400,7 +400,7 @@ function SWEP:SetHandPos(noset)
 
 	local ang = ply:EyeAngles()
 
-	local rh,lh = ply:LookupBone("ValveBiped.Bip01_R_Hand"),ply:LookupBone("ValveBiped.Bip01_L_Hand")
+	local rh,lh = hg.LookupBoneCached(ply, "ValveBiped.Bip01_R_Hand"),hg.LookupBoneCached(ply, "ValveBiped.Bip01_L_Hand")
 	local rhmat, lhmat = ply:GetBoneMatrix(rh), ply:GetBoneMatrix(lh)
 
 	ply.rhold = rhmat
@@ -419,12 +419,12 @@ function SWEP:SetHandPos(noset)
 
 		if self.rhandik then
 			for _, bone in ipairs(bones) do
-				local wm_boneindex = wm:LookupBone(bone)
+				local wm_boneindex = hg.LookupBoneCached(wm, bone)
 				if !wm_boneindex then continue end
 				local wm_bonematrix = wm:GetBoneMatrix(wm_boneindex)
 				if !wm_bonematrix then continue end
 
-				local ply_boneindex = ply:LookupBone(bone)
+				local ply_boneindex = hg.LookupBoneCached(ply, bone)
 				if !ply_boneindex then continue end
 				local ply_bonematrix = ply:GetBoneMatrix(ply_boneindex)
 				if !ply_bonematrix then continue end
@@ -460,12 +460,12 @@ function SWEP:SetHandPos(noset)
 
 		if self.lhandik then
 			for _, bone in ipairs(bones) do
-				local wm_boneindex = wm:LookupBone(bone)
+				local wm_boneindex = hg.LookupBoneCached(wm, bone)
 				if !wm_boneindex then continue end
 				local wm_bonematrix = wm:GetBoneMatrix(wm_boneindex)
 				if !wm_bonematrix then continue end
 
-				local ply_boneindex = ply:LookupBone(bone)
+				local ply_boneindex = hg.LookupBoneCached(ply, bone)
 				if !ply_boneindex then continue end
 				local ply_bonematrix = ply:GetBoneMatrix(ply_boneindex)
 				if !ply_bonematrix then continue end
