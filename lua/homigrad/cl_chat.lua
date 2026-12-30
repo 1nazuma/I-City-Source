@@ -60,37 +60,40 @@ hook.Add("HG_OnPlayerChat", "TextModificationBasedOnStuff", function(ply, text, 
 end)
 
 --\\Whisper
-	ZChatOpen = ZChatOpen or false
-	ZChatWhisper = ZChatWhisper or false
+	local zChatOpen = false
+	local zChatWhisper = false
 
-	hook.Add("StartChat", "ChatWhisper", function()		
-		ZChatOpen = true
-	end)
-	
-	hook.Add("FinishChat", "ChatWhisper", function()		
-		ZChatOpen = false
-		ZChatWhisper = false
-		
-		net.Start("ChatWhisper")
-			net.WriteBool(false)
-		net.SendToServer()
+	hook.Add("StartChat", "ChatWhisper", function()
+		zChatOpen = true
 	end)
 
-	hook.Add("Think", "ChatWhisper", function()		
-		if(input.IsKeyDown(KEY_LALT) and !ZChatWhisper)then
-			net.Start("ChatWhisper")
-				net.WriteBool(true)
-			net.SendToServer()
-			
-			ZChatWhisper = true
-		end
-		
-		if(!input.IsKeyDown(KEY_LALT) and ZChatWhisper)then
+	hook.Add("FinishChat", "ChatWhisper", function()
+		zChatOpen = false
+
+		if zChatWhisper then
+			zChatWhisper = false
+
 			net.Start("ChatWhisper")
 				net.WriteBool(false)
 			net.SendToServer()
-			
-			ZChatWhisper = false
+		end
+	end)
+
+	hook.Add("Think", "ChatWhisper", function()
+		if not zChatOpen then return end
+
+		if input.IsKeyDown(KEY_LALT) and not zChatWhisper then
+			net.Start("ChatWhisper")
+				net.WriteBool(true)
+			net.SendToServer()
+
+			zChatWhisper = true
+		elseif not input.IsKeyDown(KEY_LALT) and zChatWhisper then
+			net.Start("ChatWhisper")
+				net.WriteBool(false)
+			net.SendToServer()
+
+			zChatWhisper = false
 		end
 	end)
 

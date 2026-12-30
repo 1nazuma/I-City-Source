@@ -237,8 +237,10 @@ local hullscale = Vector(1, 1, 1)
 
 util.AddNetworkString("ZB_ChooseSpecPly")
 
-net.Receive("ZB_ChooseSpecPly",function(len,ply)
-	if ply:Alive() then return end
+net.Receive("ZB_ChooseSpecPly", function(len, ply)
+	if not IsValid(ply) or ply:Alive() then return end
+	if (ply._nextSpecChoose or 0) > CurTime() then return end
+	ply._nextSpecChoose = CurTime() + 0.08
 	
 	local key = net.ReadInt(32)
 	local tbl = zb:CheckAlive()

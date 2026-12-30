@@ -61,32 +61,8 @@ SWEP.ReloadSoundes = {
 	"none"
 }
 
-function SlipWeapon(self, bullet)
-	if CLIENT then return end
-	local owner = self:GetOwner()
-	local force = -bullet.Dir * bullet.Force * 1
-	local pos = self:WorldModel_Transform(true)
-	if (owner.posture == 7 or owner.posture == 8) then
-		if math.random(5) == 1 then
-			timer.Simple(0.05,function()
-				owner:DropWeapon(self, nil, force)
-				self:SetPos(pos)
-				owner:SelectWeapon(owner:GetWeapon("weapon_hands_sh"))
-				//owner:ChatPrint("Your hand hurts really bad.")
-				if owner.organism then
-					//owner.organism.pain = owner.organism.pain + 20
-					local dmgInfo = DamageInfo()
-					dmgInfo:SetDamage(0.5)
-					dmgInfo:SetDamageType(DMG_CLUB)
-					hg.organism.input_list.rarmdown(owner.organism, 1, dmgInfo:GetDamage(), dmgInfo, owner:LookupBone("ValveBiped.Bip01_R_Forearm"), vector_up)
-				end
-			end)
-		end
-	end
-end
-
 function SWEP:PostFireBullet(bullet)
-	SlipWeapon(self, bullet)
+	hg.SlipWeapon(self, bullet)
 end
 
 SWEP.PPSMuzzleEffect = "muzzleflash_pistol_rbull" -- shared in sh_effects.lua

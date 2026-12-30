@@ -203,7 +203,9 @@ local function callbackBullet(self, tr, dmg, force, bullet, penetration)
 				mask = MASK_SHOT
 			} )
 
-			timer.Simple(0.1,function()
+			timer.Simple(0.1, function()
+				if not IsValid(self) then return end
+
 				local effectdata1 = EffectData()
 				effectdata1:SetOrigin(tr.HitPos)
 				effectdata1:SetStart(hitPos + hitNormal)
@@ -549,10 +551,11 @@ function SWEP:GetLocalHuynyis()
 	return muzzle_local_pos,muzzle_local_ang
 end
 
-function SWEP:GetRealDebilAttachment(muzzle_local_pos,muzzle_local_ang)
-	if not IsValid(owner) then return end
-	local gun = self:GetWeaponEntity()
+function SWEP:GetRealDebilAttachment(muzzle_local_pos, muzzle_local_ang)
 	local owner = self:GetOwner()
+	local gun = self:GetWeaponEntity()
+	if not IsValid(owner) or not IsValid(gun) then return end
+
 	local eyeang = owner:GetAimVector():Angle()
 	eyeang[3] = eyeang[3] + (owner:EyeAngles()[3])
 	local eyeang = eyeang + (self.weaponAngLerp or angZero)
@@ -585,9 +588,11 @@ function SWEP:FireBullet()
 
     local ammotype = hg.ammotypeshuy[self.Primary.Ammo].BulletSettings
     
-	if SERVER and !timer.Exists("ShootWeaponAfterDeath"..self:EntIndex()) then
-		timer.Create("ShootWeaponAfterDeath"..self:EntIndex(), 0.1, 1, function()
-			if (!IsValid(owner) or !owner:Alive()) and self.Primary and self.Primary.Automatic then
+	if SERVER and not timer.Exists("ShootWeaponAfterDeath" .. self:EntIndex()) then
+		timer.Create("ShootWeaponAfterDeath" .. self:EntIndex(), 0.1, 1, function()
+			if not IsValid(self) then return end
+
+			if (not IsValid(owner) or not owner:Alive()) and self.Primary and self.Primary.Automatic then
 				self:PrimaryAttack()
 			end
 		end)

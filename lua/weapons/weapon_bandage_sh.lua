@@ -651,7 +651,7 @@ if SERVER then
 				end
 				
 				if((self.ConsumePoisoned_KCN or 0) > 0)then
-					local ply_kcn_accumulated = AddChemicalToPlayer(organism_owner, "KCN", 50 * (self.ConsumePoisoned_KCN or 0))
+					local ply_kcn_accumulated = hg.Chemicals.Add(organism_owner, "KCN", 50 * (self.ConsumePoisoned_KCN or 0))
 					
 					if(ply_kcn_accumulated > 100)then
 						self:PoisonKCNOrganism(org)

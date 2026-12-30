@@ -195,7 +195,7 @@ SWEP.ReloadSoundes = {
 }
 
 function SWEP:PostFireBullet(bullet)
-	SlipWeapon(self, bullet)
+	hg.SlipWeapon(self, bullet)
 end
 
 SWEP.PPSMuzzleEffect = "muzzleflash_pistol_rbull" -- shared in sh_effects.lua

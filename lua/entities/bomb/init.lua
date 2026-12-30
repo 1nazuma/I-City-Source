@@ -27,7 +27,9 @@ util.AddNetworkString("bomb_look")
 util.AddNetworkString("bomb_enter")
 util.AddNetworkString("bomb_planted")
 
-function BombInSite(pos, site)
+zb = zb or {}
+
+function zb.BombInSite(pos, site)
 	local pts = zb.GetMapPoints( "BOMB_ZONE_"..(site == 1 and "A" or "B") )
 
 	local vec1
@@ -60,7 +62,7 @@ net.Receive("bomb_enter", function(len, ply)
 	if ply:GetPos():DistToSqr(ent:GetPos()) > (130 * 130) then return end
 		if not ent.active then
 			local isSandbox = engine.ActiveGamemode() == "sandbox"
-			if isSandbox or BombInSite(ent:GetPos(), 1) or BombInSite(ent:GetPos(), 2) then
+			if isSandbox or zb.BombInSite(ent:GetPos(), 1) or zb.BombInSite(ent:GetPos(), 2) then
 				ent.code = txt
 				ply:ChatPrint("The bomb's code is: "..ent.code)
 				ent:ActivateBomb()
@@ -117,9 +119,9 @@ function ENT:ActivateBomb()
 
 	if self.tbl and not self.activatedonce then
 		local siteName
-		if BombInSite(self:GetPos(), 1) then
+		if zb.BombInSite(self:GetPos(), 1) then
 			siteName = "A"
-		elseif BombInSite(self:GetPos(), 2) then
+		elseif zb.BombInSite(self:GetPos(), 2) then
 			siteName = "B"
 		end
 		-- PrintMessage(HUD_PRINTTALK, "Bomb has been planted"
@@ -156,7 +158,7 @@ function ENT:Use(activator)
 	local isSandbox = engine.ActiveGamemode() == "sandbox"
 	--if self:IsPlayerHolding() then return end
 	if not isSandbox then
-		if not BombInSite(self:GetPos(), 1) and not BombInSite(self:GetPos(), 2) then activator:PickupObject(self) return end
+		if not zb.BombInSite(self:GetPos(), 1) and not zb.BombInSite(self:GetPos(), 2) then activator:PickupObject(self) return end
 	end
 	if self.active then
 		if activator:Team() == 0 then

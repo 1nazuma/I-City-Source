@@ -1,11 +1,7 @@
 local player_GetAll = player.GetAll
 zb.modes = zb.modes or {}
 
-util.AddNetworkString("FadeScreen")
-
 function zb.AddFade()
-	net.Start("FadeScreen")
-	net.Broadcast()
 end
 
 local forcemodeconvar = CreateConVar("zb_forcemode", "random", nil, "Set force mode (set to 'random' to disable)")

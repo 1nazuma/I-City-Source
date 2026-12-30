@@ -34,77 +34,121 @@ local offset = CreateClientConVar("berserk_offset", "0.85", true, false, "Set be
 local bpm = CreateClientConVar("berserk_bpm", "70", true, false, "Set berserk effect bpm", 1, 280)
 local path = CreateClientConVar("berserk_path", "sound/zbattle/pharmacia.mp3", true, false, "Set berserk effect music path")
 
+local berserkParticle = nil
+local berserkTransitionAt = 0
+local berserkShakeUntil = 0
+local berserkNextShake = 0
+
+local function stopBerserkParticle()
+    if IsValid(berserkParticle) then
+        berserkParticle:StopEmission(false, true, false)
+    end
+
+    berserkParticle = nil
+end
+
+hook.Add("Think", "HG_BerserkStateMachine", function()
+    local ply = LocalPlayer()
+    local organism = IsValid(ply) and ply:Alive() and ply.organism
+
+    if not organism or (organism.berserk or 0) < 0.0001 then
+        stopBerserkParticle()
+        berserkTransitionAt = 0
+        berserkShakeUntil = 0
+
+        return
+    end
+
+    local now = SysTime()
+
+    if hg.underberserk and berserkTransitionAt > 0 and now >= berserkTransitionAt then
+        berserkTransitionAt = 0
+        stopBerserkParticle()
+        berserkShakeUntil = now + (120 / 90)
+        berserkNextShake = now
+        hg.underberserk = false
+        hg.underberserk2 = true
+
+        sound.PlayFile(path:GetString(), "noblock", function(channel)
+            if not IsValid(channel) then return end
+
+            if not hg.underberserk2 then
+                channel:Stop()
+
+                return
+            end
+
+            hg.berserkStation = channel
+            channel:EnableLooping(true)
+        end)
+
+        hg.currentNotification = nil
+        hg.notifications = {}
+        hg.CreateNotificationBerserk("GREAT.")
+
+        hg.berserkStartTime2 = now
+    end
+
+    if berserkShakeUntil > now and now >= berserkNextShake then
+        berserkNextShake = now + (1 / 90)
+        ViewPunch(AngleRand(-1.5, 1.5))
+    end
+end)
+
 hook.Add("RenderScreenspaceEffects", "berserkEffect", function()
-	local organism = lply:Alive() and lply.organism
-	
-	if !organism then
-		hg.underberserk = false
-		hg.underberserk2 = false
+    local organism = lply:Alive() and lply.organism
 
-		if IsValid(hg.berserkStation) then
-			hg.berserkStation:Stop()
-			hg.berserkStation = nil
-			-- atlaschat.font:SetString("atlaschat.theme.text")
-		end
+    if not organism then
+        stopBerserkParticle()
+        berserkTransitionAt = 0
+        berserkShakeUntil = 0
+        hg.underberserk = false
+        hg.underberserk2 = false
 
-		hg.notificationFont = "HuyFont"
-		hg.berserkIntensity = 0
+        if IsValid(hg.berserkStation) then
+            hg.berserkStation:Stop()
+            hg.berserkStation = nil
+            -- atlaschat.font:SetString("atlaschat.theme.text")
+        end
 
-		return
-	end
+        hg.notificationFont = "HuyFont"
+        hg.berserkIntensity = 0
 
-	local berserk = (organism.berserk or 0)
-	local berserkClamped = math.Clamp(berserk, 0, 3) * (organism.consciousness or 1)
+        return
+    end
 
-	if berserk > 0.0001 and (!hg.underberserk and !hg.underberserk2) then
-		hg.underberserk = true
-		surface.PlaySound("zbattle/deathsample.ogg")
+    local berserk = organism.berserk or 0
+    local berserkClamped = math.Clamp(berserk, 0, 3) * (organism.consciousness or 1)
 
-		hg.berserkStartTime = SysTime()
+    if berserk > 0.0001 and not hg.underberserk and not hg.underberserk2 then
+        hg.underberserk = true
+        surface.PlaySound("zbattle/deathsample.ogg")
 
-		local part = CreateParticleSystem( LocalPlayer(), "[2]sparkle1", PATTACH_POINT_FOLLOW, 1)
+        hg.berserkStartTime = SysTime()
+        berserkTransitionAt = hg.berserkStartTime + 3.95
 
-		hg.currentNotification = nil
-		hg.notifications = {}
-		hg.CreateNotificationBerserk("I feel...")
+        stopBerserkParticle()
+        berserkParticle = CreateParticleSystem(LocalPlayer(), "[2]sparkle1", PATTACH_POINT_FOLLOW, 1)
 
-		timer.Simple(3.95, function()
-			if IsValid(part) then
-				part:StopEmission( false, true, false )
-			end
+        hg.currentNotification = nil
+        hg.notifications = {}
+        hg.CreateNotificationBerserk("I feel...")
+    elseif berserk < 0.0001 then
+        stopBerserkParticle()
+        berserkTransitionAt = 0
+        berserkShakeUntil = 0
+        hg.underberserk = false
+        hg.underberserk2 = false
 
-			for i = 1, 120 do
-				timer.Simple(i/90,function()
-					ViewPunch(AngleRand(-1.5,1.5))
-				end)
-			end
+        if IsValid(hg.berserkStation) then
+            hg.berserkStation:Stop()
+            hg.berserkStation = nil
+            -- atlaschat.font:SetString("atlaschat.theme.text")
+        end
 
-			hg.underberserk = false
-			hg.underberserk2 = true
-			sound.PlayFile(path:GetString(), "noblock", function(channel)
-				hg.berserkStation = channel
-				channel:EnableLooping(true)
-				-- atlaschat.font:SetString("BerserkChatFont")
-			end)
-
-			hg.currentNotification = nil
-			hg.notifications = {}
-			hg.CreateNotificationBerserk("GREAT.")
-
-			hg.berserkStartTime2 = SysTime()
-		end)
-	elseif berserk < 0.0001 then
-		hg.underberserk = false
-		hg.underberserk2 = false
-		if IsValid(hg.berserkStation) then
-			hg.berserkStation:Stop()
-			hg.berserkStation = nil
-			-- atlaschat.font:SetString("atlaschat.theme.text")
-		end
-
-		hg.notificationFont = "HuyFont"
-		hg.berserkIntensity = 0
-	end
+        hg.notificationFont = "HuyFont"
+        hg.berserkIntensity = 0
+    end
 
 	if hg.underberserk then
 		local intensity = (SysTime() - hg.berserkStartTime)

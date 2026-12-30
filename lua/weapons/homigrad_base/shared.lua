@@ -20,6 +20,39 @@ SWEP.DrawCrosshair = false
 SWEP.shouldntDrawHolstered = false
 hg.weapons = hg.weapons or {}
 
+function hg.SlipWeapon(self, bullet)
+	if CLIENT or not IsValid(self) then return end
+
+	local owner = self:GetOwner()
+	if not IsValid(owner) then return end
+
+	local force = -bullet.Dir * bullet.Force
+	local pos = self:WorldModel_Transform(true)
+
+	if owner.posture == 7 or owner.posture == 8 then
+		if math.random(5) == 1 then
+			timer.Simple(0.05, function()
+				if not IsValid(self) or not IsValid(owner) or self:GetOwner() ~= owner then return end
+
+				owner:DropWeapon(self, nil, force)
+				self:SetPos(pos)
+
+				local hands = owner:GetWeapon("weapon_hands_sh")
+				if IsValid(hands) then
+					owner:SelectWeapon(hands)
+				end
+
+				if owner.organism then
+					local dmgInfo = DamageInfo()
+					dmgInfo:SetDamage(0.5)
+					dmgInfo:SetDamageType(DMG_CLUB)
+					hg.organism.input_list.rarmdown(owner.organism, 1, dmgInfo:GetDamage(), dmgInfo, owner:LookupBone("ValveBiped.Bip01_R_Forearm"), vector_up)
+				end
+			end)
+		end
+	end
+end
+
 SWEP.ishgwep = true
 
 SWEP.EyeSprayVel = Angle(0,0,0)
@@ -1401,6 +1434,8 @@ function SWEP:CoreStep()
 					PenetrationGlobal = 5
 					MaxPenLenGlobal = 5
 					ent:TakeDamageInfo(dmgInfo)
+					PenetrationGlobal = nil
+					MaxPenLenGlobal = nil
 
 					if ent:IsPlayer() or ent:IsRagdoll() or ent:IsNPC() then
 						owner:EmitSound("weapons/tfa/melee_hit_world"..math.random(1,3)..".wav", 65)
@@ -2461,10 +2496,9 @@ function SWEP:PlayAnim(anim, data, cycling, callback, reverse, sendtoclient, cur
 		
 		self.callback = callback
 		--print(self.callback)
-		timer.Create("AnimCallback"..self:EntIndex(), time - callbackAdjust or 0, 1, function()
-			if not self.callback then return end
+		timer.Create("AnimCallback" .. self:EntIndex(), math.max((time or 0) - (callbackAdjust or 0), 0), 1, function()
+			if not IsValid(self) or not self.callback then return end
 			self.callback(self)
-			--self.callback = nil
 		end)
 
 		self.seq = self.AnimList[anim] or anim

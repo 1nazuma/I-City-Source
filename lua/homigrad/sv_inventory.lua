@@ -227,18 +227,20 @@ local VirtualItems = {
             wep:SetVelocity(vector_origin)
             wep:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 
-            local physbone = ent:TranslateBoneToPhysBone(bon)
-            local physbonetorso = ent:TranslateBoneToPhysBone(ent:LookupBone("ValveBiped.Bip01_Spine2"))
+            local physbone = bon and ent:TranslateBoneToPhysBone(bon) or 0
+            local spineBone = ent:LookupBone("ValveBiped.Bip01_Spine2")
+            local physbonetorso = spineBone and ent:TranslateBoneToPhysBone(spineBone) or 0
 
             local cons = constraint.Weld(wep, ent, 0, physbone, 600, true, false)
 
             if math.random(1, 10) <= 2 then
                 timer.Simple(4, function()
+                    if IsValid(cons) then cons:Remove() end
+
                     timer.Simple(0, function()
+                        if not IsValid(wep) or not IsValid(ent) then return end
                         constraint.NoCollide(wep, ent, 0, 0)
                     end)
-
-                    if IsValid(cons) then cons:Remove() end
                 end)
             end
 

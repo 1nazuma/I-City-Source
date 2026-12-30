@@ -153,32 +153,9 @@ if SERVER then
 		end
 	end
 
-	function AeroDrag(ent, forward, mult, spdReq)
-		if(constraint.HasConstraints(ent))then
-			return
-		end
-		
-		if ent:IsPlayerHolding() then return end
-		local Phys = ent:GetPhysicsObject()
-		if not IsValid(Phys) then return end
-		local Vel = Phys:GetVelocity()
-		local Spd = Vel:Length()
-	
-		if not spdReq then
-			spdReq = 300
-		end
-	
-		if Spd < spdReq then return end
-		mult = mult or 1
-		local Pos, Mass = Phys:LocalToWorld(Phys:GetMassCenter()), Phys:GetMass()
-		Phys:ApplyForceOffset(Vel * Mass / 6 * mult, Pos + forward)
-		Phys:ApplyForceOffset(-Vel * Mass / 6 * mult, Pos - forward)
-		Phys:AddAngleVelocity(-Phys:GetAngleVelocity() * Mass / 1000)
-	end
-
     local vecSmoke = Vector(255,255,255)
     function ENT:Think()
-		AeroDrag(self, self:GetAngles():Forward(), .6)
+		hg.AeroDrag(self, self:GetAngles():Forward(), 0.6, nil, true)
         self:NextThink(CurTime() + 0.1)
     end
 

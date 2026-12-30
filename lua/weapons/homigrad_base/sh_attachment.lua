@@ -26,7 +26,13 @@ function SWEP:ClearAttachments()
 		end
 	end
 
-	if SERVER then timer.Simple(0.2, function() self:SetNetVar("attachments",self.attachments) end) end
+	if SERVER then
+		timer.Simple(0.2, function()
+			if IsValid(self) then
+				self:SetNetVar("attachments", self.attachments)
+			end
+		end)
+	end
 	self:CallOnRemove("removeAtt", function()
 		self.attachments = nil
 		if self.modelAtt then
@@ -159,17 +165,6 @@ end
 function SWEP:ThinkAtt()
 end
 
-local colBlackTransparent = Color(0, 0, 0, 125)
-local angZero = Angle(0, 0, 0)
-local vecZero = Vector(0, 0, 0)
-function SWEP:ThinkAtt()
-	if true then return end
-	if SERVER then return end
-	local att = self:GetMuzzleAtt()
-	local owner = self:GetOwner()
-	if not self:IsLocal() then return end
-end
-
 
 local angZero = Angle(0, 0, 0)
 local vecZero = Vector(0, 0, 0)
@@ -201,12 +196,10 @@ function SWEP:DrawAttachments()
 	
 
 	if self.availableAttachments.mount then
-		if self.availableAttachments.mount then
-			if not self.attachments then return end
-			local data = self.attachments["sight"] and self.attachments["sight"][1] and hg.attachments.sight[self.attachments["sight"][1]] or self.attachments["underbarrel"] and self.attachments["underbarrel"][1] and hg.attachments.underbarrel[self.attachments["underbarrel"][1]]
-			if data then
-				self.attachments.mount = self.availableAttachments.mount[data.mountType]
-			end
+		if not self.attachments then return end
+		local data = self.attachments["sight"] and self.attachments["sight"][1] and hg.attachments.sight[self.attachments["sight"][1]] or self.attachments["underbarrel"] and self.attachments["underbarrel"][1] and hg.attachments.underbarrel[self.attachments["underbarrel"][1]]
+		if data then
+			self.attachments.mount = self.availableAttachments.mount[data.mountType]
 		end
 	end
 	

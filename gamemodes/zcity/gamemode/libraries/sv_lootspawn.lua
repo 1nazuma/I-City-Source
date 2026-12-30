@@ -604,8 +604,11 @@ hook.Add("Boxes Think", "SpawnBoxes", function()
 
 	//local spawnPos = zb:FurthestFromEveryone(spawns) + vec
 	local tbl = player.GetAll()
+	if #tbl == 0 then return end
+
 	local ply = tbl[math.random(#tbl)]
-	
+	if not IsValid(ply) then return end
+
 	local vel = ply:GetVelocity() * math.random(1, 100) + VectorRand(-1024, 1024)
 	vel[3] = 0
 
@@ -618,7 +621,7 @@ hook.Add("Boxes Think", "SpawnBoxes", function()
 	tr.collisiongroup = COLLISION_GROUP_PLAYER
 	local trace = util.TraceLine(tr)
 	
-	maxcount = 8
+	local maxcount = 8
 	while maxcount > 0 do
 		maxcount = maxcount - 1
 		local tr = {}

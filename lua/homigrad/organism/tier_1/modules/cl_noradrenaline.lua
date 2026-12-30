@@ -26,48 +26,65 @@ local tab2 = {
 	[ "$pp_colour_mulb" ] = 0
 }
 
-local cc = Material( "effects/shaders/merc_chromaticaberration" )
+local cc = Material("effects/shaders/merc_chromaticaberration")
+local noradShakeUntil = 0
+local noradNextShake = 0
+
+hook.Add("Think", "HG_NoradrenalineShake", function()
+    local ply = LocalPlayer()
+
+    if not IsValid(ply) or not ply:Alive() or not hg.undernoradrenaline then
+        noradShakeUntil = 0
+
+        return
+    end
+
+    local now = SysTime()
+
+    if noradShakeUntil > now and now >= noradNextShake then
+        noradNextShake = now + (1 / 120)
+        ViewPunch(AngleRand(-1, 1))
+    end
+end)
+
 hook.Add("RenderScreenspaceEffects", "noradrenalineEffect", function()
-	local organism = lply:Alive() and lply.organism
-	
-	if !organism then
-		if hg.undernoradrenaline then
-			hg.DynamicMusicV2.Player.Stop()
-		end
+    local organism = lply:Alive() and lply.organism
 
-		hg.undernoradrenaline = false
+    if not organism then
+        if hg.undernoradrenaline then
+            hg.DynamicMusicV2.Player.Stop()
+        end
 
-		hg.noradrenalineIntensity = 0
+        noradShakeUntil = 0
+        hg.undernoradrenaline = false
+        hg.noradrenalineIntensity = 0
 
-		return
-	end
+        return
+    end
 
-	local noradrenaline = (organism.noradrenaline or 0)
-	local noradrenalineClamped = math.Clamp(noradrenaline, 0, 3) * (organism.consciousness or 1)
-	
-	hg.noradrenalineClamped = noradrenalineClamped
+    local noradrenaline = organism.noradrenaline or 0
+    local noradrenalineClamped = math.Clamp(noradrenaline, 0, 3) * (organism.consciousness or 1)
 
-	if noradrenaline > 0.0001 and !hg.undernoradrenaline then
-		hg.undernoradrenaline = true
-		surface.PlaySound("shitty/music/mi_deathcam.mp3")
-		hg.DynamicMusicV2.Player.Start("overdose")
+    hg.noradrenalineClamped = noradrenalineClamped
 
-		hg.noradrenalineStartTime = SysTime()
+    if noradrenaline > 0.0001 and not hg.undernoradrenaline then
+        hg.undernoradrenaline = true
+        surface.PlaySound("shitty/music/mi_deathcam.mp3")
+        hg.DynamicMusicV2.Player.Start("overdose")
 
-		for i = 1, 90 do
-			timer.Simple(i/120,function()
-				ViewPunch(AngleRand(-1,1))
-			end)
-		end
-	elseif noradrenaline < 0.0001 then
-		if hg.undernoradrenaline then
-			hg.DynamicMusicV2.Player.Stop()
-		end
+        local now = SysTime()
+        hg.noradrenalineStartTime = now
+        noradShakeUntil = now + (90 / 120)
+        noradNextShake = now
+    elseif noradrenaline < 0.0001 then
+        if hg.undernoradrenaline then
+            hg.DynamicMusicV2.Player.Stop()
+        end
 
-		hg.noradrenalineIntensity = 0
-
-		hg.undernoradrenaline = false
-	end
+        noradShakeUntil = 0
+        hg.noradrenalineIntensity = 0
+        hg.undernoradrenaline = false
+    end
 end)
 
 local grainMat = CreateMaterial("grain2noradrenaline", "screenspace_general",{

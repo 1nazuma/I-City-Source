@@ -191,16 +191,18 @@ local currentCart = {}
 local availableItems = {}
 
 
+local blurMat = Material("pp/blurscreen")
+
 local function DrawBackgroundBlur()
     local x, y = 0, 0
     local scrW, scrH = ScrW(), ScrH()
     
     surface.SetDrawColor(0, 0, 0, 150)
-    surface.SetMaterial(Material("pp/blurscreen"))
+    surface.SetMaterial(blurMat)
     
     for i = 1, 5 do
-        Material("pp/blurscreen"):SetFloat("$blur", (i / 3) * 4)
-        Material("pp/blurscreen"):Recompute()
+        blurMat:SetFloat("$blur", (i / 3) * 4)
+        blurMat:Recompute()
         render.UpdateScreenEffectTexture()
         surface.DrawTexturedRect(x * -1, y * -1, scrW, scrH)
     end

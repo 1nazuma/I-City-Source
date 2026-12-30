@@ -299,7 +299,6 @@ if CLIENT then
 
     if fuckyo < 90 then
 		local function noYouDont()
-			if SERVER then return end
 			surface.SetDrawColor(30,0,0,255)
 			surface.DrawRect(0, 0, ScrW(), ScrH())
 
@@ -309,7 +308,6 @@ if CLIENT then
 			surface.DrawText("Please set your DirectX to 9 or higher and restart your game to play, or leave this server.")
 		end
 		
-		hook.Add("HUDPaint", "noYouDon't", noYouDont)
 		hook.Add("HUDPaint", "noYouDon't", noYouDont)
 		hook.Add("HUDPaintBackground", "noYouDon't", noYouDont)
 		hook.Add("PreDrawHUD", "noYouDon't", noYouDont)

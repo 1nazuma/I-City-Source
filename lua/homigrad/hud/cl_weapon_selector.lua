@@ -93,7 +93,7 @@ function WS.WeaponSelectorDraw( ply )
         local Ammout = 0
         local lastPos = 0
         for Id = 0, #slotTbl do
-            wepId = Id
+            local wepId = Id
             local wep = slotTbl[wepId]
             if not wep then continue end
             --print(wepId,wep)

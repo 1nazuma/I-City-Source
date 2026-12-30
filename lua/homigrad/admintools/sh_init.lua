@@ -63,6 +63,7 @@ function hg.AdminTools:Timer( str, time )
     local Text = str
     local Timer = time - CurTime()
     local RTimer = time - CurTime()
+    local played = false
     hook.Remove("HUDPaint","HG_AT_Timer")
     hook.Add("HUDPaint","HG_AT_Timer",function()
         FirstTime = LerpFT( 0.2, FirstTime, time > CurTime() - 3 and 1 or 0)
@@ -135,7 +136,11 @@ function hg.AdminTools:Point( str, vec )
     hg.AdminTools:SendNet( "Point", { str, vec } )
 end
 
-concommand.Add("hg_timer",function( ply, _, args )
+concommand.Add("hg_timer", function(ply, _, args)
     if not ply:IsAdmin() then return end
-    hg.AdminTools:Timer( args[2], args[1] )
+
+    local duration = tonumber(args[1])
+    if not duration then return end
+
+    hg.AdminTools:Timer(args[2] or "", duration)
 end)

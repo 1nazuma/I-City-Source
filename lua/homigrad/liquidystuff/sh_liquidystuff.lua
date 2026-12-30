@@ -31,13 +31,11 @@ if SERVER then
 
 		if whitelistModels[ent:GetModel()] then
 			local maxs, mins = ent:OBBMaxs(), ent:OBBMins()
-			local vec = vecZero
 			local hole = vecHole[ent:GetModel()]
 			local pos
 
 			if hole then
-				vec:Set(hole)
-				pos = maxs + mins + vec
+				pos = maxs + mins + hole
 			end
 
 			hg.drums[ent:EntIndex()] = {

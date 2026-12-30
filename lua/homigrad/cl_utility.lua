@@ -119,10 +119,33 @@ hg.ConVars = hg.ConVars or {}
 	hg.oldClientsideModel = hg.oldClientsideModel or ClientsideModel
 	hg.ClientsideModels = hg.ClientsideModels or {}
 
+	local clModelInsertCount = 0
+
 	function ClientsideModel(...)
 		local model = hg.oldClientsideModel(...)
-		table.insert(hg.ClientsideModels,model)
-		--print(model)
+		clModelInsertCount = clModelInsertCount + 1
+
+		if clModelInsertCount >= 256 then
+			clModelInsertCount = 0
+			local writeIdx = 1
+			local list = hg.ClientsideModels
+
+			for readIdx = 1, #list do
+				local mdl = list[readIdx]
+
+				if IsValid(mdl) then
+					list[writeIdx] = mdl
+					writeIdx = writeIdx + 1
+				end
+			end
+
+			for clearIdx = writeIdx, #list do
+				list[clearIdx] = nil
+			end
+		end
+
+		table.insert(hg.ClientsideModels, model)
+
 		return model
 	end
 

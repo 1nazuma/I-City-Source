@@ -6,10 +6,9 @@ local function drop(ply, wep, newWeapon, vel)
 	if not IsValid(wep) or wep.NoDrop then return end
 	if ply:GetNWFloat("willsuicide", 0) > 0 then return end -- you cant escape.
 	local eyeAngles = ply:LocalEyeAngles()
-	local isWep = wep.ismelee2 or ishgweapon(wep)
 	ply:DoAnimationEvent(ACT_GMOD_GESTURE_MELEE_SHOVE_1HAND)
 	ply:ViewPunch(vpang)
-	timer.Simple(isWep and 0.0 or 0.0,function()
+	timer.Simple(0, function()
 		if not IsValid(ply) or not IsValid(wep) then return end
 		local pos, ang
 		
@@ -30,7 +29,9 @@ local function drop(ply, wep, newWeapon, vel)
 		wep.init = true
 		wep.IsSpawned = true
 
-		timer.Simple(0,function()
+		timer.Simple(0, function()
+			if not IsValid(ply) or not IsValid(wep) then return end
+
 			if pos and ang then
 				local tr = {}
 				tr.start = ply:EyePos()

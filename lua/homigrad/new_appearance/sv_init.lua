@@ -154,18 +154,23 @@ function ApplyAppearance(Client,tAppearance,bRandom,bResponeIsValid,bUseCahsed)
     WearAppearance(Client,tAppearance)
 end
 
-net.Receive("Get_Appearance",function(len,client)
+net.Receive("Get_Appearance", function(len, client)
+    if not IsValid(client) or (client._nextGetAppNet or 0) > CurTime() then return end
+    client._nextGetAppNet = CurTime() + 0.5
+
     local tAppearance = net.ReadTable()
     local bRandom = net.ReadBool()
-    if !APmodule.AppearanceValidater(tAppearance) then bRandom = true end
+    if not APmodule.AppearanceValidater(tAppearance) then bRandom = true end
 
-    ApplyAppearance(client,tAppearance, table.IsEmpty(tAppearance) and true or bRandom,true)
+    ApplyAppearance(client, tAppearance, table.IsEmpty(tAppearance) and true or bRandom, true)
 end)
 
-net.Receive("OnlyGet_Appearance",function(len,client)
+net.Receive("OnlyGet_Appearance", function(len, client)
+    if not IsValid(client) or (client._nextOnlyGetAppNet or 0) > CurTime() then return end
+    client._nextOnlyGetAppNet = CurTime() + 0.5
+
     local tAppearance = net.ReadTable()
-    local bRandom = !tAppearance or table.IsEmpty(tAppearance)
-    --client:ChatPrint(bRandom)
+    local bRandom = not tAppearance or table.IsEmpty(tAppearance)
     client.CachedAppearance = bRandom and APmodule.GetRandomAppearance() or tAppearance
 end)
 
@@ -190,9 +195,9 @@ end
 if engine.ActiveGamemode() == "sandbox" then
     hook.Add("PlayerSpawn","SetAppearance",function(ply)
         if OverrideSpawn then return end
-        timer.Simple(0,function()
-            ApplyAppearance(ply,nil,nil,nil,true)
-            --ply.OldAppearance = false
+        timer.Simple(0, function()
+            if not IsValid(ply) then return end
+            ApplyAppearance(ply, nil, nil, nil, true)
         end)
     end)
 end

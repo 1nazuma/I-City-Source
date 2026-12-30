@@ -155,7 +155,7 @@ SWEP.Primary.Wait = 0.2
 SWEP.ReloadTime = 4.2
 
 function SWEP:PostFireBullet(bullet)
-	SlipWeapon(self, bullet)
+	hg.SlipWeapon(self, bullet)
 end
 
 SWEP.ReloadSoundes = {

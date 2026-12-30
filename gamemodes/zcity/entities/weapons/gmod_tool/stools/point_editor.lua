@@ -40,7 +40,7 @@ function TOOL:RightClick(trace)
 
 	if SERVER then
 		timer.Simple(0.1, function()
-			if ply:KeyDown(IN_ATTACK2) then return end
+			if not IsValid(ply) or ply:KeyDown(IN_ATTACK2) then return end
 
 			local pos = trace.HitPos
 			local closest_distance = 500

@@ -212,6 +212,9 @@ else
 	util.AddNetworkString("zChatTyping")
 
 	net.Receive("zChatMessage", function(len, ply)
+		if not IsValid(ply) or (ply._nextZChatMsg or 0) > CurTime() then return end
+		ply._nextZChatMsg = CurTime() + 0.2
+
 		local text = net.ReadString()
 
 		local maxLen = maxLength:GetInt()
@@ -263,12 +266,18 @@ else
 
 		MsgC(unpack(textConsole))
 
-		hook.Run("PostPlayerSay", client, chatType, text)
+		hook.Run("PostPlayerSay", ply, false, text)
 		return ""
 	end)
 
 	net.Receive("zChatTyping", function(len, ply)
-		ply:SetNetVar("bIsTyping", net.ReadBool())
+		if not IsValid(ply) or (ply._nextZChatTyping or 0) > CurTime() then return end
+		ply._nextZChatTyping = CurTime() + 0.1
+
+		local isTyping = net.ReadBool()
+		if ply:GetNetVar("bIsTyping") ~= isTyping then
+			ply:SetNetVar("bIsTyping", isTyping)
+		end
 	end)
 
 	local META = FindMetaTable("Player")

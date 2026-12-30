@@ -171,11 +171,13 @@ local function CreateStyledAccessoryMenu(parent, title)
                 render.SetColorModulation( 1, 1, 1 )
             end
         end
-        timer.Simple(0,function()
+        timer.Simple(0, function()
+            if not IsValid(spawnIcon) or not IsValid(spawnIcon.Entity) then return end
+
             spawnIcon.Entity:SetSkin((isfunction(accessoryData.skin) and accessoryData.skin()) or (accessoryData.skin or 0))
             spawnIcon.Entity:SetBodyGroups(accessoryData.bodygroups or "0000000")
             if accessoryData.SubMat then
-                spawnIcon.Entity:SetSubMaterial( 0, accessoryData.SubMat )
+                spawnIcon.Entity:SetSubMaterial(0, accessoryData.SubMat)
             end
         end)
 
@@ -716,7 +718,7 @@ function PANEL:PostInit()
         
         originalAccessory[1] = main.AppearanceTable.AAttachments[1]
         
-        hatSelectMenu = CreateStyledAccessoryMenu(nil, "Select Hat")
+        local hatSelectMenu = CreateStyledAccessoryMenu(nil, "Select Hat")
         table.insert(accessoryMenus, hatSelectMenu)
         
         for k, v in SortedPairs(hg.Accessories) do
@@ -779,7 +781,7 @@ function PANEL:PostInit()
         
         originalAccessory[2] = main.AppearanceTable.AAttachments[2]
         
-        faceSelectorMenu = CreateStyledAccessoryMenu(nil, "Select Face Accessory")
+        local faceSelectorMenu = CreateStyledAccessoryMenu(nil, "Select Face Accessory")
         table.insert(accessoryMenus, faceSelectorMenu)
         
         for k, v in SortedPairs(hg.Accessories) do
@@ -843,7 +845,7 @@ function PANEL:PostInit()
         
         originalAccessory[3] = main.AppearanceTable.AAttachments[3]
         
-        bodySelectorMenu = CreateStyledAccessoryMenu(nil, "Select Body Accessory")
+        local bodySelectorMenu = CreateStyledAccessoryMenu(nil, "Select Body Accessory")
         table.insert(accessoryMenus, bodySelectorMenu)
         
         for k, v in SortedPairs(hg.Accessories) do
@@ -903,7 +905,7 @@ function PANEL:PostInit()
     bodyMatSelector:SetPos(sizeX * 0.5, sizeY * 0.5)
     function bodyMatSelector:DoClick()
         main.modelPosID = "Torso"
-        bodyMatSelectorMenu = DermaMenu()
+        local bodyMatSelectorMenu = DermaMenu()
         for k, v in SortedPairs(hg.Appearance.Clothes[tMdl.sex and 2 or 1]) do
             local mater = bodyMatSelectorMenu:AddOption(k,function()
 				surface.PlaySound("player/weapon_draw_0"..math.random(2, 5)..".wav")

@@ -94,16 +94,17 @@ function zb.SetMapPoint( pointGroup, pointNum, pointData, needsave ) -- Созд
 end
 
 function zb.GetAllPoints(forceupdate)
-    forceupdate = forceupdate or true--ALWAYS TRUE LMAOOOOOO
-    allpoints = {}
+    if forceupdate == nil then forceupdate = true end
+
+    local allpoints = {}
     for k, pointGroup in pairs(zb.Points) do
-        pointgroups = zb.GetMapPoints( k, forceupdate ) 
+        local pointgroups = zb.GetMapPoints(k, forceupdate)
         if not pointgroups then continue end
         allpoints[k] = pointgroups
     end
 
-    hook.Run("ZB_AfterAllPoints",zb.Points)
-    
+    hook.Run("ZB_AfterAllPoints", zb.Points)
+
     return allpoints
 end
 

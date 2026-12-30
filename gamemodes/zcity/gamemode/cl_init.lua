@@ -21,13 +21,16 @@ net.Receive("ZB_SpectatePlayer", function(len)
 	prevspect = net.ReadEntity()
 	viewmode = net.ReadInt(4)
 
-	timer.Simple(0.1,function()
+	timer.Simple(0.1, function()
+		local ply = LocalPlayer()
+		if not IsValid(ply) then return end
+
 		-- LocalPlayer():BoneScaleChange()
-		LocalPlayer():SetHull(-hullscale,hullscale)
-		LocalPlayer():SetHullDuck(-hullscale,hullscale)
+		ply:SetHull(-hullscale, hullscale)
+		ply:SetHullDuck(-hullscale, hullscale)
 
 		if viewmode == 3 then
-			LocalPlayer():SetMoveType(MOVETYPE_NOCLIP)
+			ply:SetMoveType(MOVETYPE_NOCLIP)
 		end
 	end)
 end)
@@ -121,42 +124,47 @@ hook.Add("HUDPaint","FUCKINGSAMENAMEUSEDINHOOKFUCKME",function()
 	surface.DrawText(txt)
 end)
 
+hook.Add("Think", "ZB_SpectateControls", function()
+	local ply = LocalPlayer()
+	if not IsValid(ply) or ply:Alive() then return end
+
+	if ply:KeyDown(IN_ATTACK) then
+		if not keydownattack then
+			keydownattack = true
+			net.Start("ZB_ChooseSpecPly")
+			net.WriteInt(IN_ATTACK, 32)
+			net.SendToServer()
+		end
+	else
+		keydownattack = false
+	end
+
+	if ply:KeyDown(IN_ATTACK2) then
+		if not keydownattack2 then
+			keydownattack2 = true
+			net.Start("ZB_ChooseSpecPly")
+			net.WriteInt(IN_ATTACK2, 32)
+			net.SendToServer()
+		end
+	else
+		keydownattack2 = false
+	end
+
+	if ply:KeyDown(IN_RELOAD) then
+		if not keydownreload then
+			keydownreload = true
+			net.Start("ZB_ChooseSpecPly")
+			net.WriteInt(IN_RELOAD, 32)
+			net.SendToServer()
+		end
+	else
+		keydownreload = false
+	end
+end)
+
 hook.Add("HG_CalcView", "zzzzzzzUwU", function(ply, pos, angles, fov)
 	if not lply:Alive() then
-		if lply:KeyDown(IN_ATTACK) then
-			if not keydownattack then
-				keydownattack = true
-				net.Start("ZB_ChooseSpecPly")
-				net.WriteInt(IN_ATTACK,32)
-				net.SendToServer()
-			end
-		else
-			keydownattack = false
-		end
-
-		if lply:KeyDown(IN_ATTACK2) then
-			if not keydownattack2 then
-				keydownattack2 = true
-				net.Start("ZB_ChooseSpecPly")
-				net.WriteInt(IN_ATTACK2,32)
-				net.SendToServer()
-			end
-		else
-			keydownattack2 = false
-		end
-
-		if lply:KeyDown(IN_RELOAD) then
-			if not keydownreload then
-				keydownreload = true
-				net.Start("ZB_ChooseSpecPly")
-				net.WriteInt(IN_RELOAD,32)
-				net.SendToServer()
-			end
-		else
-			keydownreload = false
-		end
-
-		local spect = lply:GetNWEntity("spect",spect)
+		local spect = lply:GetNWEntity("spect", spect)
 		if not IsValid(spect) then return end
 
 		local viewmode = lply:GetNWInt("viewmode",viewmode)

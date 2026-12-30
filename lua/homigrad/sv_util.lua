@@ -543,39 +543,35 @@ function hg.LightStunPlayer(ply,time)
 	ply:SetLocalVar("stun", ply.organism.lightstun)
 end
 
-oldEmitSound = oldEmitSound or EmitSound
-function host_timescale()
-	return game.GetTimeScale()
-end
+hg._oldEmitSound = hg._oldEmitSound or EmitSound
 local entMeta = FindMetaTable("Entity")
-function EmitSound( soundName, position, entity, channel, volume, soundLevel, soundFlags, pitch, dsp, filter )
+
+function EmitSound(soundName, position, entity, channel, volume, soundLevel, soundFlags, pitch, dsp, filter)
 	soundName = soundName or ""
 	position = position or vectorZero
 	entity = entity or 0
 	volume = volume or 1
 	soundLevel = soundLevel or 75
 	soundFlags = soundFlags or 0
-	pitch = pitch or 100
-	pitch = pitch * host_timescale()
+	pitch = (pitch or 100) * host_timescale()
 	dsp = dsp or 0
 	filter = filter or nil
-	oldEmitSound(soundName, position, entity, channel, volume, soundLevel, soundFlags, pitch, dsp, filter)
+	hg._oldEmitSound(soundName, position, entity, channel, volume, soundLevel, soundFlags, pitch, dsp, filter)
 end
 
-oldEntEmitSound = oldEntEmitSound or entMeta.EmitSound
-function entMeta.EmitSound(self,soundName,soundLevel,pitch,volume,channel,soundFlags,dsp,filter)
+hg._oldEntEmitSound = hg._oldEntEmitSound or entMeta.EmitSound
+
+function entMeta.EmitSound(self, soundName, soundLevel, pitch, volume, channel, soundFlags, dsp, filter)
 	soundName = soundName or ""
-	position = position or vectorZero
-	entity = entity or 0
 	volume = volume or 1
 	soundLevel = soundLevel or 75
 	soundFlags = soundFlags or 0
-	pitch = pitch or 100
-	pitch = pitch * host_timescale()
+	pitch = (pitch or 100) * host_timescale()
 	dsp = dsp or 0
 	filter = filter or nil
+
 	if IsValid(self) then
-		oldEntEmitSound(self, soundName, soundLevel, pitch, volume, channel, soundFlags, dsp, filter)
+		hg._oldEntEmitSound(self, soundName, soundLevel, pitch, volume, channel, soundFlags, dsp, filter)
 	end
 end
 
@@ -1345,11 +1341,12 @@ end )
 	end)
 --//
 
-oldGetUseEntity = oldGetUseEntity or plymeta.GetUseEntity
+hg._oldGetUseEntity = hg._oldGetUseEntity or plymeta.GetUseEntity
 
 function plymeta:GetUseEntity()
-	local ent = oldGetUseEntity(self)
-	if IsValid(ent) and ent:GetParent() != NULL and ent:IsWeapon() then return end
+	local ent = hg._oldGetUseEntity(self)
+	if IsValid(ent) and ent:GetParent() ~= NULL and ent:IsWeapon() then return end
+
 	return ent
 end
 

@@ -5,6 +5,9 @@ local chat_dist_whisper = 100
 	util.AddNetworkString("ChatWhisper")
 	
 	net.Receive("ChatWhisper", function(len, ply)
+		if not IsValid(ply) or (ply._nextWhisperNet or 0) > CurTime() then return end
+		ply._nextWhisperNet = CurTime() + 0.05
+
 		ply.ChatWhisper = net.ReadBool()
 	end)
 --//

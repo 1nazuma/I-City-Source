@@ -71,7 +71,11 @@ hook.Add("Org Clear", "Main", function(org)
 
 	org.assimilated = 0
 	org.berserk = 0
+	org.berserkActive = false
+	org.berserkActive2 = false
+	org.berserkActivateAt = nil
 	org.noradrenaline = 0
+	org.noradrenalineActive = false
 
 	org.blindness = nil
 
@@ -375,17 +379,17 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 	org.berserk = math.Approach(org.berserk, 0, timeValue / 60)
 	org.noradrenaline = math.Approach(org.noradrenaline, 0, timeValue / 45)
 
-	if org.berserk > 0 and !org.berserkActive then
+	if org.berserk > 0 and not org.berserkActive then
 		org.berserkActive = true
-
+		org.berserkActivateAt = CurTime() + 3.95
 		owner.lastBerserkLaughSoundCD = CurTime() + 5
-
-		timer.Simple(3.95, function()
-			org.berserkActive2 = true
-		end)
+	elseif org.berserk > 0 and org.berserkActive and not org.berserkActive2 and org.berserkActivateAt and CurTime() >= org.berserkActivateAt then
+		org.berserkActive2 = true
+		org.berserkActivateAt = nil
 	elseif org.berserk <= 0 then
 		org.berserkActive = false
 		org.berserkActive2 = false
+		org.berserkActivateAt = nil
 		owner.BerserkKills = nil
 	end
 
@@ -696,8 +700,6 @@ concommand.Add("hg_organism_clear", function(ply, cmd, args)
 		end
 	end
 end)
-
-hook.Add("SetupMove", "hg-speed", function(ply, mv) end) --mv:SetMaxClientSpeed(100) --mv:SetMaxSpeed(100)
 
 hook.Add("StartCommand","hg_lol",function(ply,cmd)
 	if ply.organism.otrub and ply:Alive() then

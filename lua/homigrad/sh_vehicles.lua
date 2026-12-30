@@ -40,10 +40,13 @@ function hg.NoCameraInCar(veh)
 end
 
 if SERVER then
-    local function send(ply)
+    local function saveBlacklists()
+        file.CreateDir("zcity")
         file.Write("zcity/vehicles_ragblacklist.json", util.TableToJSON(hg.vehicleragblacklist))
         file.Write("zcity/vehicles_camblacklist.json", util.TableToJSON(hg.vehiclecamblacklist))
+    end
 
+    local function send(ply)
         net.Start("SendVehicleRagBlacklist")
         net.WriteTable(hg.vehicleragblacklist)
         net.WriteTable(hg.vehiclecamblacklist)
@@ -75,38 +78,45 @@ if SERVER then
     util.AddNetworkString("SendVehicleRagBlacklist")
 
     concommand.Add("hg_addvehicletoragblacklist", function(ply, cmd, args)
-        if ply:IsSuperAdmin() then
-            hg.vehicleragblacklist[args[1]] = true
+        if IsValid(ply) and not ply:IsSuperAdmin() then return end
+        if not args[1] or args[1] == "" then return end
 
-            send()
-        end
+        hg.vehicleragblacklist[args[1]] = true
+        saveBlacklists()
+        send()
     end)
 
     concommand.Add("hg_removevehiclefromragblacklist", function(ply, cmd, args)
-        if ply:IsSuperAdmin() then            
-            hg.vehicleragblacklist[args[1]] = nil
+        if IsValid(ply) and not ply:IsSuperAdmin() then return end
+        if not args[1] or args[1] == "" then return end
 
-            send()
-        end
+        hg.vehicleragblacklist[args[1]] = nil
+        saveBlacklists()
+        send()
     end)
 
     concommand.Add("hg_addvehicletocamblacklist", function(ply, cmd, args)
-        if ply:IsSuperAdmin() then
-            hg.vehiclecamblacklist[args[1]] = true
+        if IsValid(ply) and not ply:IsSuperAdmin() then return end
+        if not args[1] or args[1] == "" then return end
 
-            send()
-        end
+        hg.vehiclecamblacklist[args[1]] = true
+        saveBlacklists()
+        send()
     end)
 
     concommand.Add("hg_removevehiclefromcamblacklist", function(ply, cmd, args)
-        if ply:IsSuperAdmin() then
-            hg.vehiclecamblacklist[args[1]] = nil
+        if IsValid(ply) and not ply:IsSuperAdmin() then return end
+        if not args[1] or args[1] == "" then return end
 
-            send()
-        end
+        hg.vehiclecamblacklist[args[1]] = nil
+        saveBlacklists()
+        send()
     end)
 
     net.Receive("SendVehicleRagBlacklist", function(len, ply)
+        if not IsValid(ply) or (ply._nextVehBlacklistReq or 0) > CurTime() then return end
+        ply._nextVehBlacklistReq = CurTime() + 1
+
         send(ply)
     end)
 else

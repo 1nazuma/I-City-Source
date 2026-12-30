@@ -105,11 +105,18 @@ function MODE:Intermission()
     end
 
     if zb.rtype == "bomb" then
-        timer.Simple(3,function()
+        timer.Simple(3, function()
+            if zb.CROUND ~= "cstrike" then return end
+
             local team_t = team.GetPlayers(0)
+            if #team_t == 0 then return end
+
             local ply = team_t[math.random(#team_t)]
-            
+            if not IsValid(ply) then return end
+
             local ent = ents.Create("bomb")
+            if not IsValid(ent) then return end
+
             ent:SetPos(ply:EyePos())
             ent:Spawn()
 
@@ -117,12 +124,20 @@ function MODE:Intermission()
             ent.tbl = self
         end)
     elseif zb.rtype == "hostage" then
-        timer.Simple(3,function()
-            local ent = ents.Create("prop_ragdoll")
+        timer.Simple(3, function()
+            if zb.CROUND ~= "cstrike" then return end
+
             local team_t = team.GetPlayers(0)
+            if #team_t == 0 then return end
+
             local ply = team_t[math.random(#team_t)]
-			--ent:SetModel("models/humans/group01/"..(math.random(2) == 1 and "fe" or "").."male_0"..math.random(9)..".mdl")
-            ent:SetModel("models/player/hostage/hostage_0"..math.random(4)..".mdl")
+            if not IsValid(ply) then return end
+
+            local ent = ents.Create("prop_ragdoll")
+            if not IsValid(ent) then return end
+
+            --ent:SetModel("models/humans/group01/"..(math.random(2) == 1 and "fe" or "").."male_0"..math.random(9)..".mdl")
+            ent:SetModel("models/player/hostage/hostage_0" .. math.random(4) .. ".mdl")
             ent:SetPos(ply:GetPos())
             ent:Spawn()
             ent:SetCollisionGroup(COLLISION_GROUP_WEAPON)
@@ -133,6 +148,7 @@ function MODE:Intermission()
             zb.hostage = ent
 
             timer.Simple(1, function()
+                if not IsValid(ent) then return end
                 hg.handcuff(ent)
             end)
         end)

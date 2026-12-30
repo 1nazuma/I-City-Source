@@ -151,6 +151,8 @@ function PLAYER:LegAttack()
 					MaxPenLenGlobal = 1
                     hg.AddForceRag(ent, tr.PhysicsBone or 0, normal * dmg * 1000, 0.25)
                     ent:TakeDamageInfo(dmginfo)
+                    PenetrationGlobal = nil
+                    MaxPenLenGlobal = nil
                     
                     if IsValid(phys) then
                         phys:ApplyForceOffset(normal * dmg * 200, tr.HitPos)

@@ -35,6 +35,29 @@ end
 		return true
 	end
 --//
+	function hg.AeroDrag(ent, forward, mult, spdReq, noAngDamp)
+		if not IsValid(ent) or constraint.HasConstraints(ent) then return end
+		if ent:IsPlayerHolding() then return end
+
+		local phys = ent:GetPhysicsObject()
+		if not IsValid(phys) then return end
+
+		local vel = phys:GetVelocity()
+		local spd = vel:Length()
+		spdReq = spdReq or 300
+
+		if spd < spdReq then return end
+
+		mult = mult or 1
+		local pos, mass = phys:LocalToWorld(phys:GetMassCenter()), phys:GetMass()
+		phys:ApplyForceOffset(vel * mass / 6 * mult, pos + forward)
+		phys:ApplyForceOffset(-vel * mass / 6 * mult, pos - forward)
+
+		if not noAngDamp then
+			phys:AddAngleVelocity(-phys:GetAngleVelocity() * mass / 1000)
+		end
+	end
+
 --\\ ishgweapon
 	function ishgweapon(wep)
 		if not wep or not IsValid(wep) then return false end
@@ -1476,14 +1499,23 @@ local IsValid = IsValid
 	end)
 --//
 --\\ custom equip
-	hook.Add("WeaponEquip","pickupHuy",function(wep,ply)
-		--if not wep.init then return end
-		timer.Simple(0,function()
-			if wep.DontEquipInstantly then wep.DontEquipInstantly = nil return end
-			if not ply.noSound and IsValid(wep) then
+	hook.Add("WeaponEquip", "pickupHuy", function(wep, ply)
+		timer.Simple(0, function()
+			if not IsValid(wep) or not IsValid(ply) then return end
+
+			if wep.DontEquipInstantly then
+				wep.DontEquipInstantly = nil
+
+				return
+			end
+
+			if not ply.noSound then
 				local oldwep = ply:GetActiveWeapon()
-				timer.Simple(0,function()
-					hook.Run("PlayerSwitchWeapon",ply,oldwep,wep)
+
+				timer.Simple(0, function()
+					if not IsValid(wep) or not IsValid(ply) or wep:GetOwner() ~= ply then return end
+
+					hook.Run("PlayerSwitchWeapon", ply, oldwep, wep)
 					ply:SelectWeapon(wep:GetClass())
 					ply:SetActiveWeapon(wep)
 

@@ -1,22 +1,18 @@
 
 include("shared.lua")
 
-function BombInSite(pos, site)
-    local pts = zb.ClPoints["BOMB_ZONE_"..(site == 1 and "A" or "B")]
+zb = zb or {}
 
-	local vec1
-	local vec2
-	local vec3
-	local vec4
+function zb.BombInSite(pos, site)
+    local pts = zb.ClPoints and zb.ClPoints["BOMB_ZONE_" .. (site == 1 and "A" or "B")]
+    if not pts or #pts < 2 then return false end
 
-	if #pts >= 2 then
-		vec1 = -(-pts[1].pos)
-		vec1[3] = vec1[3] - 256
-		vec2 = -(-pts[2].pos)
-		vec2[3] = vec2[3] + 256
-	end
-	
-	return (#pts < 2 or pos:WithinAABox(vec1,vec2))
+    local vec1 = -(-pts[1].pos)
+    vec1[3] = vec1[3] - 256
+    local vec2 = -(-pts[2].pos)
+    vec2[3] = vec2[3] + 256
+
+    return pos:WithinAABox(vec1, vec2)
 end
 
  
@@ -34,13 +30,8 @@ local mat = Material("engine/lightsprite")
 
 local offsetVec1,offsetAng1 = Vector(4,5,6.7),Angle(0,-90,0)
 
-if IsValid(modelHuybombb) then
-	modelHuybombb:Remove()
-	modelHuybombb = nil
-end
-
-modelHuybombb = ClientsideModel(ENT.Model)
-modelHuybombb:SetNoDraw(true)
+local modelHuybombb = nil
+local bombMenu = nil
 
 function ENT:Draw()
 	local view = render.GetViewSetup(true)
@@ -145,10 +136,6 @@ net.Receive("bomb_look",function()
 	end
 	
 	CreateMenu(bomb)
-end)
-
-hook.Add("HUDPaint","Draw3D2DFrameBomb",function()
-	
 end)
 
 if IsValid(bombMenu) then

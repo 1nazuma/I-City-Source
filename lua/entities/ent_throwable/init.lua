@@ -37,7 +37,7 @@ function ENT:Think()
 	local speed = self:GetPhysicsObject():GetVelocity():LengthSqr()
 	if self.constrained then return end
 	if self.AeroDrag then
-		AeroDrag(self, self:GetAngles():Forward(), 10)
+		hg.AeroDrag(self, self:GetAngles():Forward(), 10)
 	end
 	self:SetCollisionGroup(speed < 220000 and COLLISION_GROUP_WEAPON or COLLISION_GROUP_NONE)
 end

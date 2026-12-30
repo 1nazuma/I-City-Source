@@ -202,7 +202,7 @@ SWEP.Penetration = 10
 SWEP.CustomShell = "10mm"
 
 function SWEP:PostFireBullet(bullet)
-	SlipWeapon(self, bullet)
+	hg.SlipWeapon(self, bullet)
 end
 
 SWEP.punchmul = 15
