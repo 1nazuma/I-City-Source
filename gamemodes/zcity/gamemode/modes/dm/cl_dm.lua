@@ -116,8 +116,17 @@ function MODE:HUDPaint()
     draw.SimpleText( Objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, ColorObj, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 end
 
-local CreateEndMenu = nil
 local wonply = nil
+
+local function CreateEndMenu()
+    return zb.CreateRoundEndMenu({
+        winnerMode = true,
+        mvpMode = true,
+        title = function()
+            return (IsValid(wonply) and wonply:GetPlayerName() or "Nobody") .. " won!"
+        end
+    })
+end
 
 net.Receive("dm_end",function()
 	local ent = net.ReadEntity()
@@ -144,16 +153,6 @@ net.Receive("dm_end",function()
 	
     CreateEndMenu()
 end)
-
-local function CreateEndMenu()
-    return zb.CreateRoundEndMenu({
-        winnerMode = true,
-        mvpMode = true,
-        title = function()
-            return (IsValid(wonply) and wonply:GetPlayerName() or "Nobody") .. " won!"
-        end
-    })
-end
 
 function MODE:RoundStart()
     for _, ply in player.Iterator() do

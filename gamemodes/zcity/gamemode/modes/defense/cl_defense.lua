@@ -101,16 +101,14 @@ local function StopCurrentMusic()
     end
 end
 
-local CreateEndMenu
+local function CreateEndMenu()
+    return zb.CreateRoundEndMenu()
+end
 
 net.Receive("npc_defense_roundend",function()
     CreateEndMenu()
     StopCurrentMusic()
 end)
-
-local function CreateEndMenu()
-    return zb.CreateRoundEndMenu()
-end
 
 function MODE:RoundStart()
     zb.CloseRoundEndMenu()
