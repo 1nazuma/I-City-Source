@@ -651,6 +651,18 @@ hg.Lang.Register("zh-CN", {
     ["wepcat.ZCity Attachments Underbarrel"] = "ZCity 配件 - 下挂",
     ["wepcat.ZCity Medicine"] = "ZCity 医疗用品",
     ["wepcat.ZCity Other"] = "ZCity 其他物品",
+
+    -- Restored TPIK bases, consumables & external medical PDA
+    ["wep.weapon_tpik1_base.name"] = "TPIK 基类 1",
+    ["wep.weapon_tpik1_base.desc"] = "手动调节手部姿态的 TPIK1 武器基类。",
+    ["wep.weapon_bigconsumable_tpik.name"] = "大份食物 (TPIK)",
+    ["wep.weapon_bigconsumable_tpik.desc"] = "无论何时都能派上用场的食物。左键自己食用/饮用，右键喂给他人。",
+    ["wep.weapon_smallconsumable_tpik.name"] = "小份零食 (TPIK)",
+    ["wep.weapon_smallconsumable_tpik.desc"] = "轻便的补给零食。左键自己食用/饮用，右键喂给他人。",
+    ["wep.weapon_painkillers_tpik.name"] = "止痛药 (TPIK)",
+    ["wep.weapon_painkillers_tpik.desc"] = "用于缓解疼痛。左键自行服用，右键给他人使用。",
+    ["wep.weapon_medical_pda.name"] = "医疗 PDA",
+    ["wep.weapon_medical_pda.desc"] = "便携式生命体征诊断终端。",
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then

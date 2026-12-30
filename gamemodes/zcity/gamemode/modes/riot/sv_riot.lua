@@ -17,8 +17,8 @@ local riotWeapons = {
 }
 
 local riotConsumables = {
-    "weapon_bigconsumable",
-    "weapon_smallconsumable",
+    "weapon_bigconsumable_tpik",
+    "weapon_smallconsumable_tpik",
     "weapon_ducttape",
     "weapon_matches",
     "weapon_bandage_sh",

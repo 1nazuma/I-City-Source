@@ -651,6 +651,18 @@ hg.Lang.Register("ru", {
     ["wepcat.ZCity Attachments Underbarrel"] = "ZCity Обвесы - Подствольные",
     ["wepcat.ZCity Medicine"] = "ZCity Медицина",
     ["wepcat.ZCity Other"] = "ZCity Прочее",
+
+    -- Restored TPIK bases, consumables & external medical PDA
+    ["wep.weapon_tpik1_base.name"] = "База TPIK 1",
+    ["wep.weapon_tpik1_base.desc"] = "База оружия TPIK1 с ручной настройкой рук.",
+    ["wep.weapon_bigconsumable_tpik.name"] = "Большой паёк (TPIK)",
+    ["wep.weapon_bigconsumable_tpik.desc"] = "Перекус всегда полезен. ЛКМ — съесть/выпить, ПКМ — покормить другого.",
+    ["wep.weapon_smallconsumable_tpik.name"] = "Малый паёк (TPIK)",
+    ["wep.weapon_smallconsumable_tpik.desc"] = "Лёгкий перекус для восстановления сил. ЛКМ — съесть/выпить, ПКМ — покормить другого.",
+    ["wep.weapon_painkillers_tpik.name"] = "Обезболивающее (TPIK)",
+    ["wep.weapon_painkillers_tpik.desc"] = "Снимает боль. ЛКМ — принять самому, ПКМ — дать другому.",
+    ["wep.weapon_medical_pda.name"] = "Медицинский КПК",
+    ["wep.weapon_medical_pda.desc"] = "Портативное устройство для диагностики состояния организма.",
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then

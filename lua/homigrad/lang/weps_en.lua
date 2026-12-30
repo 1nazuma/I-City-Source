@@ -651,6 +651,18 @@ hg.Lang.Register("en", {
     ["wepcat.ZCity Attachments Underbarrel"] = "ZCity Attachments - Underbarrel",
     ["wepcat.ZCity Medicine"] = "ZCity Medicine",
     ["wepcat.ZCity Other"] = "ZCity Other",
+
+    -- Restored TPIK bases, consumables & external medical PDA
+    ["wep.weapon_tpik1_base.name"] = "TPIK Base 1",
+    ["wep.weapon_tpik1_base.desc"] = "Hand-tuned TPIK1 weapon base.",
+    ["wep.weapon_bigconsumable_tpik.name"] = "Large Ration (TPIK)",
+    ["wep.weapon_bigconsumable_tpik.desc"] = "A snack is always useful, regardless of the situation. LMB to eat/drink, RMB to feed someone else.",
+    ["wep.weapon_smallconsumable_tpik.name"] = "Small Ration (TPIK)",
+    ["wep.weapon_smallconsumable_tpik.desc"] = "A light snack to restore well-being. LMB to eat/drink, RMB to feed someone else.",
+    ["wep.weapon_painkillers_tpik.name"] = "Painkillers (TPIK)",
+    ["wep.weapon_painkillers_tpik.desc"] = "Can be used to relieve pain. LMB to take, RMB to use on someone else.",
+    ["wep.weapon_medical_pda.name"] = "Medical PDA",
+    ["wep.weapon_medical_pda.desc"] = "Portable diagnostic device for checking vital signs.",
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then

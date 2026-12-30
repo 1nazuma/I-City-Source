@@ -124,7 +124,10 @@ function SWEP:GetEyeTrace()
 end
 
 local poisonable_entities = {
-	["weapon_bigconsumable"] = true,
+    ["weapon_bigconsumable_tpik"] = true,
+    ["weapon_smallconsumable_tpik"] = true,
+    ["weapon_painkillers_tpik"] = true,
+    ["weapon_bigconsumable"] = true,
 	["weapon_smallconsumable"] = true,
 	["weapon_bandage_sh"] = true,
 	["weapon_painkillers"] = true,

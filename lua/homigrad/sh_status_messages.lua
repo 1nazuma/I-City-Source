@@ -443,7 +443,14 @@ local function get_status_message(ply)
 	end
 	
 	if most_wanted_phraselist then
-		str = most_wanted_phraselist[math.random(#most_wanted_phraselist)]
+		local idx = math.random(#most_wanted_phraselist)
+		local catId = PHRASELIST_IDS[most_wanted_phraselist]
+
+		if catId and hg.Monologues and hg.Monologues.MakeToken then
+			return hg.Monologues.MakeToken(catId, idx)
+		end
+
+		str = most_wanted_phraselist[idx]
 
 		return str
 	else
@@ -453,6 +460,30 @@ end
 
 local allowedlist_types = {
 	heatvomit = heatvomit_phraselist,
+}
+
+local PHRASELIST_IDS = {
+	[audible_pain] = "audible_pain",
+	[sharp_pain] = "sharp_pain",
+	[random_phrase] = "random_phrase",
+	[fear_hurt_ironic] = "fear_hurt_ironic",
+	[fear_phrases] = "fear_phrases",
+	[is_aimed_at_phrases] = "is_aimed_at",
+	[near_death_poetic] = "near_death_poetic",
+	[near_death_positive] = "near_death_positive",
+	[broken_limb] = "broken_limb",
+	[dislocated_limb] = "dislocated_limb",
+	[hungry_a_bit] = "hungry_a_bit",
+	[very_hungry] = "very_hungry",
+	[after_unconscious] = "after_unconscious",
+	[slight_braindamage_phraselist] = "slight_braindamage",
+	[braindamage_phraselist] = "braindamage",
+	[cold_phraselist] = "cold",
+	[freezing_phraselist] = "freezing",
+	[numb_phraselist] = "numb",
+	[hot_phraselist] = "hot",
+	[heatstroke_phraselist] = "heatstroke",
+	[heatvomit_phraselist] = "heatvomit",
 }
 
 function hg.get_phraselist(ply, type)
@@ -475,8 +506,14 @@ function hg.get_phraselist(ply, type)
 	if not isstring(type) or not allowedlist_types[type] then return "" end
 
 	local needed_list = allowedlist_types[type]
+	local idx = math.random(#needed_list)
+	local catId = PHRASELIST_IDS[needed_list]
 
-	local str = needed_list[math.random(#needed_list)]
+	if catId and hg.Monologues and hg.Monologues.MakeToken then
+		return hg.Monologues.MakeToken(catId, idx)
+	end
+
+	local str = needed_list[idx]
 	return str
 end
 

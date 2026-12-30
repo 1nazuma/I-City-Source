@@ -73,6 +73,16 @@ local Selects = {
     {Id = "achievements", TitleKey = "menu.achievements", Title = "Achievements", Func = function(luaMenu,pp) 
         hg.DrawAchievmentsMenu(pp)
     end},
+    {Id = "monologues", TitleKey = "menu.monologues", Title = "Monologues", Func = function(luaMenu, pp)
+        if hg.DrawMonologuesMenu then
+            hg.DrawMonologuesMenu(pp)
+        end
+    end},
+    {Id = "keybinds", TitleKey = "menu.keybinds", Title = "Keybinds", Func = function(luaMenu, pp)
+        if hg.DrawKeybindsMenu then
+            hg.DrawKeybindsMenu(pp)
+        end
+    end},
     {Id = "settings", TitleKey = "menu.settings", Title = "Settings", Func = function(luaMenu,pp) 
         hg.DrawSettings(pp) 
     end},
@@ -257,9 +267,9 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
     btn:SetMouseInputEnabled( true )
     btn:SizeToContents()
     btn:SetFont( "ZCity_Small" )
-    btn:SetTall( ScreenScale( 15 ) )
+    btn:SetTall( ScreenScale( 13 ) )
     btn:Dock(BOTTOM)
-    btn:DockMargin(ScreenScale(15),ScreenScale(1.5),0,0)
+    btn:DockMargin(ScreenScale(15),ScreenScale(1),0,0)
     btn.Func = tbl.Func
     btn.HoveredFunc = tbl.HoveredFunc
     local luaMenu = self 

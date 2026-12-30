@@ -17,9 +17,9 @@ local math_random, math_Rand = math.random, math.Rand
 			"weapon_handcuffs"
 		},
 		["npc_citizen"] = {
-			"weapon_smallconsumable",
+			"weapon_smallconsumable_tpik",
 			"weapon_bandage_sh",
-			"weapon_painkillers"
+			"weapon_painkillers_tpik"
 		}
 	}
 
