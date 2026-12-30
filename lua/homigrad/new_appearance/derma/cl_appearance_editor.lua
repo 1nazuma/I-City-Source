@@ -312,6 +312,20 @@ end
 
 function PANEL:PostInit()
     local main = self
+    local accessoryMenus = {}
+    local activeDermaMenus = {}
+    local function CloseAllAccessoryMenus()
+        for _, menu in ipairs(accessoryMenus) do
+            if IsValid(menu) then menu:Close() end
+        end
+        accessoryMenus = {}
+
+        for _, dmenu in ipairs(activeDermaMenus) do
+            if IsValid(dmenu) then dmenu:Remove() end
+        end
+        activeDermaMenus = {}
+    end
+
     self:SetBorder(false)
     self:SetDraggable(false)
     self.modelPosID = "All"
@@ -593,6 +607,8 @@ function PANEL:PostInit()
             return
         end
         
+        CloseAllAccessoryMenus()
+
         local presetMenu = vgui.Create("DFrame")
         table.insert(accessoryMenus, presetMenu)
         presetMenu:SetTitle("Load Preset")
@@ -652,6 +668,7 @@ function PANEL:PostInit()
             
             function presetBtn:DoRightClick()
                 local confirmMenu = DermaMenu()
+                table.insert(activeDermaMenus, confirmMenu)
                 confirmMenu:AddOption("Delete '" .. presetName .. "'", function()
                     DeletePreset(presetName)
                     surface.PlaySound("buttons/button15.wav")
@@ -709,20 +726,6 @@ function PANEL:PostInit()
 
     local previewAccessory = {nil, nil, nil}  -- [1] = hat, [2] = face, [3] = body
     local originalAccessory = {nil, nil, nil}
-
-    local accessoryMenus = {}
-    local activeDermaMenus = {}
-    local function CloseAllAccessoryMenus()
-        for _, menu in ipairs(accessoryMenus) do
-            if IsValid(menu) then menu:Close() end
-        end
-        accessoryMenus = {}
-
-        for _, dmenu in ipairs(activeDermaMenus) do
-            if IsValid(dmenu) then dmenu:Remove() end
-        end
-        activeDermaMenus = {}
-    end
 
     local hatSelector = vgui.Create("DButton",viewer)
     hatSelector:SetSize(ScreenScale(100),ScreenScale(16))
