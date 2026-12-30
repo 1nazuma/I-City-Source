@@ -130,7 +130,7 @@ if SERVER then return end
             end
         --//
 
-        local name = isBody and (ent:GetPlayerName() or string.NiceName(ent:GetClass())) .. "'s inventory" or "Container"
+        local name = isBody and hg.L("inv.owner_title", ent:GetPlayerName() or string.NiceName(ent:GetClass())) or hg.L("inv.container")
         local sizeX, sizeY = ScrW() / 3, ScrH() / 2.5
 
         --\\ Frame
@@ -147,7 +147,7 @@ if SERVER then return end
 
             function plyMenu:PaintOver(w, h)
                 draw.DrawText(name, "HomigradFontSmall", w / 2, 10, color_white, TEXT_ALIGN_CENTER)
-                draw.DrawText("R - Close | LMB - Take | RMB - Item menu", "HomigradFontSmall", w / 2, h - h * 0.055, clr_text, TEXT_ALIGN_CENTER)
+                draw.DrawText(hg.L("inv.controls_hint"), "HomigradFontSmall", w / 2, h - h * 0.055, clr_text, TEXT_ALIGN_CENTER)
             end
 
             function plyMenu:Think()
@@ -170,7 +170,7 @@ if SERVER then return end
                 if plyMenu.Created + searchTime + 3 < CurTime() then return end
                 if time < CurTime() then time = CurTime() + 3 end
 
-                draw.DrawText("Searching" .. string.rep(".", 3 - math.Round(time - CurTime())), "ZCity_Small", w / 2, h / 2.8, clr_search, TEXT_ALIGN_CENTER)
+                draw.DrawText(hg.L("inv.searching", string.rep(".", 3 - math.Round(time - CurTime()))), "ZCity_Small", w / 2, h / 2.8, clr_search, TEXT_ALIGN_CENTER)
             end
 
             local grid = vgui.Create("DGrid", DScrollPanel)
@@ -187,7 +187,7 @@ if SERVER then return end
 
             if not CanTake(tab, key) then
                 local OptionsMenu = DermaMenu()
-                OptionsMenu:AddOption("You have item like this", function() end)
+                OptionsMenu:AddOption(hg.L("inv.already_have"), function() end)
                 OptionsMenu:Open()
                 return false
             end
@@ -253,7 +253,7 @@ if SERVER then return end
                         if not TryTake(tab, key) then return end
 
                         local OptionsMenu = DermaMenu()
-                        OptionsMenu:AddOption("Take", function()
+                        OptionsMenu:AddOption(hg.L("inv.take"), function()
                             if IsValid(self) then self:Remove() end
                             TakeItem(tab, key, ent)
                         end)

@@ -49,7 +49,7 @@ function MODE:HUDPaint()
 	self:AddHudPaint()
 	if StartTime + 20 > CurTime() then
 		draw.SimpleText( string.FormattedTime(StartTime + 20 - CurTime(), "%02i:%02i:%02i"	), "ZB_HomicideMedium", sw * 0.5, sh * 0.95, Color(255,255,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		draw.SimpleText( "Press F3 to open buymenu", "ZB_HomicideMedium", sw * 0.5, sh * 0.9, Color(255,255,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("mode.tdm.buymenu_hint"), "ZB_HomicideMedium", sw * 0.5, sh * 0.9, Color(255,255,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	else
 		local time = string.FormattedTime( math.max(StartTime + (zb.ROUND_TIME or 400) - CurTime(), 0), "%02i:%02i:%02i" )
 		draw.SimpleText( time, "ZB_HomicideMedium", sw * 0.5, sh * 0.95, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -63,11 +63,11 @@ function MODE:HUDPaint()
 	local teamData = teams[team_]
 	if not teamData then return end
 
-    draw.SimpleText("ZBattle | "..(self.PrintName or "Team Deathmatch"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-    local Rolename = teamData.name
+    draw.SimpleText(hg.L("mode.tdm.title", self.PrintName or hg.L("mode.tdm.name")), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    local Rolename = hg.L(team_ == 0 and "mode.tdm.t" or "mode.tdm.ct")
     local ColorRole = teamData.color1
     ColorRole.a = 255 * fade
-    draw.SimpleText("You are "..Rolename , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(hg.L("mode.you_are", Rolename), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
     local Objective = teamData.objective
     local ColorObj = teamData.color2
@@ -187,7 +187,7 @@ local function OpenBuyMenu()
 	Frame:SetSize(ScrW() * 0.35,ScrH() * 0.85)
 	Frame:Center()
 	Frame:MakePopup()
-	Frame:SetTitle("Buy menu")
+	Frame:SetTitle(hg.L("mode.tdm.buymenu_title"))
 	Frame.Paint = PaintFrame
 	
 	local Sheet = vgui.Create( "DPropertySheet", Frame )
@@ -236,7 +236,7 @@ local function OpenBuyMenu()
 			lbl:SetSize(ScrW()*0.5,ScrH()*0.04)
 
 			local lbl = vgui.Create("DLabel", ItemButton)
-			lbl:SetText("Price: $"..Item.Price)
+			lbl:SetText(hg.L("mode.tdm.price", Item.Price))
 			lbl:DockMargin(10,0,5,0)
 			lbl:Dock(TOP)
 			lbl:SetTextColor(Color(155,200,155))
@@ -334,7 +334,7 @@ local function OpenBuyMenu()
 
 	local StartTime = zb.ROUND_START or CurTime()
 	local lbl = vgui.Create("DLabel", Frame)
-	lbl:SetText("Time Left: "..string.FormattedTime(StartTime + 40 - CurTime(), "%02i:%02i:%02i"))
+	lbl:SetText(hg.L("mode.tdm.time_left", string.FormattedTime(StartTime + 40 - CurTime(), "%02i:%02i:%02i")))
 	lbl:DockMargin(10,0,10,10)
 	lbl:Dock(BOTTOM)
 	lbl:SetTextColor(Color(255,255,255))
@@ -343,11 +343,11 @@ local function OpenBuyMenu()
 
 	function lbl:Think()
 		if not LocalPlayer():Alive() or StartTime + 40 < CurTime() then TDM_OpenedBuyMenu:Remove() end
-		self:SetText("Time Left: "..string.FormattedTime(StartTime + 40 - CurTime(), "%02i:%02i:%02i"))
+		self:SetText(hg.L("mode.tdm.time_left", string.FormattedTime(StartTime + 40 - CurTime(), "%02i:%02i:%02i")))
 	end
 
 	local lbl = vgui.Create("DLabel", Frame)
-	lbl:SetText("Cash: $"..LocalPlayer():GetNWInt("TDM_Money",0))
+	lbl:SetText(hg.L("mode.tdm.cash", LocalPlayer():GetNWInt("TDM_Money",0)))
 	lbl:DockMargin(10,5,10,5)
 	lbl:Dock(BOTTOM)
 	lbl:SetTextColor(Color(61,173,61))
@@ -355,7 +355,7 @@ local function OpenBuyMenu()
 	lbl:SetSize(0,ScrH()*0.02)
 
 	function lbl:Think()
-		self:SetText("Cash: $"..LocalPlayer():GetNWInt("TDM_Money",0))
+		self:SetText(hg.L("mode.tdm.cash", LocalPlayer():GetNWInt("TDM_Money",0)))
 	end
 
 end

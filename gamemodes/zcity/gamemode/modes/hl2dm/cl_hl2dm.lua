@@ -51,18 +51,18 @@ function MODE:HUDPaint()
     local role = lply:GetNWString("PlayerRole")
     local team_data = teams[team_id]
 
-    draw.SimpleText("ZBattle | Half-Life 2 Deathmatch", "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0, 162, 255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(hg.L("mode.hl2dm.title"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0, 162, 255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 	--; Любимое ООП шарика
     local role_data = {
-        name = team_data.name,
+        name = hg.L(team_id == 0 and "mode.hl2dm.rebel" or "mode.hl2dm.combine"),
         color = team_data.color1,
-        objective = team_data.objective
+        objective = hg.L(team_id == 0 and "mode.hl2dm.obj_rebel" or "mode.hl2dm.obj_combine")
     }
     
     role_data.color.a = 255 * fade
 
-    draw.SimpleText("You are " .. role_data.name, "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, role_data.color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(hg.L("mode.you_are", role_data.name), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, role_data.color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
     local objective_color = team_data.color2
 
@@ -81,7 +81,7 @@ hook.Add("radialOptions", "CMB_Airstrike", function()
 				net.Start("ZB_RequestAirStrike") 
 				net.SendToServer()
 			end,
-			"Request Airstrike"
+			hg.L("radial.request_airstrike")
 		}
 		hg.radialOptions[#hg.radialOptions + 1] = tbl
     end

@@ -42,7 +42,7 @@ function MODE:HUDPaint()
 		local time = string.FormattedTime(NextWave_Time - CurTime())
 		time.s = (time.s < 10 and "0" or "")..time.s
 		time.m = (time.m < 10 and "0" or "")..time.m
-		draw.SimpleText( "Next wave in ".. time.m ..":" .. time.s, "ZB_HomicideMedium", sw * 0.5, sh * (0.9 + timePos), Color(87,146,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("mode.defense.next_wave", time.m, time.s), "ZB_HomicideMedium", sw * 0.5, sh * (0.9 + timePos), Color(87,146,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
     if zb.ROUND_START + 8.5 < CurTime() then return end
@@ -50,14 +50,14 @@ function MODE:HUDPaint()
 	if not lply:Alive() then return end
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(), 0, 1)
 	local team_ = lply:Team()
-    draw.SimpleText("ZBattle | HL2 Base Defense", "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(hg.L("mode.defense.title"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	
-    local playerRole = lply:GetNWString("PlayerRole", "Refugee") 
+    local playerRole = lply:GetNWString("PlayerRole", hg.L("mode.defense.refugee"))
     local roleColor = teams[team_].color1
     roleColor.a = 255 * fade
-    draw.SimpleText("You are a " .. playerRole, "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, roleColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(hg.L("mode.you_are_a", playerRole), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, roleColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-    local objective = teams[team_].objective
+    local objective = hg.L("mode.defense.obj")
     local objectiveColor = teams[team_].color2
     objectiveColor.a = 255 * fade
     draw.SimpleText(objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, objectiveColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -118,7 +118,7 @@ local function createSupportMenu()
     local frame = vgui.Create("ZFrame")
     frame:SetSize(400, 200)
     frame:Center()
-    frame:SetTitle("What do you want to order?")
+    frame:SetTitle(hg.L("mode.defense.order_title"))
     frame:SetVisible(true)
     frame:SetDraggable(true)
     frame:ShowCloseButton(true)
@@ -137,13 +137,13 @@ local function createSupportMenu()
         return button
     end
 
-    local armorButton = createButton("Armor", "Armor")
+    local armorButton = createButton(hg.L("mode.defense.armor"), "Armor")
     armorButton:SetPos(50, 50)
 
-    local medsButton = createButton("Medications", "Medications")
+    local medsButton = createButton(hg.L("mode.defense.meds"), "Medications")
     medsButton:SetPos(150, 50)
 
-    local ammoButton = createButton("Ammunition", "Ammunition")
+    local ammoButton = createButton(hg.L("mode.defense.ammo"), "Ammunition")
     ammoButton:SetPos(250, 50)
 end
 
@@ -153,7 +153,7 @@ hook.Add("radialOptions", "CommanderSupportOptions", function()
     local organism = ply.organism or {}
 
     if ply:GetNWString("PlayerRole") == "Commander" and not organism.otrub then
-        local tbl = {createSupportMenu, "Request support"}
+        local tbl = {createSupportMenu, hg.L("radial.request_support")}
         hg.radialOptions[#hg.radialOptions + 1] = tbl
     end
 end)
@@ -378,8 +378,8 @@ local function CreateVoteMenu()
         surface.DrawLine(50, h - 150, w - 50, h - 150)
         
 
-        draw.SimpleText("SELECT GAME MODE", "Defense_Title", w / 2, 28, Color(230, 230, 230), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-        draw.SimpleText("Vote for the current round mode", "Defense_Subtitle", w / 2, 55, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("mode.defense.select_mode"), "Defense_Title", w / 2, 28, Color(230, 230, 230), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("mode.defense.vote_subtitle"), "Defense_Subtitle", w / 2, 55, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     
 
@@ -397,8 +397,8 @@ local function CreateVoteMenu()
         end
         
         draw.RoundedBox(6, 0, 0, w, h, Color(40, 40, 40, 180))
-        draw.SimpleText("TIME LEFT:", "Defense_Stats", w / 2, 12, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-        draw.SimpleText(timeLeft .. " SEC", "Defense_Timer", w / 2, 32, timeColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("mode.defense.time_left"), "Defense_Stats", w / 2, 12, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("mode.defense.sec", timeLeft), "Defense_Timer", w / 2, 32, timeColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     
 
@@ -413,23 +413,23 @@ local function CreateVoteMenu()
         local zombiePercent = totalVotes > 0 and math.floor((voteResults[3] or 0) / totalVotes * 100) or 0
         
 
-        draw.SimpleText("Vote Statistics:", "Defense_Stats", 20, 20, Color(200, 200, 200), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText("Total votes: " .. totalVotes, "Defense_Stats", w - 20, 20, Color(200, 200, 200), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("mode.defense.vote_stats"), "Defense_Stats", 20, 20, Color(200, 200, 200), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("mode.defense.total_votes", totalVotes), "Defense_Stats", w - 20, 20, Color(200, 200, 200), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
         
 
         draw.RoundedBox(5, 170, 15, 140, 40, Color(50, 100, 200, 150))
         draw.SimpleText("Standard: " .. standardPercent .. "%", "Defense_Stats", 240, 33, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-        draw.SimpleText("(" .. (voteResults[1] or 0) .. " votes)", "Defense_SmallText", 240, 48, Color(220, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("mode.defense.votes_count", voteResults[1] or 0), "Defense_SmallText", 240, 48, Color(220, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         
 
         draw.RoundedBox(5, 370, 15, 140, 40, Color(200, 100, 50, 150))
         draw.SimpleText("Extended: " .. extendedPercent .. "%", "Defense_Stats", 440, 33, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-        draw.SimpleText("(" .. (voteResults[2] or 0) .. " votes)", "Defense_SmallText", 440, 48, Color(220, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("mode.defense.votes_count", voteResults[2] or 0), "Defense_SmallText", 440, 48, Color(220, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         
 
         draw.RoundedBox(5, 570, 15, 140, 40, Color(50, 200, 50, 150))
         draw.SimpleText("Zombie: " .. zombiePercent .. "%", "Defense_Stats", 640, 33, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-        draw.SimpleText("(" .. (voteResults[3] or 0) .. " votes)", "Defense_SmallText", 640, 48, Color(220, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("mode.defense.votes_count", voteResults[3] or 0), "Defense_SmallText", 640, 48, Color(220, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     
 

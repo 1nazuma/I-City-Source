@@ -66,6 +66,8 @@ if CLIENT then
 			return
 		end
 
+		msg = (hg.Lang and hg.Lang.TranslateRaw(msg)) or msg
+
 		table.insert(hg.notifications, {msg, (showTimer or defaultShowTimer), clr or Color(255, 255, 255, 255)})
 	end
 
@@ -76,6 +78,8 @@ if CLIENT then
 		if tbl and clr and tbl[1] then
 			chat.AddText(Color(clr.r, clr.g, clr.b, 255), (last_message or tbl[1]).."\n")
 		end
+
+		msg = (hg.Lang and hg.Lang.TranslateRaw(msg)) or msg
 
 		hg.currentNotification = nil
 		hg.notifications = {}

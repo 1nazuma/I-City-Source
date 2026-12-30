@@ -54,7 +54,7 @@ if CLIENT then
 
     net.Receive("ZB_NotifyRoundListChange", function()
         local playerName = net.ReadString()
-        chat.AddText(Color(180, 180, 255), playerName, COL_TEXT, " has modified the game mode queue")
+        chat.AddText(Color(180, 180, 255), hg.L("modeselect.queue_modified", playerName))
         net.Start("ZB_RequestRoundList")
         net.SendToServer()
     end)
@@ -229,12 +229,12 @@ if CLIENT then
             end)
         toggle:Dock(RIGHT)
         toggle:DockMargin(10, 15, 16, 15)
-        toggle:SetTooltip("Force this mode every round")
+        toggle:SetTooltip(hg.L("modeselect.force_tooltip"))
         local addBtn = vgui.Create("DButton", row)
         addBtn:SetWide(90)
         addBtn:Dock(RIGHT)
         addBtn:DockMargin(8, 12, 0, 12)
-        addBtn:SetText("+ Queue")
+        addBtn:SetText(hg.L("modeselect.add_queue"))
         ZcityBUTT(addBtn, COL_GREEN, COL_GREEN_H)
         addBtn.DoClick = function()
             table.insert(zb.RoundList, mode.key)
@@ -267,7 +267,7 @@ if CLIENT then
             surface.DrawRect(0, 0, w, h)
             surface.SetDrawColor(COL_CATBAR)
             surface.DrawRect(0, h - 5, w, 5)
-            draw.SimpleText("Game Mode Queue", "ZB_QM_Title", w / 2, h / 2 - 2, COL_TEXT, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(hg.L("modeselect.queue_title"), "ZB_QM_Title", w / 2, h / 2 - 2, COL_TEXT, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
         AddCloseButton(header, frame)
         local body = vgui.Create("DPanel", content)
@@ -278,7 +278,7 @@ if CLIENT then
         leftPanel:SetWide(frame:GetWide() * 0.55)
         leftPanel:DockMargin(0, 0, 6, 0)
         leftPanel.Paint = nil
-        CreateCategoryBar(leftPanel, "Available Game Modes")
+        CreateCategoryBar(leftPanel, hg.L("modeselect.available_modes"))
         local searchBar = vgui.Create("DTextEntry", leftPanel)
         searchBar:Dock(TOP)
         searchBar:DockMargin(0, 0, 0, 8)
@@ -291,7 +291,7 @@ if CLIENT then
             surface.DrawOutlinedRect(0, 0, w, h, 1)
             self:DrawTextEntryText(COL_TEXT, Color(120, 120, 120), COL_TEXT)
             if self:GetText() == "" then
-                draw.SimpleText("Search game modes...", "ZB_QM_Item", 8, h / 2, COL_TEXT_DIM, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                draw.SimpleText(hg.L("modeselect.search_placeholder"), "ZB_QM_Item", 8, h / 2, COL_TEXT_DIM, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             end
         end
         local dscroll = vgui.Create("DScrollPanel", leftPanel)
@@ -301,31 +301,31 @@ if CLIENT then
         queuePanel:Dock(FILL)
         queuePanel:DockMargin(6, 0, 0, 0)
         queuePanel.Paint = nil
-        CreateCategoryBar(queuePanel, "Round Queue")
+        CreateCategoryBar(queuePanel, hg.L("modeselect.round_queue"))
         local btnBar = vgui.Create("DPanel", queuePanel)
         btnBar:Dock(BOTTOM)
         btnBar:SetTall(38)
         btnBar:DockMargin(0, 8, 0, 0)
         btnBar.Paint = nil
         local applyBtn = vgui.Create("DButton", btnBar)
-        applyBtn:SetText("Apply Queue")
+        applyBtn:SetText(hg.L("modeselect.apply_queue"))
         ZcityBUTT(applyBtn, COL_GREEN, COL_GREEN_H)
         applyBtn.DoClick = function()
             net.Start("ZB_UpdateRoundList")
                 net.WriteTable(table.Copy(zb.RoundList))
                 net.WriteBool(true)
             net.SendToServer()
-            chat.AddText(COL_GREEN_H, "Game mode queue has been set!")
+            chat.AddText(COL_GREEN_H, hg.L("modeselect.queue_applied"))
             surface.PlaySound(SND_CLICK)
         end
         local clearBtn = vgui.Create("DButton", btnBar)
-        clearBtn:SetText("Clear Queue")
+        clearBtn:SetText(hg.L("modeselect.clear_queue"))
         ZcityBUTT(clearBtn, COL_ACCENT, COL_ACCENT_H)
         clearBtn.DoClick = function()
             zb.RoundList = {}
             frame:QueueUpdate()
             surface.PlaySound(SND_CLICK)
-            chat.AddText(COL_ORANGE, "Queue cleared (press Apply to save)")
+            chat.AddText(COL_ORANGE, hg.L("modeselect.queue_cleared"))
         end
         btnBar.PerformLayout = function(self, w, h)
             local half = (w - 8) / 2
@@ -344,7 +344,7 @@ if CLIENT then
         queueList.grabDY = 0
         queueList.Paint = function(self, w, h)
             if #self.rows == 0 then
-                draw.SimpleText("Queue is empty, modes are picked randomly.", "ZB_QM_Item", 6, 12, COL_TEXT_DIM, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+                draw.SimpleText(hg.L("modeselect.queue_empty"), "ZB_QM_Item", 6, 12, COL_TEXT_DIM, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
             end
         end
         queueList.PaintOver = function(self, w, h)
@@ -440,7 +440,7 @@ if CLIENT then
                         end
                     end
                 end
-                local label = isNext and (forced and "FORCE" or "NEXT") or ("#" .. idx)
+                local label = isNext and (forced and hg.L("modeselect.force") or hg.L("modeselect.next")) or ("#" .. idx)
                 local lcol = forced and COL_ORANGE or (isNext and COL_GREEN_H or COL_TEXT_DIM)
                 draw.SimpleText(label, "ZB_QM_Small", 34, h / 2, lcol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
                 draw.SimpleText(GetModeName(modeKey), "ZB_QM_Item", 92, h / 2, COL_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
@@ -564,7 +564,7 @@ if CLIENT then
             surface.DrawRect(0, 0, w, h)
             surface.SetDrawColor(COL_CATBAR)
             surface.DrawRect(0, h - 5, w, 5)
-            draw.SimpleText("Admin Panel", "ZB_QM_Title", w / 2, h / 2 - 2, COL_TEXT, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(hg.L("modeselect.admin_panel"), "ZB_QM_Title", w / 2, h / 2 - 2, COL_TEXT, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
         AddCloseButton(header, frame)
         local function BigButton(text, base, hover)
@@ -585,13 +585,13 @@ if CLIENT then
             return btn
         end
 
-        local manageBtn = BigButton("Manage Game Mode Queue", COL_ROW, COL_ROW_HOV)
+        local manageBtn = BigButton(hg.L("modeselect.manage_queue"), COL_ROW, COL_ROW_HOV)
         manageBtn.DoClick = function()
             surface.PlaySound(SND_CLICK)
             OpenQueueManager()
         end
 
-        local endBtn = BigButton("End Round", COL_ACCENT, COL_ACCENT_H)
+        local endBtn = BigButton(hg.L("modeselect.end_round"), COL_ACCENT, COL_ACCENT_H)
         endBtn.DoClick = function()
             surface.PlaySound(SND_CLICK)
             net.Start("AdminEndRound")

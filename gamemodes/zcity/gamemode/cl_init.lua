@@ -114,11 +114,11 @@ hook.Add("HUDPaint","FUCKINGSAMENAMEUSEDINHOOKFUCKME",function()
 	
 	surface.SetFont("HomigradFont")
 	surface.SetTextColor(255, 255, 255, 255)
-	local txt = "Spectating player: "..spect:Name()
+	local txt = hg.L("spectate.spectating_player", spect:Name())
 	local w, h = surface.GetTextSize(txt)
 	surface.SetTextPos(ScrW() / 2 - w / 2, ScrH() / 8 * 7)
 	surface.DrawText(txt)
-	local txt = "In-game name: "..spect:GetPlayerName()
+	local txt = hg.L("spectate.ingame_name", spect:GetPlayerName())
 	local w, h = surface.GetTextSize(txt)
 	surface.SetTextPos(ScrW() / 2 - w / 2, ScrH() / 8 * 7 + h)
 	surface.DrawText(txt)
@@ -448,7 +448,7 @@ local function OpenPlayerSoundSettings(selfa, ply)
 	
 	if not hg.playerInfo[ply:SteamID()] or not istable(hg.playerInfo[ply:SteamID()]) then addToPlayerInfo(ply, false, 1) end
 
-	local mute = Menu:AddOption( "Mute", function(self)
+	local mute = Menu:AddOption( hg.L("scoreboard.mute"), function(self)
 		if hg.muteall or hg.mutespect then return end
 		
 		self:SetChecked(not ply:IsMuted())
@@ -534,7 +534,7 @@ function GM:ScoreboardShow()
 	local w, h = ScreenScale(30),ScreenScale(6)
 	muteallbut:SetPos(scoreBoardMenu:GetWide()-w*2.3,scoreBoardMenu:GetTall() - h * 1.5)
 	muteallbut:SetSize(w, h)
-	muteallbut:SetText("Mute all")
+	muteallbut:SetText(hg.L("scoreboard.mute_all"))
 	
 	muteallbut.Paint = function(self,w,h)
 		surface.SetDrawColor( not hg.muteall and 255 or 0, hg.muteall and 255 or 0, 0, 128)
@@ -567,7 +567,7 @@ function GM:ScoreboardShow()
 	local w, h = ScreenScale(30),ScreenScale(6)
 	mutespectbut:SetPos(scoreBoardMenu:GetWide()-w*1.2,scoreBoardMenu:GetTall() - h * 1.5)
 	mutespectbut:SetSize(w, h)
-	mutespectbut:SetText("Mute spectators")
+	mutespectbut:SetText(hg.L("scoreboard.mute_spectators"))
 	
 	mutespectbut.Paint = function(self,w,h)
 		surface.SetDrawColor( not hg.mutespect and 255 or 0, hg.mutespect and 255 or 0, 0, 128)
@@ -613,24 +613,26 @@ function GM:ScoreboardShow()
 
 		surface.SetFont( "ZB_InterfaceSmall" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a*0.1)
-		local txt = "ZC Version: "..hg.Version
+		local txt = hg.L("scoreboard.zc_version", hg.Version)
 		local lengthX, lengthY = surface.GetTextSize(txt)
 		surface.SetTextPos(w*0.01,h - lengthY - h*0.01)
 		surface.DrawText(txt)
 
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize("Players:")
+		local playersLabel = hg.L("scoreboard.players")
+		local lengthX, lengthY = surface.GetTextSize(playersLabel)
 		surface.SetTextPos(w / 4 - lengthX/2,ScreenScale(25))
-		surface.DrawText("Players:")
+		surface.DrawText(playersLabel)
 
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize("Spectators:")
+		local spectLabel = hg.L("scoreboard.spectators")
+		local lengthX, lengthY = surface.GetTextSize(spectLabel)
 		surface.SetTextPos(w * 0.75 - lengthX/2,ScreenScale(25))
-		surface.DrawText("Spectators:")
+		surface.DrawText(spectLabel)
 		tick = math.Round(1 / engine.ServerFrameTime())
-		local txt = "SV Tick: " .. tick
+		local txt = hg.L("scoreboard.sv_tick", tick)
 		local lengthX, lengthY = surface.GetTextSize(txt)
 		surface.SetTextPos(w * 0.5 - lengthX/2,ScreenScale(25))
 		surface.DrawText(txt)
@@ -655,9 +657,10 @@ function GM:ScoreboardShow()
 			surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 			surface.SetFont( "ZB_InterfaceMedium" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize("Join")
-			surface.SetTextPos( lengthX - lengthX/2, 2)
-			surface.DrawText("Join")
+			local joinText = hg.L("scoreboard.join")
+			local lengthX, lengthY = surface.GetTextSize(joinText)
+			surface.SetTextPos(w / 2 - lengthX / 2, 2)
+			surface.DrawText(joinText)
 		end
 	end
 
@@ -680,9 +683,10 @@ function GM:ScoreboardShow()
 			surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 			surface.SetFont( "ZB_InterfaceMedium" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize("Join")
-			surface.SetTextPos( lengthX - lengthX/2, 2)
-			surface.DrawText("Join")
+			local joinText = hg.L("scoreboard.join")
+			local lengthX, lengthY = surface.GetTextSize(joinText)
+			surface.SetTextPos(w / 2 - lengthX / 2, 2)
+			surface.DrawText(joinText)
 		end
 	end
 
@@ -733,29 +737,30 @@ function GM:ScoreboardShow()
 	
 			surface.SetFont("ZB_InterfaceMediumLarge")
 			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			local lengthX, lengthY = surface.GetTextSize(ply:Name() or "He quited...")
+			local plyName = ply:Name() or hg.L("scoreboard.he_quited")
+			local lengthX, lengthY = surface.GetTextSize(plyName)
 			surface.SetTextPos(15, h / 2 - lengthY / 2)
-			surface.DrawText(ply:Name() or "He quited...")
+			surface.DrawText(plyName)
 	
 			surface.SetFont("ZB_InterfaceMediumLarge")
 			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			local lengthX, lengthY = surface.GetTextSize(ply:Ping() or "He quited...")
+			local plyPing = ply:Ping() or hg.L("scoreboard.he_quited")
+			local lengthX, lengthY = surface.GetTextSize(plyPing)
 			surface.SetTextPos(w - lengthX - 15, h / 2 - lengthY / 2)
-			surface.DrawText(ply:Ping() or "He quited...")
+			surface.DrawText(plyPing)
 		end
 
 		function but:DoClick()
-			if ply:IsBot() then chat.AddText(Color(255,0,0), "no, you can't") return end
+			if ply:IsBot() then chat.AddText(Color(255,0,0), hg.L("common.bot_blocked")) return end
 			gui.OpenURL("https://steamcommunity.com/profiles/"..ply:SteamID64())
 		end
 
 		function but:DoRightClick()
-			--if ply:IsBot() then chat.AddText(Color(255,0,0), "no, you can't") return end
 			local Menu = DermaMenu()
-			Menu:AddOption( "Account", function(self)
+			Menu:AddOption( hg.L("scoreboard.account"), function(self)
 				zb.Experience.AccountMenu( ply )
 			end)
-			Menu:AddOption( "Copy SteamID", function(self)
+			Menu:AddOption( hg.L("scoreboard.copy_steamid"), function(self)
 				SetClipboardText(ply:SteamID())
 			end)
 
@@ -809,29 +814,30 @@ function GM:ScoreboardShow()
 
 			surface.SetFont( "ZB_InterfaceMediumLarge" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize( ply:Name() or "He quited..." )
+			local plyName = ply:Name() or hg.L("scoreboard.he_quited")
+			local lengthX, lengthY = surface.GetTextSize(plyName)
 			surface.SetTextPos(15,h/2 - lengthY/2)
-			surface.DrawText(ply:Name() or "He quited...")
+			surface.DrawText(plyName)
 
 			surface.SetFont( "ZB_InterfaceMediumLarge" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize( ply:Ping() or "He quited..." )
+			local plyPing = ply:Ping() or hg.L("scoreboard.he_quited")
+			local lengthX, lengthY = surface.GetTextSize(plyPing)
 			surface.SetTextPos(w - lengthX -15,h/2 - lengthY/2)
-			surface.DrawText(ply:Ping() or "He quited...")
+			surface.DrawText(plyPing)
 		end
 
 		function but:DoClick()
-			if ply:IsBot() then chat.AddText("That bot.") return end
+			if ply:IsBot() then chat.AddText(hg.L("common.that_bot")) return end
 			gui.OpenURL("https://steamcommunity.com/profiles/"..ply:SteamID64())
 		end
 
 		function but:DoRightClick()
-			--if ply:IsBot() then chat.AddText(Color(255,0,0), "no, you can't") return end
 			local Menu = DermaMenu()
-			Menu:AddOption( "Account", function(self)
+			Menu:AddOption( hg.L("scoreboard.account"), function(self)
 				zb.Experience.AccountMenu( ply )
 			end)
-			Menu:AddOption( "Copy SteamID", function(self)
+			Menu:AddOption( hg.L("scoreboard.copy_steamid"), function(self)
 				SetClipboardText(ply:SteamID())
 			end)
 			--Menu:AddOption( "Medal", function(self) 

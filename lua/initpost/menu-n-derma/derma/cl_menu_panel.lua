@@ -5,10 +5,10 @@ local red_select = Color(139,69,19)
 BILIBILI_URL = "https://space.bilibili.com/305649034"
 
 local Selects = {
-    {Title = "Disconnect", Func = function(luaMenu) RunConsoleCommand("disconnect") end},
-    {Title = "Main Menu", Func = function(luaMenu) gui.ActivateGameUI() luaMenu:Close() end},
-    {Title = "Bilibili", Func = function(luaMenu) luaMenu:Close() gui.OpenURL(BILIBILI_URL)  end},
-    {Title = "Traitor Role",
+    {Id = "disconnect", TitleKey = "menu.disconnect", Title = "Disconnect", Func = function(luaMenu) RunConsoleCommand("disconnect") end},
+    {Id = "main_menu", TitleKey = "menu.main_menu", Title = "Main Menu", Func = function(luaMenu) gui.ActivateGameUI() luaMenu:Close() end},
+    {Id = "bilibili", TitleKey = "menu.bilibili", Title = "Bilibili", Func = function(luaMenu) luaMenu:Close() gui.OpenURL(BILIBILI_URL)  end},
+    {Id = "traitor_role", TitleKey = "menu.traitor_role", Title = "Traitor Role",
     GamemodeOnly = true,
     CreatedFunc = function(self, parent, luaMenu)
         local btn = vgui.Create( "DLabel", self )
@@ -70,14 +70,14 @@ local Selects = {
         
     end,
     },
-    {Title = "Achievements", Func = function(luaMenu,pp) 
+    {Id = "achievements", TitleKey = "menu.achievements", Title = "Achievements", Func = function(luaMenu,pp) 
         hg.DrawAchievmentsMenu(pp)
     end},
-    {Title = "Settings", Func = function(luaMenu,pp) 
+    {Id = "settings", TitleKey = "menu.settings", Title = "Settings", Func = function(luaMenu,pp) 
         hg.DrawSettings(pp) 
     end},
-    {Title = "Appearance", Func = function(luaMenu,pp) hg.CreateApperanceMenu(pp) end},
-    {Title = "Return", Func = function(luaMenu) luaMenu:Close() end},
+    {Id = "appearance", TitleKey = "menu.appearance", Title = "Appearance", Func = function(luaMenu,pp) hg.CreateApperanceMenu(pp) end},
+    {Id = "return", TitleKey = "menu.return", Title = "Return", Func = function(luaMenu) luaMenu:Close() end},
 }
 
 local splasheh = {
@@ -194,7 +194,7 @@ function PANEL:Init()
     forkAuthors:DockMargin(ScreenScale(10), 0, 0, 0)
     forkAuthors:SetFont("ZCity_Tiny")
     forkAuthors:SetTextColor(clr_gray)
-    forkAuthors:SetText("Fork Authors: 1nazuma, Dust_zed")
+    forkAuthors:SetText(hg.L("menu.fork_authors", "1nazuma, Dust_zed"))
     forkAuthors:SetContentAlignment(4)
     forkAuthors:SizeToContents()
 
@@ -203,9 +203,25 @@ function PANEL:Init()
     zteam:DockMargin(ScreenScale(10), 0, 0, 0)
     zteam:SetFont("ZCity_Tiny")
     zteam:SetTextColor(clr_gray)
-    zteam:SetText("Original Authors: uzelezz, Sadsalat, \nMr.Point, Zac90, Deka, Mannytko")
+    zteam:SetText(hg.L("menu.original_authors", "uzelezz, Sadsalat, \nMr.Point, Zac90, Deka, Mannytko"))
     zteam:SetContentAlignment(4)
     zteam:SizeToContents()
+
+    hook.Add("HG_LanguageChanged", self, function(pnl)
+        if not IsValid(pnl) then return end
+
+        pnl.Title, pnl.TitleShadow = pnl:InitializeMarkup()
+
+        if IsValid(forkAuthors) then
+            forkAuthors:SetText(hg.L("menu.fork_authors", "1nazuma, Dust_zed"))
+            forkAuthors:SizeToContents()
+        end
+
+        if IsValid(zteam) then
+            zteam:SetText(hg.L("menu.original_authors", "uzelezz, Sadsalat, \nMr.Point, Zac90, Deka, Mannytko"))
+            zteam:SizeToContents()
+        end
+    end)
 end
 
 function PANEL:First( ply )
@@ -232,10 +248,12 @@ function PANEL:Paint(w,h)
 end
 
 function PANEL:AddSelect( pParent, strTitle, tbl )
+    local itemId = tbl.Id or string.lower(strTitle)
+    local titleKey = tbl.TitleKey
     local id = #self.Buttons + 1
     self.Buttons[id] = vgui.Create( "DLabel", pParent )
     local btn = self.Buttons[id]
-    btn:SetText( strTitle )
+    btn:SetText( titleKey and hg.L(titleKey) or strTitle )
     btn:SetMouseInputEnabled( true )
     btn:SizeToContents()
     btn:SetFont( "ZCity_Small" )
@@ -248,8 +266,7 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
     if tbl.CreatedFunc then tbl.CreatedFunc(btn, self, luaMenu) end
     btn.RColor = Color(225,225,225)
     function btn:DoClick()
-        -- ,kz оптимизировать надо, но идёт ошибка(кэшировать бы luaMenu.panelparrent вместо вызова его каждый раз)
-        if curent_panel == string.lower(strTitle) then
+        if curent_panel == itemId then
 			for i = 1, 3 do
 				surface.PlaySound("shitty/tap_release.wav")
 			end
@@ -278,7 +295,7 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
             luaMenu.panelparrent:SetSize(some_size_x, some_size_y)
             luaMenu.panelparrent.Paint = function(this, w, h) end
             btn.Func(luaMenu,luaMenu.panelparrent)
-            curent_panel = string.lower(strTitle)
+            curent_panel = itemId
         end)
 		for i = 1, 3 do
 			surface.PlaySound("shitty/tap_depress.wav")
@@ -291,25 +308,41 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
         local v = self.HoverLerp
         self:SetTextColor(self.RColor:Lerp(red_select, v))
 
-        local targetText = (self:IsHovered()) and string.upper(strTitle) or strTitle
+        local displayTitle = titleKey and hg.L(titleKey) or strTitle
+        local upperFn = string.utf8upper or string.upper
+        local lenFn = string.utf8len
+        local subFn = string.utf8sub
+        local isActive = (curent_panel == itemId)
+        local targetText = (self:IsHovered() or isActive) and upperFn(displayTitle) or displayTitle
         local crw = self:GetText()
 
-        if (crw ~= targetText) or (curent_panel == string.lower(strTitle)) then
+        if (crw ~= targetText) or isActive or (self._lastDisplayTitle ~= displayTitle) then
+            self._lastDisplayTitle = displayTitle
+            local will_text = (isActive and itemId ~= "traitor_role") and ("[ " .. upperFn(displayTitle) .. " ]") or displayTitle
             local ntxt = ""
-            local will_text = (curent_panel == string.lower(strTitle) and not strTitle == 'Traitor Role') and '[ '..string.upper(strTitle)..' ]' or strTitle
-            for i = 1, #will_text do
-                local char = will_text:sub(i, i)
-                if i <= math.ceil(#will_text * v) then
-                    ntxt = ntxt .. string.upper(char)
+
+            if lenFn and subFn then
+                local charCount = lenFn(will_text)
+                local upperLimit = math.ceil(charCount * v)
+
+                if upperLimit >= charCount then
+                    ntxt = upperFn(will_text)
+                elseif upperLimit <= 0 then
+                    ntxt = will_text
                 else
-                    ntxt = ntxt .. char
+                    ntxt = upperFn(subFn(will_text, 1, upperLimit)) .. subFn(will_text, upperLimit + 1)
                 end
+            else
+                ntxt = targetText
             end
+
 			if self:GetText() ~= ntxt then
 				surface.PlaySound("shitty/tap-resonant.wav")
 			end
+
             self:SetText(ntxt)
         end
+
         self:SizeToContents()
     end
 end

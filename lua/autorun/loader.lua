@@ -127,6 +127,11 @@ local function Run()
     print("Loading zcity...")
     hg.loaded = false
 
+    AddFile("sh_lang.lua", "homigrad/lang/")
+    AddFile("en.lua", "homigrad/lang/")
+    AddFile("zh_cn.lua", "homigrad/lang/")
+    AddFile("ru.lua", "homigrad/lang/")
+
     IncludeDir("homigrad")
 
     hg.loaded = true
@@ -134,7 +139,8 @@ local function Run()
     hook.Run("HomigradRun")
 end
 
--- Register client initpost files before clients connect instead of waiting for InitPostEntity
+-- Register client initpost & lang files before clients connect instead of waiting
+PreRegisterCSFiles("homigrad/lang")
 PreRegisterCSFiles("initpost")
 
 hook.Add("InitPostEntity", "zcity", function()

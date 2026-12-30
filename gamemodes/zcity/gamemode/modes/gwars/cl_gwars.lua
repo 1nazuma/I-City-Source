@@ -73,11 +73,12 @@ function MODE:HUDPaint()
 		surface.SetFont("timer_Font2")
 		surface.SetDrawColor(255, 255, 255, 255)
 		local w, h = surface.GetTextSize(text)
-		local w2, h2 = surface.GetTextSize("11:11:11 time left before SWAT arrives!")
+		local swatText = hg.L("mode.gwars.swat_timer")
+		local w2, h2 = surface.GetTextSize("11:11:11 " .. swatText)
 		surface.SetTextPos(sw * 0.5 - w2 / 2, sh * 0.05)
 		surface.DrawText(time)
 		surface.SetTextPos(sw * 0.5 - w2 / 2 + w, sh * 0.05)
-		surface.DrawText("time left before SWAT arrives!")
+		surface.DrawText(" " .. swatText)
 		-- draw.SimpleText(" left before SWAT arrives!", "timer_Font2", sw * 0.432, sh * 0.05, Color(255, 255, 255, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 		-- draw.SimpleText(time, "timer_Font2", sw * 0.36, sh * 0.05, Color(255, 255, 255, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 	end
@@ -128,12 +129,12 @@ function MODE:HUDPaint()
 	if not lply:Alive() then return end
 	local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(), 0, 1)
 	local team_ = lply:Team()
-	draw.SimpleText("ZBattle | Gang Wars", "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0, 162, 255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	local Rolename = teams[team_].name
+	draw.SimpleText(hg.L("mode.gwars.title"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0, 162, 255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	local Rolename = hg.L(team_ == 0 and "mode.gwars.bloodz" or "mode.gwars.groove")
 	local ColorRole = teams[team_].color1
 	ColorRole.a = 255 * fade
-	draw.SimpleText("You are " .. Rolename, "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	local Objective = teams[team_].objective
+	draw.SimpleText(hg.L("mode.you_are", Rolename), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	local Objective = hg.L(team_ == 0 and "mode.gwars.obj_bloodz" or "mode.gwars.obj_groove")
 	local ColorObj = teams[team_].color2
 	ColorObj.a = 255 * fade
 	draw.SimpleText(Objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, ColorObj, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)

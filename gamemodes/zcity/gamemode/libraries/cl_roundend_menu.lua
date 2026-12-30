@@ -68,9 +68,10 @@ function zb.CreateRoundEndMenu(opts)
         surface.DrawOutlinedRect(0, 0, w, h, 2.5)
         surface.SetFont("ZB_InterfaceMedium")
         surface.SetTextColor(colWhite)
-        local lengthX = surface.GetTextSize("Close")
-        surface.SetTextPos(lengthX - lengthX / 1.1, 4)
-        surface.DrawText("Close")
+        local closeText = hg.L("common.close")
+        local lengthX = surface.GetTextSize(closeText)
+        surface.SetTextPos(w / 2 - lengthX / 2, 4)
+        surface.DrawText(closeText)
     end
 
     frame.Paint = function(self, w, h)
@@ -78,7 +79,7 @@ function zb.CreateRoundEndMenu(opts)
             hg.DrawBlur(self)
         end
 
-        local title = isfunction(opts.title) and opts.title() or opts.title or "Players:"
+        local title = isfunction(opts.title) and opts.title() or opts.title or hg.L("roundend.players")
         surface.SetFont("ZB_InterfaceMediumLarge")
         surface.SetTextColor(colWhite)
         local lengthX = surface.GetTextSize(title)
@@ -133,7 +134,7 @@ function zb.CreateRoundEndMenu(opts)
             surface.SetDrawColor(col2)
             surface.DrawRect(0, h / 2, w, h / 2)
 
-            local rpName = ply:GetPlayerName() or "He quited..."
+            local rpName = ply:GetPlayerName() or hg.L("scoreboard.he_quited")
             local plyCol = ply:GetPlayerColor():ToColor()
             surface.SetFont("ZB_InterfaceMediumLarge")
             local _, lengthY = surface.GetTextSize(rpName)
@@ -146,7 +147,7 @@ function zb.CreateRoundEndMenu(opts)
             surface.SetTextPos(w / 2, h / 2 - lengthY / 2)
             surface.DrawText(rpName)
 
-            local status = (mvpMode and ply.most_violent_player and " - MVP") or (not ply:Alive() and " - died") or ""
+            local status = (mvpMode and ply.most_violent_player and hg.L("roundend.mvp")) or (not ply:Alive() and hg.L("roundend.died")) or ""
             surface.SetTextColor(colWhite)
             surface.SetTextPos(15, h / 2 - lengthY / 2)
             surface.DrawText(ply:Name() .. status)
@@ -161,7 +162,7 @@ function zb.CreateRoundEndMenu(opts)
             if not IsValid(ply) then return end
 
             if ply:IsBot() then
-                chat.AddText(colBotErr, "no, you can't")
+                chat.AddText(colBotErr, hg.L("common.bot_blocked"))
 
                 return
             end
@@ -173,18 +174,18 @@ function zb.CreateRoundEndMenu(opts)
             if not IsValid(ply) then return end
 
             local menu = DermaMenu()
-            menu:AddOption("Open Steam Profile", function()
+            menu:AddOption(hg.L("scoreboard.open_steam_profile"), function()
                 if not IsValid(ply) then return end
 
                 if ply:IsBot() then
-                    chat.AddText(colBotErr, "no, you can't")
+                    chat.AddText(colBotErr, hg.L("common.bot_blocked"))
 
                     return
                 end
 
                 gui.OpenURL("https://steamcommunity.com/profiles/" .. ply:SteamID64())
             end)
-            menu:AddOption("Copy SteamID", function()
+            menu:AddOption(hg.L("scoreboard.copy_steamid"), function()
                 if not IsValid(ply) then return end
 
                 SetClipboardText(ply:SteamID())

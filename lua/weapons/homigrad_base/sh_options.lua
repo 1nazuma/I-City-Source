@@ -14,7 +14,7 @@ if CLIENT then
 	    local wep = ply:GetActiveWeapon()
 	    local type_ = math.Round(args[1])
 	    if wep and ishgweapon(wep) and (wep:Clip1() == 0 or wep.AllwaysChangeAmmo) and wep:CanUse() and wep.AmmoTypes and wep.AmmoTypes[type_] then
-	        ply:ChatPrint("Changed ammotype to: " .. wep.AmmoTypes[type_][1])
+	        ply:ChatPrint(hg.L("radial.changed_ammotype", wep.AmmoTypes[type_][1]))
 	        net.Start("changeAmmoType")
 	        net.WriteEntity(wep)
 	        net.WriteInt(type_, 4)
@@ -184,7 +184,7 @@ if CLIENT then
 
 				return 0
 			end,
-			[2] = "Attachments Menu"
+			[2] = hg.L("radial.attachments_menu")
 		}
 
         if not IsValid(wep) or not ishgweapon(wep) then
@@ -212,7 +212,7 @@ if CLIENT then
                                     RunConsoleCommand("hg_change_posture", i)
 
                                 end,
-                                [2] = istable(str) and str[1] or str
+                                [2] = (hg.Lang and hg.Lang.Exists("posture." .. i)) and hg.L("posture." .. i) or (istable(str) and str[1] or str)
                             }
                         end
 
@@ -221,19 +221,19 @@ if CLIENT then
 
                     return -1
                 end,
-                [2] = "Change Posture\nRMB - Menu"
+                [2] = hg.L("radial.change_posture")
             },
             [2] = {
                 [1] = function()
                     RunConsoleCommand("hg_change_posture", 0)
                 end,
-                [2] = "Reset Posture"
+                [2] = hg.L("radial.reset_posture")
             },
 			[3] = attmenu,
         }
 
         if wep.GetDrum then
-            local tbl3 = {function() RunConsoleCommand("hg_rolldrum") end, "Roll Drum"}
+            local tbl3 = {function() RunConsoleCommand("hg_rolldrum") end, hg.L("radial.roll_drum")}
             tbl[#tbl + 1] = tbl3
         
             --if wep:Clip1() > 0 then return end
@@ -243,14 +243,14 @@ if CLIENT then
             
             local drum1 = {}
             for i = 1, #drum do
-                drum1[i] = "Slot №"..tostring(i)
+                drum1[i] = hg.L("radial.slot_num", tostring(i))
             end
         
             local tbl4 = {
                 function(mouseClick, val)
                     RunConsoleCommand("hg_insertbullet", val)
                 end,
-                "Load one bullet",
+                hg.L("radial.load_one_bullet"),
                 true,
                 drum1
             }
@@ -263,7 +263,7 @@ if CLIENT then
                 [1] = function()
                     RunConsoleCommand("hg_inspect")
                 end,
-                [2] = "Inspect" 
+                [2] = hg.L("radial.inspect")
             }
         end
 
@@ -272,7 +272,7 @@ if CLIENT then
                 [1] = function()
                     RunConsoleCommand("hg_unload_ammo", 0)
                 end,
-                [2] = "Unload" 
+                [2] = hg.L("radial.unload")
             }
         elseif (wep:Clip1() == 0 or wep.AllwaysChangeAmmo) and wep.AmmoTypes and not wep.reload then
             local ammotypes = {}
@@ -285,7 +285,7 @@ if CLIENT then
                 function(mouseClick, chosen)
                     RunConsoleCommand("hg_change_ammotype", chosen) 
                 end,
-                "Change Ammo Type",
+                hg.L("radial.change_ammo_type"),
                 true,
                 ammotypes
             }
@@ -297,7 +297,7 @@ if CLIENT then
                 [1] = function()
                     RunConsoleCommand("hmcd_togglelaser")
                 end,
-                [2] = "Toggle Laser" 
+                [2] = hg.L("radial.toggle_laser")
             }
 		end
 
@@ -307,7 +307,7 @@ if CLIENT then
 
                 return -1
             end,
-            [2] = "Weapon Menu"
+            [2] = hg.L("radial.weapon_menu")
         }
     end)
 end

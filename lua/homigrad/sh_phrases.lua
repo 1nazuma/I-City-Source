@@ -325,13 +325,13 @@ if CLIENT then
 								[1] = function()
 									RunConsoleCommand("hg_phrase_context", context)
 								end,
-								[2] = context
+								[2] = (hg.Lang and hg.Lang.Exists("phrase." .. context)) and hg.L("phrase." .. context) or context
 							}
 						end
 						hg.CreateRadialMenu(tbl)
 					end
 				end,
-				[2] = organism.pain > 60 and (organism.pain <= 100 and "Yell in pain" or "Moan in pain") or "Do Phrase\nRMB - Menu"
+				[2] = organism.pain > 60 and (organism.pain <= 100 and hg.L("radial.yell_pain") or hg.L("radial.moan_pain")) or hg.L("radial.do_phrase")
 			}
 		end
 	end)

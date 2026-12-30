@@ -3,6 +3,29 @@ GM.Author = "uzelezz, sadsalat, Mr. Point, Zac90, Deka, Mannytko"
 GM.Email = "N/A"
 GM.Website = "N/A"
 
+hg = hg or {}
+zb = zb or {}
+
+if not (hg.Lang and hg.Lang.Initialized) then
+    if SERVER then
+        AddCSLuaFile("homigrad/lang/sh_lang.lua")
+        AddCSLuaFile("homigrad/lang/en.lua")
+        AddCSLuaFile("homigrad/lang/zh_cn.lua")
+        AddCSLuaFile("homigrad/lang/ru.lua")
+    end
+
+    if file.Exists("homigrad/lang/sh_lang.lua", "LUA") then
+        include("homigrad/lang/sh_lang.lua")
+        include("homigrad/lang/en.lua")
+        include("homigrad/lang/zh_cn.lua")
+        include("homigrad/lang/ru.lua")
+    end
+end
+
+zb.L = (hg.Lang and hg.Lang.Get) or function(k)
+    return k
+end
+
 team.SetUp(0, "Players", Color(255, 0, 0))
 team.SetUp(1, "Players2", Color(0, 0, 255))
 team.SetUp(2, "Players3", Color(0, 255, 0))

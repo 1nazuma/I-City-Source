@@ -528,7 +528,7 @@ end
 hook.Add("radialOptions", "77", function()
 	local organism = lply.organism or {}
 	if not organism.otrub and IsValid(lply:GetActiveWeapon()) and lply:GetActiveWeapon():GetClass() ~= "weapon_hands_sh" then
-		local tbl = {dropWeapon, "Drop Weapon"}
+		local tbl = {dropWeapon, hg.L("radial.drop_weapon")}
 		hg.radialOptions[#hg.radialOptions + 1] = tbl
 	end
 end)
@@ -582,6 +582,8 @@ hook.Add("radialOptions", "7", function()
 			else
 				local commands = {}
 				for i, str in ipairs(gestures) do
+					local gKey = istable(str) and str[1] or str
+					local langKey = "gesture." .. string.gsub(gKey, " ", "_")
 					commands[i] = {
 						[1] = function()
 							if istable(str) then
@@ -594,12 +596,12 @@ hook.Add("radialOptions", "7", function()
 								end
 							end
 						end,
-						[2] = string.NiceName(istable(str) and str[1] or str)
+						[2] = (hg.Lang and hg.Lang.Exists(langKey)) and hg.L(langKey) or string.NiceName(gKey)
 					}
 				end
 				CreateRadialMenu(commands)
 			end
-		end, "Do Gesture\nRMB - Menu"}
+		end, hg.L("radial.do_gesture")}
         hg.radialOptions[#hg.radialOptions + 1] = tbl
     end
 end)
@@ -736,7 +738,7 @@ end
 -- No. fuc kyouy
 if game.SinglePlayer() then
 	hook.Add("HUDPaint","Exit the singleplayer",function()
-		draw.SimpleText("Z-City is not meant to be played in singleplayer, in map selection menu change SINGLEPLAYER (green button top right corner) to 2 players or any.", "HomigradFontMedium", ScrW() / 2,ScrH() / 2, nil, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		draw.SimpleText("A lot of stuff won't work and we won't provide any fixes to singleplayer EVER", "HomigradFontMedium", ScrW() / 2,ScrH() * 7 / 12, nil,TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("hud.sp_warning_1"), "HomigradFontMedium", ScrW() / 2,ScrH() / 2, nil, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("hud.sp_warning_2"), "HomigradFontMedium", ScrW() / 2,ScrH() * 7 / 12, nil,TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end)
 end

@@ -104,13 +104,13 @@ function MODE:HUDPaint()
     if zb.ROUND_START + 8.5 < CurTime() then return end
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(),0,1)
     
-    draw.SimpleText("Homicide | DeathMatch", "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-    local Rolename = fighter.name
+    draw.SimpleText(hg.L("mode.dm.title"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    local Rolename = hg.L("mode.dm.fighter")
 	local ColorRole = fighter.color1
     ColorRole.a = 255 * fade
-    draw.SimpleText("You are a "..Rolename , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(hg.L("mode.you_are_a", Rolename), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-    local Objective = fighter.objective
+    local Objective = hg.L("mode.dm.obj")
     local ColorObj = fighter.color1
     ColorObj.a = 255 * fade
     draw.SimpleText( Objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, ColorObj, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -123,7 +123,7 @@ local function CreateEndMenu()
         winnerMode = true,
         mvpMode = true,
         title = function()
-            return (IsValid(wonply) and wonply:GetPlayerName() or "Nobody") .. " won!"
+            return hg.L("roundend.won", IsValid(wonply) and wonply:GetPlayerName() or hg.L("common.nobody"))
         end
     })
 end

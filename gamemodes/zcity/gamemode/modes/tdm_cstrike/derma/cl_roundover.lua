@@ -37,7 +37,7 @@ function PANEL:Init()
 
     self.text = vgui.Create("DLabel", self)
     self.text:Dock(FILL)
-    self.text:SetText(winnerprt.." wins")
+    self.text:SetText(hg.L("mode.cs.wins", winnerprt == "Nobody" and hg.L("common.nobody") or winnerprt))
     self.text:SetFont("ZB_InterfaceLarge")
     self.text:SetTextColor(color_white)
     self.text:SetContentAlignment(5)

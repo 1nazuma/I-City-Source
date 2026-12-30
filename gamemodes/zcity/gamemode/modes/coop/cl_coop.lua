@@ -31,12 +31,13 @@ function MODE:HUDPaint()
 	if startTimer > CurTime() then
 		surface.SetFont("ZB_HomicideMediumLarge")
 
-		local w, h = surface.GetTextSize("Awaiting players: ")
+		local awaitText = hg.L("mode.coop.awaiting")
+		local w, h = surface.GetTextSize(awaitText)
 		local w2, h2 = surface.GetTextSize("00:00")
 
 		surface.SetTextPos(sw * 0.5 - (w + w2) * 0.5, sh * 0.1 - h * 0.5)
 		surface.SetTextColor(Color(0,162,255, 255))
-		surface.DrawText("Awaiting players: ")
+		surface.DrawText(awaitText)
 		
 		surface.SetTextPos(sw * 0.5 + (w - w2) * 0.5, sh * 0.1 - h * 0.5)
 		surface.DrawText(string.FormattedTime(startTimer - CurTime(), "%02i:%02i"))
@@ -47,13 +48,13 @@ function MODE:HUDPaint()
 	if not lply:Alive() then return end
     local fade = math.Clamp(zb.ROUND_START + 8 - CurTime(),0,1)
 	local team_ = lply:Team()
-    draw.SimpleText("Homicide | CO-OP", "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-    local Rolename = (lply.role and lply.role.name) or "Unknown"
+    draw.SimpleText(hg.L("mode.coop.title"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    local Rolename = (lply.role and lply.role.name) or hg.L("common.unknown")
     local ColorRole = teams[0].color1
     ColorRole.a = 255 * fade
-    draw.SimpleText("You are "..Rolename , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(hg.L("mode.you_are", Rolename), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-    local Objective = lply.PlayerClassName == "Gordon" and "Lead the resistance to victory!" or "Follow the Gordon!"
+    local Objective = hg.L(lply.PlayerClassName == "Gordon" and "mode.coop.obj_gordon" or "mode.coop.obj_rebel")
     local ColorObj = teams[0].color2
     ColorObj.a = 255 * fade
     draw.SimpleText( Objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, ColorObj, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)

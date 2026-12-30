@@ -1,9 +1,20 @@
 hg.settings = hg.settings or {}
 hg.settings.tbl = hg.settings.tbl or {}
+hg.settings.order = hg.settings.order or {}
+hg.settings.itemOrder = hg.settings.itemOrder or {}
 
-function hg.settings:AddOpt( strCategory, strConVar, strTitle, bDecimals, bString, category )
-    self.tbl[strCategory] = self.tbl[strCategory] or {}
-    self.tbl[strCategory][strConVar] = { strCategory, strConVar, strTitle, bDecimals or false, bString or false, category }
+function hg.settings:AddOpt( strCategory, strConVar, strTitle, bDecimals, bString, category, choices )
+    if not self.tbl[strCategory] then
+        self.tbl[strCategory] = {}
+        self.itemOrder[strCategory] = {}
+        table.insert(self.order, strCategory)
+    end
+
+    if not self.tbl[strCategory][strConVar] then
+        table.insert(self.itemOrder[strCategory], strConVar)
+    end
+
+    self.tbl[strCategory][strConVar] = { strCategory, strConVar, strTitle, bDecimals or false, bString or false, category, choices }
 end
 local hg_firstperson_death = CreateClientConVar("hg_firstperson_death", "0", true, false, "Toggle first-person death camera view", 0, 1)
 local hg_font = CreateClientConVar("hg_font", "Bahnschrift", true, false, "change every text font to selected because ui customization is cool")
@@ -50,91 +61,92 @@ surface.CreateFont("ZCity_setiings_category", {
 })
 
 
-hg.settings:AddOpt("Gameplay","hg_old_notificate", "Old Notifications")
-hg.settings:AddOpt("Gameplay","hg_cheats", "Enable Cheats")
-hg.settings:AddOpt("Gameplay","hg_showthoughts", "Show thoughts")
-hg.settings:AddOpt("Gameplay","hg_hints", "Show hints")
-hg.settings:AddOpt("Gameplay","hg_gary", "Center weapon in fake")
-hg.settings:AddOpt("Gameplay","hg_deathfadeout", "Death fade out")
+hg.settings:AddOpt("UI", "hg_language", "settings.opt.hg_language", false, false, "combo", hg.Lang and hg.Lang.Choices or {{"auto", "lang.auto"}, {"en", "English"}, {"zh-CN", "简体中文"}, {"ru", "Русский"}})
+hg.settings:AddOpt("UI", "hg_font", "settings.opt.hg_font", false, true)
+
+hg.settings:AddOpt("Gameplay","hg_old_notificate", "settings.opt.hg_old_notificate")
+hg.settings:AddOpt("Gameplay","hg_cheats", "settings.opt.hg_cheats")
+hg.settings:AddOpt("Gameplay","hg_showthoughts", "settings.opt.hg_showthoughts")
+hg.settings:AddOpt("Gameplay","hg_hints", "settings.opt.hg_hints")
+hg.settings:AddOpt("Gameplay","hg_gary", "settings.opt.hg_gary")
+hg.settings:AddOpt("Gameplay","hg_deathfadeout", "settings.opt.hg_deathfadeout")
 --hg_gary
 --hg_deathfadeout
 if not game.IsDedicated() then
-	hg.settings:AddOpt("Server-side settings","hg_toughnpcs", "Tough npcs")
-	hg.settings:AddOpt("Server-side settings","hg_thirdperson", "Thirdperson (WIP)")
-	hg.settings:AddOpt("Server-side settings","hg_legacycam", "Legacy camera")
-	hg.settings:AddOpt("Server-side settings","hg_ragdollcombat", "Ragdoll combat mode")
-	hg.settings:AddOpt("Server-side settings","hg_movement_stamina_debuff", "Movement stamina debuff")
-	hg.settings:AddOpt("Server-side settings","hg_appearance_access_for_all", "Appearance full access for all", nil, nil, "bool")
-	hg.settings:AddOpt("Server-side settings","hg_healanims", "Heal & food animations")
-	hg.settings:AddOpt("Server-side settings","hg_aimtoshoot", "Toggle DarkRP-like shooting system (aim to shoot): 0 - disabled; 1 - hipfire only; 2 - aiming only", nil, nil, "int")
-	hg.settings:AddOpt("Server-side settings","hg_slings", "Sling system")
-	hg.settings:AddOpt("Server-side settings","hg_allow_gopro", "Allow GoPro-like first-person camera")
-	hg.settings:AddOpt("Server-side settings","hg_allow_gopro_pos", "Allow editing GoPro camera position")
-	hg.settings:AddOpt("Server-side settings","hg_giveammomul", "Multiply given ammo for weapon spawned from spawnmenu")
-	hg.settings:AddOpt("Server-side settings","hg_ixanims", "Toggle Helix-like animations on NPC models for players. Experimental")
-	hg.settings:AddOpt("Server-side settings","hg_loadcontent", "Toggle loading content to clients using 'resource.AddWorkshop' (need server restart to apply)")
-    hg.settings:AddOpt("Server-side settings","homicide_traitoramount", "Homicide: Traitor Amount", nil, nil, "int")
+	hg.settings:AddOpt("Server-side settings","hg_toughnpcs", "settings.opt.hg_toughnpcs")
+	hg.settings:AddOpt("Server-side settings","hg_thirdperson", "settings.opt.hg_thirdperson")
+	hg.settings:AddOpt("Server-side settings","hg_legacycam", "settings.opt.hg_legacycam")
+	hg.settings:AddOpt("Server-side settings","hg_ragdollcombat", "settings.opt.hg_ragdollcombat")
+	hg.settings:AddOpt("Server-side settings","hg_movement_stamina_debuff", "settings.opt.hg_movement_stamina_debuff")
+	hg.settings:AddOpt("Server-side settings","hg_appearance_access_for_all", "settings.opt.hg_appearance_access_for_all", nil, nil, "bool")
+	hg.settings:AddOpt("Server-side settings","hg_healanims", "settings.opt.hg_healanims")
+	hg.settings:AddOpt("Server-side settings","hg_aimtoshoot", "settings.opt.hg_aimtoshoot", nil, nil, "int")
+	hg.settings:AddOpt("Server-side settings","hg_slings", "settings.opt.hg_slings")
+	hg.settings:AddOpt("Server-side settings","hg_allow_gopro", "settings.opt.hg_allow_gopro")
+	hg.settings:AddOpt("Server-side settings","hg_allow_gopro_pos", "settings.opt.hg_allow_gopro_pos")
+	hg.settings:AddOpt("Server-side settings","hg_giveammomul", "settings.opt.hg_giveammomul")
+	hg.settings:AddOpt("Server-side settings","hg_ixanims", "settings.opt.hg_ixanims")
+	hg.settings:AddOpt("Server-side settings","hg_loadcontent", "settings.opt.hg_loadcontent")
+    hg.settings:AddOpt("Server-side settings","homicide_traitoramount", "settings.opt.homicide_traitoramount", nil, nil, "int")
 end
 --hg_appearance_access_for_all
 --hg_legacycam
 --hg_toughnpcs
 
-hg.settings:AddOpt("Debug","hg_show_hitposmuzzle", "Show weapon hitpos")
-hg.settings:AddOpt("Debug","hg_setzoompos", "Edit weapon zoompos, check console for results")
-hg.settings:AddOpt("Debug","hg_show_hitbox", "Show hitboxes")
+hg.settings:AddOpt("Debug","hg_show_hitposmuzzle", "settings.opt.hg_show_hitposmuzzle")
+hg.settings:AddOpt("Debug","hg_setzoompos", "settings.opt.hg_setzoompos")
+hg.settings:AddOpt("Debug","hg_show_hitbox", "settings.opt.hg_show_hitbox")
 
-hg.settings:AddOpt("Optimization","hg_potatopc", "Potato PC Mode")
-hg.settings:AddOpt("Optimization","hg_anims_draw_distance", "Animations Draw Distance", true, nil, "int")
-hg.settings:AddOpt("Optimization","hg_anim_fps", "Animations FPS", nil, nil, "int")
-hg.settings:AddOpt("Optimization","hg_attachment_draw_distance", "Attachment Draw Distance", true, nil, "int")
-hg.settings:AddOpt("Optimization","hg_maxsmoketrails", "Maximum Smoke Trails", nil, nil, "int")
-hg.settings:AddOpt("Optimization","hg_tpik_distance", "TPIK Render Distance", true, nil, "int")
-hg.settings:AddOpt("Optimization","hg_flashlight_distance", "Flashlight Render Distance", true, nil, "int")
-hg.settings:AddOpt("Optimization","hg_flashlight_shadows", "Flashlight Shadows", nil, nil, "bool")
-hg.settings:AddOpt("Optimization","hg_scope_always_render", "Always Render Scope", nil, nil, "bool")
+hg.settings:AddOpt("Optimization","hg_potatopc", "settings.opt.hg_potatopc")
+hg.settings:AddOpt("Optimization","hg_anims_draw_distance", "settings.opt.hg_anims_draw_distance", true, nil, "int")
+hg.settings:AddOpt("Optimization","hg_anim_fps", "settings.opt.hg_anim_fps", nil, nil, "int")
+hg.settings:AddOpt("Optimization","hg_attachment_draw_distance", "settings.opt.hg_attachment_draw_distance", true, nil, "int")
+hg.settings:AddOpt("Optimization","hg_maxsmoketrails", "settings.opt.hg_maxsmoketrails", nil, nil, "int")
+hg.settings:AddOpt("Optimization","hg_tpik_distance", "settings.opt.hg_tpik_distance", true, nil, "int")
+hg.settings:AddOpt("Optimization","hg_flashlight_distance", "settings.opt.hg_flashlight_distance", true, nil, "int")
+hg.settings:AddOpt("Optimization","hg_flashlight_shadows", "settings.opt.hg_flashlight_shadows", nil, nil, "bool")
+hg.settings:AddOpt("Optimization","hg_scope_always_render", "settings.opt.hg_scope_always_render", nil, nil, "bool")
 
-hg.settings:AddOpt("Blood","hg_blood_draw_distance", "Blood Draw Distance")
-hg.settings:AddOpt("Blood","hg_blood_fps", "Blood FPS")
-hg.settings:AddOpt("Blood","hg_blood_sprites", "Blood Sprites (DISABLED FOR EVERYONE)")
-hg.settings:AddOpt("Blood","hg_old_blood", "Old blood")
+hg.settings:AddOpt("Blood","hg_blood_draw_distance", "settings.opt.hg_blood_draw_distance")
+hg.settings:AddOpt("Blood","hg_blood_fps", "settings.opt.hg_blood_fps")
+hg.settings:AddOpt("Blood","hg_blood_sprites", "settings.opt.hg_blood_sprites")
+hg.settings:AddOpt("Blood","hg_old_blood", "settings.opt.hg_old_blood")
 
-hg.settings:AddOpt("UI","hg_font", "Set Custom Font", false, true)
+hg.settings:AddOpt("Weapons","hg_weaponshotblur_enable", "settings.opt.hg_weaponshotblur_enable")
+hg.settings:AddOpt("Weapons","hg_dynamic_mags", "settings.opt.hg_dynamic_mags")
+hg.settings:AddOpt("Weapons","hg_zoomsensitivity", "settings.opt.hg_zoomsensitivity")
+hg.settings:AddOpt("Weapons","hg_highpitchgunfire", "settings.opt.hg_highpitchgunfire")
 
-hg.settings:AddOpt("Weapons","hg_weaponshotblur_enable", "Shooting Blur")
-hg.settings:AddOpt("Weapons","hg_dynamic_mags", "Dynamic Ammo Inspect")
-hg.settings:AddOpt("Weapons","hg_zoomsensitivity", "Scope sensitivity")
-hg.settings:AddOpt("Weapons","hg_highpitchgunfire", "Toggle high pitched gunfire sounds inside buildings")
-
-hg.settings:AddOpt("View","hg_firstperson_death", "First-Person Death")
-hg.settings:AddOpt("View","hg_fov", "Field Of View")
-hg.settings:AddOpt("View","hg_newspectate", "Smooth Spectator Camera")
-hg.settings:AddOpt("View","hg_cshs_fake", "C'sHS Ragdoll Camera")
-hg.settings:AddOpt("View","hg_gun_cam", "Gun Camera (ADMIN ONLY)")
-hg.settings:AddOpt("View","hg_nofovzoom", "Disable/Enable FOV Zoom")
-hg.settings:AddOpt("View","hg_realismcam", "Realism camera (shitty)")
-hg.settings:AddOpt("View","hg_gopro", "GoPro camera")
-hg.settings:AddOpt("View","hg_newfakecam", "New fake camera")
-hg.settings:AddOpt("View","hg_leancam_mul", "Lean camera mul", true, nil, "int")
-hg.settings:AddOpt("View","hg_gun_cam", "Gun camera (WIP Admin only)")
+hg.settings:AddOpt("View","hg_firstperson_death", "settings.opt.hg_firstperson_death")
+hg.settings:AddOpt("View","hg_fov", "settings.opt.hg_fov")
+hg.settings:AddOpt("View","hg_newspectate", "settings.opt.hg_newspectate")
+hg.settings:AddOpt("View","hg_cshs_fake", "settings.opt.hg_cshs_fake")
+hg.settings:AddOpt("View","hg_gun_cam", "settings.opt.hg_gun_cam")
+hg.settings:AddOpt("View","hg_nofovzoom", "settings.opt.hg_nofovzoom")
+hg.settings:AddOpt("View","hg_realismcam", "settings.opt.hg_realismcam")
+hg.settings:AddOpt("View","hg_gopro", "settings.opt.hg_gopro")
+hg.settings:AddOpt("View","hg_newfakecam", "settings.opt.hg_newfakecam")
+hg.settings:AddOpt("View","hg_leancam_mul", "settings.opt.hg_leancam_mul", true, nil, "int")
 --hg_hints
 --hg_leancam_mul
   --hg_newfakecam
-hg.settings:AddOpt("Sound","hg_dmusic", "Dynamic Music")
-hg.settings:AddOpt("Sound","hg_quietshots", "Enable/Disable Quietshoot Sounds")
+hg.settings:AddOpt("Sound","hg_dmusic", "settings.opt.hg_dmusic")
+hg.settings:AddOpt("Sound","hg_quietshots", "settings.opt.hg_quietshots")
 
 
 function hg.CreateCategory(ctgName, ParentPanel, yPos)
     local pppanel = vgui.Create('DPanel', ParentPanel)
     pppanel:SetSize(ParentPanel:GetWide() / 1.05, ParentPanel:GetTall() * 0.07)
     pppanel:SetPos(ParentPanel:GetWide() / 2 -pppanel:GetWide() / 2, yPos)
-    --pppanel:SetText(ctgName)
+    local catKey = "settings.cat." .. ctgName
     pppanel.Paint = function(self,w,h)
         surface.SetDrawColor(60,60,60,145)
         surface.DrawRect(0, 0, w, h)
 		surface.SetDrawColor(42, 42, 42, 184)
 		surface.DrawRect(0, h-5, w, 5)
     
-        draw.SimpleText(ctgName, 'ZCity_setiings_category', w / 2, h / 2, color3, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        local label = (hg.Lang and hg.Lang.Exists(catKey)) and hg.L(catKey) or ctgName
+        draw.SimpleText(label, 'ZCity_setiings_category', w / 2, h / 2, color3, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     
     return pppanel
@@ -195,9 +207,8 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
     pppanel:SetSize(ParentPanel:GetWide()/1.05, ParentPanel:GetTall()/15)
     pppanel:SetPos(ParentPanel:GetWide()/2-pppanel:GetWide()/2, yPos)
     
-    surface.SetFont('ZCity_setiings_fine')
-    local width2, height2 = surface.GetTextSize(buttonData[3])
-    
+    local titleKey = buttonData[3]
+    local helpKey = "settings.help." .. convarName
     convarType = buttonData[6] or hg.GetConVarType(convar)
     pppanel.Paint = function(self,w,h)
         surface.SetDrawColor(43, 43, 43,145)
@@ -205,8 +216,12 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
 		surface.SetDrawColor(47, 47, 47,145)
 		surface.DrawRect(0, h-3, w, 3)
         
-        draw.SimpleText(buttonData[3], 'ZCity_setiings_fine', 30, h / 2 -height2/2.5, clr_1, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText(convar:GetHelpText(), 'ZCity_setiings_tiny', 30, h / 2+height2/2, clr_2, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        local titleText = (hg.Lang and hg.Lang.Exists(titleKey)) and hg.L(titleKey) or titleKey
+        local helpText = (hg.Lang and hg.Lang.Exists(helpKey)) and hg.L(helpKey) or convar:GetHelpText()
+        surface.SetFont('ZCity_setiings_fine')
+        local _, height2 = surface.GetTextSize(titleText)
+        draw.SimpleText(titleText, 'ZCity_setiings_fine', 30, h / 2 - height2 / 2.5, clr_1, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(helpText, 'ZCity_setiings_tiny', 30, h / 2 + height2 / 2, clr_2, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
 
     if convarType == 'bool' then
@@ -292,6 +307,64 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
             end
         end
         
+    elseif convarType == 'combo' then
+        local combo = vgui.Create('DComboBox', pppanel)
+        combo:SetSize(pppanel:GetWide() / 5.5, pppanel:GetTall() / 2)
+        combo:SetPos(pppanel:GetWide() - combo:GetWide() - 20, pppanel:GetTall() / 2 - combo:GetTall() / 2)
+        combo:SetSortItems(false)
+        combo:SetFont('ZCity_Tiny')
+        combo:SetTextColor(color_white)
+
+        local choices = buttonData[7] or {}
+
+        local function populateChoices()
+            combo:Clear()
+            local currentVal = convar:GetString()
+            local selectedIdx = 1
+
+            for idx, entry in ipairs(choices) do
+                local val = entry[1]
+                local label = (hg.Lang and hg.Lang.Exists(entry[2])) and hg.L(entry[2]) or entry[2]
+                combo:AddChoice(label, val, val == currentVal)
+
+                if val == currentVal then
+                    selectedIdx = idx
+                end
+            end
+
+            combo:ChooseOptionID(selectedIdx)
+        end
+
+        combo.Paint = function(self, w, h)
+            surface.SetDrawColor(30, 30, 30, 255)
+            surface.DrawRect(0, 0, w, h)
+            surface.SetDrawColor(60, 60, 60, 255)
+            surface.DrawOutlinedRect(0, 0, w, h)
+        end
+
+        local syncing = false
+
+        function combo:OnSelect(_, _, data)
+            if syncing then return end
+
+            if convar and data ~= nil then
+                SetConVarValue(convar, data)
+                surface.PlaySound('glide/headlights_on.wav')
+            end
+        end
+
+        syncing = true
+        populateChoices()
+        syncing = false
+
+        hook.Add("HG_LanguageChanged", combo, function(pnl)
+            if not IsValid(pnl) then return end
+
+            syncing = true
+            populateChoices()
+            syncing = false
+        end)
+
     elseif convarType == 'string' then
         local textEntry = vgui.Create('DTextEntry', pppanel)
         textEntry:SetSize(pppanel:GetWide()/8, pppanel:GetTall()/2)
@@ -356,13 +429,24 @@ function hg.DrawSettings(ParentPanel)
     -- 🥴 <- лучший смайлик
 
     local yOffset = pppanel3:GetTall()/100
+    local catList = (hg.settings.order and #hg.settings.order > 0) and hg.settings.order or table.GetKeys(hg.settings.tbl)
 
-    for categoryName, categoryTable in pairs(hg.settings.tbl) do
+    for _, categoryName in ipairs(catList) do
+        local categoryTable = hg.settings.tbl[categoryName]
+        if not categoryTable then continue end
+
         local category = hg.CreateCategory(categoryName, pppanel3, yOffset)
         yOffset = yOffset + category:GetTall() + 12
-        for convarName, settingData in pairs(categoryTable) do
-            local vbv = hg.CreateButton(settingData,convarName,pppanel3,yOffset)
+
+        local keys = (hg.settings.itemOrder and hg.settings.itemOrder[categoryName]) or table.GetKeys(categoryTable)
+
+        for _, convarName in ipairs(keys) do
+            local settingData = categoryTable[convarName]
+            if not settingData then continue end
+
+            local vbv = hg.CreateButton(settingData, convarName, pppanel3, yOffset)
             if not vbv then continue end
+
             yOffset = yOffset + (vbv:GetTall()) + 12
         end
     end
