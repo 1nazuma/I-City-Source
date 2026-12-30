@@ -161,7 +161,7 @@ local rebel_subclasses = {
             ply:Give("weapon_mannitol")
             ply:Give("weapon_morphine")
             ply:Give("weapon_naloxone")
-            ply:Give("weapon_painkillers")
+            ply:Give("weapon_painkillers_tpik")
             ply:Give("weapon_tourniquet")
             ply:Give("weapon_needle")
             ply:Give("weapon_betablock")

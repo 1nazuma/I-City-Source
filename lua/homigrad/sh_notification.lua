@@ -61,17 +61,45 @@ if CLIENT then
 
 	local defaultShowTimer = 3
 
-	local function CreateNotification(msg, showTimer, clr)
+	local function ResolveDisplayMessage(msg, isBrainGarbled)
+		local catId = nil
+
+		if hg.Monologues and hg.Monologues.ResolveIncoming then
+			msg, catId = hg.Monologues.ResolveIncoming(msg)
+		else
+			msg = (hg.Lang and hg.Lang.TranslateRaw(msg)) or msg
+		end
+
+		local override = hook.Run("HG_ResolveMonologue", lply, catId, msg)
+
+		if isstring(override) and override ~= "" then
+			msg = override
+		end
+
+		local brainLvl = (lply and lply.organism and lply.organism.brain) or 0
+
+		if (isBrainGarbled or brainLvl > 0.1) and hg.Monologues and hg.Monologues.GarbleUTF8 then
+			msg = hg.Monologues.GarbleUTF8(msg, math.max(brainLvl, 0.15))
+		end
+
+		return msg
+	end
+
+	local function CreateNotification(msg, showTimer, clr, isBrainGarbled)
 		if lply:IsBerserk() then
 			return
 		end
 
-		msg = (hg.Lang and hg.Lang.TranslateRaw(msg)) or msg
+		msg = ResolveDisplayMessage(msg, isBrainGarbled)
+
+		if not msg or msg == "" then
+			return
+		end
 
 		table.insert(hg.notifications, {msg, (showTimer or defaultShowTimer), clr or Color(255, 255, 255, 255)})
 	end
 
-	local function CreateNotificationBerserk(msg, showTimer, clr)
+	local function CreateNotificationBerserk(msg, showTimer, clr, isBrainGarbled)
 		local tbl = hg.currentNotification
 
 		local clr = tbl and tbl[4] and IsColor(tbl[4]) and tbl[4] or Color(255, 255, 255, 255)
@@ -79,7 +107,11 @@ if CLIENT then
 			chat.AddText(Color(clr.r, clr.g, clr.b, 255), (last_message or tbl[1]).."\n")
 		end
 
-		msg = (hg.Lang and hg.Lang.TranslateRaw(msg)) or msg
+		msg = ResolveDisplayMessage(msg, isBrainGarbled)
+
+		if not msg or msg == "" then
+			return
+		end
 
 		hg.currentNotification = nil
 		hg.notifications = {}
@@ -100,19 +132,21 @@ if CLIENT then
 	net.Receive("HGNotificate",function()
 		local msg = net.ReadString()
 		local clr = net.ReadColor()
+		local isBrainGarbled = net.ReadBool()
 
 		if msg == "" then return end
 
-		CreateNotification(msg, showtime, clr)
+		CreateNotification(msg, showtime, clr, isBrainGarbled)
 	end)
 
 	net.Receive("HGNotificateBerserk",function()
 		local msg = net.ReadString()
 		local clr = net.ReadColor()
+		local isBrainGarbled = net.ReadBool()
 
 		if msg == "" then return end
 
-		CreateNotificationBerserk(msg, showtime, clr)
+		CreateNotificationBerserk(msg, showtime, clr, isBrainGarbled)
 	end)
 
 	hg.CreateNotification = CreateNotification

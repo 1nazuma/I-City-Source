@@ -25,12 +25,12 @@ end
 
 MODE.LootTable = {
 	{40, {
-		{15,"weapon_smallconsumable"},
-		{12,"weapon_bigconsumable"},
+		{15,"weapon_smallconsumable_tpik"},
+		{12,"weapon_bigconsumable_tpik"},
 		{8,"weapon_tourniquet"},
 		{8,"weapon_bandage_sh"},
 		{7,"weapon_ducttape"},
-		{6,"weapon_painkillers"},
+		{6,"weapon_painkillers_tpik"},
 		{5,"weapon_bloodbag"},
 		{4,"weapon_walkie_talkie"},
 		{3,"hg_flashlight"},
@@ -135,12 +135,12 @@ MODE.LootTable = {
 
 MODE.LootTableStandard = {
 	{65, {
-		{15,"weapon_smallconsumable"},
-		{12,"weapon_bigconsumable"},
+		{15,"weapon_smallconsumable_tpik"},
+		{12,"weapon_bigconsumable_tpik"},
 		{8,"weapon_tourniquet"},
 		{8,"weapon_bandage_sh"},
 		{7,"weapon_ducttape"},
-		{6,"weapon_painkillers"},
+		{6,"weapon_painkillers_tpik"},
 		{5,"weapon_bloodbag"},
 		{4,"hg_flashlight"},
 		{1,"weapon_matches"},--for dumbasses
@@ -310,7 +310,7 @@ MODE.Types.standard = {
 		ply:Give("weapon_medkit_sh")
 		ply:Give("weapon_walkie_talkie")
 		ply:Give("weapon_naloxone")
-		ply:Give("weapon_painkillers")
+		ply:Give("weapon_painkillers_tpik")
 		ply:Give("weapon_handcuffs")
 		ply:Give("weapon_handcuffs_key")
 		ply:Give("weapon_hg_tonfa")
@@ -443,7 +443,7 @@ MODE.Types.wildwest = {
 		ply:Give("weapon_medkit_sh")
 		ply:Give("weapon_walkie_talkie")
 		ply:Give("weapon_naloxone")
-		ply:Give("weapon_painkillers")
+		ply:Give("weapon_painkillers_tpik")
 		ply:Give("weapon_handcuffs")
 		ply:Give("weapon_handcuffs_key")
 		ply:Give("weapon_hg_tonfa")
@@ -521,7 +521,7 @@ MODE.Types.gunfreezone = {
 		ply:Give("weapon_medkit_sh")
 		ply:Give("weapon_walkie_talkie")
 		ply:Give("weapon_naloxone")
-		ply:Give("weapon_painkillers")
+		ply:Give("weapon_painkillers_tpik")
 		ply:Give("weapon_handcuffs")
 		ply:Give("weapon_handcuffs_key")
 		ply:Give("weapon_hg_tonfa")
@@ -608,7 +608,7 @@ MODE.Types.soe = {
 		ply:Give("weapon_medkit_sh")
 		ply:Give("weapon_bandage_sh")
 		ply:Give("weapon_walkie_talkie")
-		ply:Give("weapon_painkillers")
+		ply:Give("weapon_painkillers_tpik")
 		ply:Give("weapon_morphine")
 	
 		ply.organism.recoilmul = 0.5
@@ -1035,7 +1035,7 @@ function MODE:EquipSWAT(ply, index)
         [4] = function() return "weapon_sr25" end, --;; Marksman
         [5] = function()
             ply:Give("weapon_medkit_sh")
-            ply:Give("weapon_painkillers")
+            ply:Give("weapon_painkillers_tpik")
             ply:Give("weapon_adrenaline")
             ply:Give("weapon_needle")
             ply:Give("weapon_bigbandage_sh")

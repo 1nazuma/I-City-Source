@@ -27,14 +27,8 @@ local function CreateNotification(ply, msg, delay, msgKey, showTime, func, clr)
     --показывать один раз за промежуток времени
     --(если delay не номерок то оно пинганет в следующей жизни)
 
-    if ply.organism and ply.organism.brain > 0.1 then
-        for i = 1, utf8.len(msg) do
-            if math.random(3) == 1 and msg[i] ~= "?" and msg[i] ~= "." then
-                msg = hg.replace_by_index(msg, i, (math.random(1,2) > 1 and "m" or "b") )
-            end
-        end
-    end
-    
+    local isBrainGarbled = ply.organism ~= nil and (ply.organism.brain or 0) > 0.1
+
     showTime = showTime or 0
 
     local clr = clr or color_white
@@ -58,8 +52,8 @@ local function CreateNotification(ply, msg, delay, msgKey, showTime, func, clr)
 
         net.Start("HGNotificate")
         net.WriteString(msg)
-        -- net.WriteFloat(showTime or 3)
         net.WriteColor(clr2)
+        net.WriteBool(isBrainGarbled)
         net.Send(ply)
     end)
 
@@ -94,14 +88,8 @@ local function CreateNotificationBerserk(ply, msg, delay, msgKey, showTime, func
         func(ply)
     end
 
-    if ply.organism and ply.organism.brain > 0.1 then
-        for i = 1, utf8.len(msg) do
-            if math.random(3) == 1 and msg[i] ~= "?" and msg[i] ~= "." then
-                msg = hg.replace_by_index(msg, i, (math.random(1,2) > 1 and "m" or "b") )
-            end
-        end
-    end
-    
+    local isBrainGarbled = ply.organism ~= nil and (ply.organism.brain or 0) > 0.1
+
     showTime = showTime or 0
 
     local clr = clr or color_white
@@ -121,8 +109,8 @@ local function CreateNotificationBerserk(ply, msg, delay, msgKey, showTime, func
 
         net.Start("HGNotificateBerserk")
         net.WriteString(msg)
-        -- net.WriteFloat(showTime or 3)
         net.WriteColor(clr2)
+        net.WriteBool(isBrainGarbled)
         net.Send(ply)
     end)
 
