@@ -42,7 +42,7 @@ function SWEP:InitializeAdd()
 	if SERVER then
 		if math.random(2) == 1 then
 			self.modeValues[1] = 1
-			//local val,index = table.Random(hg.organism.bloodtypes)
+			-- local val,index = table.Random(hg.organism.bloodtypes)
 			self.bloodtype = "o-"
 		end
 	end
@@ -137,7 +137,7 @@ if SERVER then
 		end
 		
 		if self:GetNetVar("mode",2) == 2 then
-			if self.modeValues[1] != 1 then
+			if self.modeValues[1] ~= 1 then
 				if owner:KeyDown(IN_ATTACK) or owner:KeyDown(IN_ATTACK2) then
 					local ent = owner:KeyDown(IN_ATTACK) and owner or hg.eyeTrace(self:GetOwner()).Entity
 					if not ent.organism then return end
@@ -146,10 +146,6 @@ if SERVER then
 						local old = -(-self.modeValues[1])
 						self.modeValues[1] = math.min(self.modeValues[1] + FrameTime() * (math.max(ent.organism.pulse / 70,0.3)) * 0.5,1)
 						self.bloodtype = ent.organism.bloodtype
-
-						if ent.organism.furryinfected then
-							self.furryinfected = true
-						end
 						
 						if self.poisoned2 then
 							ent.organism.poison4 = CurTime()
@@ -187,10 +183,6 @@ if SERVER then
 						else
 							ent.organism.blood = math.min(ent.organism.blood + math.min(FrameTime() * 0.5 * (math.max(ent.organism.pulse / 70,0.3)),self.modeValues[1]) * 200, 5200)
 							ent.organism.hemotransfusionshock = ent.organism.hemotransfusionshock + math.min(FrameTime() * 0.5,self.modeValues[1])
-						end
-
-						if (self.bloodtype == "c-" or self.furryinfected) and ent.PlayerClassName != "furry" and (ent.organism.blood - old) > 0 then
-							ent.organism.furryinfected = true
 						end
 
 						self.modeValues[1] = math.max(self.modeValues[1] - (ent.organism.blood - old) / (good_type and 500 or 200),0)
@@ -249,8 +241,8 @@ else
 	end
 
 	function SWEP:AfterDrawModel(wm,nodraw)
-		local set = (self:GetHasBlood() and 0 or 1)//IsValid(self:GetOwner()) and (self:GetHasBlood() and 0 or 1) or (self:GetHasBlood() and 1 or 0)
-		if IsValid(wm) and wm:GetBodygroup(0) != set then
+		local set = (self:GetHasBlood() and 0 or 1)-- IsValid(self:GetOwner()) and (self:GetHasBlood() and 0 or 1) or (self:GetHasBlood() and 1 or 0)
+		if IsValid(wm) and wm:GetBodygroup(0) ~= set then
 			wm:SetBodygroup(0, set)
 		end
 	end

@@ -1,7 +1,7 @@
 local function DrawSunEffect()
 	local sun = util.GetSunInfo()
 	if not sun then return end
-	if not sun.obstruction == 0 or sun.obstruction == 0 or !sun.direction then return end
+	if not sun.obstruction == 0 or sun.obstruction == 0 or not sun.direction then return end
 	local sunpos = EyePos() + sun.direction * 1024 * 4
 	local scrpos = sunpos:ToScreen()
 	local dot = (sun.direction:Dot(EyeVector()) - 0.8) * 5
@@ -58,9 +58,9 @@ local tab = {
 --local potatopc = GetConVar("hg_potatopc") or CreateClientConVar("hg_potatopc", "0", true, false, "enable this if you are noob", 0, 1)
 local hook_Run = hook.Run
 hook.Add("RenderScreenspaceEffects", "homigrad", function()
-	//if potatopc:GetInt() >= 1 then return end
+	-- if potatopc:GetInt() >= 1 then return end
 	hook_Run("Post Processing")
-	//DrawSunEffect()
+	-- DrawSunEffect()
 	for _, layer in ipairs(layers_name) do
 		layer = layers[layer]
 		local weight = layer.weight
@@ -70,10 +70,10 @@ hook.Add("RenderScreenspaceEffects", "homigrad", function()
 		--end
 	end
 
-	//DrawBloom(addtiveLayer.bloom_darken, addtiveLayer.bloom_mul, addtiveLayer.bloom_sizex, addtiveLayer.bloom_sizey, addtiveLayer.bloom_passes, addtiveLayer.bloom_colormul, addtiveLayer.bloom_colorr, addtiveLayer.bloom_colorg, addtiveLayer.bloom_colorb)
-	//DrawSharpen(addtiveLayer.sharpen, addtiveLayer.sharpen_dist)
-	//if not brain_motionblur then DrawMotionBlur(addtiveLayer.blur_addalpha, addtiveLayer.blur_drawalpha, addtiveLayer.blur_delay) end
-	//DrawToyTown(addtiveLayer.toytown, addtiveLayer.toytown_h * ScrH())
+	-- DrawBloom(addtiveLayer.bloom_darken, addtiveLayer.bloom_mul, addtiveLayer.bloom_sizex, addtiveLayer.bloom_sizey, addtiveLayer.bloom_passes, addtiveLayer.bloom_colormul, addtiveLayer.bloom_colorr, addtiveLayer.bloom_colorg, addtiveLayer.bloom_colorb)
+	-- DrawSharpen(addtiveLayer.sharpen, addtiveLayer.sharpen_dist)
+	-- if not brain_motionblur then DrawMotionBlur(addtiveLayer.blur_addalpha, addtiveLayer.blur_drawalpha, addtiveLayer.blur_delay) end
+	-- DrawToyTown(addtiveLayer.toytown, addtiveLayer.toytown_h * ScrH())
 	tab["$pp_colour_brightness"] = addtiveLayer.brightness
 	DrawColorModify(tab)
 
@@ -127,17 +127,17 @@ local LayerSetWeight = postprs.LayerSetWeight
 local CurTime = CurTime
 local timecheck = CurTime()
 hook.Add("Post Processing", "Main", function()
-	//if potatopc:GetInt() >= 1 then return end
-	//if !lply:Alive() then return end
+	-- if potatopc:GetInt() >= 1 then return end
+	-- if !lply:Alive() then return end
 	local ply = lply:Alive() and lply or lply:GetNWEntity("spect")
-	if !IsValid(ply) then return end
+	if not IsValid(ply) then return end
 	local waterLevel = oldWaterLevel
 	if timecheck < CurTime() then
 		local pos = hg.eye(lply)
 		
-		if !pos then return end
+		if not pos then return end
 
-		waterLevel = (ply:WaterLevel() == 3) or ((ply:WaterLevel() > 1) and bit.band(util.PointContents(pos), CONTENTS_WATER) == CONTENTS_WATER)//lply:WaterLevel()
+		waterLevel = (ply:WaterLevel() == 3) or ((ply:WaterLevel() > 1) and bit.band(util.PointContents(pos), CONTENTS_WATER) == CONTENTS_WATER)-- lply:WaterLevel()
 
 		timecheck = CurTime() + 0.1
 	end
@@ -332,8 +332,8 @@ hook.Add("Post Post Processing", "ItHurts", function()
 		PainStation:SetVolume(0)
 	end
 	
-	if !lply:Alive() and !IsValid(spect) then stopthings() return end
-	if !lply:Alive() and viewmode != 1 then stopthings() return end
+	if not lply:Alive() and not IsValid(spect) then stopthings() return end
+	if not lply:Alive() and viewmode ~= 1 then stopthings() return end
 	local organism = lply:Alive() and lply.organism or (IsValid(spect) and spect.organism)
 	if not organism then stopthings() return end
 	if not organism.brain then stopthings() return end
@@ -369,11 +369,11 @@ hook.Add("Post Post Processing", "ItHurts", function()
 		surface.SetMaterial(hurtoverlay)
 		surface.SetDrawColor(0, 0, 0, lerpblood)
 		surface.DrawTexturedRect(-ScrW() * 2.0, -ScrH() * 2.0, ScrW() * 5, ScrH() * 5)
-		//ViewPunch(Angle(-amt * 1, amt2 * 1,0))
-		//ViewPunch2(Angle(-amt * 1, amt2 * 1,0))
+		-- ViewPunch(Angle(-amt * 1, amt2 * 1,0))
+		-- ViewPunch2(Angle(-amt * 1, amt2 * 1,0))
 	end
 
-	if !IsValid(PainStation) or PainStation:GetState() != GMOD_CHANNEL_PLAYING then
+	if not IsValid(PainStation) or PainStation:GetState() ~= GMOD_CHANNEL_PLAYING then
 		sound.PlayFile("sound/zbattle/pain_beat.ogg", "noblock noplay", function(station)
 			if IsValid(station) then
 				station:SetVolume(0)
@@ -387,7 +387,7 @@ hook.Add("Post Post Processing", "ItHurts", function()
 
 	local LerpFT = LerpFT or Lerp
 
-	if !org or !org.o2 or !isnumber(org.o2[1]) or !org.analgesia then stopthings() return end
+	if not org or not org.o2 or not isnumber(org.o2[1]) or not org.analgesia then stopthings() return end
 
 	local o2 = org.o2[1] or 0
 	o2 = o2 + (org.CO or 0)
@@ -401,8 +401,8 @@ hook.Add("Post Post Processing", "ItHurts", function()
 
 		render.UpdateScreenEffectTexture()
 
-		heatMat:SetFloat("$c0_x", -CurTime() * 0.25)//math.sin(CurTime() * 0.1) * CurTime() * 0.01) //time
-		heatMat:SetFloat("$c0_y", 0.06 * heat)//(math.sin(CurTime()) + 1) * 2) //intensity (strict)
+		heatMat:SetFloat("$c0_x", -CurTime() * 0.25)-- math.sin(CurTime() * 0.1) * CurTime() * 0.01) //time
+		heatMat:SetFloat("$c0_y", 0.06 * heat)-- (math.sin(CurTime()) + 1) * 2) //intensity (strict)
 		heatMat:SetFloat("$c2_x", (math.sin(CurTime()) - 2) * heat)
 
 		render.SetMaterial(heatMat)
@@ -421,35 +421,19 @@ hook.Add("Post Post Processing", "ItHurts", function()
 	if assimilatedLerp > 0.001 then
 		render.UpdateScreenEffectTexture()
 
-		assimilationMat:SetFloat("$c0_x", -CurTime())//math.sin(CurTime() * 0.1) * CurTime() * 0.01) //time
-		assimilationMat:SetFloat("$c0_y", assimilatedLerp * 3)//(math.sin(CurTime()) + 1) * 2) //intensity (strict)
+		assimilationMat:SetFloat("$c0_x", -CurTime())-- math.sin(CurTime() * 0.1) * CurTime() * 0.01) //time
+		assimilationMat:SetFloat("$c0_y", assimilatedLerp * 3)-- (math.sin(CurTime()) + 1) * 2) //intensity (strict)
 		local ctime = CurTime() * 2
 		local val = math.Clamp(3 - 1 / 3 * (math.sin(ctime * 2.8862) + math.cos(ctime * 1.115) - math.sin(ctime * 0.6215) + 3), 0, 5)
 		local val2 = math.Clamp(1 - 1 / 6 * (math.sin(ctime * 1.1862) + math.cos(ctime * 2.315) - math.sin(ctime * 0.9215) + 3), 0, 1)
 		assimilationMat:SetFloat("$c1_y", val)
 		assimilationMat:SetFloat("$c1_x", val2 - 0.5)
 
-		if !IsValid(AssimilationStation) or AssimilationStation:GetState() != GMOD_CHANNEL_PLAYING then
-			sound.PlayFile("sound/zbattle/furry/conversion/assimilation_noise3.ogg", "noblock noplay", function(station, err)
-				if IsValid(station) then
-					station:SetVolume(0)
-					station:Play()
-					AssimilationStation = station
-					station:EnableLooping(true)
-				end
-			end)
-		else
-			AssimilationStation:SetVolume(assimilatedLerp * 2)
-			//AssimilationStation:SetPlaybackRate(assimilatedLerp * 1)
-		end
-
 		render.SetMaterial(assimilationMat)
 		render.DrawScreenQuad()
-	else
-		if IsValid(AssimilationStation) then
-			AssimilationStation:Stop()
-			AssimilationStation = nil
-		end
+	elseif IsValid(AssimilationStation) then
+		AssimilationStation:Stop()
+		AssimilationStation = nil
 	end
 
 	if (org.consciousness or 0) < 1 then
@@ -490,20 +474,20 @@ hook.Add("Post Post Processing", "ItHurts", function()
 		shock = shockLerp
 		render.UpdateScreenEffectTexture()
 
-		vignetteMat:SetFloat("$c2_x", CurTime() + 10000) //Time
-		vignetteMat:SetFloat("$c0_z", org.otrub and 1 or (pain / 40 + math.max(shock - 5, 0) / 6)) //ColorIntensity
-		vignetteMat:SetFloat("$c1_y", org.otrub and 5 or (pain / 40 + math.max(shock - 5, 0) / 6)) //Vignette
+		vignetteMat:SetFloat("$c2_x", CurTime() + 10000) -- Time
+		vignetteMat:SetFloat("$c0_z", org.otrub and 1 or (pain / 40 + math.max(shock - 5, 0) / 6)) -- ColorIntensity
+		vignetteMat:SetFloat("$c1_y", org.otrub and 5 or (pain / 40 + math.max(shock - 5, 0) / 6)) -- Vignette
 
 		render.SetMaterial(vignetteMat)
 		render.DrawScreenQuad()
 
 		render.UpdateScreenEffectTexture()
 
-		painMat:SetFloat("$c2_x", CurTime() + 10000) //Time
-		painMat:SetFloat("$c0_y", 0.3) //Gate
-		painMat:SetFloat("$c0_z", 1) //ColorIntensity
-		painMat:SetFloat("$c1_x", math.Clamp(pain / 90, 0, 0.75)) //Lerp
-		painMat:SetFloat("$c1_y", math.Clamp(pain / 90, 0, 0.75)) //Vignette
+		painMat:SetFloat("$c2_x", CurTime() + 10000) -- Time
+		painMat:SetFloat("$c0_y", 0.3) -- Gate
+		painMat:SetFloat("$c0_z", 1) -- ColorIntensity
+		painMat:SetFloat("$c1_x", math.Clamp(pain / 90, 0, 0.75)) -- Lerp
+		painMat:SetFloat("$c1_y", math.Clamp(pain / 90, 0, 0.75)) -- Vignette
 
 		render.SetMaterial(painMat)
 		render.DrawScreenQuad()
@@ -513,21 +497,21 @@ hook.Add("Post Post Processing", "ItHurts", function()
 			lply:ScreenFade( SCREENFADE.IN, Color(0,0,0), 2, 0.5 )
 		end
 		
-		//if pain > 10 then
+		-- if pain > 10 then
 			if IsValid(PainStation) then
 				PainStation:SetVolume(math.Clamp(math.Remap(pain, 0, 120, 0, 2), 0, 2))
 			end
-		//else
-		//	if IsValid(PainStation) then
-		//		PainStation:Stop()
-		//		PainStation = nil
-		//	end
-		//end
+		-- else
+		--	if IsValid(PainStation) then
+		--		PainStation:Stop()
+		--		PainStation = nil
+		--	end
+		-- end
 	else
-		//if IsValid(PainStation) then
-		//	PainStation:Stop()
-		//	PainStation = nil
-		//end
+		-- if IsValid(PainStation) then
+		--	PainStation:Stop()
+		--	PainStation = nil
+		-- end
 	end
 
 	if brain > 0.01 then
@@ -538,7 +522,7 @@ hook.Add("Post Post Processing", "ItHurts", function()
 			end
 		end
 	
-		if !IsValid(BrainTraumaStation) or choosera != chooser or BrainTraumaStation:GetState() != GMOD_CHANNEL_PLAYING then
+		if not IsValid(BrainTraumaStation) or choosera ~= chooser or BrainTraumaStation:GetState() ~= GMOD_CHANNEL_PLAYING then
 			if IsValid(BrainTraumaStation) then
 				BrainTraumaStation:Stop()
 				BrainTraumaStation = nil
@@ -556,7 +540,7 @@ hook.Add("Post Post Processing", "ItHurts", function()
 		end
 
 		if IsValid(BrainTraumaStation) then
-			BrainTraumaStation:SetVolume(math.Clamp(!org.otrub and brain * 2 or 0, 0, 1))
+			BrainTraumaStation:SetVolume(math.Clamp(not org.otrub and brain * 2 or 0, 0, 1))
 		end
 	else
 		if IsValid(BrainTraumaStation) then
@@ -565,9 +549,9 @@ hook.Add("Post Post Processing", "ItHurts", function()
 		end
 	end
 
-	//if brain > 0.1 and not org.otrub and show_some_images_time > 0 and false then
+	-- if brain > 0.1 and not org.otrub and show_some_images_time > 0 and false then
 	if lply.tinnitus and lply.tinnitus > CurTime() and lply:Alive() then
-		if !IsValid(Tinnitus) or Tinnitus:GetState() != GMOD_CHANNEL_PLAYING  then
+		if not IsValid(Tinnitus) or Tinnitus:GetState() ~= GMOD_CHANNEL_PLAYING  then
 			sound.PlayFile("sound/zcitysnd/real_sonar/tinnitus"..math.random(3)..".mp3", "noblock noplay", function(station, err)
 				if IsValid(station) then
 					station:SetVolume(0)
@@ -624,17 +608,17 @@ hook.Add("Post Post Processing", "ItHurts", function()
 		
 		o2 = O2Lerp
 		
-		noiseMat:SetFloat("$c0_y", 1 - o2 / 200) //Gate
-		noiseMat:SetFloat("$c0_z", 1) //ColorIntensity
-		noiseMat:SetFloat("$c1_x", math.Clamp(o2 / 200, 0, 2)) //Lerp
-		noiseMat:SetFloat("$c1_y", o2 * (!org.otrub and 0.05 or 1)) //Vignette
-		noiseMat:SetFloat("$c2_x", CurTime() + 10000) //Time
+		noiseMat:SetFloat("$c0_y", 1 - o2 / 200) -- Gate
+		noiseMat:SetFloat("$c0_z", 1) -- ColorIntensity
+		noiseMat:SetFloat("$c1_x", math.Clamp(o2 / 200, 0, 2)) -- Lerp
+		noiseMat:SetFloat("$c1_y", o2 * (not org.otrub and 0.05 or 1)) -- Vignette
+		noiseMat:SetFloat("$c2_x", CurTime() + 10000) -- Time
 
 		render.SetMaterial(noiseMat)
 		render.DrawScreenQuad()
 		
-		if o2 > 50 and !org.otrub then
-			if !IsValid(NoiseStation2) or NoiseStation2:GetState() != GMOD_CHANNEL_PLAYING then
+		if o2 > 50 and not org.otrub then
+			if not IsValid(NoiseStation2) or NoiseStation2:GetState() ~= GMOD_CHANNEL_PLAYING then
 				sound.PlayFile("sound/zbattle/conscioustypebeat.ogg", "noblock noplay", function(station)
 					if IsValid(station) then
 						station:SetVolume(0)
@@ -656,7 +640,7 @@ hook.Add("Post Post Processing", "ItHurts", function()
 		end
 		
 		if o2 > 20 and org.otrub then
-			if !IsValid(NoiseStation) or NoiseStation:GetState() != GMOD_CHANNEL_PLAYING then
+			if not IsValid(NoiseStation) or NoiseStation:GetState() ~= GMOD_CHANNEL_PLAYING then
 				sound.PlayFile("sound/zbattle/unconscious_type_beat.ogg", "noblock noplay", function(station)
 					if IsValid(station) then
 						station:SetVolume(0)
@@ -685,13 +669,13 @@ hook.Add("Post Post Processing", "ItHurts", function()
 end)
 
 hook.Add("Player_Death", "ItDoesntNow", function(ply)
-	if !((ply == lply) or (ply == lply:GetNWEntity("spect"))) then return end
+	if not ((ply == lply) or (ply == lply:GetNWEntity("spect"))) then return end
 
 	stopthings()
 end)
 
 hook.Add("Player Spawn", "ItDoesntNow", function(ply)
-	if ply != lply then return end
+	if ply ~= lply then return end
 
 	stopthings()
 end)
@@ -705,13 +689,13 @@ end
 hook.Add("PreDrawOpaqueRenderables", "renderblindnessflash", function()
 	local spect = IsValid(lply:GetNWEntity("spect")) and lply:GetNWEntity("spect")
 	
-	if !lply:Alive() and !IsValid(spect) then removeflash() return end
-	if !lply:Alive() and viewmode != 1 then removeflash() return end
+	if not lply:Alive() and not IsValid(spect) then removeflash() return end
+	if not lply:Alive() and viewmode ~= 1 then removeflash() return end
 
 	local organism = lply:Alive() and lply.organism or (IsValid(spect) and spect.organism)
 	if not organism or isbool(organism) then return end
 
-	if !(organism.blindness or (amtflashed or 0) >= 0.8) then removeflash() return end
+	if not (organism.blindness or (amtflashed or 0) >= 0.8) then removeflash() return end
 	local blindness = ((organism.blindness and math.Round(organism.blindness) == 0) or amtflashed >= 0.8) and 0 or (organism.blindness)
 
 	local eyesmode = math.Round(blindness)

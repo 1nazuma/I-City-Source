@@ -269,7 +269,7 @@ function CLASS.On(self, data)
         self.subClass = nil
     end
 
-    if !(isDefenseMode and isCommander) then
+    if not (isDefenseMode and isCommander) then
         local Appearance = self.CurAppearance or GetRandomAppearance(self)
 
         self:SetPlayerColor(Color(0, 60, 10):ToVector())

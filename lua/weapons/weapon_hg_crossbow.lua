@@ -19,7 +19,7 @@ SWEP.AttachmentAng = Angle(0,0,0)
 
 SWEP.FakeVPShouldUseHand = true
 
-SWEP.CantFireFromCollision = true // 2 спусковых крючка все дела
+SWEP.CantFireFromCollision = true -- 2 спусковых крючка все дела
 
 SWEP.AnimList = {
 	["idle"] = "idle_is",
@@ -204,7 +204,7 @@ SWEP.dort = true
 
 if CLIENT then
 	function SWEP:DrawHUDAdd()
-		//self:DoRT()
+		-- self:DoRT()
 	end
 
 	function SWEP:ReloadStart()
@@ -229,7 +229,7 @@ if CLIENT then
 	end
 
 	function SWEP:OwnerChanged()
-		if !IsValid(self:GetWM()) then return end
+		if not IsValid(self:GetWM()) then return end
 		
 		self:PlayAnim( self:Clip1() < 1 and "idle_empty" or "idle_is",10,nil,nil,nil,true)
 		self:GetWM():SetSkin(self:Clip1() < 1 and 0 or 1)

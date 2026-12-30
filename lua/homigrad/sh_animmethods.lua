@@ -1,7 +1,7 @@
 function hg.InstallAnimationMethods(meta)
 	local function TweenAnimationThink(object)
 		for k, v in pairs(object.tweenAnimations) do
-			if (!v.bShouldPlay) then
+			if (not v.bShouldPlay) then
 				continue
 			end
 

@@ -151,13 +151,13 @@ function MODE:EndWave()
 
     self:OnWaveComplete()
 
-    if self.Wave and self.TotalWaves and self.Wave >= self.TotalWaves then
-        timer.Simple(5, function()
-            if zb and zb.ROUND_STATE == 1 then
-                zb.EndMatch()
-            end
-        end)
-    end
+	if self.Wave and self.TotalWaves and self.Wave >= self.TotalWaves then
+		timer.Simple(5, function()
+			if zb and zb.ROUND_STATE == 1 then
+				zb:EndRound()
+			end
+		end)
+	end
 end
 
 function MODE:GetGroundedPlayerSpawn(spawnPoint)
@@ -432,8 +432,8 @@ function MODE:RoundThink()
     
     if not self:IsWaveActive() then
         if self.WaveCompleted and self.Wave and self.TotalWaves and self.Wave >= self.TotalWaves then
-            if zb and type(zb.EndMatch) == "function" then
-                zb.EndMatch()
+            if zb and type(zb.EndRound) == "function" then
+                zb:EndRound()
             else
 
                 self:ClearAllTimers()
@@ -535,7 +535,7 @@ function MODE:RoundThink()
         end
         
 
-        if validNPCCount != self.NPCCount then
+        if validNPCCount ~= self.NPCCount then
             print("[DEFENSE] NPC Count Updated: " .. self.NPCCount .. " -> " .. validNPCCount)
             self.NPCCount = validNPCCount
         end

@@ -368,9 +368,9 @@ local math_random, math_Rand = math.random, math.Rand
 	end
 	local function rebuildFallNPCs()
 		trackedNPCs = {}
-		for _, ent in ipairs(ents.GetAll()) do trackFallNPC(ent) end
+		for _, ent in ents.Iterator() do trackFallNPC(ent) end
 	end
-	for _, ent in ipairs(ents.GetAll()) do trackFallNPC(ent) end
+	for _, ent in ents.Iterator() do trackFallNPC(ent) end
 	hook.Add("OnEntityCreated", "ZCityFork.FallCache", trackFallNPC)
 	hook.Add("EntityRemoved", "ZCityFork.FallCache", function(ent) trackedNPCs[ent] = nil end)
 	hook.Add("InitPostEntity", "ZCityFork.FallRebuild", rebuildFallNPCs)

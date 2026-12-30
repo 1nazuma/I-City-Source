@@ -38,7 +38,7 @@ module[2] = function(owner, org, timeValue)
 	local analgesiaMul = (org.analgesia * 4 + 1)
 	local painkillerMul = (org.painkiller * 0.5 + 1)
 
-	org.shock_turn = 10 * (!org.otrub and 1 or 0.1)
+	org.shock_turn = 10 * (not org.otrub and 1 or 0.1)
 
 	if org.shock > org.shock_turn * 1.5 * analgesiaMul * painkillerMul then
 		--org.needfake = true
@@ -48,7 +48,7 @@ module[2] = function(owner, org, timeValue)
 
 	local owner = org.owner
 	
-	if !org.lasthit or org.lasthit + 1.5 < CurTime() then org.shock = max(org.shock - timeValue * 4 * (org.otrub and 1 or 0.5), 0) end
+	if not org.lasthit or org.lasthit + 1.5 < CurTime() then org.shock = max(org.shock - timeValue * 4 * (org.otrub and 1 or 0.5), 0) end
 	org.immobilization = max(org.immobilization - timeValue * 2 * adrenalineMul, 0)
 
 	local shouldPainAdd = not (org.otrub or org.spine2 >= hg.organism.fake_spine2 or org.spine3 >= hg.organism.fake_spine3)
@@ -57,8 +57,8 @@ module[2] = function(owner, org, timeValue)
 	local sub = (add <= 0.2) and (timeValue * 2 * (org.otrub and 2 or 1) + timeValue * (org.painkiller * 2) + timeValue * (org.analgesia * 4)) or (0)
 
 	if adrenaline > 0.5 then
-		sub = sub * math.max(1 - adrenaline, 0.05) / 1.5// / (adrenaline >= 2 and 16 or 8)
-		add = add * math.max(1 - adrenaline, 0.05) / 1.5// / (adrenaline >= 2 and 16 or 8)
+		sub = sub * math.max(1 - adrenaline, 0.05) / 1.5-- / (adrenaline >= 2 and 16 or 8)
+		add = add * math.max(1 - adrenaline, 0.05) / 1.5-- / (adrenaline >= 2 and 16 or 8)
 	end
 
 	if org.pain > 60 and not org.otrub then
@@ -69,7 +69,7 @@ module[2] = function(owner, org, timeValue)
 			sub = sub / 5
 		end
 
-		org.disorientation = math.max(org.pain / 50, org.disorientation)//org.disorientation + add
+		org.disorientation = math.max(org.pain / 50, org.disorientation)-- org.disorientation + add
 		org.fearadd = 1
 	end
 
@@ -100,14 +100,14 @@ module[2] = function(owner, org, timeValue)
 	end
 
 	org.avgpain = min(org.avgpain + add, 150)
-	if !org.lasthit or org.lasthit + 1 < CurTime() then org.avgpain = max(org.avgpain - sub, 0) end
+	if not org.lasthit or org.lasthit + 1 < CurTime() then org.avgpain = max(org.avgpain - sub, 0) end
 	org.painlessen = sub
 
 	org.pain = org.avgpain * math.max(1 - adrenaline / 4, 0.75) * math.max(1 - org.analgesia, 0)
 
 	org.painadd = min(max(org.painadd - add * analgesiaMul, 0), 150)
 
-	//org.painkiller = Approach(org.painkiller, 0, timeValue / 240 * (org.naloxone * 25 + 1))
+	-- org.painkiller = Approach(org.painkiller, 0, timeValue / 240 * (org.naloxone * 25 + 1))
 
 	if hg.organism.paincheck(org) then
 		org.needotrub = true
@@ -135,11 +135,11 @@ module[2] = function(owner, org, timeValue)
 
 	org.adrenaline = Approach(org.adrenaline, 0, timeValue / 25)
 
-	if org.lleg < 1 and !org.llegamputated then
+	if org.lleg < 1 and not org.llegamputated then
 		org.lleg = max(org.lleg - timeValue / 240, 0)
 	end
 
-	if org.rleg < 1 and !org.rlegamputated then
+	if org.rleg < 1 and not org.rlegamputated then
 		org.rleg = max(org.rleg - timeValue / 240, 0)
 	end
 
@@ -155,9 +155,9 @@ module[2] = function(owner, org, timeValue)
 		--org.needfake = true
 	end
 
-	//local tempo = math.Clamp(5 - (org.temperature - 31), 0, 15)
+	-- local tempo = math.Clamp(5 - (org.temperature - 31), 0, 15)
 	
-	//org.shock = math.max(org.shock, tempo * 4)
+	-- org.shock = math.max(org.shock, tempo * 4)
 	
 	org.disorientation = math.Approach(org.disorientation, 0, timeValue / 5)
 end

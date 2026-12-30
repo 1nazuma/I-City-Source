@@ -449,7 +449,11 @@ end
 
 
 COMMANDS.forcertv = {function(ply, args)
-	if not ply:IsAdmin() then ply:ChatPrint("You don't have access") return end
+	if not ply:IsAdmin() then
+        hg.Lang.SendChat(ply, "common.no_access")
+
+        return
+    end
 		zb.StartRTV(20)
 	end,
 	0
@@ -470,14 +474,12 @@ end
 
 -- ДЕКА КАК ТЫ ТАК СМОГ СДЕЛАТЬ, ЧТО ОНО СРЕТ БЕЗ ОСТНАОВКИ МНЕ ПРИНТОМ, ЧТО РТВ СОСТОИТСЯ, ГДЕ ТЫ НАСРАЛ 
 function zb.CheckRTVVotes(needPrint)
-    local votesNeeded = math.ceil(#player.GetAll() / 2)
+    local votesNeeded = math.ceil(player.GetCount() / 2)
     local votes = table.Count(rtvVotes)
     
     if votes >= votesNeeded then
         if needPrint then
-            for _, v in player.Iterator() do
-                v:ChatPrint("Enough votes to change the map. RTV will be on next round.")
-            end
+            hg.Lang.SendChat(nil, "rtv.enough_votes")
         end
         
         return true
@@ -496,9 +498,9 @@ local function rtv(ply, args)
     
     if rtvVotes[steamID] then
         rtvVotes[steamID] = nil
-        ply:ChatPrint("You canceled your vote for map change.")
+        hg.Lang.SendChat(ply, "rtv.vote_canceled")
         
-        local votesNeeded = math.ceil(#player.GetAll() / 2)
+        local votesNeeded = math.ceil(player.GetCount() / 2)
         local votes = table.Count(rtvVotes)
         local remaining = votesNeeded - votes
         
@@ -515,7 +517,7 @@ local function rtv(ply, args)
         rtvTimeout = true
         timer.Create("RTVTimeout", 1800, 1, function()
             if table.Count(rtvVotes) > 0 then
-                for _, v in pairs(player.GetAll()) do
+                for _, v in player.Iterator() do
                     v:ChatPrint("Map change votes have been reset due to timeout (30 minutes).")
                 end
                 zb.ClearRTVVotes()
@@ -525,17 +527,12 @@ local function rtv(ply, args)
 	
     rtvVotes[steamID] = true
     
-    local votesNeeded = math.ceil(#player.GetAll() / 2)
+    local votesNeeded = math.ceil(player.GetCount() / 2)
     local votes = table.Count(rtvVotes)
     local remaining = votesNeeded - votes
     
-    for _, v in player.Iterator() do
-        if remaining != 0 then
-            v:ChatPrint(
-                ply:Nick() .. " voted for map change. " .. 
-                remaining .. " more votes needed. Type !rtv again to cancel your vote."
-            )
-        end
+    if remaining ~= 0 then
+        hg.Lang.SendChat(nil, "rtv.voted_msg", ply:Nick(), remaining)
     end
 
     if zb.CheckRTVVotes(true) then

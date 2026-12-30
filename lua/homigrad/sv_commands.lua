@@ -74,16 +74,25 @@ function COMMAND_Input(ply,args)
 
 	return true,cmd[1](ply,args)
 end
--- Мдаааа А ПЛЕЙРСЕЙ ДЛЯ КОГО НУЖЕН????
-hook.Add("HG_PlayerSay","commands-chat",function(ply, txtTbl, text)
+hook.Add("HG_PlayerSay", "commands-chat", function(ply, txtTbl, text)
+	if not isstring(text) or #text < 2 then return end
+
+	local prefix = string.sub(text, 1, 1)
+	if prefix ~= "!" and prefix ~= "/" then return end
+
 	COMMAND_Input(ply, COMMAND_GETARGS(string.Split(string.sub(text, 2, #text), " ")))
 end)
 
-COMMANDS.help = {function(ply,args)
+COMMANDS.help = {function(ply, args)
 	local text = ""
 
 	if args[1] then
 		local cmd = COMMANDS[args[1]]
+		if not cmd then
+			ply:ChatPrint("Unknown command: " .. tostring(args[1]))
+			return
+		end
+
 		local argsList = cmd[3]
 		if argsList then argsList = " - " .. argsList else argsList = "" end
 
@@ -112,21 +121,20 @@ end,0}
 if SERVER then
     util.AddNetworkString("PunishLightningEffect")
     util.AddNetworkString("AnotherLightningEffect")
-    util.AddNetworkString("PluvCommand")
 
     COMMANDS.zc_god = {function(ply)
         if not ply.organism then return end
         
-        ply.organism.godmode = !ply.organism.godmode
+        ply.organism.godmode = not ply.organism.godmode
 		ply:Notify(ply.organism.godmode and "now i'm immortal..." or "now i'm mortal")
 		return
     end,1}
 
 	COMMANDS.zc_cloak = {function(ply)
         if not ply.organism then return end
-		ply.cloak = !ply.cloak
+		ply.cloak = not ply.cloak
         ply:SetMaterial(ply.cloak and "NULL" or nil)
-		ply:DrawShadow(!ply.cloak)
+		ply:DrawShadow(not ply.cloak)
 		ply:SetCollisionGroup(ply.cloak and COLLISION_GROUP_DEBRIS or COLLISION_GROUP_PLAYER)
 		ply:RemoveAllDecals()
 		ply:Notify(ply.cloak and "now i'm invisible..." or "now i'm visible") -- walking by the wall
@@ -153,6 +161,7 @@ if SERVER then
             return
         end
 
+        local targetNick = target:Nick()
         target = hg.GetCurrentCharacter(target)
 
         net.Start("AnotherLightningEffect")
@@ -172,13 +181,8 @@ if SERVER then
         dmg:SetDamageType(DMG_SHOCK)
         target:TakeDamageInfo(dmg)
 
-        ply:ChatPrint("Fatass " .. target:Nick() .. " has been punished.")
+        ply:ChatPrint(targetNick .. " has been punished.")
     end, 2, "ник игрока"}
-
-    COMMANDS.pluv = {function(ply, args)
-        net.Start("PluvCommand")
-        net.Send(ply)
-    end, 0}
 
     COMMANDS.notify = {function(ply, args)
         if #args < 2 then

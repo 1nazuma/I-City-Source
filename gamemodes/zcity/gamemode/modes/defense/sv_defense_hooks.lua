@@ -333,8 +333,11 @@ local lastNPCUpdate = 0
 local lastNPCList = {}
 local lastSentTime = 0
 
+local nextValidityCheck = 0
 hook.Add("Think", "DefenseNPCValidityCheck", function()
-    if CurTime() % 5 != 0 then return end 
+    local now = CurTime()
+    if now < nextValidityCheck then return end
+    nextValidityCheck = now + 5
     
     local MODE = CurrentRound()
     if not MODE or MODE.name ~= "defense" then return end
@@ -408,8 +411,11 @@ hook.Add("Think", "DefenseNPCValidityCheck", function()
     end
 end)
 
+local nextCleanupCheck = 0
 hook.Add("Think", "DefenseCleanupCheck", function()
-    if CurTime() % 15 != 0 then return end 
+    local now = CurTime()
+    if now < nextCleanupCheck then return end
+    nextCleanupCheck = now + 15
     
     local MODE = CurrentRound()
     if not MODE or MODE.name ~= "defense" then return end

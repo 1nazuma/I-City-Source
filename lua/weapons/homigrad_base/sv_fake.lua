@@ -27,7 +27,7 @@ hook.Add("PlayerSwitchWeapon", "homigrad-weapons", function(ply, oldWep, newWep)
 	else
 		ply.ActiveWeapon = newWep
 		
-		if !oldWep.Holster or oldWep:Holster(newWep) then
+		if not oldWep.Holster or oldWep:Holster(newWep) then
 			timer.Simple(0,function() if not IsValid(ply) then return end ply:SetActiveWeapon(NULL) end)
 		end
 
@@ -90,7 +90,7 @@ function SWEP:CreateFake(ragdoll)
 
 	ent:Spawn()
 	
-	if !IsValid(ent:GetPhysicsObject()) then return end
+	if not IsValid(ent:GetPhysicsObject()) then return end
 
 	ent:SetCollisionGroup(COLLISION_GROUP_DEBRIS)
 	ent:SetMoveType(MOVETYPE_NONE)
@@ -118,7 +118,7 @@ function SWEP:CreateFake(ragdoll)
 		--constraint.Weld(ent,ragdoll,0,5,0,true)
 	end
 
-	/*
+	--[=[
 
 	local vec,ang = LocalToWorld(self.WorldPos,self.WorldAng,ent:GetPos(),ent:GetAngles())
 	ent:SetPos(vec)
@@ -136,7 +136,7 @@ function SWEP:CreateFake(ragdoll)
 		constraint.Weld(ent,ragdoll,0,5,0,true)
 	end
 
-	*/
+	]=]
 
 	ent:SetNoDraw(true)
 end

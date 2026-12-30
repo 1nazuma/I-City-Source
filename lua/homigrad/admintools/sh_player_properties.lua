@@ -1,6 +1,6 @@
 local function check(self, ent, ply)
     if not ply:ZCTools_GetAccess() then return false end 
-	if ( !IsValid( ent ) ) then return false end
+	if ( not IsValid( ent ) ) then return false end
 	if ( ent:IsPlayer() ) then return true end
     local pEnt = hg.RagdollOwner( ent )
     if ( ent:IsRagdoll() ) and pEnt and pEnt:IsPlayer() and pEnt:Alive() then return true end
@@ -30,7 +30,7 @@ properties.Add( "notify", {
         local text = net.ReadString()
 
 		--if ( !properties.CanBeTargeted( ent, ply ) ) then return end
-		if ( !self:Filter( ent, ply ) ) then return end
+		if ( not self:Filter( ent, ply ) ) then return end
         ent = hg.RagdollOwner( ent ) or ent
 
 		ent:Notify( text, 0 )
@@ -62,7 +62,7 @@ properties.Add( "givegun", {
 		local ent = net.ReadEntity()
         local text = net.ReadString()
 		--if ( !properties.CanBeTargeted( ent, ply ) ) then return end
-		if ( !self:Filter( ent, ply ) ) then return end
+		if ( not self:Filter( ent, ply ) ) then return end
         ent = hg.RagdollOwner( ent ) or ent
 
 		local spawned = ent:Give( text )
@@ -96,7 +96,7 @@ properties.Add( "strip", {
 		local ent = net.ReadEntity()
 
 		--if ( !properties.CanBeTargeted( ent, ply ) ) then return end
-		if ( !self:Filter( ent, ply ) ) then return end
+		if ( not self:Filter( ent, ply ) ) then return end
         ent = hg.RagdollOwner( ent ) or ent
 		ent:StripWeapons( )
         ent:Give("weapon_hands_sh")
@@ -128,7 +128,7 @@ properties.Add( "fullstrip", {
 		local ent = net.ReadEntity()
 
 		--if ( !properties.CanBeTargeted( ent, ply ) ) then return end
-		if ( !self:Filter( ent, ply ) ) then return end
+		if ( not self:Filter( ent, ply ) ) then return end
         ent = hg.RagdollOwner( ent ) or ent
 
 		ent:StripWeapons( )
@@ -160,7 +160,7 @@ properties.Add( "reset_org", {
 		local ent = net.ReadEntity()
 
 		--if ( !properties.CanBeTargeted( ent, ply ) ) then return end
-		if ( !self:Filter( ent, ply ) ) then return end
+		if ( not self:Filter( ent, ply ) ) then return end
         ent = hg.RagdollOwner( ent ) or ent
         
 		hg.organism.Clear( ent.organism )
@@ -175,7 +175,7 @@ properties.Add( "freeze", {
 
 	Filter = function( self, ent, ply )
         if not ply:ZCTools_GetAccess() then return false end 
-	    if ( !IsValid( ent ) ) then return false end
+	    if ( not IsValid( ent ) ) then return false end
         local pEnt = hg.RagdollOwner( ent ) or ent
         self.MenuLabel = pEnt:IsPlayer() and pEnt:IsFrozen() and "Unfreeze" or "Freeze"
         self.MenuIcon = pEnt:IsPlayer() and pEnt:IsFrozen() and "icon16/control_pause.png" or "icon16/control_pause_blue.png"
@@ -191,49 +191,11 @@ properties.Add( "freeze", {
 		local ent = net.ReadEntity()
 
 		--if ( !properties.CanBeTargeted( ent, ply ) ) then return end
-		if ( !self:Filter( ent, ply ) ) then return end
+		if ( not self:Filter( ent, ply ) ) then return end
         ent = hg.RagdollOwner( ent ) or ent
         
 		ent:Freeze(not ent:IsFrozen())
 		print(tostring(ply:Nick() or ply) .. (ent:IsFrozen() and " has frozen " or " has unfrozen ").. tostring(ent:Nick() or ent))
-	end 
-} )
-
-properties.Add( "snatch", {
-	MenuLabel = "Snatch", -- Name to display on the context menu
-	Order = 7, -- The order to display this property relative to other properties
-	MenuIcon = "icon16/cross.png", -- The icon to display next to the property
-
-	Filter = function(self, ent, ply)
-        if !CurrentRound then return false end
-        
-        return check(self, ent, ply)
-    end,
-	Action = function( self, ent ) -- The action to perform upon using the property ( Clientside )
-        Derma_Query(
-            "If no players are around, he will simply disappear.",
-            "Are you sure?",
-            "Yes",
-            function()
-                self:MsgStart()
-                    net.WriteEntity( ent )
-                self:MsgEnd()
-            end,
-        	"No"
-        )
-
-	end,
-	Receive = function( self, length, ply ) -- The action to perform upon using the property ( Serverside )
-		local ent = net.ReadEntity()
-
-		--if ( !properties.CanBeTargeted( ent, ply ) ) then return end
-		if ( !self:Filter( ent, ply ) ) then return end
-        ent = hg.RagdollOwner( ent ) or ent
-
-		local bot = ents.Create("bot_fear")
-        bot.Victim = ent
-        bot:Spawn()
-		print(tostring(ply:Nick() or ply) .." has snatched ".. tostring(ent:Nick() or ent))
 	end 
 } )
 
@@ -267,7 +229,7 @@ properties.Add( "ragdollize", {
 properties.Add( "vomit", {
 	MenuLabel = "Make vomit", -- Name to display on the context menu
 	Order = 9, -- The order to display this property relative to other properties
-	MenuIcon = "pluv/pluv51.png", -- The icon to display next to the property
+	MenuIcon = "icon16/bug.png", -- The icon to display next to the property
 
 	Filter = check,
 	Action = function( self, ent ) -- The action to perform upon using the property ( Clientside )
@@ -289,7 +251,7 @@ properties.Add( "vomit", {
 properties.Add( "lobotomize", {
 	MenuLabel = "Lobotomize", -- Name to display on the context menu
 	Order = 10, -- The order to display this property relative to other properties
-	MenuIcon = "pluv/pluv51.png", -- The icon to display next to the property
+	MenuIcon = "icon16/pill.png", -- The icon to display next to the property
 
 	Filter = check,
 	Action = function( self, ent ) -- The action to perform upon using the property ( Clientside )
@@ -327,7 +289,7 @@ properties.Add("killsilent", {
 	Receive = function( self, length, ply )
 		local ent = net.ReadEntity()
 
-		if ( !self:Filter( ent, ply ) ) then return end
+		if ( not self:Filter( ent, ply ) ) then return end
         ent = hg.RagdollOwner( ent ) or ent
 		print(tostring(ply:Nick() or ply) .." has silently killed ".. tostring(ent:Nick() or ent))
 		ent:Kill()
@@ -348,7 +310,7 @@ properties.Add("removeply", {
 	Receive = function( self, length, ply )
 		local ent = net.ReadEntity()
 
-		if ( !self:Filter( ent, ply ) ) then return end
+		if ( not self:Filter( ent, ply ) ) then return end
         ent = hg.RagdollOwner( ent ) or ent
 		print(tostring(ply:Nick() or ply) .." has removed ".. tostring(ent:Nick() or ent))
 		ent:KillSilent()
@@ -401,7 +363,7 @@ properties.Add( "setplayerclass", {
 properties.Add( "break_limb", {
 	MenuLabel = "Break Limb",
 	Order = 13,
-	MenuIcon = "pluv/pluv51.png",
+	MenuIcon = "icon16/wrench.png",
 
 	Filter = check,
 	MenuOpen = function( self, option, ent, tr )
@@ -635,10 +597,10 @@ local function Respawn(ply,body)
         ply:Kill()
     end
     ply.gottarespawn = true
-    //OverrideSpawn = true
+    -- OverrideSpawn = true
     timer.Simple(0.1, function()
         ply:Spawn()
-        //OverrideSpawn = false
+        -- OverrideSpawn = false
         timer.Simple(0.1, function()
             ply.inventory = table.Copy(body.inventory or defaultinv)
             --PrintTable(ply.inventory)
@@ -700,7 +662,7 @@ properties.Add( "respawn_ply_in_rag", {
 
 	Filter = function( self, ent, ply )
         if not ply:ZCTools_GetAccess() then return false end 
-	    if ( !IsValid( ent ) ) then return false end
+	    if ( not IsValid( ent ) ) then return false end
         local pEnt = hg.RagdollOwner( ent ) or ent
         if ( pEnt:IsRagdoll() ) then return true end
     end,
@@ -719,7 +681,7 @@ properties.Add( "respawn_ply_in_rag", {
 		local ent = net.ReadEntity()
         local sPly = net.ReadEntity()
 		--if ( !properties.CanBeTargeted( ent, ply ) ) then return end
-		if ( !self:Filter( ent, ply ) ) then return end
+		if ( not self:Filter( ent, ply ) ) then return end
         --ent = hg.RagdollOwner( ent ) or ent
         
 		Respawn(sPly,ent)
@@ -733,7 +695,7 @@ properties.Add( "respawn_lply_in_rag", {
 
 	Filter = function( self, ent, ply )
         if not ply:ZCTools_GetAccess() then return false end 
-	    if ( !IsValid( ent ) ) then return false end
+	    if ( not IsValid( ent ) ) then return false end
         local pEnt = hg.RagdollOwner( ent ) or ent
         if ( pEnt:IsRagdoll() ) then return true end
     end,
@@ -756,7 +718,7 @@ properties.Add( "respawn_lply_in_rag", {
 		local ent = net.ReadEntity()
         local sPly = net.ReadEntity()
 		--if ( !properties.CanBeTargeted( ent, ply ) ) then return end
-		if ( !self:Filter( ent, ply ) ) then return end
+		if ( not self:Filter( ent, ply ) ) then return end
         --ent = hg.RagdollOwner( ent ) or ent
         
 		Respawn(sPly,ent)
@@ -770,7 +732,7 @@ properties.Add( "respawn_ragply_in_rag", {
 
 	Filter = function( self, ent, ply )
         if not ply:ZCTools_GetAccess() then return false end 
-	    if ( !IsValid( ent ) ) then return false end
+	    if ( not IsValid( ent ) ) then return false end
         local pEnt = hg.RagdollOwner( ent ) or ent
         if ( pEnt:IsRagdoll() ) then return true end
     end,
@@ -792,7 +754,7 @@ properties.Add( "respawn_ragply_in_rag", {
 		local ent = net.ReadEntity()
         local sPly = ent.ply
 		--if ( !properties.CanBeTargeted( ent, ply ) ) then return end
-		if ( !self:Filter( ent, ply ) ) then return end
+		if ( not self:Filter( ent, ply ) ) then return end
         if not sPly then return end
         --ent = hg.RagdollOwner( ent ) or ent
         

@@ -54,7 +54,7 @@ function PANEL:Construct()
 	label_name:SetHeight(label_name_height)
 	label_name:SetMouseInputEnabled(true)
 	label_name.Paint = function(sel, w, h)
-		if((self.Mode == "soe" and MODE.ConVar_SubRole_Traitor_SOE:GetString() == self.Role) or (self.Mode != "soe" and MODE.ConVar_SubRole_Traitor:GetString() == self.Role))then
+		if((self.Mode == "soe" and MODE.ConVar_SubRole_Traitor_SOE:GetString() == self.Role) or (self.Mode ~= "soe" and MODE.ConVar_SubRole_Traitor:GetString() == self.Role))then
 			surface.SetDrawColor(vgui_color_main)
 			surface.DrawOutlinedRect(1, 1, w - 2, h - 2, 3)
 		end
@@ -78,7 +78,7 @@ function PANEL:Construct()
 	text_description:SetSkin(hg.GetMainSkin())
 	text_description:Dock(FILL)
 	text_description.PerformLayout = function(sel)
-		if(sel:GetFont() != "ZB_InterfaceSmall")then
+		if(sel:GetFont() ~= "ZB_InterfaceSmall")then
 			sel:SetFontInternal("ZB_InterfaceSmall")
 		end
 		
@@ -103,18 +103,18 @@ local rolesmaterials = {
 local glow = Material("homigrad/vgui/models/circle.png")
 
 function PANEL:PostPaintPanel(w, h)
-	/*if((self.Mode == "soe" and MODE.ConVar_SubRole_Traitor_SOE:GetString() == self.Role) or (self.Mode != "soe" and MODE.ConVar_SubRole_Traitor:GetString() == self.Role))then
+	--[=[if((self.Mode == "soe" and MODE.ConVar_SubRole_Traitor_SOE:GetString() == self.Role) or (self.Mode != "soe" and MODE.ConVar_SubRole_Traitor:GetString() == self.Role))then
 		local y_start = 0
 		
 		surface.SetDrawColor(vgui_color_main)
 		//surface.SetTexture(tex_gradient)
 		surface.SetMaterial(mata)
 		surface.DrawTexturedRect(0, -100, w, h + 200)
-	end*/
+	end]=]
 	if rolesmaterials[self.Role] then
-		//surface.SetDrawColor(vgui_color_main)
-		//surface.SetMaterial(rolesmaterials[self.Role])
-		//surface.DrawTexturedRect(0, -100, w, h + 200)
+		-- surface.SetDrawColor(vgui_color_main)
+		-- surface.SetMaterial(rolesmaterials[self.Role])
+		-- surface.DrawTexturedRect(0, -100, w, h + 200)
 
 		--[[ --whatever
         render.SetStencilWriteMask(0xFF)
@@ -188,18 +188,18 @@ function PANEL:Construct()
 	local button_ready = vgui.Create("DButton", self)
 	button_ready:Dock(FILL)
 	button_ready:SetSkin(hg.GetMainSkin())
-	button_ready:SetText("APPLY")
+	button_ready:SetText(hg.L("common.apply"))
 	button_ready.DoClick = function(sel)
-		//if(sel.Clicked)then
+		-- if(sel.Clicked)then
 			if(IsValid(VGUI_HMCD_RolePanelList))then
 				VGUI_HMCD_RolePanelList:Remove()
 			end
-		//end
+		-- end
 		
-		//sel.Clicked = true
+		-- sel.Clicked = true
 		
-		//net.Start("HMCD(StartPlayersRoleSelection)")
-		//net.SendToServer()
+		-- net.Start("HMCD(StartPlayersRoleSelection)")
+		-- net.SendToServer()
 	end
 	button_ready.Paint = function(sel, w, h)
 		if(sel.Clicked)then
@@ -294,7 +294,7 @@ function PANEL:Init()
 	self.pnlCanvas.OnModified = function() self:OnDragModified() end
 
 	self.pnlCanvas.UpdateDropTarget = function( Canvas, drop, pnl )
-		if ( !self:GetShowDropTargets() ) then return end
+		if ( not self:GetShowDropTargets() ) then return end
 		DDragBase.UpdateDropTarget( Canvas, drop, pnl )
 	end
 
@@ -436,8 +436,8 @@ function PANEL:PerformLayout()
 	local x = 0
 
 	for k, v in pairs( self.Panels ) do
-		if ( !IsValid( v ) ) then continue end
-		if ( !v:IsVisible() ) then continue end
+		if ( not IsValid( v ) ) then continue end
+		if ( not v:IsVisible() ) then continue end
 
 		v:SetPos( x, 0 )
 		v:SetTall( h )

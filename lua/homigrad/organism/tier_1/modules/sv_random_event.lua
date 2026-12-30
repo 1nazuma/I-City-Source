@@ -2,49 +2,53 @@
 hg.organism.module.random_events = {}
 local module = hg.organism.module.random_events
 module[1] = function(org)
-	org.timeToRandom = CurTime() + math.random(120,320)
+    org.timeToRandom = CurTime() + math.random(120, 320)
+    org.pendingPunches = nil
+    org.shakeUntil = 0
+    org.shakeMag = 0
 end
 
 local RandomEvents = {
-    ["Sneeze"] = function( owner, org )
-        owner:EmitSound(ThatPlyIsFemale(owner) and "zcitysnd/female/sneez_"..math.random(1,4)..".mp3" or "zcitysnd/male/sneez_"..math.random(1,4)..".mp3", nil, 100 + (owner.PlayerClassName == "furry" and 20 or 0))
-        timer.Simple(.5,function()
-            owner:ViewPunch(Angle(-2,0,0))
-            timer.Simple(.3,function()
-                owner:ViewPunch(Angle(5,0,0))
-            end)
-        end)
-    end,
-    ["Hungry"] = function( owner, org )
-        owner:EmitSound("zcitysnd/uni/hungry_"..math.random(1,6)..".mp3", nil, 100 + (owner.PlayerClassName == "furry" and 20 or 0))
-    end,
-    ["Burp"] = function( owner, org )
-        owner:EmitSound("snd_jack_hmcd_burp.wav", nil, 100 + (owner.PlayerClassName == "furry" and 20 or 0))
-        for i = 1, 10 do
-            timer.Simple(i/20,function()
-                owner:ViewPunch(AngleRand(-.3,.3))
-            end)
+    ["Sneeze"] = function(owner, org)
+        owner:EmitSound(ThatPlyIsFemale(owner) and "zcitysnd/female/sneez_" .. math.random(1, 4) .. ".mp3" or "zcitysnd/male/sneez_" .. math.random(1, 4) .. ".mp3", nil, 100)
+
+        if org then
+            org.pendingPunches = {
+                {At = CurTime() + 0.5, Ang = Angle(-2, 0, 0)},
+                {At = CurTime() + 0.8, Ang = Angle(5, 0, 0)}
+            }
         end
     end,
-    ["Fart"] = function( owner, org )
+    ["Hungry"] = function(owner, org)
+        owner:EmitSound("zcitysnd/uni/hungry_" .. math.random(1, 6) .. ".mp3", nil, 100)
+    end,
+    ["Burp"] = function(owner, org)
+        owner:EmitSound("snd_jack_hmcd_burp.wav", nil, 100)
+
+        if org then
+            org.shakeUntil = CurTime() + 0.5
+            org.shakeMag = 0.3
+        end
+    end,
+    ["Fart"] = function(owner, org)
         owner:EmitSound("snd_jack_hmcd_fart.wav")
-        for i = 1, 30 do
-            timer.Simple(i/60,function()
-                if not IsValid(owner) then return end
-                owner:ViewPunch(AngleRand(-.1,.1))
-            end)
-        end 
+
+        if org then
+            org.shakeUntil = CurTime() + 0.5
+            org.shakeMag = 0.1
+        end
     end,
-    ["Cough"] = function( owner, org )
-        owner:EmitSound(ThatPlyIsFemale(owner) and "zcitysnd/female/cough_"..math.random(1,6)..".mp3" or "zcitysnd/male/cough_"..math.random(1,6)..".mp3",75,100 + (owner.PlayerClassName == "furry" and 20 or 0),1)
-        timer.Simple(.3,function()
-            owner:ViewPunch(Angle(3,0,0))
-            timer.Simple(.3,function()
-                owner:ViewPunch(Angle(2,0,0))
-            end)
-        end) -- жаль что сломалось, а ради этого неты делать ну, такое... | update уже неважно
+    ["Cough"] = function(owner, org)
+        owner:EmitSound(ThatPlyIsFemale(owner) and "zcitysnd/female/cough_" .. math.random(1, 6) .. ".mp3" or "zcitysnd/male/cough_" .. math.random(1, 6) .. ".mp3", 75, 100, 1)
+
+        if org then
+            org.pendingPunches = {
+                {At = CurTime() + 0.3, Ang = Angle(3, 0, 0)},
+                {At = CurTime() + 0.6, Ang = Angle(2, 0, 0)}
+            }
+        end
     end,
-} 
+}
 
 function module.TriggerRandomEvent(owner, eventName)
     if RandomEvents[eventName] then
@@ -56,7 +60,25 @@ end
 module[2] = function(owner, org, timeValue)
     if org.alive == false then return end
 
-    --print("huy")
+    if IsValid(owner) and owner:IsPlayer() and owner:Alive() then
+        local now = CurTime()
+
+        if org.pendingPunches then
+            while org.pendingPunches[1] and now >= org.pendingPunches[1].At do
+                owner:ViewPunch(org.pendingPunches[1].Ang)
+                table.remove(org.pendingPunches, 1)
+            end
+
+            if #org.pendingPunches == 0 then
+                org.pendingPunches = nil
+            end
+        end
+
+        if (org.shakeUntil or 0) > now then
+            owner:ViewPunch(AngleRand(-org.shakeMag, org.shakeMag))
+        end
+    end
+
     if org.timeToRandom < CurTime() and owner:IsPlayer() and owner:Alive() then
 		if owner:GetPlayerClass() and owner:GetPlayerClass().CanEmitRNDSound ~= nil and not owner:GetPlayerClass().CanEmitRNDSound then
 			return

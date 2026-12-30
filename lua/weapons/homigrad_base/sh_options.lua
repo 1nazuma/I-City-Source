@@ -14,7 +14,9 @@ if CLIENT then
 	    local wep = ply:GetActiveWeapon()
 	    local type_ = math.Round(args[1])
 	    if wep and ishgweapon(wep) and (wep:Clip1() == 0 or wep.AllwaysChangeAmmo) and wep:CanUse() and wep.AmmoTypes and wep.AmmoTypes[type_] then
-	        ply:ChatPrint("Changed ammotype to: " .. wep.AmmoTypes[type_][1])
+	        local rawAmmo = wep.AmmoTypes[type_][1]
+	        local dispAmmo = (hg and hg.Lang and hg.Lang.GetItemName(rawAmmo)) or rawAmmo
+	        ply:ChatPrint(hg.L("radial.changed_ammotype", dispAmmo))
 	        net.Start("changeAmmoType")
 	        net.WriteEntity(wep)
 	        net.WriteInt(type_, 4)
@@ -22,13 +24,16 @@ if CLIENT then
 	    end
 	end)
 
-	net.Receive("unload_ammo",function()
+	net.Receive("unload_ammo", function()
 		local wep = net.ReadEntity()
-		if wep.AnimList["unload"] then
+		if not IsValid(wep) then return end
+
+		if wep.AnimList and wep.AnimList["unload"] then
 			wep:PlayAnim("unload", wep.UnloadAnimTime)
 		else
 			wep:AttachAnim()
 		end
+
 		if wep.Unload then
 			wep:Unload()
 		end
@@ -39,14 +44,17 @@ else
 
 	net.Receive("unload_ammo", function(len, ply)
 		local wep = net.ReadEntity()
-        if ply:GetNWFloat("willsuicide", 0) > 0 then return end -- you cant escape.
-        wep.drawBullet = nil
-        if wep and wep:GetOwner() == ply and ishgweapon(wep) and wep:Clip1() > 0 and wep:CanUse() then
+		if not IsValid(ply) or ply:GetNWFloat("willsuicide", 0) > 0 then return end -- you cant escape.
+
+		if IsValid(wep) and wep:GetOwner() == ply and ishgweapon(wep) and wep:Clip1() > 0 and wep:CanUse() then
+			wep.drawBullet = nil
 			ply:GiveAmmo(wep:Clip1(), wep:GetPrimaryAmmoType(), true)
 			wep:SetClip1(0)
+
 			if wep.Unload then
 				wep:Unload()
 			end
+
 			net.Start("unload_ammo")
 			net.WriteEntity(wep)
 			net.Broadcast()
@@ -105,13 +113,16 @@ if CLIENT then
 	net.Receive("change_posture", function()
 		local ply = net.ReadEntity()
 		local pos = net.ReadInt(8)
-		
+		if not IsValid(ply) then return end
+
 		ply.posture = pos
 	end)
 else
 	util.AddNetworkString("change_posture")
 	net.Receive("change_posture", function(len, ply)
 		local pos = net.ReadInt(8)
+		if not IsValid(ply) then return end
+		if pos ~= -1 and not hg.postures[pos] then return end
 
 		if (ply.change_posture_cooldown or 0) > CurTime() then return end
 		ply.change_posture_cooldown = CurTime() + 0.1
@@ -124,7 +135,6 @@ else
 		if pos ~= -1 then
 			if pos == ply.posture then
 				ply.posture = 0
-				pos = 0
 			else
 				ply.posture = pos
 			end
@@ -132,9 +142,10 @@ else
 			ply.posture = ply.posture or 0
 			ply.posture = (ply.posture + 1) > #hg.postures and 0 or ply.posture + 1
 		end
+
 		net.Start("change_posture")
 		net.WriteEntity(ply)
-		net.WriteInt(ply.posture, 9)
+		net.WriteInt(ply.posture, 8)
 		net.Broadcast()
 	end)
 end
@@ -152,9 +163,11 @@ if SERVER then
 		net.Broadcast()
 	end)
 else
-	net.Receive("hg_viewgun", function() 
+	net.Receive("hg_viewgun", function()
 		local ent = net.ReadEntity()
 		local time = net.ReadFloat()
+		if not IsValid(ent) then return end
+
 		ent.inspect = time
 		ent.hudinspect = time
 	end)
@@ -165,7 +178,7 @@ if CLIENT then
 		local wep = lply:GetActiveWeapon()
 		local organism = lply.organism or {}
 		
-		if !lply:Alive() or !organism or organism.otrub or !organism.canmove then return end
+		if not lply:Alive() or not organism or organism.otrub or not organism.canmove then return end
 		
 		local attmenu = {
 			[1] = function()
@@ -173,10 +186,10 @@ if CLIENT then
 
 				return 0
 			end,
-			[2] = "Attachments Menu"
+			[2] = hg.L("radial.attachments_menu")
 		}
 
-        if !IsValid(wep) or !ishgweapon(wep) then
+        if not IsValid(wep) or not ishgweapon(wep) then
 			if #hg.GetAttachmentsInv() > 0 then
 				hg.radialOptions[#hg.radialOptions + 1] = attmenu
 			end
@@ -194,14 +207,14 @@ if CLIENT then
 
                         for i, str in pairs(hg.postures) do -- DO. NOT. CHANGE. TO. IPAIRS. kthxbye
 							if istable(str) then
-								if str.isPistolOnly and !wep:IsPistolHoldType() then continue end
+								if str.isPistolOnly and not wep:IsPistolHoldType() then continue end
 							end
                             tbl2[#tbl2 + 1] = {
                                 [1] = function()
                                     RunConsoleCommand("hg_change_posture", i)
 
                                 end,
-                                [2] = istable(str) and str[1] or str
+                                [2] = (hg.Lang and hg.Lang.Exists("posture." .. i)) and hg.L("posture." .. i) or (istable(str) and str[1] or str)
                             }
                         end
 
@@ -210,19 +223,19 @@ if CLIENT then
 
                     return -1
                 end,
-                [2] = "Change Posture\nRMB - Menu"
+                [2] = hg.L("radial.change_posture")
             },
             [2] = {
                 [1] = function()
                     RunConsoleCommand("hg_change_posture", 0)
                 end,
-                [2] = "Reset Posture"
+                [2] = hg.L("radial.reset_posture")
             },
 			[3] = attmenu,
         }
 
         if wep.GetDrum then
-            local tbl3 = {function() RunConsoleCommand("hg_rolldrum") end, "Roll Drum"}
+            local tbl3 = {function() RunConsoleCommand("hg_rolldrum") end, hg.L("radial.roll_drum")}
             tbl[#tbl + 1] = tbl3
         
             --if wep:Clip1() > 0 then return end
@@ -232,14 +245,14 @@ if CLIENT then
             
             local drum1 = {}
             for i = 1, #drum do
-                drum1[i] = "Slot №"..tostring(i)
+                drum1[i] = hg.L("radial.slot_num", tostring(i))
             end
         
             local tbl4 = {
                 function(mouseClick, val)
                     RunConsoleCommand("hg_insertbullet", val)
                 end,
-                "Load one bullet",
+                hg.L("radial.load_one_bullet"),
                 true,
                 drum1
             }
@@ -252,7 +265,7 @@ if CLIENT then
                 [1] = function()
                     RunConsoleCommand("hg_inspect")
                 end,
-                [2] = "Inspect" 
+                [2] = hg.L("radial.inspect")
             }
         end
 
@@ -261,20 +274,20 @@ if CLIENT then
                 [1] = function()
                     RunConsoleCommand("hg_unload_ammo", 0)
                 end,
-                [2] = "Unload" 
+                [2] = hg.L("radial.unload")
             }
         elseif (wep:Clip1() == 0 or wep.AllwaysChangeAmmo) and wep.AmmoTypes and not wep.reload then
             local ammotypes = {}
             
             for k, ammotype in ipairs(wep.AmmoTypes) do
-                ammotypes[k] = ammotype[1]
+                ammotypes[k] = (hg and hg.Lang and hg.Lang.GetItemName(ammotype[1])) or ammotype[1]
             end 
 
             tbl[#tbl + 1] = {
                 function(mouseClick, chosen)
                     RunConsoleCommand("hg_change_ammotype", chosen) 
                 end,
-                "Change Ammo Type",
+                hg.L("radial.change_ammo_type"),
                 true,
                 ammotypes
             }
@@ -286,7 +299,7 @@ if CLIENT then
                 [1] = function()
                     RunConsoleCommand("hmcd_togglelaser")
                 end,
-                [2] = "Toggle Laser" 
+                [2] = hg.L("radial.toggle_laser")
             }
 		end
 
@@ -296,7 +309,7 @@ if CLIENT then
 
                 return -1
             end,
-            [2] = "Weapon Menu"
+            [2] = hg.L("radial.weapon_menu")
         }
     end)
 end

@@ -21,13 +21,16 @@ net.Receive("ZB_SpectatePlayer", function(len)
 	prevspect = net.ReadEntity()
 	viewmode = net.ReadInt(4)
 
-	timer.Simple(0.1,function()
+	timer.Simple(0.1, function()
+		local ply = LocalPlayer()
+		if not IsValid(ply) then return end
+
 		-- LocalPlayer():BoneScaleChange()
-		LocalPlayer():SetHull(-hullscale,hullscale)
-		LocalPlayer():SetHullDuck(-hullscale,hullscale)
+		ply:SetHull(-hullscale, hullscale)
+		ply:SetHullDuck(-hullscale, hullscale)
 
 		if viewmode == 3 then
-			LocalPlayer():SetMoveType(MOVETYPE_NOCLIP)
+			ply:SetMoveType(MOVETYPE_NOCLIP)
 		end
 	end)
 end)
@@ -56,7 +59,7 @@ function hg.DrawBlur(panel, amount, passes, alpha)
 	amount = amount or 5
 	hg_potatopc = hg_potatopc or hg.ConVars.potatopc
 
-	// old blur
+	-- old blur
 	if(hg_potatopc:GetBool())then
 		surface.SetDrawColor(0, 0, 0, alpha or (amount * 20))
 		surface.DrawRect(0, 0, panel:GetWide(), panel:GetTall())
@@ -96,6 +99,7 @@ function hg.DrawBlur(panel, amount, passes, alpha)
 	-- surface.DrawRect(0, 0, panel:GetWide(), panel:GetTall())
 end
 
+hg.BlurBackground = hg.DrawBlur
 BlurBackground = BlurBackground or hg.DrawBlur
 
 local keydownattack
@@ -110,58 +114,63 @@ hook.Add("HUDPaint","FUCKINGSAMENAMEUSEDINHOOKFUCKME",function()
 	
 	surface.SetFont("HomigradFont")
 	surface.SetTextColor(255, 255, 255, 255)
-	local txt = "Spectating player: "..spect:Name()
+	local txt = hg.L("spectate.spectating_player", spect:Name())
 	local w, h = surface.GetTextSize(txt)
 	surface.SetTextPos(ScrW() / 2 - w / 2, ScrH() / 8 * 7)
 	surface.DrawText(txt)
-	local txt = "In-game name: "..spect:GetPlayerName()
+	local txt = hg.L("spectate.ingame_name", spect:GetPlayerName())
 	local w, h = surface.GetTextSize(txt)
 	surface.SetTextPos(ScrW() / 2 - w / 2, ScrH() / 8 * 7 + h)
 	surface.DrawText(txt)
 end)
 
+hook.Add("Think", "ZB_SpectateControls", function()
+	local ply = LocalPlayer()
+	if not IsValid(ply) or ply:Alive() then return end
+
+	if ply:KeyDown(IN_ATTACK) then
+		if not keydownattack then
+			keydownattack = true
+			net.Start("ZB_ChooseSpecPly")
+			net.WriteInt(IN_ATTACK, 32)
+			net.SendToServer()
+		end
+	else
+		keydownattack = false
+	end
+
+	if ply:KeyDown(IN_ATTACK2) then
+		if not keydownattack2 then
+			keydownattack2 = true
+			net.Start("ZB_ChooseSpecPly")
+			net.WriteInt(IN_ATTACK2, 32)
+			net.SendToServer()
+		end
+	else
+		keydownattack2 = false
+	end
+
+	if ply:KeyDown(IN_RELOAD) then
+		if not keydownreload then
+			keydownreload = true
+			net.Start("ZB_ChooseSpecPly")
+			net.WriteInt(IN_RELOAD, 32)
+			net.SendToServer()
+		end
+	else
+		keydownreload = false
+	end
+end)
+
 hook.Add("HG_CalcView", "zzzzzzzUwU", function(ply, pos, angles, fov)
 	if not lply:Alive() then
-		if lply:KeyDown(IN_ATTACK) then
-			if not keydownattack then
-				keydownattack = true
-				net.Start("ZB_ChooseSpecPly")
-				net.WriteInt(IN_ATTACK,32)
-				net.SendToServer()
-			end
-		else
-			keydownattack = false
-		end
-
-		if lply:KeyDown(IN_ATTACK2) then
-			if not keydownattack2 then
-				keydownattack2 = true
-				net.Start("ZB_ChooseSpecPly")
-				net.WriteInt(IN_ATTACK2,32)
-				net.SendToServer()
-			end
-		else
-			keydownattack2 = false
-		end
-
-		if lply:KeyDown(IN_RELOAD) then
-			if not keydownreload then
-				keydownreload = true
-				net.Start("ZB_ChooseSpecPly")
-				net.WriteInt(IN_RELOAD,32)
-				net.SendToServer()
-			end
-		else
-			keydownreload = false
-		end
-
-		local spect = lply:GetNWEntity("spect",spect)
+		local spect = lply:GetNWEntity("spect", spect)
 		if not IsValid(spect) then return end
 
 		local viewmode = lply:GetNWInt("viewmode",viewmode)
 		
 		if viewmode == 3 then
-			if lply:GetMoveType()!=MOVETYPE_NOCLIP then
+			if lply:GetMoveType()~=MOVETYPE_NOCLIP then
 				lply:SetMoveType(MOVETYPE_NOCLIP)
 			end
 			lply:SetObserverMode(OBS_MODE_ROAMING)
@@ -317,7 +326,7 @@ local hg_font = ConVarExists("hg_font") and GetConVar("hg_font") or CreateClient
 local font = function() -- hg_coolvetica:GetBool() and "Coolvetica" or "Bahnschrift"
     local usefont = "Bahnschrift"
 
-    if hg_font:GetString() != "" then
+    if hg_font:GetString() ~= "" then
         usefont = hg_font:GetString()
     end
 
@@ -382,7 +391,7 @@ local function addToPlayerInfo(ply, muted, volume)
 		end
 	end
 
-	//PrintTable(hg.playerInfo)
+	-- PrintTable(hg.playerInfo)
 end
 
 gameevent.Listen("player_connect")
@@ -409,7 +418,7 @@ hook.Add("InitPostEntity", "furryhuy", function()
 					hg.playerInfo[ply:SteamID()] = {}
 					hg.playerInfo[ply:SteamID()][1] = muted
 					hg.playerInfo[ply:SteamID()][2] = 1
-				end//compatibility with old json
+				end-- compatibility with old json
 
 				if hg.playerInfo[ply:SteamID()] then
 					ply:SetMuted(hg.playerInfo[ply:SteamID()][1])
@@ -439,12 +448,12 @@ local function OpenPlayerSoundSettings(selfa, ply)
 	
 	if not hg.playerInfo[ply:SteamID()] or not istable(hg.playerInfo[ply:SteamID()]) then addToPlayerInfo(ply, false, 1) end
 
-	local mute = Menu:AddOption( "Mute", function(self)
-		if hg.muteall || hg.mutespect then return end
+	local mute = Menu:AddOption( hg.L("scoreboard.mute"), function(self)
+		if hg.muteall or hg.mutespect then return end
 		
 		self:SetChecked(not ply:IsMuted())
 		ply:SetMuted( not ply:IsMuted() )
-		selfa:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+		selfa:SetImage(not ply:IsMuted() and "icon16/sound.png" or "icon16/sound_mute.png")
 		addToPlayerInfo(ply, ply:IsMuted(), hg.playerInfo[ply:SteamID()][2])
 	end ) -- get your stupid one line ass outta here
 
@@ -456,7 +465,7 @@ local function OpenPlayerSoundSettings(selfa, ply)
 	volumeSlider:SetSlideX(hg.playerInfo[ply:SteamID()][2]) 
 	volumeSlider.OnValueChanged = function(self, x, y)
 		if not IsValid(ply) then return end
-		if hg.muteall or (hg.mutespect && !ply:Alive()) then return end
+		if hg.muteall or (hg.mutespect and not ply:Alive()) then return end
 		hg.playerInfo[ply:SteamID()][2] = x
 		ply:SetVoiceVolumeScale(hg.playerInfo[ply:SteamID()][2])
 		addToPlayerInfo(ply, ply:IsMuted(), hg.playerInfo[ply:SteamID()][2])
@@ -478,24 +487,24 @@ end
 hook.Add("Player Getup", "nomorespect", function(ply)
 	if not hg.mutespect then return end
 
-	//ply:SetMuted(ply.oldmutedspect)
-	ply:SetVoiceVolumeScale(!hg.muteall and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
-	//ply.oldmutedspect = nil
+	-- ply:SetMuted(ply.oldmutedspect)
+	ply:SetVoiceVolumeScale(not hg.muteall and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
+	-- ply.oldmutedspect = nil
 
-	//if IsValid(ply.soundButton) then
-		//ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
-	//end
+	-- if IsValid(ply.soundButton) then
+		-- ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+	-- end
 end)
 
 hook.Add("Player_Death", "fixSpectatorVoiceMute", function(ply)
 	if not hg.mutespect then return end
 
-	//ply.oldmutedspect = ply:IsMuted()
-	//ply:SetMuted(hg.mutespect)
+	-- ply.oldmutedspect = ply:IsMuted()
+	-- ply:SetMuted(hg.mutespect)
 	ply:SetVoiceVolumeScale(0)
-	//if IsValid(ply.soundButton) then
-		//ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
-	//end
+	-- if IsValid(ply.soundButton) then
+		-- ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+	-- end
 end)
 
 hook.Add("Player_Death", "fixSpectatorVoiceEffect", function(ply)
@@ -525,7 +534,7 @@ function GM:ScoreboardShow()
 	local w, h = ScreenScale(30),ScreenScale(6)
 	muteallbut:SetPos(scoreBoardMenu:GetWide()-w*2.3,scoreBoardMenu:GetTall() - h * 1.5)
 	muteallbut:SetSize(w, h)
-	muteallbut:SetText("Mute all")
+	muteallbut:SetText(hg.L("scoreboard.mute_all"))
 	
 	muteallbut.Paint = function(self,w,h)
 		surface.SetDrawColor( not hg.muteall and 255 or 0, hg.muteall and 255 or 0, 0, 128)
@@ -537,19 +546,19 @@ function GM:ScoreboardShow()
 		
 		for i,ply in player.Iterator() do
 			if hg.muteall then
-				//ply.oldmutedspect = ply:IsMuted()
+				-- ply.oldmutedspect = ply:IsMuted()
 
 				ply:SetVoiceVolumeScale(0)
-				//if IsValid(ply.soundButton) then
-					//ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
-				//end
+				-- if IsValid(ply.soundButton) then
+					-- ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+				-- end
 			else
-				ply:SetVoiceVolumeScale((!hg.mutespect or ply:Alive()) and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
-				//ply:SetMuted(ply.oldmuted)
-				//if IsValid(ply.soundButton) then
-					//ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
-				//end
-				//ply.oldmuted = nil
+				ply:SetVoiceVolumeScale((not hg.mutespect or ply:Alive()) and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
+				-- ply:SetMuted(ply.oldmuted)
+				-- if IsValid(ply.soundButton) then
+					-- ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+				-- end
+				-- ply.oldmuted = nil
 			end
 		end 
 	end
@@ -558,7 +567,7 @@ function GM:ScoreboardShow()
 	local w, h = ScreenScale(30),ScreenScale(6)
 	mutespectbut:SetPos(scoreBoardMenu:GetWide()-w*1.2,scoreBoardMenu:GetTall() - h * 1.5)
 	mutespectbut:SetSize(w, h)
-	mutespectbut:SetText("Mute spectators")
+	mutespectbut:SetText(hg.L("scoreboard.mute_spectators"))
 	
 	mutespectbut.Paint = function(self,w,h)
 		surface.SetDrawColor( not hg.mutespect and 255 or 0, hg.mutespect and 255 or 0, 0, 128)
@@ -573,19 +582,19 @@ function GM:ScoreboardShow()
 
 			if hg.mutespect then
 				ply:SetVoiceVolumeScale(0)
-				//ply.oldmutedspect = ply:IsMuted()
+				-- ply.oldmutedspect = ply:IsMuted()
 
-				//ply:SetMuted(true)
-				//if IsValid(ply.soundButton) then
-					//ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
-				//end
+				-- ply:SetMuted(true)
+				-- if IsValid(ply.soundButton) then
+					-- ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+				-- end
 			else
-				ply:SetVoiceVolumeScale(!hg.muteall and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
-				//ply:SetMuted(ply.oldmutedspect)
-				//if IsValid(ply.soundButton) then
-					//ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
-				//end
-				//ply.oldmutedspect = nil
+				ply:SetVoiceVolumeScale(not hg.muteall and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
+				-- ply:SetMuted(ply.oldmutedspect)
+				-- if IsValid(ply.soundButton) then
+					-- ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+				-- end
+				-- ply.oldmutedspect = nil
 			end
 		end 
 	end
@@ -604,24 +613,26 @@ function GM:ScoreboardShow()
 
 		surface.SetFont( "ZB_InterfaceSmall" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a*0.1)
-		local txt = "ZC Version: "..hg.Version
+		local txt = hg.L("scoreboard.zc_version", hg.Version)
 		local lengthX, lengthY = surface.GetTextSize(txt)
 		surface.SetTextPos(w*0.01,h - lengthY - h*0.01)
 		surface.DrawText(txt)
 
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize("Players:")
+		local playersLabel = hg.L("scoreboard.players")
+		local lengthX, lengthY = surface.GetTextSize(playersLabel)
 		surface.SetTextPos(w / 4 - lengthX/2,ScreenScale(25))
-		surface.DrawText("Players:")
+		surface.DrawText(playersLabel)
 
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize("Spectators:")
+		local spectLabel = hg.L("scoreboard.spectators")
+		local lengthX, lengthY = surface.GetTextSize(spectLabel)
 		surface.SetTextPos(w * 0.75 - lengthX/2,ScreenScale(25))
-		surface.DrawText("Spectators:")
+		surface.DrawText(spectLabel)
 		tick = math.Round(1 / engine.ServerFrameTime())
-		local txt = "SV Tick: " .. tick
+		local txt = hg.L("scoreboard.sv_tick", tick)
 		local lengthX, lengthY = surface.GetTextSize(txt)
 		surface.SetTextPos(w * 0.5 - lengthX/2,ScreenScale(25))
 		surface.DrawText(txt)
@@ -646,9 +657,10 @@ function GM:ScoreboardShow()
 			surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 			surface.SetFont( "ZB_InterfaceMedium" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize("Join")
-			surface.SetTextPos( lengthX - lengthX/2, 2)
-			surface.DrawText("Join")
+			local joinText = hg.L("scoreboard.join")
+			local lengthX, lengthY = surface.GetTextSize(joinText)
+			surface.SetTextPos(w / 2 - lengthX / 2, 2)
+			surface.DrawText(joinText)
 		end
 	end
 
@@ -671,9 +683,10 @@ function GM:ScoreboardShow()
 			surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 			surface.SetFont( "ZB_InterfaceMedium" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize("Join")
-			surface.SetTextPos( lengthX - lengthX/2, 2)
-			surface.DrawText("Join")
+			local joinText = hg.L("scoreboard.join")
+			local lengthX, lengthY = surface.GetTextSize(joinText)
+			surface.SetTextPos(w / 2 - lengthX / 2, 2)
+			surface.DrawText(joinText)
 		end
 	end
 
@@ -695,8 +708,8 @@ function GM:ScoreboardShow()
 	local disappearance = lply:GetNetVar("disappearance", nil)
 	for i, ply in player.Iterator() do -- надо это говно переделать.
 		if ply:Team() == TEAM_SPECTATOR then continue end
-		if CurrentRound().name == "fear" and !ply:Alive() then continue end
-		if disappearance and ply != lply then continue end
+		if CurrentRound().name == "fear" and not ply:Alive() then continue end
+		if disappearance and ply ~= lply then continue end
 
 		local but = vgui.Create("DButton", DScrollPanel)
 		but:SetSize(100, ScreenScaleH(22))
@@ -709,7 +722,7 @@ function GM:ScoreboardShow()
 		soundButton:SetSize( 30, 0 )
 		soundButton:DockMargin(5,10,45,10)
 		
-		soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png") 
+		soundButton:SetImage(not ply:IsMuted() and "icon16/sound.png" or "icon16/sound_mute.png") 
 		soundButton.DoClick = function(self)
 			OpenPlayerSoundSettings(self, ply) 
 		end
@@ -724,29 +737,30 @@ function GM:ScoreboardShow()
 	
 			surface.SetFont("ZB_InterfaceMediumLarge")
 			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			local lengthX, lengthY = surface.GetTextSize(ply:Name() or "He quited...")
+			local plyName = ply:Name() or hg.L("scoreboard.he_quited")
+			local lengthX, lengthY = surface.GetTextSize(plyName)
 			surface.SetTextPos(15, h / 2 - lengthY / 2)
-			surface.DrawText(ply:Name() or "He quited...")
+			surface.DrawText(plyName)
 	
 			surface.SetFont("ZB_InterfaceMediumLarge")
 			surface.SetTextColor(col.r, col.g, col.b, col.a)
-			local lengthX, lengthY = surface.GetTextSize(ply:Ping() or "He quited...")
+			local plyPing = ply:Ping() or hg.L("scoreboard.he_quited")
+			local lengthX, lengthY = surface.GetTextSize(plyPing)
 			surface.SetTextPos(w - lengthX - 15, h / 2 - lengthY / 2)
-			surface.DrawText(ply:Ping() or "He quited...")
+			surface.DrawText(plyPing)
 		end
 
 		function but:DoClick()
-			if ply:IsBot() then chat.AddText(Color(255,0,0), "no, you can't") return end
+			if ply:IsBot() then chat.AddText(Color(255,0,0), hg.L("common.bot_blocked")) return end
 			gui.OpenURL("https://steamcommunity.com/profiles/"..ply:SteamID64())
 		end
 
 		function but:DoRightClick()
-			--if ply:IsBot() then chat.AddText(Color(255,0,0), "no, you can't") return end
 			local Menu = DermaMenu()
-			Menu:AddOption( "Account", function(self)
+			Menu:AddOption( hg.L("scoreboard.account"), function(self)
 				zb.Experience.AccountMenu( ply )
 			end)
-			Menu:AddOption( "Copy SteamID", function(self)
+			Menu:AddOption( hg.L("scoreboard.copy_steamid"), function(self)
 				SetClipboardText(ply:SteamID())
 			end)
 
@@ -771,8 +785,8 @@ function GM:ScoreboardShow()
 
 	for i, ply in player.Iterator() do
 		if ply:Team() ~= TEAM_SPECTATOR then continue end
-		if CurrentRound().name == "fear" and !ply:Alive() then continue end
-		if disappearance and ply != lply then continue end
+		if CurrentRound().name == "fear" and not ply:Alive() then continue end
+		if disappearance and ply ~= lply then continue end
 
 		local but = vgui.Create("DButton", DScrollPanel)
 		but:SetSize(100, ScreenScaleH(22))
@@ -785,7 +799,7 @@ function GM:ScoreboardShow()
 		soundButton:SetSize( 30, 0 )
 		soundButton:DockMargin(5,10,45,10)
 		
-		soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png") 
+		soundButton:SetImage(not ply:IsMuted() and "icon16/sound.png" or "icon16/sound_mute.png") 
 		soundButton.DoClick = function(self)
 			OpenPlayerSoundSettings(self, ply)
 		end
@@ -800,29 +814,30 @@ function GM:ScoreboardShow()
 
 			surface.SetFont( "ZB_InterfaceMediumLarge" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize( ply:Name() or "He quited..." )
+			local plyName = ply:Name() or hg.L("scoreboard.he_quited")
+			local lengthX, lengthY = surface.GetTextSize(plyName)
 			surface.SetTextPos(15,h/2 - lengthY/2)
-			surface.DrawText(ply:Name() or "He quited...")
+			surface.DrawText(plyName)
 
 			surface.SetFont( "ZB_InterfaceMediumLarge" )
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
-			local lengthX, lengthY = surface.GetTextSize( ply:Ping() or "He quited..." )
+			local plyPing = ply:Ping() or hg.L("scoreboard.he_quited")
+			local lengthX, lengthY = surface.GetTextSize(plyPing)
 			surface.SetTextPos(w - lengthX -15,h/2 - lengthY/2)
-			surface.DrawText(ply:Ping() or "He quited...")
+			surface.DrawText(plyPing)
 		end
 
 		function but:DoClick()
-			if ply:IsBot() then chat.AddText("That bot.") return end
+			if ply:IsBot() then chat.AddText(hg.L("common.that_bot")) return end
 			gui.OpenURL("https://steamcommunity.com/profiles/"..ply:SteamID64())
 		end
 
 		function but:DoRightClick()
-			--if ply:IsBot() then chat.AddText(Color(255,0,0), "no, you can't") return end
 			local Menu = DermaMenu()
-			Menu:AddOption( "Account", function(self)
+			Menu:AddOption( hg.L("scoreboard.account"), function(self)
 				zb.Experience.AccountMenu( ply )
 			end)
-			Menu:AddOption( "Copy SteamID", function(self)
+			Menu:AddOption( hg.L("scoreboard.copy_steamid"), function(self)
 				SetClipboardText(ply:SteamID())
 			end)
 			--Menu:AddOption( "Medal", function(self) 
@@ -867,41 +882,6 @@ if CLIENT then
 	end)
 end
 
-/*  -- а кстати зачем здесь нэт, это же можно было на клиенте полностью сделать...
-	if CLIENT then
-		net.Receive("PluvCommand", function()
-			local specialSteamID = "STEAM_0:1:81850653" 
-			local playerSteamID = LocalPlayer():SteamID() 
-
-			local imageURLs = {"https://sadsalat.github.io/salatis/music/boof.gif", "https://i.ibb.co/drt1Lks/KtvCLSs.webp", "https://media.tenor.com/kG4PmVvJuRIAAAAC/rain-world-rain-world-saint.gif"} 
-			local soundURLs = {"https://sadsalat.github.io/salatis/music/sus-rock.mp3", "https://sadsalat.github.io/salatis/music/tiktok-raaaah-scream.mp3", "https://sadsalat.github.io/salatis/music/sus-rock.mp3"} 
-
-			local chosenImage = imageURLs[math.random(#imageURLs)]
-			local chosenSound = soundURLs[math.random(#soundURLs)]
-
-			sound.PlayURL(chosenSound, "", function(station)
-				if IsValid(station) then
-					station:Play()
-				else
-					print("Unable to play the sound.")
-				end
-			end)
-
-			local html = vgui.Create("HTML")
-			html:OpenURL(chosenImage)
-			html:SetSize(ScrW(), ScrH())
-			html:Center()
-			html:MakePopup()
-
-			timer.Simple(3, function()
-				if IsValid(html) then
-					html:Remove()
-				end
-			end)
-		end)
-	end
-*/
-
 local lightningMaterial = Material("sprites/lgtning")
 
 net.Receive("AnotherLightningEffect", function()
@@ -931,182 +911,6 @@ end)
 function GM:AddHint( name, delay )
 	return false
 end
-
-local snakeGameOpen = false
-
-concommand.Add("zb_snake", function() -- вот как здесь!
-    if snakeGameOpen then
-        print("[Snake Game] Игра уже запущена!")
-        return
-    end
-
-    local frame = vgui.Create("ZFrame")
-    frame:SetTitle("Snake Game")
-    frame:SetSize(400, 400)
-    frame:Center()
-    frame:MakePopup()
-    frame:SetDeleteOnClose(true)  
-    snakeGameOpen = true  
-
-    local gridSize = 20
-    local gridWidth = 19  
-    local gridHeight = 19  
-    local snakePanel = vgui.Create("DPanel", frame)
-    snakePanel:SetSize(380, 380)
-    snakePanel:SetPos(10, 10)
-
-    
-    frame:SetDraggable(true)
-    frame:ShowCloseButton(true)
-
-    local snake = {
-        {x = 10, y = 10},
-    }
-	
-    local snakeDirection = "RIGHT"
-    local food = nil
-    local score = 0
-    local gameRunning = true
-
-  
-    local function spawnFood()
-        local validPosition = false
-        while not validPosition do
-            local newFood = {
-                x = math.random(0, gridWidth - 1), 
-                y = math.random(0, gridHeight - 1)
-            }
-            validPosition = true
-
-        
-            for _, segment in ipairs(snake) do
-                if segment.x == newFood.x and segment.y == newFood.y then
-                    validPosition = false  
-                    break
-                end
-            end
-
-            
-            if validPosition then
-                food = newFood
-            end
-        end
-    end
-
-    
-    local function drawSnake()
-        surface.SetDrawColor(0, 255, 0, 255)
-        for _, segment in ipairs(snake) do
-            surface.DrawRect(segment.x * gridSize, segment.y * gridSize, gridSize - 1, gridSize - 1)
-        end
-    end
-
-  
-    local function drawFood()
-        if food then
-            surface.SetDrawColor(255, 0, 0, 255)
-            surface.DrawRect(food.x * gridSize, food.y * gridSize, gridSize - 1, gridSize - 1)
-        end
-    end
-
-   
-    local function moveSnake()
-        if not gameRunning then return end
-
-        local head = table.Copy(snake[1])
-
-        if snakeDirection == "UP" then
-            head.y = head.y - 1
-        elseif snakeDirection == "DOWN" then
-            head.y = head.y + 1
-        elseif snakeDirection == "LEFT" then
-            head.x = head.x - 1
-        elseif snakeDirection == "RIGHT" then
-            head.x = head.x + 1
-        end
-
-        
-        if head.x < 0 or head.x >= gridWidth or head.y < 0 or head.y >= gridHeight then
-            gameRunning = false
-        end
-
-       
-        for _, segment in ipairs(snake) do
-            if segment.x == head.x and segment.y == head.y then
-                gameRunning = false
-            end
-        end
-
-       
-        table.insert(snake, 1, head)
-
-
-        if food and head.x == food.x and head.y == food.y then
-            score = score + 1
-            spawnFood()  
-        else
-            
-            table.remove(snake)
-        end
-    end
-
-
-    local function resetGame()
-        snake = {{x = 10, y = 10}}
-        snakeDirection = "RIGHT"
-        score = 0
-        gameRunning = true
-        spawnFood()  
-    end
-
-
-    function snakePanel:Paint(w, h)
-        surface.SetDrawColor(50, 50, 50, 255)
-        surface.DrawRect(0, 0, w, h)
-
-        if gameRunning then
-            drawSnake()
-            drawFood()
-        else
-            draw.SimpleText("Game Over! Press R to restart", "DermaDefault", w / 2, h / 2, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-        end
-
-        draw.SimpleText("Score: " .. score, "DermaDefault", 10, 10, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-    end
-
-
-    function frame:OnKeyCodePressed(key) -- ФУРИ МУВ теперь понятно почему лагает змейка
-        if key == KEY_W and snakeDirection ~= "DOWN" then
-            snakeDirection = "UP"
-        elseif key == KEY_S and snakeDirection ~= "UP" then
-            snakeDirection = "DOWN"
-        elseif key == KEY_A and snakeDirection ~= "RIGHT" then
-            snakeDirection = "LEFT"
-        elseif key == KEY_D and snakeDirection ~= "LEFT" then
-            snakeDirection = "RIGHT"
-        elseif key == KEY_R then
-            resetGame()
-        end
-    end
-
-
-    timer.Create("SnakeGameTimer", 0.2, 0, function()
-        if gameRunning then
-            moveSnake()
-        end
-        snakePanel:InvalidateLayout(true)
-    end)
-
-
-    frame.OnClose = function()
-        timer.Remove("SnakeGameTimer")
-        snakeGameOpen = false  
-        print("[Snake Game] Игра закрыта.") -- НЕ РАБОТАЕТ
-    end
-
-
-    resetGame()
-end)
 
 hook.Add("Player Spawn", "GuiltKnown",function(ply)
 	if ply == LocalPlayer() then

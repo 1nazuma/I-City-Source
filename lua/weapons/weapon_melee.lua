@@ -1,3 +1,4 @@
+SWEP.Base = "weapon_zcity_base"
 if SERVER then AddCSLuaFile() end
 SWEP.PrintName = "Combat Knife"
 SWEP.Instructions = "A military grade combat knife designed to neutralize the enemy during combat operations and special operations."
@@ -137,33 +138,23 @@ end
 function SWEP:InUse()
 	local ply = self:GetOwner()
 
-    if !IsValid(ply) then return false end
+    if not IsValid(ply) then return false end
     
     local ent = IsValid(ply.FakeRagdoll) and ply.FakeRagdoll or ply
 	local org = ply.organism
     
 	local power = ply:GetNWFloat("power", 1)
 
-	if power < 0.4 and ent != ply then
+	if power < 0.4 and ent ~= ply then
 		return false
 	end
 
-	return ( ((not ply.InVehicle || !ply:InVehicle()) and !hg.RagdollCombatInUse(ply)) && self:KeyDown(IN_USE)) || ((ply.InVehicle && ply:InVehicle() or hg.RagdollCombatInUse(ply) or ent == ply) && not self:KeyDown(IN_USE)) || (IsValid(ply.OldRagdoll))
+	return ( ((not ply.InVehicle or not ply:InVehicle()) and not hg.RagdollCombatInUse(ply)) and self:KeyDown(IN_USE)) or ((ply.InVehicle and ply:InVehicle() or hg.RagdollCombatInUse(ply) or ent == ply) and not self:KeyDown(IN_USE)) or (IsValid(ply.OldRagdoll))
 end
 
 SWEP.modelscale = 1
 SWEP.modelscale2 = 1
 if CLIENT then
-    function PrintBones( entity )
-        for i = 0, entity:GetBoneCount() - 1 do
-            print( i, entity:GetBoneName( i ) )
-        end
-    end
-
-    function PrintAnims( entity )
-        PrintTable(entity:GetSequenceList())
-    end
-
 	function SWEP:GetWM()
         if IsValid(self.worldModel) then
             return self.worldModel
@@ -193,10 +184,10 @@ if CLIENT then
 			if not RHand then return end
 			local matrixR = ent:GetBoneMatrix(RHand) or ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Forearm"))
 			if not matrixR then 
-				//matrixR = Matrix()
-				//local att = ent:GetAttachment(ent:LookupAttachment("anim_attachment_RH"))
-				//matrixR:SetTranslation(att.Pos)
-				//matrixR:SetAngles(att.Ang)
+				-- matrixR = Matrix()
+				-- local att = ent:GetAttachment(ent:LookupAttachment("anim_attachment_RH"))
+				-- matrixR:SetTranslation(att.Pos)
+				-- matrixR:SetAngles(att.Ang)
 				return
 			end
 
@@ -292,19 +283,19 @@ if CLIENT then
 
         WorldModel:SetupBones()
         
-        if IsValid(owner) and !inuse then
+        if IsValid(owner) and not inuse then
             local bon = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Hand")
             if not bon then return end
             local mat = ent:GetBoneMatrix(bon)
             if not mat then return end
 
             local pos, ang = mat:GetTranslation(), mat:GetAngles()
-            //local oldpos, oldang = WorldModel:GetPos(), WorldModel:GetAngles()
+            -- local oldpos, oldang = WorldModel:GetPos(), WorldModel:GetAngles()
 
-            //self.Current = LerpFT(0.1, self.Current,  and 1 or 0)
+            -- self.Current = LerpFT(0.1, self.Current,  and 1 or 0)
             
-            //local pos = Lerp(self.Current, oldpos, pos)
-            //local ang = Lerp(self.Current, oldang, ang)
+            -- local pos = Lerp(self.Current, oldpos, pos)
+            -- local ang = Lerp(self.Current, oldang, ang)
 
             WorldModel:SetRenderOrigin(pos)
 			WorldModel:SetRenderAngles(ang) 
@@ -314,13 +305,13 @@ if CLIENT then
             local bon = hg.LookupBoneCached(WorldModel, "ValveBiped.Bip01_R_Hand")
             local matW = WorldModel:GetBoneMatrix(bon)
 
-            if !matW then return end
+            if not matW then return end
 
             local invmat = mat * matW:GetInverse()
 
             for i = 0, WorldModel:GetBoneCount() - 1 do
                 local mata = WorldModel:GetBoneMatrix(i)
-                if !mata then continue end
+                if not mata then continue end
                 mata = invmat * mata
                 WorldModel:SetBoneMatrix(i, mata)
             end
@@ -397,7 +388,7 @@ SWEP.CanSuicide = false -- for weapon_melee its configured in Initialize
 function SWEP:ModelAnim(model, pos, ang)
     local owner = self:GetOwner()
 
-    if !IsValid(owner) or !owner:IsPlayer() then return end
+    if not IsValid(owner) or not owner:IsPlayer() then return end
 
     local ent = hg.GetCurrentCharacter(owner)
     local tr = hg.eyeTrace(owner, 40, ent)
@@ -408,7 +399,7 @@ function SWEP:ModelAnim(model, pos, ang)
 
     local vellenlerp = self.velocityAdd and self.velocityAdd:Length() or vellen
 
-    if !tr then return end
+    if not tr then return end
 
     local dtime = SysTime() - (self.timetick2 or SysTime() + 0.015)
 
@@ -422,7 +413,7 @@ function SWEP:ModelAnim(model, pos, ang)
     self.velocityAdd = self.velocityAdd or Vector()
     self.velocityAddVel = self.velocityAddVel or Vector()
 
-    //vel.z = vel.z + ((owner:IsFlagSet(FL_ANIMDUCKING) and !owner:IsFlagSet(FL_DUCKING)) and (100) or (!owner:IsFlagSet(FL_ANIMDUCKING) and owner:IsFlagSet(FL_DUCKING)) and (-100) or 0)
+    -- vel.z = vel.z + ((owner:IsFlagSet(FL_ANIMDUCKING) and !owner:IsFlagSet(FL_DUCKING)) and (100) or (!owner:IsFlagSet(FL_ANIMDUCKING) and owner:IsFlagSet(FL_DUCKING)) and (-100) or 0)
     self.velocityAddVel = LerpFT(0.9, self.velocityAddVel * 0.99, -vel * 0.01)
     self.velocityAddVel[3] = self.velocityAddVel[3]
 
@@ -439,7 +430,7 @@ function SWEP:ModelAnim(model, pos, ang)
 
     addPosLerp.z = addPosLerp.z + ((hg.KeyDown(owner, IN_DUCK)) and -2 or 0)
 
-    if !self:CustomBlockAnim(addPosLerp, addAngLerp) then
+    if not self:CustomBlockAnim(addPosLerp, addAngLerp) then
         addPosLerp.z = addPosLerp.z + (self:GetBlocking() and -2 or 0)
         addPosLerp.x = addPosLerp.x + (self:GetBlocking() and -4 or 0)
         addPosLerp.y = addPosLerp.y + (self:GetBlocking() and 8 or 0)
@@ -464,8 +455,8 @@ function SWEP:ModelAnim(model, pos, ang)
         addPos.z = x * 2 * vellenlerp * 0.3 - vellenlerp * 1
         addPos.y = y * 2 * vellenlerp * 0.3
     
-        addAng.z = -x * 2// * vellenlerp * 0.3
-        addAng.y = -y * 2// * vellenlerp * 0.3
+        addAng.z = -x * 2-- * vellenlerp * 0.3
+        addAng.y = -y * 2-- * vellenlerp * 0.3
 
         addPos.y = addPos.y - angle_difference.y * 2
         addAng.y = addAng.y + angle_difference.y * 4
@@ -475,23 +466,23 @@ function SWEP:ModelAnim(model, pos, ang)
 
         addAng.p = addAng.p + math.cos(CurTime() * 2) * 1
 
-        //addPos.z = addPos.z + eyeAng[1] * 0.05
+        -- addPos.z = addPos.z + eyeAng[1] * 0.05
         addPos.x = addPos.x + eyeAng[1] * 0.05
 
         local veldot = self.velocityAdd:Dot(eyeAng:Right())
         
         addAng.r = addAng.r - veldot * 5 + math.cos(CurTime() * 5) * walk * 2 - angle_difference.y * 2
 
-        //addAng.p = addAng.p + math.cos(CurTime() * 2) * 1
+        -- addAng.p = addAng.p + math.cos(CurTime() * 2) * 1
     end
 
     self.lastAddPos = addPos
 
-    //local inattack1 = self:GetAttackType() == 1 and math.max(self:GetLastAttack() - CurTime(),0) / self.AttackTime > 0 or false
-    //local inattack2 = self:GetAttackType() == 2 and math.max(self:GetLastAttack() - CurTime(),0) / self.AttackTime > 0 or false
+    -- local inattack1 = self:GetAttackType() == 1 and math.max(self:GetLastAttack() - CurTime(),0) / self.AttackTime > 0 or false
+    -- local inattack2 = self:GetAttackType() == 2 and math.max(self:GetLastAttack() - CurTime(),0) / self.AttackTime > 0 or false
 
-    //self.attackanim = LerpFT(0.1, self.attackanim, (inattack1 and 0.8 or 0) - (inattack2 and 0.3 or 0))
-    //self.sprintanim = LerpFT(0.05, self.sprintanim, self:IsSprinting() and 1 or 0)
+    -- self.attackanim = LerpFT(0.1, self.attackanim, (inattack1 and 0.8 or 0) - (inattack2 and 0.3 or 0))
+    -- self.sprintanim = LerpFT(0.05, self.sprintanim, self:IsSprinting() and 1 or 0)
 
     local hpos = self.HoldPos
     local hang = self.HoldAng
@@ -541,7 +532,7 @@ end
 local host_timescale = game.GetTimeScale
 
 function SWEP:Camera(eyePos, eyeAng, view, vellen)
-    //self:SetHandPos()
+    -- self:SetHandPos()
     self:DrawWorldModel2()
 
     local WorldModel = self.worldModel
@@ -561,7 +552,7 @@ function SWEP:Camera(eyePos, eyeAng, view, vellen)
             
             self.punch = punch
 
-            //ViewPunch2( -punch )
+            -- ViewPunch2( -punch )
             ViewPunch( punch )
             
             self.OldAngPunch = gAngles
@@ -575,8 +566,8 @@ function SWEP:Camera(eyePos, eyeAng, view, vellen)
     view.angles = eyeAng
     
     local lpos = self.lastAddPos or vector_origin
-    //view.angles[1] = view.angles[1] + lpos.z * 1
-    //view.angles[2] = view.angles[2] + lpos.y * 1
+    -- view.angles[1] = view.angles[1] + lpos.z * 1
+    -- view.angles[2] = view.angles[2] + lpos.y * 1
     
     return view
 end
@@ -597,17 +588,17 @@ function SWEP:SetHandPos(noset)
 	local bones = hg.TPIKBonesLH
 
     local ply_spine_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine4")
-    if !ply_spine_index then return end
+    if not ply_spine_index then return end
     local ply_spine_matrix = ent:GetBoneMatrix(ply_spine_index)
-    if !ply_spine_matrix then return end
+    if not ply_spine_matrix then return end
     local wmpos = ply_spine_matrix:GetTranslation()
 
 	local wm = self:GetWM()
-	if !IsValid(wm) then return end
+	if not IsValid(wm) then return end
 	-- ent:SetupBones()
 
-	self.rhandik = self.setrh and IsValid(owner)//self.setrh
-	self.lhandik = self.setlh and IsValid(owner) and (ply:GetTable().ChatGestureWeight < 0.1) and hg.CanUseLeftHand(ply) and !(owner.suiciding and self.SuicideNoLH)
+	self.rhandik = self.setrh and IsValid(owner)-- self.setrh
+	self.lhandik = self.setlh and IsValid(owner) and (ply:GetTable().ChatGestureWeight < 0.1) and hg.CanUseLeftHand(ply) and not (owner.suiciding and self.SuicideNoLH)
 
     local rhmat, lhmat = ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Hand")), ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand"))
 
@@ -617,14 +608,14 @@ function SWEP:SetHandPos(noset)
 	if self.lhandik and self:InUse() then
 		for _, bone in ipairs(bones) do
 			local wm_boneindex = hg.LookupBoneCached(wm, bone)
-			if !wm_boneindex then continue end
+			if not wm_boneindex then continue end
 			local wm_bonematrix = wm:GetBoneMatrix(wm_boneindex)
-			if !wm_bonematrix then continue end
+			if not wm_bonematrix then continue end
 			
 			local ply_boneindex = hg.LookupBoneCached(ent, bone)
-			if !ply_boneindex then continue end
+			if not ply_boneindex then continue end
 			local ply_bonematrix = ent:GetBoneMatrix(ply_boneindex)
-			if !ply_bonematrix then continue end
+			if not ply_bonematrix then continue end
 
 			local bonepos = wm_bonematrix:GetTranslation()
 			local boneang = wm_bonematrix:GetAngles()
@@ -643,7 +634,7 @@ function SWEP:SetHandPos(noset)
     else
         if ply == ent then
             local ply_spine_index = hg.LookupBoneCached(ply, "ValveBiped.Bip01_Spine4")
-            if !ply_spine_index then return end
+            if not ply_spine_index then return end
             local ply_spine_matrix = ply:GetBoneMatrix(ply_spine_index)
             local wmpos = ply_spine_matrix:GetTranslation() - ply:EyeAngles():Right() * 5
 
@@ -665,14 +656,14 @@ function SWEP:SetHandPos(noset)
 	if self.rhandik and self:InUse() then
 		for _, bone in ipairs(bones) do
 			local wm_boneindex = hg.LookupBoneCached(wm, bone)
-			if !wm_boneindex then continue end
+			if not wm_boneindex then continue end
 			local wm_bonematrix = wm:GetBoneMatrix(wm_boneindex)
-			if !wm_bonematrix then continue end
+			if not wm_bonematrix then continue end
 			
 			local ply_boneindex = hg.LookupBoneCached(ent, bone)
-			if !ply_boneindex then continue end
+			if not ply_boneindex then continue end
 			local ply_bonematrix = ent:GetBoneMatrix(ply_boneindex)
-			if !ply_bonematrix then continue end
+			if not ply_bonematrix then continue end
 
 			local bonepos = wm_bonematrix:GetTranslation()
 			local boneang = wm_bonematrix:GetAngles()
@@ -792,7 +783,7 @@ function SWEP:MultiplyDMG(owner, ent, vellen, mul)
 end
 
 function SWEP:Attack(owner, ent, vellen, attacktype, inattackLength)
-    //if SERVER then owner:SetNetVar("slowDown", owner:GetNetVar("slowDown", 0) + (attacktype and self.DamageSecondary or self.DamagePrimary)) end
+    -- if SERVER then owner:SetNetVar("slowDown", owner:GetNetVar("slowDown", 0) + (attacktype and self.DamageSecondary or self.DamagePrimary)) end
     
     if not self.FirstAttackTick then 
         if CLIENT then
@@ -810,7 +801,7 @@ function SWEP:Attack(owner, ent, vellen, attacktype, inattackLength)
                 owner.organism.stamina.subadd = owner.organism.stamina.subadd + (attacktype and self.StaminaSecondary or self.StaminaPrimary) * 0.5 * math.Clamp(vellen / 200, 1, 1.25)
             end
 
-            if !attacktype then
+            if not attacktype then
                 if self.CustomAttack and self:CustomAttack() then
                     self:SetInAttack(false)
 
@@ -830,13 +821,13 @@ function SWEP:Attack(owner, ent, vellen, attacktype, inattackLength)
     
     local vellen = math.min(owner:GetVelocity():Length() * 0.05, 40)
     local eyetr = hg.eyeTrace(owner, (self:GetAttackLength() + vellen), ent, owner:GetAimVector())
-    //debugoverlay.Line(eyetr.StartPos, eyetr.StartPos + eyetr.Normal * (self:GetAttackLength() + vellen), 3, color_white)
-    //local ent = ents.Create("prop_physics")
-    //ent:SetModel("models/props_interiors/pot01a.mdl")
-    //ent:SetPos(eyetr.HitPos)
-    //ent:Spawn()
-    //ent:SetMoveType(MOVETYPE_NONE)
-    //ent:SetCollisionGroup(COLLISION_GROUP_DEBRIS)
+    -- debugoverlay.Line(eyetr.StartPos, eyetr.StartPos + eyetr.Normal * (self:GetAttackLength() + vellen), 3, color_white)
+    -- local ent = ents.Create("prop_physics")
+    -- ent:SetModel("models/props_interiors/pot01a.mdl")
+    -- ent:SetPos(eyetr.HitPos)
+    -- ent:Spawn()
+    -- ent:SetMoveType(MOVETYPE_NONE)
+    -- ent:SetCollisionGroup(COLLISION_GROUP_DEBRIS)
     --if self:IsEntSoft(eyetr.Entity) then return eyetr end
     
     local trace
@@ -865,12 +856,12 @@ function SWEP:Attack(owner, ent, vellen, attacktype, inattackLength)
 
         trace = util.TraceLine(tr)
 
-        //if SERVER then
-        //    local vec = trace.Normal * math.min(self.DamagePrimary * 0.5, 20)
-        //    vec[3] = 0
-    //
-        //    owner:SetVelocity(vec)
-        //end
+        -- if SERVER then
+        --    local vec = trace.Normal * math.min(self.DamagePrimary * 0.5, 20)
+        --    vec[3] = 0
+    --
+        --    owner:SetVelocity(vec)
+        -- end
 
         if self:IsEntSoft(trace.Entity) then
 			break
@@ -937,10 +928,10 @@ end
 function SWEP:BreakGlass(ent)
 	if not IsValid(ent) then return end
     if string.find(ent:GetClass(),"break") and ent:GetBrushSurfaces()[1] and string.find(ent:GetBrushSurfaces()[1]:GetMaterial():GetName(),"glass") then
-        //ent:EmitSound("physics/glass/glass_sheet_impact_hard"..math.random(3)..".wav")
+        -- ent:EmitSound("physics/glass/glass_sheet_impact_hard"..math.random(3)..".wav")
         
         if math.random(1, 4) == 4 and ent:Health() < 250 then
-            //ent:Fire("Break")
+            -- ent:Fire("Break")
         end
         
         return true
@@ -992,7 +983,7 @@ function SWEP:BlockingLogic(ent, mul, attacktype, trace)
     local ent = hg.RagdollOwner(ent) or ent
 	local owner = self:GetOwner()
 
-	if ent:IsPlayer() and ((istable(self.HitEnts) and !table.HasValue(self.HitEnts, ent)) or owner:IsNPC()) then
+	if ent:IsPlayer() and ((istable(self.HitEnts) and not table.HasValue(self.HitEnts, ent)) or owner:IsNPC()) then
         local wep = ent:GetActiveWeapon()
 
         local pos, aimvec = hg.eye(ent)
@@ -1006,7 +997,7 @@ function SWEP:BlockingLogic(ent, mul, attacktype, trace)
 
         local dist, posHit, distLine = util.DistanceToLine(pos + aimvec * 100, pos, trace.HitPos)
 
-        //print(dist, distLine)
+        -- print(dist, distLine)
 
         local dmg = wep.DamagePrimary
         local selfdmg = self.DamagePrimary * 0.2
@@ -1016,7 +1007,7 @@ function SWEP:BlockingLogic(ent, mul, attacktype, trace)
             
             ent.organism.stamina.subadd = ent.organism.stamina.subadd + mul * math.Clamp(selfdmg / dmg, 0.1, 1) * selfdmg * (perfectblock and 0 or 1)
 
-            //viewpunch the attacker maybe?
+            -- viewpunch the attacker maybe?
 			if not owner:IsNPC() then
             	self:PunchPlayer(owner, attacktype, -owner:GetAimVector(), selfdmg / 2)
 			end
@@ -1026,7 +1017,7 @@ function SWEP:BlockingLogic(ent, mul, attacktype, trace)
                 ent:EmitSound("tasty/empty.wav")
             end
             
-            //ent:EmitSound("physics/metal/metal_computer_impact_bullet3.wav") -- parry sound
+            -- ent:EmitSound("physics/metal/metal_computer_impact_bullet3.wav") -- parry sound
 
             if wep.SetLastBlocked then
                 wep:SetLastBlocked(CurTime())
@@ -1071,7 +1062,7 @@ function SWEP:CustomThink()
 		return
 	end
 
-    if self.CanSuicide and hg.KeyDown(owner, IN_ATTACK) and owner.suiciding and !self.SuicideStart then
+    if self.CanSuicide and hg.KeyDown(owner, IN_ATTACK) and owner.suiciding and not self.SuicideStart then
         self.SuicideStart = CurTime()
 
         if SERVER then
@@ -1131,16 +1122,16 @@ function SWEP:CustomThink()
     
     if CLIENT and owner ~= lply then return end
 
-    //if SERVER then
+    -- if SERVER then
         local oldblocking = self:GetBlocking()
-        local blocking = ((CurTime() - self:GetStartedBlocking()) > 1 or oldblocking) and owner.organism and owner.organism.stamina[1] > 90 and !self:GetInAttack() and (self:GetAttackTime() - CurTime() - 0) < 0 and ((self:GetLastBlocked() + 3) < CurTime()) and self:CanBlock() and hg.KeyDown(owner, IN_ATTACK2)
+        local blocking = ((CurTime() - self:GetStartedBlocking()) > 1 or oldblocking) and owner.organism and owner.organism.stamina[1] > 90 and not self:GetInAttack() and (self:GetAttackTime() - CurTime() - 0) < 0 and ((self:GetLastBlocked() + 3) < CurTime()) and self:CanBlock() and hg.KeyDown(owner, IN_ATTACK2)
         --if self:CutDuct() then return end
         self:SetBlocking(blocking)
         
-        if self:GetBlocking() and !oldblocking then
+        if self:GetBlocking() and not oldblocking then
             self:SetStartedBlocking(CurTime())
         end
-    //end
+    -- end
 
 	if self:GetBlocking() then
 		if not self.blockSound then
@@ -1180,7 +1171,7 @@ function SWEP:CustomThink()
                 owner:SetVelocity(vec)
             end
 
-            if !trace then return end
+            if not trace then return end
 
             local ent = trace.Entity
 
@@ -1189,7 +1180,7 @@ function SWEP:CustomThink()
             local dmg = math.random(self.DamagePrimary - 3, self.DamagePrimary + 3)
 
             local soft = self:IsEntSoft(ent)
-            if !shouldhit then
+            if not shouldhit then
                 goto meleeskip1
             end
 
@@ -1198,15 +1189,15 @@ function SWEP:CustomThink()
                 self:AddDecal()
             end
 
-			if CLIENT and IsFirstTimePredicted() and self.weight > 0.4 and (!self.stopanim or (!soft and !self.HitWorld)) and !hg_nomeleestop:GetBool() then
-				if !soft or self.AnimAlwaysBack or self.HitWorld then   
+			if CLIENT and IsFirstTimePredicted() and self.weight > 0.4 and (not self.stopanim or (not soft and not self.HitWorld)) and not hg_nomeleestop:GetBool() then
+				if not soft or self.AnimAlwaysBack or self.HitWorld then   
                     local mul = 5
                     self.animspeed = self.animspeed * mul
 
                     self.animtime = CurTime() - (self.animtime - CurTime()) * mul + self.animspeed - 0.1
                     
                     timer.Simple(0.4, function()
-                        if !IsValid(self) then return end
+                        if not IsValid(self) then return end
 
                         local timing = (1 - math.Clamp((self.animtime - CurTime()) / self.animspeed, 0, 1))
                         local mul = 0.25
@@ -1228,7 +1219,7 @@ function SWEP:CustomThink()
                     self.animspeed = self.animspeed * mul
                     
                     timer.Simple(0.1, function()
-                        if !IsValid(self) then return end
+                        if not IsValid(self) then return end
 
                         local timing = (1 - math.Clamp((self.animtime - CurTime()) / self.animspeed, 0, 1))
                         local mul = 0.3
@@ -1262,9 +1253,9 @@ function SWEP:CustomThink()
             end
             
             if self.MultiDmg1 or (self.HitEnts[#self.HitEnts] ~= ent) then
-                //if self:BreakGlass(ent) then
-                    //goto meleeskip1
-                //end
+                -- if self:BreakGlass(ent) then
+                    -- goto meleeskip1
+                -- end
 
                 if self.MultiDmg1 or not self:IsEntSoft(ent) then
                     dmg = dmg / (self.AttackRads * self.AttackTimeLength)
@@ -1320,7 +1311,7 @@ function SWEP:CustomThink()
 
             owner:LagCompensation(false)
 
-            if !trace then return end
+            if not trace then return end
 
             local ent = trace.Entity
 
@@ -1328,7 +1319,7 @@ function SWEP:CustomThink()
 
             local dmg = math.random(self.DamageSecondary - 3, self.DamageSecondary + 3)
 
-            if !shouldhit then
+            if not shouldhit then
                 goto meleeskip2
             end
 
@@ -1361,9 +1352,9 @@ function SWEP:CustomThink()
             end
 
             if self.MultiDmg2 or (self.HitEnts[#self.HitEnts] ~= ent) then
-                //if self:BreakGlass(ent) then
-                    //goto meleeskip2
-                //end
+                -- if self:BreakGlass(ent) then
+                    -- goto meleeskip2
+                -- end
 
                 if self.MultiDmg2 or not self:IsEntSoft(ent) then
                     dmg = dmg / math.max(1,self.AttackRads2 * self.Attack2TimeLength)
@@ -1441,10 +1432,10 @@ function SWEP:PrimaryAttack()
     if self.CanSuicide and ply.suiciding then return end
 
     if ply.organism and ply.organism.larmamputated and self.TwoHanded then return end
-    if !hg.KeyDown(self:GetOwner(), IN_ATTACK2) and not self:CanPrimaryAttack() then return end
+    if not hg.KeyDown(self:GetOwner(), IN_ATTACK2) and not self:CanPrimaryAttack() then return end
     
     if self:GetLastBlocked() + 1 > CurTime() then
-        //return
+        -- return
     end
 
     if self:GetBlocking() then
@@ -1456,7 +1447,7 @@ function SWEP:PrimaryAttack()
     local ply = self:GetOwner()
     local ent = hg.GetCurrentCharacter(ply)
 
-    if !self:InUse() then return end
+    if not self:InUse() then return end
     if (self:GetLastAttack() + self:GetAttackWait()) > CurTime() then return end
     if self.lastattack and (self.lastattack + self.attackwait) > CurTime() then return end
 
@@ -1500,7 +1491,7 @@ function SWEP:CutDuct()
             end
 
             if ent.LockedDoor <= 0 then
-                if !ent.LockedDoorNail and !ent.LockedDoorMap then ent:Fire("unlock", "", 0) end
+                if not ent.LockedDoorNail and not ent.LockedDoorMap then ent:Fire("unlock", "", 0) end
                 ent.LockedDoor = nil
             end
             
@@ -1563,7 +1554,7 @@ function SWEP:SecondaryAttack(override)
 
     local ent = hg.GetCurrentCharacter(ply)
 
-    if !self:InUse() then return end
+    if not self:InUse() then return end
     if (hg.KeyDown(ply, IN_USE) and not IsValid(ply.FakeRagdoll)) then return end
     if (self:GetLastAttack() + self:GetAttackWait()) > CurTime() then return end
     if self.lastattack and (self.lastattack + self.attackwait) > CurTime() then return end
@@ -1691,7 +1682,7 @@ elseif CLIENT then
         local ent = net.ReadEntity()
         local sendtoclient = net.ReadBool()
 
-        if ent.IsLocal and !ent:IsLocal() then
+        if ent.IsLocal and not ent:IsLocal() then
             if IsValid(ent) and ent.PlayAnim then
                 ent:PlayAnim(tbl.anim,tbl.time,tbl.cycling,tbl.callback,tbl.reverse)
                 
@@ -1711,7 +1702,7 @@ function SWEP:PlayAnim(anim, time, cycling, callback, reverse, sendtoclient)
                 anim = anim,
                 time = time,
                 cycling = cycling,
-                callback = callback,
+                callback = isfunction(callback) and nil or callback,
                 reverse = reverse
             }
             net.WriteTable(netTbl) 

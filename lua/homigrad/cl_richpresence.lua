@@ -1,16 +1,16 @@
 -- https://github.com/YuRaNnNzZZ/gmcl_steamrichpresencer/releases/tag/2023.07.20
 -- https://github.com/fluffy-servers/gmod-discord-rpc/releases/tag/1.2.1
 
-function StartDiscordPresence(arguments)
+local function StartDiscordPresence(arguments)
 	if not util.IsBinaryModuleInstalled("gdiscord") then return end
 	require("gdiscord")
 
 	local image = "default"
 	local discord_id = "1365734386619646123"
 	local refresh_time = 30
-	local discord_start = discord_start or -1
+	local discord_start = -1
 
-	function DiscordUpdate()
+	local function DiscordUpdate()
 		local ply = LocalPlayer()
 
 		local rpc_data = {}
@@ -61,7 +61,7 @@ function StartDiscordPresence(arguments)
 	end)
 end
 
-function StartSteamPresence(arguments)
+local function StartSteamPresence(arguments)
 	if not util.IsBinaryModuleInstalled("steamrichpresencer") then return end
 	require("steamrichpresencer")
 

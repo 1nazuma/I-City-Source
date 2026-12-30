@@ -100,6 +100,8 @@ SWEP.AnimList = {
 					self:GetOwner():SelectWeapon("weapon_hands_sh")
 				end
 				self:Remove()
+
+				return
 			end
 			self:PlayAnim("idle")
 			self:SetShowSpoon(true)
@@ -125,6 +127,8 @@ SWEP.AnimList = {
 					self:GetOwner():SelectWeapon("weapon_hands_sh")
 				end
 				self:Remove()
+
+				return
 			end
 
 			self:PlayAnim("idle")
@@ -204,7 +208,9 @@ if SERVER then
     function SWEP:OnRemove() end
 
 	function SWEP:OnDrop()
-		timer.Simple(0.2,function()
+		timer.Simple(0.2, function()
+			if not IsValid(self) then return end
+
 			if self.ReadyToThrow then
 				if self.Spoon then
 					self:CreateSpoon(self:GetOwner())
@@ -212,7 +218,7 @@ if SERVER then
 					self:SetShowSpoon(false)
 				end
 				self.ReadyToThrow = false
-				self:Throw(0, self.SpoonTime or CurTime(),nil,Vector(0,0,0),Angle(0,0,0))
+				self:Throw(0, self.SpoonTime or CurTime(), nil, Vector(0, 0, 0), Angle(0, 0, 0))
 				self:Remove()
 			end
 		end)
@@ -233,7 +239,7 @@ end
 
 function SWEP:PickupFunc(ply)
     local wep = ply:GetWeapon(self:GetClass())
-    if IsValid(wep) and wep.count < 3 and wep != self then
+    if IsValid(wep) and wep.count < 3 and wep ~= self then
         
         wep.count = wep.count + self.count
 		self.count = 0
@@ -248,28 +254,31 @@ function SWEP:Throw(mul, time, nosound, throwPosAdjust, throwAngAdjust)
 	if not self.ENT then return end
 
 	local owner = self.Thrower or self:GetOwner()
+	local hasOwner = IsValid(owner)
 	local ent = ents.Create(self.ENT)
-	local entOwner = IsValid(owner.FakeRagdoll) and owner.FakeRagdoll or IsValid(owner) and owner
-	throwPosAdjust = throwPosAdjust or Vector(0,0,5)
-	throwAngAdjust = throwAngAdjust or Angle(0,0,0)
+	if not IsValid(ent) then return end
+
+	local entOwner = (hasOwner and IsValid(owner.FakeRagdoll) and owner.FakeRagdoll) or (hasOwner and owner) or nil
+	throwPosAdjust = throwPosAdjust or Vector(0, 0, 5)
+	throwAngAdjust = throwAngAdjust or Angle(0, 0, 0)
 	--throwPosAdjust[2] = throwPosAdjust[2] + 2
-	local _,_,headm = self:GetEyeTrace()
-	local eyepos = headm:GetTranslation() or false
-	local ang = IsValid(entOwner) and owner:EyeAngles() or self:GetAngles()
+	local _, _, headm = self:GetEyeTrace()
+	local eyepos = headm and headm:GetTranslation() or false
+	local ang = (hasOwner and owner.EyeAngles) and owner:EyeAngles() or self:GetAngles()
 	local hand = eyepos and eyepos + ang:Forward() * throwPosAdjust[1] + ang:Right() * (throwPosAdjust[2] + 2) + ang:Up() * throwPosAdjust[3] or self:GetPos()
 
 	if IsValid(entOwner) then
-		ent:SetOwner(entOwner or game.GetWorld())
+		ent:SetOwner(entOwner)
 	end
-	
-	ent.team = owner:Team()
-	ent.steamid = owner:SteamID()
+
+	ent.team = (hasOwner and owner.Team) and owner:Team() or 0
+	ent.steamid = (hasOwner and owner.SteamID) and owner:SteamID() or ""
 
 	if not nosound and IsValid(entOwner) then
 		entOwner:EmitSound(self.throwsound or "weapons/m67/m67_throw_01.wav", 90, math.random(95, 105))
 	end
 
-	if SERVER and IsValid(owner) and owner:IsPlayer() then
+	if SERVER and hasOwner and owner:IsPlayer() then
 		local playerClass = owner.PlayerClassName
 		if playerClass == "terrorist" or playerClass == "nationalguard" or
 		   playerClass == "commanderforces" or playerClass == "swat" then
@@ -294,30 +303,30 @@ function SWEP:Throw(mul, time, nosound, throwPosAdjust, throwAngAdjust)
 		end
 	end
 
-	if IsValid(owner) then
-		owner:ViewPunch(Angle(3,0,0))
+	if hasOwner then
+		owner:ViewPunch(Angle(3, 0, 0))
 		owner:AnimRestartGesture(GESTURE_SLOT_GRENADE, ACT_HL2MP_GESTURE_RANGE_ATTACK_GRENADE, true)
 	end
-	ent:SetCollisionGroup( COLLISION_GROUP_WEAPON )
-	timer.Simple(0.15,function()
+	ent:SetCollisionGroup(COLLISION_GROUP_WEAPON)
+	timer.Simple(0.15, function()
 		if IsValid(ent) then
-			ent:SetCollisionGroup( COLLISION_GROUP_INTERACTIVE )
+			ent:SetCollisionGroup(COLLISION_GROUP_INTERACTIVE)
 		end
 	end)
 	ent:Spawn()
-	ent:SetPos(hand + (IsValid(owner) and self:GetAngles():Forward() * 5 or vector_origin))
-	local angThrow = IsValid(owner) and owner:EyeAngles() or self:GetAngles()
-	angThrow:RotateAroundAxis(angThrow:Forward(),throwAngAdjust[1])
-	angThrow:RotateAroundAxis(angThrow:Right(),throwAngAdjust[2])
-	angThrow:RotateAroundAxis(angThrow:Up(),throwAngAdjust[3])
+	ent:SetPos(hand + (hasOwner and self:GetAngles():Forward() * 5 or vector_origin))
+	local angThrow = (hasOwner and owner.EyeAngles) and owner:EyeAngles() or self:GetAngles()
+	angThrow:RotateAroundAxis(angThrow:Forward(), throwAngAdjust[1])
+	angThrow:RotateAroundAxis(angThrow:Right(), throwAngAdjust[2])
+	angThrow:RotateAroundAxis(angThrow:Up(), throwAngAdjust[3])
 	ent:SetAngles(angThrow)
 	local phys = ent:GetPhysicsObject()
-	if phys then 
-		real_ent = hg.GetCurrentCharacter(owner)
-		phys:SetVelocity(IsValid(real_ent) and (owner:GetAimVector() * mul/1.5) + real_ent:GetVelocity() or Vector(0,0,0)) 
+	if IsValid(phys) then
+		local real_ent = hasOwner and hg.GetCurrentCharacter(owner) or nil
+		phys:SetVelocity((IsValid(real_ent) and hasOwner and owner.GetAimVector) and (owner:GetAimVector() * mul / 1.5) + real_ent:GetVelocity() or vector_origin)
 	end
-	if owner:IsOnGround() then
-		owner:SetVelocity(owner:GetVelocity() - owner:GetVelocity()/2)
+	if hasOwner and owner.IsOnGround and owner:IsOnGround() then
+		owner:SetVelocity(owner:GetVelocity() - owner:GetVelocity() / 2)
 	end
 	ent.timer = time
 	ent.owner = self.lastOwner

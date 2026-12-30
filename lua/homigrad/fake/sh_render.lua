@@ -28,7 +28,7 @@ local IsValid, math_Clamp = IsValid, math.Clamp
 
 				if i == hg.LookupBoneCached(ent, "ValveBiped.Bip01_Head1") and lply == GetViewEntity() and lply == ply then
 					newmat:SetScale(vecSmall)
-					//ply.headm = newmat
+					-- ply.headm = newmat
 				end
 
 				ent:SetBoneMatrix(i, newmat)
@@ -55,8 +55,8 @@ local IsValid, math_Clamp = IsValid, math.Clamp
 	local angfuck = Angle()
 
 	function DrawPlayerRagdoll(ent, ply) --// actually not only ragdoll render but player too
-		if ply.prevragdoll_index != nil and ply.prevragdoll_index != ply.ragdoll_index and ply.ragdoll_index == 0 then
-			//print(ply.ragdoll_index, ply.prevragdoll_index, Entity(ply.ragdoll_index))
+		if ply.prevragdoll_index ~= nil and ply.prevragdoll_index ~= ply.ragdoll_index and ply.ragdoll_index == 0 then
+			-- print(ply.ragdoll_index, ply.prevragdoll_index, Entity(ply.ragdoll_index))
 
 			ply.gettingup = CurTime()
 			ply.OldRagdoll = Entity(ply.prevragdoll_index)
@@ -67,7 +67,7 @@ local IsValid, math_Clamp = IsValid, math.Clamp
 		local wep = ply.GetActiveWeapon and ply:GetActiveWeapon()
 
 		local lkp = ent.LookupBone and hg.LookupBoneCached(ent, "ValveBiped.Bip01_Head1")
-		if !ent.GetManipulateBoneScale or !lkp then return end
+		if not ent.GetManipulateBoneScale or not lkp then return end
 
 		local oldRagdollValid = IsValid(ply.OldRagdoll)
 		if oldRagdollValid then
@@ -91,8 +91,8 @@ local IsValid, math_Clamp = IsValid, math.Clamp
 		if ply:GetNetVar("handcuffed", false) then hg.CuffedAnim(ent, ply) end
 
 		if IsValid(wep) then
-			//if wep.isTPIKBase then hg.RenderTPIKBase(ent, ply, wep) end
-			//if wep.ismelee then hg.RenderMelees(ent, ply, wep) end
+			-- if wep.isTPIKBase then hg.RenderTPIKBase(ent, ply, wep) end
+			-- if wep.ismelee then hg.RenderMelees(ent, ply, wep) end
 			if wep.DrawWorldModel2 then wep:DrawWorldModel2() end
 		end
 
@@ -110,14 +110,14 @@ local IsValid, math_Clamp = IsValid, math.Clamp
 
 		--local current = ent:GetManipulateBoneScale(lkp)
 		local fountains = GetNetVar("fountains") or {}
-		local wawanted = (GetViewEntity() != ply) and !fountains[ent] and (!(!lply:Alive() and lply:GetNWEntity("spect") == ply and viewmode == 1) and !(hg_firstperson_death:GetBool() and follow == ent)) and vector_full or vector_small
+		local wawanted = (GetViewEntity() ~= ply) and not fountains[ent] and (not (not lply:Alive() and lply:GetNWEntity("spect") == ply and viewmode == 1) and not (hg_firstperson_death:GetBool() and follow == ent)) and vector_full or vector_small
 		--print(ent, wawanted, GetViewEntity(), ply, (GetViewEntity() != ply), !fountains[ent], !(!lply:Alive() and lply:GetNWEntity("spect") == ply and viewmode == 1))
 		--if !current:IsEqualTol(wawanted, 0.01) then
 			--ent:ManipulateBoneScale(lkp, wawanted)
 			local mat = ent:GetBoneMatrix(lkp)
 			local headScaleChanged = false
-			if !(Glide and Glide.Camera and !Glide.Camera.isInFirstPerson and lply == ply and lply:InVehicle() and hg.NoCameraInCar(lply:GetVehicle())) then
-				if (!hg_thirdperson:GetBool() and !hg_gopro:GetBool() and (ent == ply or (!hg_ragdollcombat:GetBool() or hg_firstperson_ragdoll:GetBool()))) or (hg_firstperson_death:GetBool() and follow == ent) then
+			if not (Glide and Glide.Camera and not Glide.Camera.isInFirstPerson and lply == ply and lply:InVehicle() and hg.NoCameraInCar(lply:GetVehicle())) then
+				if (not hg_thirdperson:GetBool() and not hg_gopro:GetBool() and (ent == ply or (not hg_ragdollcombat:GetBool() or hg_firstperson_ragdoll:GetBool()))) or (hg_firstperson_death:GetBool() and follow == ent) then
 					if not mat:GetScale():IsEqualTol(wawanted, 0.01) then
 						mat:SetScale(wawanted)
 						headScaleChanged = true

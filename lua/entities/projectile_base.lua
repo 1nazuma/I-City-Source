@@ -70,26 +70,6 @@ if SERVER then
 		end
 	end
 
-	function AeroDrag(ent, forward, mult, spdReq)
-		if constraint.HasConstraints(ent) then return end
-		if ent:IsPlayerHolding() then return end
-		local Phys = ent:GetPhysicsObject()
-		if not IsValid(Phys) then return end
-		local Vel = Phys:GetVelocity()
-		local Spd = Vel:Length()
-	
-		if not spdReq then
-			spdReq = 300
-		end
-	
-		if Spd < spdReq then return end
-		mult = mult or 1
-		local Pos, Mass = Phys:LocalToWorld(Phys:GetMassCenter()), Phys:GetMass()
-		Phys:ApplyForceOffset(Vel * Mass / 6 * mult, Pos + forward)
-		Phys:ApplyForceOffset(-Vel * Mass / 6 * mult, Pos - forward)
-		Phys:AddAngleVelocity(-Phys:GetAngleVelocity() * Mass / 1000)
-	end
-
 	function ENT:AboutToHit2(trace)
 	end
 
@@ -101,7 +81,7 @@ if SERVER then
 
     function ENT:Think()
 		if self.Removed then return end
-		AeroDrag(self, self:GetAngles():Forward(), .75)
+		hg.AeroDrag(self, self:GetAngles():Forward(), 0.75)
 		if self.Osejka then self:StopSound("weapons/ins2rpg7/rpg_rocket_loop.wav") return end
 		self.Truhst = self.Truhst or CurTime() + self.TruhstTime
 		local Eff = EffectData()
@@ -181,7 +161,7 @@ if SERVER then
 			local forceadd = force * physics_frac * 50000  
 
 			if enta.organism then
-				local behindwall = tr.Entity != enta and tr.MatType != MAT_GLASS
+				local behindwall = tr.Entity ~= enta and tr.MatType ~= MAT_GLASS
 				if IsValid(enta.organism.owner) and enta.organism.owner:IsPlayer() and not behindwall then
 					hg.ExplosionDisorientation(enta, 5 * frac, 6 * frac)
 					hg.RunZManipAnim(enta.organism.owner, "shieldexplosion")
@@ -189,7 +169,7 @@ if SERVER then
 			end
 
 			if len > dis then continue end
-			if tr.Entity != enta then continue end
+			if tr.Entity ~= enta then continue end
 		end
 
 		--[[local boom = DamageInfo()
@@ -247,24 +227,22 @@ if SERVER then
 						dir:Normalize()
 
 						local Tr = util.QuickTrace(SelfPos, dir * 10000, self)
-						if Tr.Hit and !Tr.HitSky and !Tr.HitWorld then
+						if Tr.Hit and not Tr.HitSky and not Tr.HitWorld then
+							local world = game.GetWorld()
+							local shooter = IsValid(self) and self or world
 							local bullet = {}
 							bullet.Src = SelfPos
 							bullet.Spread = vecCone
 							bullet.Force = 20
 							bullet.Damage = 40
 							bullet.AmmoType = "Metal Debris"
-							bullet.Attacker = self.owner
-							bullet.Inflictor = self
+							bullet.Attacker = IsValid(selfowner) and selfowner or world
+							bullet.Inflictor = shooter
 							bullet.Distance = 16756
 							bullet.DisableLagComp = true
 							bullet.Filter = {self}
 							bullet.Dir = dir
-							if not IsValid(self) then
-								self = Entity(1)
-							end
-							--bullet.Spread = vecCone * i / self.Fragmentation
-							self:FireLuaBullets(bullet, true)
+							shooter:FireLuaBullets(bullet, true)
 						end
 
 						LastShrapnel = SysTime() - LastShrapnel
@@ -278,20 +256,30 @@ if SERVER then
 
         util.ScreenShake(SelfPos,100,200,1,3000)
 
-		coroutine.resume(co)
-		local index = self:EntIndex()
-		timer.Create("GrenadeCheck_" .. index, 0, 0, function()
-			if !IsValid(self) then
-				timer.Remove("GrenadeCheck_" .. index)
-			end
+		if co then
 			coroutine.resume(co)
-			if self.ShrapnelDone then
-				if not IsValid(self) then return end
-				self:StopSound("weapons/ins2rpg7/rpg_rocket_loop.wav")
-				SafeRemoveEntity(self)
-				timer.Remove("GrenadeCheck_" .. index)
-			end
-		end)
+			local index = self:EntIndex()
+			timer.Create("GrenadeCheck_" .. index, 0, 0, function()
+				if not IsValid(self) then
+					timer.Remove("GrenadeCheck_" .. index)
+
+					return
+				end
+
+				if coroutine.status(co) ~= "dead" then
+					coroutine.resume(co)
+				end
+
+				if self.ShrapnelDone or coroutine.status(co) == "dead" then
+					self:StopSound("weapons/ins2rpg7/rpg_rocket_loop.wav")
+					SafeRemoveEntity(self)
+					timer.Remove("GrenadeCheck_" .. index)
+				end
+			end)
+		else
+			self:StopSound("weapons/ins2rpg7/rpg_rocket_loop.wav")
+			SafeRemoveEntity(self)
+		end
 	end
 elseif CLIENT then
 	function ENT:Draw()

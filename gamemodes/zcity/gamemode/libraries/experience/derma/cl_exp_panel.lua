@@ -68,7 +68,7 @@ function PANEL:SetPlayer( ply )
     self.ExpLabel:SetText( (ply.exp or 0).." XP ".. math.Round(ply.skill or 0,3) .. " Skill" )
     local oldexp = 0
     function self.ExpLabel:Think()
-        if ply.exp != oldexp then
+        if ply.exp ~= oldexp then
             local Band, Medal = ply:GetAwards()
 
             self.Band = Band

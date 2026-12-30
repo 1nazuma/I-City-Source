@@ -289,7 +289,7 @@ local function reloadFunc(self)
 			return
 		end
 
-		if !self.drawBullet then
+		if not self.drawBullet then
 			cock(self,1)
 			self:PlayAnim(self.AnimList["finish_empty"] or "sgreload_finish_empty", 1, false, function(self) self:SetNetVar("shootgunReload", 0) end, false, true) 
 		else

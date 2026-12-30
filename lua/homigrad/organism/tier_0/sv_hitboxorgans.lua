@@ -63,7 +63,7 @@ function hg.organism.Trace(pos, dir, size, maxpen, boxs, center, endDis, organs,
 			local hit_, normal_, frac_ = util_IntersectRayWithOBB(startpos, endpos, box[1], box[2], box[3], box[4])
 			
 			if hit_ then
-				//print(organs[box[6]][box[7]][1], distance, passing, passing > distance, 2)
+				-- print(organs[box[6]][box[7]][1], distance, passing, passing > distance, 2)
 				if frac_ < frac then
 					iHit = i
 					
@@ -84,7 +84,7 @@ function hg.organism.Trace(pos, dir, size, maxpen, boxs, center, endDis, organs,
 
 			local box = boxs[iHit]
 			
-			/*if ricochetable then
+			--[=[if ricochetable then
 				local bonemul = organs[box[6]] and organs[box[6]][box[7]][2] or 0
 				local prot = (organs[box[6]] and organs[box[6]][box[7]][8] or 0) / distance
 
@@ -103,7 +103,7 @@ function hg.organism.Trace(pos, dir, size, maxpen, boxs, center, endDis, organs,
 						dir = -NewVec:Forward() * frac * 100
 					end
 				end
-			end*/
+			end]=]
 			local box1 = table.Copy(box)
 			box1[8] = boxs[oldIHit]
 			dirSub = funcInput(box1, tracePos, ricocheted, ...)
@@ -112,7 +112,7 @@ function hg.organism.Trace(pos, dir, size, maxpen, boxs, center, endDis, organs,
 				distance = distance - dirSub * distance
 			end
 			
-			//print(organs[box[6]][box[7]][1], distance, dirSub, passing, passing > distance)
+			-- print(organs[box[6]][box[7]][1], distance, dirSub, passing, passing > distance)
 		end
 		
 		passing = passing + 100 * frac
@@ -134,7 +134,7 @@ function hg.organism.Trace(pos, dir, size, maxpen, boxs, center, endDis, organs,
 		if hit then
 			tracePos = hit
 		else
-			//tracePos:Add(dir)
+			-- tracePos:Add(dir)
 		end
 		
 		tracePoses[#tracePoses + 1] = Vector(tracePos[1], tracePos[2], tracePos[3])
@@ -142,11 +142,11 @@ function hg.organism.Trace(pos, dir, size, maxpen, boxs, center, endDis, organs,
 		if passing >= distance or (tracePos - center):LengthSqr() > endDisSqr then break end
 	end
 	
-	if !hitSomething then
+	if not hitSomething then
 		inputHole[1] = Vector(pos[1], pos[2], pos[3])
 	end
 
-	if !hitSomething then
+	if not hitSomething then
 		outputHole[1] = Vector(tracePos[1], tracePos[2], tracePos[3])
 	end
 

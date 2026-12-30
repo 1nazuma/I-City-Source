@@ -148,7 +148,7 @@ if CLIENT then
 				model:SetNoDraw(true)
 				model:SetModelScale( (fem and armorData.femscale) or armorData.scale or 1 )
 				local fallback_mat = istable(armorData.material) and armorData.material[1] or armorData.material
-				if model.materialset != ply:GetNWString("ArmorMaterials" .. armor, fallback_mat) then
+				if model.materialset ~= ply:GetNWString("ArmorMaterials" .. armor, fallback_mat) then
 					model.materialset = ply:GetNWString("ArmorMaterials" .. armor, fallback_mat)
 					model:SetSubMaterial(0, ply:GetNWString("ArmorMaterials" .. armor, fallback_mat))
 				end
@@ -271,7 +271,7 @@ if CLIENT then
 
 	hook.Add( "Think", "NVGEnabling", function( )
 		--print(lply:GetNWBool("NVG_Enabled", false))
-		if lply:GetNWBool("NVG_Enabled", false) != NVGEnabled then
+		if lply:GetNWBool("NVG_Enabled", false) ~= NVGEnabled then
 			--if cd > CurTime() then return end
 			--cd = CurTime() + 1
 			local armors = LocalPlayer().armors
@@ -288,7 +288,7 @@ if CLIENT then
 	local hg_gopro = ConVarExists("hg_gopro") and GetConVar("hg_gopro") or CreateClientConVar("hg_gopro", "0", true, false, "Toggle GoPro-like first-person camera view", 0, 1)
 	hook.Add("Post Pre Post Processing", "renderHelmetThingy", function()
 		cam.IgnoreZ(true)
-		//cam.Start2D()
+		-- cam.Start2D()
 		local armors = lply.armors
 
 		if lply.soundhuy and not (armors["face"] and hg.armor.face[armors["face"]].loopsound) then
@@ -296,7 +296,7 @@ if CLIENT then
 			lply.soundhuy = nil
 		end
 
-		if GetViewEntity() != lply then
+		if GetViewEntity() ~= lply then
 			return
 		end
 	
@@ -324,7 +324,7 @@ if CLIENT then
 				CustomSndPlayed = true
 			end
 
-			if hg.armor.face[armors["face"]].viewmaterial and !hg_gopro:GetBool() then
+			if hg.armor.face[armors["face"]].viewmaterial and not hg_gopro:GetBool() then
 				local custommat = hg.armor.face[armors["face"]].viewmaterial
 
 				surface.SetDrawColor(255,255,255,255)
@@ -343,15 +343,15 @@ if CLIENT then
 
 			if hg.armor.face[armors["face"]].loopsound and (lply.organism and lply.organism.pulse <= 85) then
 				if not lply.soundhuy then
-					//lply.soundhuy = lply.organism and lply.organism.pulse > 80 and "scp cb/breath1gas.wav" or hg.armor.face[armors["face"]].loopsound
+					-- lply.soundhuy = lply.organism and lply.organism.pulse > 80 and "scp cb/breath1gas.wav" or hg.armor.face[armors["face"]].loopsound
 					lply.soundhuy = hg.armor.face[armors["face"]].loopsound
 					lply:StartLoopingSound(lply.soundhuy)
 				end
 			end
 		end
 		
-		//local shouldplaysnd = lply.organism and lply.organism.pulse > 80 and "scp cb/breath1gas.wav" or hg.armor.face[armors["face"]].loopsound
-		if lply.soundhuy and ((not (armors["face"] and hg.armor.face[armors["face"]].loopsound)) or (lply.organism and lply.organism.pulse > 85)) then// or shouldplaysnd != lply.soundhuy) then
+		-- local shouldplaysnd = lply.organism and lply.organism.pulse > 80 and "scp cb/breath1gas.wav" or hg.armor.face[armors["face"]].loopsound
+		if lply.soundhuy and ((not (armors["face"] and hg.armor.face[armors["face"]].loopsound)) or (lply.organism and lply.organism.pulse > 85)) then-- or shouldplaysnd != lply.soundhuy) then
 			lply:StopSound(lply.soundhuy)
 			lply.soundhuy = nil
 		end
@@ -359,7 +359,7 @@ if CLIENT then
 		if armors and armors["head"] then
 			local custommat = hg.armor.head[armors["head"]].viewmaterial
 			
-			if custommat != false then
+			if custommat ~= false then
 				surface.SetDrawColor(255,255,255,255)
 				surface.SetMaterial(custommat or mat)
 				surface.DrawTexturedRect(-1, -1, ScrW()+1, ScrH()+1)
@@ -371,7 +371,7 @@ if CLIENT then
 			end
 		end
 
-		if IsValid(lply.EZNVGlamp) and armors and ((not armors["face"]) or (armors["face"] and !NVGEnabled)) then
+		if IsValid(lply.EZNVGlamp) and armors and ((not armors["face"]) or (armors["face"] and not NVGEnabled)) then
 			CustomSndPlayed = false
 			lply.EZNVGlamp:Remove()
 			surface.PlaySound("snds_jack_gmod/equip1.wav")
@@ -391,7 +391,7 @@ if CLIENT then
 			end)
 		end
 		cam.IgnoreZ(false)
-		//cam.End2D()
+		-- cam.End2D()
 	end)
 
 	hook.Add("Player_Death", "stopgasmasksound", function(ply)
@@ -477,7 +477,7 @@ if CLIENT then
 		inventory["Weapons"] = inventory["Weapons"] or {}
 
 		for i, att in pairs(tbl) do
-			if !att then continue end
+			if not att then continue end
 			table.insert(tblcpy, att)
 		end
 
@@ -569,8 +569,8 @@ if CLIENT then
 			frame.scroll = scroll
 			
 			for k, v in pairs(tblcpy) do
-				if !hg.armorNames[v] and isnumber(k) then continue end
-				//if hg.armor[v][k].nodrop then continue end
+				if not hg.armorNames[v] and isnumber(k) then continue end
+				-- if hg.armor[v][k].nodrop then continue end
 				local but = vgui.Create("DButton")
 				local prefix = string.find(k, "_")
 				if prefix then
@@ -616,7 +616,7 @@ if CLIENT then
 		local ply = LocalPlayer()
 		local organism = ply.organism or {}
 		local armors = ply.armors
-		if !armors or !armors["face"] or !hg.armor.face[armors["face"]].NVGRender then return end
+		if not armors or not armors["face"] or not hg.armor.face[armors["face"]].NVGRender then return end
 		if ply:Alive() and not organism.otrub then
 			local tbl = {function(mouseClick)
 				RunConsoleCommand("hg_enable_nvg")
@@ -630,13 +630,13 @@ if SERVER then
 	concommand.Add("hg_enable_nvg", function( ply, cmd, args )
 		if ply.NVG_CD and ply.NVG_CD > CurTime() then return end
 		local armors = ply.armors
-		if !armors or !armors["face"] or !hg.armor.face[armors["face"]].NVGRender then return end
+		if not armors or not armors["face"] or not hg.armor.face[armors["face"]].NVGRender then return end
 
 		ply.NVG_CD = CurTime() + 1
 		hg.RunZManipAnim( ply, "visordown", ply:GetNWBool("NVG_Enabled", false), ply:GetNWBool("NVG_Enabled", false) and 1 or 1.5 )
 		timer.Simple(0.5,function()
 			if not IsValid(ply) then return end
-			ply:SetNWBool("NVG_Enabled", !ply:GetNWBool("NVG_Enabled", false))
+			ply:SetNWBool("NVG_Enabled", not ply:GetNWBool("NVG_Enabled", false))
 		end)
 	end)
 

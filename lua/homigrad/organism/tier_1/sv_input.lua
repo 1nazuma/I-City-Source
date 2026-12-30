@@ -27,7 +27,7 @@ local function Trace_Bullet(box, hit, ricochet, org, organs, dmg, dmgInfo, dir)
 	
 	dmg = hook_info.dmg
 	
-	if func and !hook_info.restricted then
+	if func and not hook_info.restricted then
 		local oldBox = box[8]
 		local oldOrgan = (oldBox and oldBox[6] and organs[oldBox[6]][oldBox[7]])
 		return func(org, bone, dmg, dmgInfo, box[6], dir, hit, ricochet, organ, oldOrgan)
@@ -166,7 +166,7 @@ function hg.organism.AmputateLimb(org, limb)
 	if org[limb.."amputated"] == nil then return end
 
 	local bone = limbs[limb]
-	if !IsValid(org.owner) then return end
+	if not IsValid(org.owner) then return end
 	local len = org.owner:BoneLength(org.owner:LookupBone(bone))
 	local vec = Vector(len, 0, 0)
 	local ang = Angle()
@@ -175,7 +175,7 @@ function hg.organism.AmputateLimb(org, limb)
 	local wnds = {}
 
 	for i, tbl in pairs(org.arterialwounds) do
-		if tbl[7] != limb.."artery" then
+		if tbl[7] ~= limb.."artery" then
 			table.insert(wnds, tbl)
 		end
 	end
@@ -212,7 +212,7 @@ function hg.organism.AmputateLimb(org, limb)
 	net.WriteBool(true)
 	net.WriteBool(false)
 	net.WriteBool(false)
-	net.WriteBool(true) // вот эта шняга отвечает за то чтобы оно просто мерджнуло и всё
+	net.WriteBool(true) -- вот эта шняга отвечает за то чтобы оно просто мерджнуло и всё
 	net.Broadcast()
 end
 
@@ -236,7 +236,7 @@ function hg.organism.AddWound(ent, tr, bone, dmgInfo, dmgPos, dmgBlood, inputHol
 	local org = ent.organism
 	if org.superfighter then return end
 	
-	local physBone = bone != -1 and bone or math.random(0, ent:GetPhysicsObjectCount() - 1)
+	local physBone = bone ~= -1 and bone or math.random(0, ent:GetPhysicsObjectCount() - 1)
 	local bone = ent:TranslatePhysBoneToBone(physBone)
 	dmgPos = ent:GetBonePosition(bone)
 	
@@ -406,14 +406,14 @@ end
 
 function hg.AddHarm(ply, harm, reason)
 	if hg_developer:GetBool() and isstring(reason) then
-		//ply:ChatPrint(reason..": harm count is "..math.Round(harm,2))
+		-- ply:ChatPrint(reason..": harm count is "..math.Round(harm,2))
 	end
 
 	ply.harm = ply.harm + harm
 end
 
 function hg.ExplodeHead(ent)
-	if !IsValid(ent) then return end
+	if not IsValid(ent) then return end
 
 	local ply = ent:IsRagdoll() and hg.RagdollOwner(ent) or ent
 	if ply:IsPlayer() and ply:Alive() then ply:Kill() end
@@ -580,9 +580,9 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 		shockMul = 0.1
 	end
 
-	if !dmgInfo:IsDamageType(DMG_BURN) then
+	if not dmgInfo:IsDamageType(DMG_BURN) then
 		timer.Create("send_info_org"..org.owner:EntIndex(),0.01,1,function()
-			if !IsValid(org.owner) then return end
+			if not IsValid(org.owner) then return end
 
 			org.owner.fullsend = true
 			hg.send_bareinfo(org)
@@ -645,7 +645,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 	end
 
 	--\\ rp dopolneniye
-	if !inf.ShouldAttackOnce or !inf.attackedOnce then
+	if not inf.ShouldAttackOnce or not inf.attackedOnce then
 		if dmgInfo:IsDamageType(DMG_BULLET+DMG_BUCKSHOT) then
 			org.bulletwounds = org.bulletwounds + 1
 		end
@@ -679,9 +679,9 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 		ent.bloodamt = ent.bloodamt + 1
 		
 		timer.Simple(0, function()
-			if !IsValid(ent) then return end
+			if not IsValid(ent) then return end
 
-			/*if IsValid(ent) then
+			--[=[if IsValid(ent) then
 				timer.Create("Blood_burst"..ent:EntIndex(),0.02,1,function()
 					if IsValid(ent) and ent.bloodamt then
 						net.Start("hg_bloodimpact")
@@ -693,12 +693,12 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 						ent.bloodamt = 0
 					end
 				end)
-			end*/
+			end]=]
 			
 			if bullet and true then
 				local mul = distance / pen
 				bullet.Src = outputHole[#outputHole]
-				bullet.Dir = dir:GetNormalized()//outputDir:GetNormalized()
+				bullet.Dir = dir:GetNormalized()-- outputDir:GetNormalized()
 				bullet.Force = bullet.Force * mul
 				bullet.Damage = bullet.Damage * mul
 				bullet.Num = 1
@@ -812,7 +812,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 	--if hitbody then
 	if not org.superfighter then
 		dmgBlood = dmgBlood * 1.5
-		local bleed_add = dmgBlood * bleedMul// / (RagdollDamageBoneMul[hitgroup] or 1)
+		local bleed_add = dmgBlood * bleedMul-- / (RagdollDamageBoneMul[hitgroup] or 1)
 		--org.bleed = org.bleed + bleed_add
 		attacker.harm = attacker.harm + bleed_add / 50
 		local hurt_add = dmgHurt * 0.5 * hurtMul
@@ -825,7 +825,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 		local instant_pain = instantPainMul * painadd
 		local slow_pain = (1 - instantPainMul) * painadd
 		org.painadd = org.painadd + slow_pain
-		//org.avgpain = org.avgpain + instant_pain
+		-- org.avgpain = org.avgpain + instant_pain
 		org.shock = math.min(org.shock + instaPain * shockMul * 4.5 * math.Clamp(pen / 5,1,2), 70)
 		org.immobilization = math.min(org.immobilization + immobilization * immobilizationMul, 30)
 		org.lasthit = CurTime()
@@ -835,7 +835,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 		local analgesiaMul = (org.analgesia * 4 + 1)
 		local painkillerMul = (org.painkiller * 0.5 + 1)
 	
-		org.shock_turn = 10 * (!org.otrub and 1 or 0.1)
+		org.shock_turn = 10 * (not org.otrub and 1 or 0.1)
 	
 		if org.shock > org.shock_turn * 1.5 * analgesiaMul * painkillerMul then
 			timer.Simple(0, function() hg.Fake(org.owner) end)
@@ -848,7 +848,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 		if dmgInfo:IsDamageType(DMG_BULLET+DMG_BUCKSHOT+DMG_SLASH+DMG_BURN) then
 			org.fearadd = org.fearadd + 0.3
 			if IsValid(att) and att.organism and att.organism.fearadd then
-				//att.organism.fearadd = att.organism.fearadd + 0.05
+				-- att.organism.fearadd = att.organism.fearadd + 0.05
 			end
 		end
 
@@ -857,8 +857,8 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 		if dmgInfo:IsDamageType(DMG_BURN) then
 			local bigRand = math.Rand(0.0005,0.0008)
 			local smallRand = math.Rand(0.0001,0.0002)
-			//org.lungsL[2] = math.min(org.lungsL[2] + bigRand,1)
-			//org.lungsR[2] = math.min(org.lungsR[2] + bigRand,1)
+			-- org.lungsL[2] = math.min(org.lungsL[2] + bigRand,1)
+			-- org.lungsR[2] = math.min(org.lungsR[2] + bigRand,1)
 			org.lungsL[1] = math.min(org.lungsL[1] + bigRand, 1)
 			org.lungsR[1] = math.min(org.lungsR[1] + bigRand, 1)
 			hg.organism.input_list.liver(org, nil, smallRand, dmgInfo)
@@ -867,7 +867,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 			hg.AddHarmToAttacker(dmgInfo, bigRand, "Burns harm")
 			--org.liver = math.min(org.liver + math.Rand(0.0005,0.0008),1) 
 			--org.stomach = math.min(org.stomach + math.Rand(0.0005,0.0008),1) 
-			//org.trachea = math.min(org.trachea + smallRand, 1)
+			-- org.trachea = math.min(org.trachea + smallRand, 1)
 		end
 	else
 		local sfd = org.fakePlayer and ent or ply
@@ -881,7 +881,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 	end
 	--end
 	
-	if not org.otrub and org.adrenalineAdd >= 0 then// and dmgInfo:IsDamageType(DMG_BULLET + DMG_BLAST + DMG_BUCKSHOT + DMG_SLASH + DMG_CLUB + DMG_BURN) then
+	if not org.otrub and org.adrenalineAdd >= 0 then-- and dmgInfo:IsDamageType(DMG_BULLET + DMG_BLAST + DMG_BUCKSHOT + DMG_SLASH + DMG_CLUB + DMG_BURN) then
 		org.owner:AddNaturalAdrenaline(instaPain * 0.75 * (dmgInfo:IsDamageType(DMG_BLAST) and 4 or 1) * (dmgInfo:IsDamageType(DMG_BULLET+DMG_BUCKSHOT) and 4 or 1))
 	end
 	
@@ -896,7 +896,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 		
 		hook_Run("PreHomigradDamageBulletBleedAdd", org.fakePlayer and ent or ply, org, dmgInfo, hitgroup, attacker.harm, hitBoxs, inputHole, hook_info)
 		
-		if(!hook_info.restricted)then
+		if(not hook_info.restricted)then
 			hg.organism.AddWound(ent, tr, bone, dmgInfo, dmgPos, hook_info.bleed, inputHole, outputHole)
 		end
 	end
@@ -923,7 +923,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 			
 			hg.AddForceRag(ply, bone, force * 0.5, 0.5)
 
-			if ply.AddForceRag[bone][2] and ply.AddForceRag[bone][2]:Length() > 4500 then //по-моему какие-то большие значения, не?
+			if ply.AddForceRag[bone][2] and ply.AddForceRag[bone][2]:Length() > 4500 then -- по-моему какие-то большие значения, не?
 				if ply.AddForceRag[bone][2]:Length() > 7000 then
 					hg.StunPlayer(ply, 0.5)
 					hg.LightStunPlayer(ply, 2)
@@ -951,7 +951,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 	local lend = math.max(0.1, (ent:GetPos() - dmgInfo:GetDamagePosition()):Length())
 	local damageStack = dmg_before / (dmgInfo:IsDamageType(DMG_BULLET) and RagdollDamageBoneMul[hitgroup] or 1)
 	--print(damageStack, 3)
-	damageStack = damageStack * (dmgInfo:IsDamageType(DMG_BLAST) and 200 / lend or 1) * (!dmgInfo:IsDamageType(DMG_CLUB+DMG_SLASH+DMG_BULLET+DMG_BLAST+DMG_SNIPER) and 0 or 1) * (ent:IsNPC() and 3 or 1)
+	damageStack = damageStack * (dmgInfo:IsDamageType(DMG_BLAST) and 200 / lend or 1) * (not dmgInfo:IsDamageType(DMG_CLUB+DMG_SLASH+DMG_BULLET+DMG_BLAST+DMG_SNIPER) and 0 or 1) * (ent:IsNPC() and 3 or 1)
 	--damageStack = damageStack * (bullet and bullet.AmmoType and hg.ammotypeshuy[bullet.AmmoType] and hg.ammotypeshuy[bullet.AmmoType].BulletSettings and hg.ammotypeshuy[bullet.AmmoType].BulletSettings.Mass or 1) / 8
 	
 	org.dmgstack = org.dmgstack or {}
@@ -967,17 +967,17 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 	--print(damageStack, org.dmgstack[hitgroup][1], org.dmgstack[hitgroup][3])
 	local blast = dmgInfo:IsDamageType(DMG_BLAST)
 	
-	timer.Create("dmgstack"..org.entindex, !instant and 1 or 0, 1, function()
+	timer.Create("dmgstack"..org.entindex, not instant and 1 or 0, 1, function()
 		--if !IsValid(ply) then return end
 		
 		local rag = IsValid(ply) and (IsValid(ply:GetNWEntity("RagdollDeath", ply.FakeRagdoll)) and ply:GetNWEntity("RagdollDeath", ply.FakeRagdoll)) or ent:IsRagdoll() and ent or ent:IsNPC() and ent
 		local org = rag and rag.organism or ent.organism
 
 		timer.Simple(0.01, function()
-			if !org then return end
-			if !org.dmgstack then return end
-			if !org.dmgstack[hitgroup] then return end
-			if !org.dmgstack[hitgroup][1] then return end
+			if not org then return end
+			if not org.dmgstack then return end
+			if not org.dmgstack[hitgroup] then return end
+			if not org.dmgstack[hitgroup][1] then return end
 			local should = org.dmgstack[hitgroup][1] > hitgroup_max
 
 			local limbs = {
@@ -990,18 +990,18 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 			if should and hitgrouptolimb[hitgroup] then
 				if blast then
 					for i, limb in ipairs(limbs) do
-						if !org[limb.."amputated"] and math.random(5) < 200 / lend then
+						if not org[limb.."amputated"] and math.random(5) < 200 / lend then
 							hg.organism.AmputateLimb(org, limb)
 						end
 					end
 				else
-					if !org[hitgrouptolimb[hitgroup].."amputated"] then
+					if not org[hitgrouptolimb[hitgroup].."amputated"] then
 						hg.organism.AmputateLimb(org, hitgrouptolimb[hitgroup])
 					end
 				end
 			end
 
-			if !IsValid(rag) then
+			if not IsValid(rag) then
 				org.dmgstack[hitgroup][1] = nil
 				org.dmgstack[hitgroup][2] = nil
 
@@ -1025,7 +1025,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 			end
 			
 			if IsValid(rag) then
-				if !rag.bloodsquirted and !rag.headexploded and (hitgroup == HITGROUP_HEAD) and (bit.band(dmgtype, DMG_BULLET + DMG_BUCKSHOT) > 0) and math.random(4) == 1 and org.pulse > 30 then
+				if not rag.bloodsquirted and not rag.headexploded and (hitgroup == HITGROUP_HEAD) and (bit.band(dmgtype, DMG_BULLET + DMG_BUCKSHOT) > 0) and math.random(4) == 1 and org.pulse > 30 then
 					rag.bloodsquirted = true
 
 					net.Start("bloodsquirt")
@@ -1079,9 +1079,9 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 	if org.isPly then
 		hook.Run("Org Think Call", ply, org)
 		
-		if (not ply:Alive() or not org.alive) and (math.Round(ply:GetInfoNum("hg_deathfadeout", 1)) == 1) then// or org.otrub or hg.organism.paincheck(org) or (ply:Health() <= 0) then
+		if (not ply:Alive() or not org.alive) and (math.Round(ply:GetInfoNum("hg_deathfadeout", 1)) == 1) then-- or org.otrub or hg.organism.paincheck(org) or (ply:Health() <= 0) then
 			if org.skull == 1 then
-				//ent:SetNWString("PlayerName", "Unidentifiable person")
+				-- ent:SetNWString("PlayerName", "Unidentifiable person")
 			end
 			
 			ply:ScreenFade(0, color_black, 1, 1)
@@ -1112,13 +1112,13 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 		end
 	end
 	
-	if ply and !ply:GetNetVar("headcrab") and (ply.PlayerClassName != "Gordon" or ply.armors.head != "gordon_helmet") and ply.PlayerClassName ~= "headcrabzombie" then
+	if ply and not ply:GetNetVar("headcrab") and (ply.PlayerClassName ~= "Gordon" or ply.armors.head ~= "gordon_helmet") and ply.PlayerClassName ~= "headcrabzombie" then
 		local class = dmgInfo:GetAttacker():GetClass()
 
 		if dmgInfo:GetAttacker():IsNPC() and headcrabs[class] then
 			local armors = ply:GetNetVar("Armor",{})
-			local isHelm = armors["head"] and !hg.armor["head"][armors["head"]].nodrop
-			local isMask = armors["face"] and !hg.armor["face"][armors["face"]].nodrop
+			local isHelm = armors["head"] and not hg.armor["head"][armors["head"]].nodrop
+			local isMask = armors["face"] and not hg.armor["face"][armors["face"]].nodrop
 
 			if isHelm or isMask then
 				hg.DropArmorForce(ply, isHelm and armors["head"] or armors["face"])
@@ -1135,7 +1135,7 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 		end
 	end
 
-	return !ent:IsNPC()
+	return not ent:IsNPC()
 end)
 
 hook.Add("CanEquipArmor", "HeadcrabArmorCD", function(ply, armor_name)
@@ -1353,10 +1353,10 @@ takeRagdollDamage = function(ent, dmgInfo)
 		end
 	end
 	
-	//if not dmgInfo:IsDamageType(DMG_CRUSH) then
-	//	ply:SetHealth(ply:Health() - dmgInfo:GetDamage())
-	//	if ply:Health() <= 0 and ply:Alive() then timer.Simple(0,function() if ply:Alive() then ply:Kill() end end) end
-	//end
+	-- if not dmgInfo:IsDamageType(DMG_CRUSH) then
+	--	ply:SetHealth(ply:Health() - dmgInfo:GetDamage())
+	--	if ply:Health() <= 0 and ply:Alive() then timer.Simple(0,function() if ply:Alive() then ply:Kill() end end) end
+	-- end
 end
 
 hg.takeRagdollDamage = takeRagdollDamage
@@ -1387,7 +1387,7 @@ local function velocityDamage(ent, data)
 	if speed < 350 then return end
 	if data.HitEntity.Throwable then return end
 	
-	if !data.HitEntity:IsWorld() and data.HitEntity.lasttouched and data.HitEntity.lasttouched[ent] then
+	if not data.HitEntity:IsWorld() and data.HitEntity.lasttouched and data.HitEntity.lasttouched[ent] then
 		if data.HitEntity.lasttouched[ent] + 0.5 > CurTime() then
 			return
 		end
@@ -1397,13 +1397,13 @@ local function velocityDamage(ent, data)
 	data.HitEntity.lasttouched[ent] = CurTime()
 
 	--print(data.HitObject:GetEntity():IsWorld())
-	local dmg = speed / 5350 * data.DeltaTime * ((IsValid(data.HitObject) && !data.HitObject:GetEntity():IsWorld()) && math.min(data.HitObject:GetMass() / 20, 1) || 1)
+	local dmg = speed / 5350 * data.DeltaTime * ((IsValid(data.HitObject) and not data.HitObject:GetEntity():IsWorld()) and math.min(data.HitObject:GetMass() / 20, 1) or 1)
 	dmg = dmg * math.abs(data.OurOldVelocity:GetNormalized():Dot(data.HitNormal))
-	if !data.HitObject:GetEntity():IsWorld() && !data.HitObject:GetEntity():IsRagdoll() then
-		//dmg = dmg * math.max(data.HitObject:GetMass()*(speed/50000),5)
+	if not data.HitObject:GetEntity():IsWorld() and not data.HitObject:GetEntity():IsRagdoll() then
+		-- dmg = dmg * math.max(data.HitObject:GetMass()*(speed/50000),5)
 	end
 	
-	if !ent.organism then return end
+	if not ent.organism then return end
 	if dmg * 20 < 0.1 then return end
 	dmg = dmg * 1.5
 
@@ -1482,7 +1482,7 @@ local function velocityDamage(ent, data)
 		org.owner:AddNaturalAdrenaline( math.min( dmg * 0.5, 4) )
 
 		if hitgroup == HITGROUP_HEAD then
-			local hadhelmet = org.owner.armors and org.owner.armors["head"] != nil
+			local hadhelmet = org.owner.armors and org.owner.armors["head"] ~= nil
 			
 			hg.organism.input_list.skull(org, bone, dmg * 6 * (hadhelmet and 0.2 or 1), dmgInfo)
 			
@@ -1490,10 +1490,10 @@ local function velocityDamage(ent, data)
 			
 			local neck_not_broken = org.spine3 < 0.8
 			
-			//if dmg > 0.5 then
+			-- if dmg > 0.5 then
 				hg.organism.input_list.spine3(org, bone, dmg * (math.random(4) == 1 and 1 or 0) * 3 * (hadhelmet and 0.5 or 1), dmgInfo)
-			//end
-			if dmg * 10 > 0.5 and !hadhelmet then
+			-- end
+			if dmg * 10 > 0.5 and not hadhelmet then
 				org.otrub = true
 				org.shock = org.shock + 10
 			end
@@ -1518,9 +1518,9 @@ local function velocityDamage(ent, data)
 	if org.isPly and ply then
 		hook.Run("Org Think Call", ply, org)
 		
-		if (not ply:Alive() or not org.alive) and (math.Round(ply:GetInfoNum("hg_deathfadeout", 1)) == 1) then// or org.otrub or hg.organism.paincheck(org) or (ply:Health() <= 0) then
+		if (not ply:Alive() or not org.alive) and (math.Round(ply:GetInfoNum("hg_deathfadeout", 1)) == 1) then-- or org.otrub or hg.organism.paincheck(org) or (ply:Health() <= 0) then
 			if org.skull == 1 then
-				//ent:SetNWString("PlayerName", "Unidentifiable person")
+				-- ent:SetNWString("PlayerName", "Unidentifiable person")
 			end
 			
 			ply:ScreenFade(0, color_black, 1, 1)
@@ -1529,7 +1529,7 @@ local function velocityDamage(ent, data)
 	end
 
 	timer.Create("send_info_org"..ent:EntIndex(),0.01,1,function()
-		if !IsValid(ent) then return end
+		if not IsValid(ent) then return end
 
 		hg.send_bareinfo(org)
 
@@ -1550,14 +1550,14 @@ local function velocityDamage(ent, data)
 		dmghuy = dmghuy * 0.5
 	end
 
-	//if dmghuy >= 1 then
-	//	ply:SetHealth(ply:Health() - dmghuy)
-	//	if ply:Health() <= 0 and ply:Alive() then ply:Kill() end
-	//end
+	-- if dmghuy >= 1 then
+	--	ply:SetHealth(ply:Health() - dmghuy)
+	--	if ply:Health() <= 0 and ply:Alive() then ply:Kill() end
+	-- end
 end
 
 function hg.BreakNeck(ent)
-	if !IsValid(ent) then return end
+	if not IsValid(ent) then return end
 
 	local ply = ent:IsRagdoll() and hg.RagdollOwner(ent) or ent
 	if ply:Alive() then ply:Kill() end
@@ -1699,7 +1699,7 @@ function hg.VehicleHitFunc(ent, tr, bullet, details)
 			lpos, lang, mins, maxs = detail.boxcalc(ent)
 		end
 		
-		if !lpos then continue end
+		if not lpos then continue end
 
 		local pos, ang = LocalToWorld(lpos, lang, ent:GetPos(), ent:GetAngles())
 
@@ -1778,8 +1778,8 @@ hg.vehicledetails = {
 
 hook.Add("Think", "jajaja", function()
 	if hg_developer:GetBool() then
-		for i, ent in pairs(ents.GetAll()) do
-			if !ent:IsVehicle() then continue end
+		for _, ent in ents.Iterator() do
+			if not ent:IsVehicle() then continue end
 			
 			local details = hg.GetVehicleDetails(ent)
 
@@ -1791,7 +1791,7 @@ hook.Add("Think", "jajaja", function()
 						lpos, lang, mins, maxs = detail.boxcalc(ent)
 					end
 
-					if !lpos then continue end
+					if not lpos then continue end
 
 					local pos, ang = LocalToWorld(lpos, lang, ent:GetPos(), ent:GetAngles())
 										

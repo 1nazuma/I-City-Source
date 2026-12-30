@@ -22,7 +22,7 @@ net.Receive("organism_send", function()
 	end
 
 	if ply.is_lookedat and not moreinfopls then return end
-	if !IsValid(ply) then return end
+	if not IsValid(ply) then return end
 	if spectatov_ne_trogaem and (ply == LocalPlayer():GetNWEntity("spect",nil)) and not LocalPlayer():Alive() then return end
 	
 	local old_org = table.Copy(ply.organism)
@@ -171,8 +171,8 @@ local list = {
 	{"rleg", 1, true}, 
 	{"larm", 1, true}, 
 	{"rarm", 1, true},
-	//"recoilmul",
-	//"meleespeed",
+	-- "recoilmul",
+	-- "meleespeed",
 }
 local function LerpColor(lerp, source, set)
 	return Lerp(lerp, source.r, set.r), Lerp(lerp, source.g, set.g), Lerp(lerp, source.b, set.b)
@@ -278,10 +278,10 @@ hook.Add("HUDPaint", "homigrad-organism-debug", function()
 	local new_organism = lply:Alive() and lply.new_organism or (viewmode == 1 and IsValid(spect) and spect.new_organism) or {}
 	
 	--LerpVariables(FrameTime(),organism,new_organism)
-	if !organism then return end
+	if not organism then return end
 	if not developer:GetBool() then return end
 	if not LocalPlayer():IsAdmin() then return end
-	if !hg_stats:GetBool() then return end
+	if not hg_stats:GetBool() then return end
 	local textList = getTextTable(organism)
 	local h = math.Round(ScreenScaleH(5.5))
 	local cutoff = math.floor((ScrH() - 150 - 50) / h)
@@ -310,7 +310,7 @@ hook.Add("HUDPaint", "homigrad-organism-debug", function()
 	end
 
 	local tr = hg.eyeTrace(LocalPlayer(), 10000)
-	if not hg.eyeTrace or not IsValid(LocalPlayer()) or !tr then return end
+	if not hg.eyeTrace or not IsValid(LocalPlayer()) or not tr then return end
 
 	local trent = tr.Entity
 	local organism_otherply = trent.organism or {}
@@ -440,7 +440,7 @@ local function startPlayingHit(i)
 end
 
 hook.Add("Player_Death","wowww",function(ply)
-	if ply != LocalPlayer() or #hg.hits == 0 then return end
+	if ply ~= LocalPlayer() or #hg.hits == 0 then return end
 
 	iter = #hg.hits
 	if iter > 0 then
@@ -452,11 +452,11 @@ local snd1
 local snd2
 
 hook.Add("Player Spawn","removehuys",function(ply)
-	if ply != LocalPlayer() then return end
+	if ply ~= LocalPlayer() then return end
 	hg.hits = {}
 end)
 
-/*net.Receive("tracePosesSend", function()
+--[=[net.Receive("tracePosesSend", function()
 	local tracePoses = net.ReadTable()
 	local ent = net.ReadEntity()
 	local hitBoxs = net.ReadTable()
@@ -536,7 +536,7 @@ end)
 			inf = inf,
 		})
 	--end)
-end)*/
+end)]=]
 
 function draw.RotatedText( text, x, y, font, color, ang)
 	render.PushFilterMag( TEXFILTER.ANISOTROPIC )
@@ -629,7 +629,7 @@ hook.Add("HUDPaint","homigrad-wound-debug",function()
 
 		if lply:KeyDown(IN_RELOAD) then timeHuy = nil hg.hits = {} end
 
-		if (lply:KeyDown(IN_ATTACK2) or lply:KeyDown(IN_MOVERIGHT)) and timeHuy and #hg.hits != 0 then
+		if (lply:KeyDown(IN_ATTACK2) or lply:KeyDown(IN_MOVERIGHT)) and timeHuy and #hg.hits ~= 0 then
 			if not attpressed then
 				local next_ = iter + 1
 				iter = next_ > #hg.hits and 1 or next_
@@ -640,7 +640,7 @@ hook.Add("HUDPaint","homigrad-wound-debug",function()
 			attpressed = nil
 		end
 
-		if (lply:KeyDown(IN_ATTACK) or lply:KeyDown(IN_MOVELEFT)) and timeHuy and #hg.hits != 0 then
+		if (lply:KeyDown(IN_ATTACK) or lply:KeyDown(IN_MOVELEFT)) and timeHuy and #hg.hits ~= 0 then
 			if not attpressed2 then
 				local next_ = iter - 1
 				iter = next_ < 1 and #hg.hits or next_

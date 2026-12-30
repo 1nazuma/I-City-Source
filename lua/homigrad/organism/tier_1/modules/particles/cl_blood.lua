@@ -2,7 +2,7 @@
 bloodparticles_hook = bloodparticles_hook or {}
 
 local tr = {
-	//filter = function(ent) return not ent:IsPlayer() and not ent:IsRagdoll() end
+	-- filter = function(ent) return not ent:IsPlayer() and not ent:IsRagdoll() end
 }
 
 local col_red_darker = Color(122,0,0)
@@ -95,10 +95,10 @@ local function decalBlood(pos, normal, tr, artery, owner)
 	-- я не знаю насколько большой можно делать такие таблицы... надеюсь, что это не так страшно выйдет
 
 	if artery then
-		if !hg_old_blood:GetBool() then
+		if not hg_old_blood:GetBool() then
 			local howmuch = 1
 			
-			//timer.Simple(0.1, function()
+			-- timer.Simple(0.1, function()
 				hg.bloodpositions[vec] = (hg.bloodpositions[vec] or 0) + 1
 				if hg.bloodpositions[vec] < 6 then
 					util.Decal("Arterial.Blood2"..math.Clamp(hg.bloodpositions[vec], 1, 5), pos + normal, pos - normal, owner)
@@ -107,7 +107,7 @@ local function decalBlood(pos, normal, tr, artery, owner)
 				if tr.MatType == MAT_METAL then
 					sound.Play("zbattle/blood_drop_metal.mp3", pos, math.random(10, 40), tr.MatType == MAT_METAL and math.random(100, 120) or math.random(80, 120))
 				end
-			//end)
+			-- end)
 		else
 			util.Decal("Arterial.Blood1", pos + normal, pos - normal, owner)
 			sound.Play("homigrad/blooddrip" .. math_random(1, 4) .. ".wav", pos, math.random(10, 60), tr.MatType == MAT_METAL and math.random(100, 120) or math.random(80, 120))
@@ -116,10 +116,10 @@ local function decalBlood(pos, normal, tr, artery, owner)
 			end
 		end
 	else
-		if !hg_old_blood:GetBool() then
+		if not hg_old_blood:GetBool() then
 			local howmuch = 1
 			
-			//timer.Simple(0.1, function()
+			-- timer.Simple(0.1, function()
 				hg.bloodpositions[vec] = (hg.bloodpositions[vec] or 0) + 1
 				
 				sound.Play("homigrad/blooddrip" .. math_random(1, 4) .. ".wav", pos, math.random(10, 60), tr.MatType == MAT_METAL and math.random(100, 120) or math.random(80, 120))
@@ -135,7 +135,7 @@ local function decalBlood(pos, normal, tr, artery, owner)
 					util.Decal("Blood", pos + normal, pos - normal, owner)
 				end
 
-			//end)
+			-- end)
 		else
 			util.Decal("Normal.Blood1", pos + normal, pos - normal, owner)
 			sound.Play("homigrad/blooddrip" .. math_random(1, 4) .. ".wav", pos, math.random(10, 60), tr.MatType == MAT_METAL and math.random(100, 120) or math.random(80, 120))
@@ -213,10 +213,10 @@ bloodparticles_hook[2] = function(mul)
 			local shouldhit = true
 			if IsValid(result.Entity) then
 				ph = result.Entity:TranslatePhysBoneToBone(result.PhysicsBone)
-				ph = ph != -1 and ph or 0
+				ph = ph ~= -1 and ph or 0
 				local nam = result.Entity:GetBoneName(ph)
 				
-				shouldhit = !(result.Entity.organism and hg.amputatedlimbs2[nam] and result.Entity.organism[hg.amputatedlimbs2[nam].."amputated"])
+				shouldhit = not (result.Entity.organism and hg.amputatedlimbs2[nam] and result.Entity.organism[hg.amputatedlimbs2[nam].."amputated"])
 			end
 			
 			result.Hit = result.Hit and shouldhit
@@ -226,7 +226,7 @@ bloodparticles_hook[2] = function(mul)
 				local down = result.HitNormal
 				local nextpos = (result.Normal + down):GetNormalized() * 5
 				
-				if !insolid and (part.nextput or 0) < CurTime() then
+				if not insolid and (part.nextput or 0) < CurTime() then
 					part.nextput = CurTime() + 1
 
 					decalBlood(result.HitPos, result.HitNormal, result, part.artery, part.owner)
@@ -282,7 +282,7 @@ bloodparticles_hook[2] = function(mul)
 		end
 
 		part[3] = LerpVector(0.25 * mul, part[3], vecZero)
-		if !(result.Hit) then
+		if not (result.Hit) then
 			part[3]:Add(gravvec)
 		--else
 			--part[3]:Set(vecDown * mul * (math.max(0.1, grav)))

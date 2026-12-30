@@ -23,7 +23,7 @@ SWEP.FakeBodyGroups = "000000000"
 SWEP.BarrelLength = 40
 SWEP.SUPBarrelLenght = 47
 SWEP.OpenBolt = false
-SWEP.CantFireFromCollision = false // 2 спусковых крючка все дела
+SWEP.CantFireFromCollision = false -- 2 спусковых крючка все дела
 
 SWEP.FakeViewBobBone = "ValveBiped.Bip01_L_Hand"
 SWEP.FakeViewBobBaseBone = "ValveBiped.Bip01_L_UpperArm"
@@ -233,7 +233,7 @@ local function reloadFunc(self)
 			return
 		end
 
-		if !self.drawBullet then
+		if not self.drawBullet then
 			cock(self,1)
 			self:PlayAnim(self.AnimList["finish_empty"] or "base_Fire_end", 1, false, function(self) self:SetNetVar("shootgunReload", 0) end, false, true) 
 		else

@@ -20,7 +20,8 @@ function VirusModule.InfectPlayer(ply)
         BrainDamageInterval = 2,
         NextBrainDamageTime = CurTime(),
         NextHPDamageTime = CurTime() + 5,
-        NextOxygenIssueTime = CurTime() + math.random(10, 15)
+        NextOxygenIssueTime = CurTime() + math.random(10, 15),
+        StartTime = CurTime(),
     }
     net.Start("VirusStageUpdate")
     net.WriteInt(ply.Virus.Stage, 8)
@@ -53,8 +54,9 @@ function VirusModule.UpdateVirusStage(ply)
             virus.InternalBleeding = true
             ply.organism.internalBleed = 10 
             ply.organism.otrub = true
+            local lifeId = ply._virusLifeId or 0
             timer.Simple(math.random(10, 20), function()
-                if IsValid(ply) then
+                if IsValid(ply) and ply:Alive() and (ply._virusLifeId or 0) == lifeId and ply.organism then
                     ply.organism.otrub = false
                 end
             end)
@@ -93,10 +95,11 @@ function VirusModule.ApplyVirusEffects(ply)
 
     if virus.OxygenIssues and CurTime() >= virus.NextOxygenIssueTime then
         ply.organism.o2[1] = math.max(ply.organism.o2[1] - 20, 5)
+        virus.NextOxygenIssueTime = CurTime() + 5 + math.random(10, 15)
+        local lifeId = ply._virusLifeId or 0
         timer.Simple(5, function()
-            if IsValid(ply) then
+            if IsValid(ply) and ply:Alive() and (ply._virusLifeId or 0) == lifeId and ply.organism then
                 ply.organism.o2[1] = math.min(ply.organism.o2[1] + 20, 30)
-                virus.NextOxygenIssueTime = CurTime() + math.random(10, 15)
             end
         end)
     end
@@ -107,8 +110,9 @@ function VirusModule.ApplyVirusEffects(ply)
 
     if virus.Convulsions and math.random(1, 100) <= 5 then
         ply.organism.otrub = true
+        local lifeId = ply._virusLifeId or 0
         timer.Simple(math.random(10, 20), function()
-            if IsValid(ply) then
+            if IsValid(ply) and ply:Alive() and (ply._virusLifeId or 0) == lifeId and ply.organism then
                 ply.organism.otrub = false
             end
         end)
@@ -127,7 +131,8 @@ function VirusModule.ApplyVirusConvulsions(ply)
     local virus = ply.Virus
     if virus and virus.Convulsions and virus.Stage == 5 and ply.organism.otrub then
         local character = hg.GetCurrentCharacter(ply) or ply
-        local mul = (60 - CurTime()) / 60
+        local elapsed = CurTime() - (virus.StartTime or CurTime())
+        local mul = (60 - elapsed) / 60
         if mul > 0 then
             for i = 0, character:GetPhysicsObjectCount() - 1 do
                 local phys = character:GetPhysicsObjectNum(i)
@@ -167,11 +172,13 @@ end)
 
 hook.Add("PlayerDeath", "VirusReset", function(ply)
     ply.Virus = nil
+    ply._virusLifeId = (ply._virusLifeId or 0) + 1
     --print(ply:Nick() .. " has died and the virus has been reset.")
 end)
 
 hook.Add("Org Clear", "VirusClear", function(ply)
     if IsValid(ply) and ply:IsPlayer() then
         ply.Virus = nil
+        ply._virusLifeId = (ply._virusLifeId or 0) + 1
     end
 end)

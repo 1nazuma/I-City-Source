@@ -66,7 +66,7 @@ end
 
 local showstuff = CurTime() + 5
 hook.Add("Player_Death","karmacheck",function(ply)
-    if ply != LocalPlayer() then return end
+    if ply ~= LocalPlayer() then return end
     
     showstuff = CurTime() + 5
 end)
@@ -78,7 +78,7 @@ hook.Add("HUDPaint","shownotification",function()
     if showstuff > CurTime() then
         local w, h = ScrW(), ScrH()
         local x, y = w / 2, h / 25 * 24
-        local txt = "Press F to open forgiveness menu."
+        local txt = hg.L("guilt.open_forgive_hint")
         surface.SetFont( "HomigradFontBig" )
         surface.SetTextColor(255,255,255,255)
         local w, h = surface.GetTextSize(txt)
@@ -124,7 +124,7 @@ OpenMenu = function(tbl)
         surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 
         local x, y = w / 2, h / 2
-        local txt = "Exit"
+        local txt = hg.L("common.exit")
         surface.SetFont("HomigradFont")
         surface.SetTextColor(255,255,255,255)
         local w, h = surface.GetTextSize(txt)
@@ -160,7 +160,7 @@ OpenMenu = function(tbl)
         but.ply = ply
         but.name = ply:Name()
         but.harm = harm
-        local txt = "Forgive "..but.name.."? You will forgive him "..math.Round(but.harm,1).." karma."
+        local txt = hg.L("guilt.forgive_prompt", but.name, math.Round(but.harm, 1))
         local clr = 255
         but.Paint = function(self,w,h)
             BlurBackground(self)

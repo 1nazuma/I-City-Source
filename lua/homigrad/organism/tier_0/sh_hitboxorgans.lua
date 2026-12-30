@@ -57,7 +57,7 @@ function hg.organism.ShootMatrix(ent, organs)
 				local ent = ent:IsPlayer() and ent or ent:IsRagdoll() and IsValid(hg.RagdollOwner(ent)) and hg.RagdollOwner(ent) or ent
 				local result = hook_Run("HG_OrganAvalible", ent, organ[1], organ)
 
-				if result != nil and result != true and not (ent and ent.armors and table.HasValue(ent.armors,organ[1])) then
+				if result ~= nil and result ~= true and not (ent and ent.armors and table.HasValue(ent.armors,organ[1])) then
 					continue 
 				end
 			elseif ShowOnlyArmor and ShowOnlyArmor:GetBool() then
@@ -72,8 +72,8 @@ function hg.organism.ShootMatrix(ent, organs)
 		end
 	end
 
-	//table.sort(boxs, function(a, b) return (organs[a[6]] and organs[a[6]][a[7]][2] or 0) > (organs[b[6]] and organs[b[6]][b[7]][2] or 0) end)
-	//PrintTable(boxs)
+	-- table.sort(boxs, function(a, b) return (organs[a[6]] and organs[a[6]][a[7]][2] or 0) > (organs[b[6]] and organs[b[6]][b[7]][2] or 0) end)
+	-- PrintTable(boxs)
 	return boxs, obbCenter, sphereChunk
 end
 
@@ -124,7 +124,7 @@ hook.Add("PostDrawTranslucentRenderables", "homigrad-organism", function()
 			dir:Rotate(LocalPlayer():EyeAngles())
 			local distance = math_ceil(dir:Length())
 			local start = hg.eyeTrace(lply).HitPos -- Vector(1005.879456,608.151123,-77.997421)
-			//pos, dir, size, maxpen, boxs, center, endDis, organs, ricochetable, funcInput, ...
+			-- pos, dir, size, maxpen, boxs, center, endDis, organs, ricochetable, funcInput, ...
 			local endPos, hitBoxs, inputHole, outputHole = hg.organism.Trace(start, dir, 1, 0, boxs, pos, sphere, organs, false, hg.organism.Trace_Bullet, organs)
 			--render.DrawWireframeBox(endPos, angZero, -box, box)
 			

@@ -8,9 +8,9 @@ hook.Add("HG.InputMouseApply", "ChangeZoom", function(tbl)
 
 	delta = Lerp(FrameTime() * 5, delta, 0)
 
-	if IsAiming(ply) then
+	if hg.IsAiming(ply) then
 		delta = input.WasMousePressed(MOUSE_WHEEL_UP) and delta + 1 * (FrameTime() / engine.TickInterval()) or input.WasMousePressed(MOUSE_WHEEL_DOWN) and delta - 1 * (FrameTime() / engine.TickInterval()) or delta
-		//tbl.cmd:SetMouseWheel(0)
+		-- tbl.cmd:SetMouseWheel(0)
 		if LocalPlayer():KeyDown(IN_WALK) then
 			delta = delta - tbl.y / 24
 			tbl.y = 0
@@ -18,13 +18,13 @@ hook.Add("HG.InputMouseApply", "ChangeZoom", function(tbl)
 	end
 end)
 
-function IsAimingNoScope(ply)
+function hg.IsAimingNoScope(ply)
 	local wep = ply:GetActiveWeapon()
 
 	return IsValid(wep) and ishgweapon(wep) and hg.KeyDown(ply, IN_ATTACK2) and wep:CanUse()
 end
 
-function IsAiming(ply)
+function hg.IsAiming(ply)
 	local wep = ply:GetActiveWeapon()
 
 	return IsValid(wep) and ishgweapon(wep) and hg.KeyDown(ply, IN_ATTACK2) and wep.attachments and wep:HasAttachment("sight","optic")
@@ -54,18 +54,20 @@ SWEP.rot = 37
 SWEP.FOVMin = 3.5
 SWEP.FOVMax = 10
 SWEP.blackoutsize = 2500
-function surface.DrawTexturedRectRotatedHuy(x, y, w, h, rot, offsetX, offsetY, rotHuy)
+local function drawTexturedRectRotatedOffset(x, y, w, h, rot, offsetX, offsetY, rotHuy)
 	rotHuy = rotHuy or 0
-	local newX = x + offsetX * math.sin(math.rad(rot))
-	local newY = x + offsetX * math.cos(math.rad(rot))
-	local newX = newX + offsetY * math.cos(math.rad(rot))
-	local newY = newY - offsetY * math.sin(math.rad(rot))
+	local rad = math.rad(rot)
+	local s = math.sin(rad)
+	local c = math.cos(rad)
+	local newX = x + offsetX * s + offsetY * c
+	local newY = y + offsetX * c - offsetY * s
 	surface.DrawTexturedRectRotated(newX, newY, w, h, rot + rotHuy)
 end
 
-function surface.DrawTexturedRectRotatedPoint(x, y, w, h, rot, x0, y0)
-	local c = math.cos(math.rad(rot))
-	local s = math.sin(math.rad(rot))
+local function drawTexturedRectRotatedPoint(x, y, w, h, rot, x0, y0)
+	local rad = math.rad(rot)
+	local c = math.cos(rad)
+	local s = math.sin(rad)
 	local newx = y0 * s - x0 * c
 	local newy = y0 * c + x0 * s
 	surface.DrawTexturedRectRotated(x + newx, y + newy, w, h, rot)
@@ -91,7 +93,7 @@ local function DrawCA(rx, gx, bx, ry, gy, by, mater)
 	render.DrawScreenQuadEx(-bx / 2, -by / 2, w + bx, h + by)
 end
 
-lodset = false
+local lodset = false
 
 local hg_optimise_scopes = GetConVar("hg_optimise_scopes") or CreateClientConVar("hg_optimise_scopes", "1", true, false, "Enable this if scoping makes your fps cry (1 - lowers quality of props around you, 2 - \"disables\" main render)", 0, 2)
 local hg_show_hitposmuzzle = ConVarExists("hg_show_hitposmuzzle") and GetConVar("hg_show_hitposmuzzle") or CreateClientConVar("hg_show_hitposmuzzle", "0", false, false, "shows weapons crosshair, work only ведьма admin rank or sv_cheats 1")
@@ -205,9 +207,9 @@ function SWEP:DoRT()
 	mat:SetTexture("$basetexture", rtmat)
 	
 	if hg_show_hitposmuzzle:GetBool() and lply:IsAdmin() then
-		//cam.Start3D()
+		-- cam.Start3D()
 			render.DrawLine(pos,point, Color( 255, 255, 255 ))
-		//cam.End3D()
+		-- cam.End3D()
 	end
 
 	local firstPerson = lply == GetViewEntity()
@@ -216,7 +218,7 @@ function SWEP:DoRT()
 	local anghuy = localhuy:Angle()
 	local dist = pos:Distance(view.origin)
 	--ang[3] = ang[3] - 90--lply:EyeAngles()[3] + self.AdditionalAng[3]
-	//ang[3] = ang//lply:EyeAngles()[3] //+ self.AdditionalAng[3]
+	-- ang[3] = ang//lply:EyeAngles()[3] //+ self.AdditionalAng[3]
 	--ang[3] = view.angles[3]
 	
 	local mul = 4 * self.ZoomFOV / 7 * (self.scopedef and 400 / self.scope_blackout or 1)
@@ -310,17 +312,17 @@ function SWEP:DoRT()
 			local blackout = self.blackoutsize * 0.75
 			surface.SetDrawColor(255, 255, 255, 255)
 			surface.SetMaterial(self.perekrestie)
-			surface.DrawTexturedRectRotatedHuy(0, 0, (self.sizeperekrestie * rtsize / 512) / ((self.perekrestieSize and 4 ) or self.ZoomFOV / 3), (self.sizeperekrestie * rtsize / 512) / ((self.perekrestieSize and 4 ) or self.ZoomFOV / 3), 0, y / (scrh / ScrH()), x / (scrw / ScrW()), self.rot)
+			drawTexturedRectRotatedOffset(0, 0, (self.sizeperekrestie * rtsize / 512) / ((self.perekrestieSize and 4 ) or self.ZoomFOV / 3), (self.sizeperekrestie * rtsize / 512) / ((self.perekrestieSize and 4 ) or self.ZoomFOV / 3), 0, y / (scrh / ScrH()), x / (scrw / ScrW()), self.rot)
 
 			surface.SetDrawColor(100, 100, 100)
 			surface.SetMaterial(self.scopemat)
-			surface.DrawTexturedRectRotatedHuy(0, 0, blackout * rtsize / 512 * 2 + 512, blackout * rtsize / 512 * 2 + 512, 0, (ScrH() - y / (scrh / ScrH()) - rtsize / 2) * distMul * 1 + rtsize / 2, (ScrW() - x / (scrw / ScrW()) - rtsize / 2) * distMul * 1 + rtsize / 2)
+			drawTexturedRectRotatedOffset(0, 0, blackout * rtsize / 512 * 2 + 512, blackout * rtsize / 512 * 2 + 512, 0, (ScrH() - y / (scrh / ScrH()) - rtsize / 2) * distMul * 1 + rtsize / 2, (ScrW() - x / (scrw / ScrW()) - rtsize / 2) * distMul * 1 + rtsize / 2)
 			surface.SetDrawColor(0, 0, 0, 255)
 			surface.SetMaterial(self.scopemat)
 			local x1 = x * math.atan(math.rad(math.cos(CurTime()) * 1))
 			local y1 = y * math.atan(math.rad(math.sin(CurTime()) * 1))
-			surface.DrawTexturedRectRotatedHuy(0, 0, blackout * 0.75 * rtsize / 512 + 512, blackout * rtsize / 512 * 0.75 + 512, 0, (y1 * 1 / (scrh / ScrH())) * distMul + rtsize / 2, (x1 * 1 / (scrw / ScrW()) * distMul) + rtsize / 2)
-			surface.DrawTexturedRectRotatedHuy(0, 0, blackout * 0.75 * rtsize / 512 + 512, blackout * rtsize / 512 * 0.75 + 512, 0, -diffa[2] * 2 * distMul + rtsize / 2, -diffa[1] * 2 * distMul + rtsize / 2)
+			drawTexturedRectRotatedOffset(0, 0, blackout * 0.75 * rtsize / 512 + 512, blackout * rtsize / 512 * 0.75 + 512, 0, (y1 * 1 / (scrh / ScrH())) * distMul + rtsize / 2, (x1 * 1 / (scrw / ScrW()) * distMul) + rtsize / 2)
+			drawTexturedRectRotatedOffset(0, 0, blackout * 0.75 * rtsize / 512 + 512, blackout * rtsize / 512 * 0.75 + 512, 0, -diffa[2] * 2 * distMul + rtsize / 2, -diffa[1] * 2 * distMul + rtsize / 2)
 			if self.SightDrawFunc then self:SightDrawFunc() end
 			if optic and foundatt.SightDrawFunc then foundatt.SightDrawFunc(self) end
 			if fadeT then drawScopeCloseOverlay(self.scopemat, fadeT) end
@@ -416,7 +418,7 @@ function SWEP:DoHolo()
 end
 
 local blured
-// ПОЙНТ ТЫ НУБ ПОЛНЫЙ
+-- ПОЙНТ ТЫ НУБ ПОЛНЫЙ
 --local hg_blur_holo = GetConVar("hg_blur_holo") or CreateClientConVar("hg_blur_holo", "1", true, false, "Disable this if holo blur makes your fps cry.", 0, 1)
 
 local invcolor = Color(0,0,0,0)
@@ -434,11 +436,11 @@ hook.Add("PostDrawTranslucentRenderables","stencil-test-holo2",function()
 	local hitPos = eyePos + ang:Forward() * 2624
 	
 	if blured ~= self.holo then
-		// МОЙ ДРУГ ТОЛЬКО С ПРОЦЕССОРОМ НЕ МОГ ИГРАТЬ НОРМАЛЬНО С ГОЛОГРАФАМИ!!!!
-		// ТЫ ОЧЕНЬ ПЛОХОЙ!!! И НУЫЫЫЫЫ																							|\_/|
-		// Короче я пофиксил какашку, теперь блюр один раз на изменение текстуры, теперь смешных приколов фпс падений не будет. |'.'|
-		// ПЛЫВ ПЛЫВ ПЛЫВ																										|	|
-		// ЭТО САМЫЙ БОЛЬШОЙ КОМЕНТАРИЙ ХЕХЕХЕХЕХЕЕХ																		   	|___|
+		-- МОЙ ДРУГ ТОЛЬКО С ПРОЦЕССОРОМ НЕ МОГ ИГРАТЬ НОРМАЛЬНО С ГОЛОГРАФАМИ!!!!
+		-- ТЫ ОЧЕНЬ ПЛОХОЙ!!! И НУЫЫЫЫЫ																							|\_/|
+		-- Короче я пофиксил какашку, теперь блюр один раз на изменение текстуры, теперь смешных приколов фпс падений не будет. |'.'|
+		-- ПЛЫВ ПЛЫВ ПЛЫВ																										|	|
+		-- ЭТО САМЫЙ БОЛЬШОЙ КОМЕНТАРИЙ ХЕХЕХЕХЕХЕЕХ																		   	|___|
 		render.PushRenderTarget( exampleRT )
 			render.OverrideAlphaWriteEnable( true, true )
 
@@ -534,7 +536,7 @@ hook.Add("PostDrawTranslucentRenderables","stencil-test-holo2",function()
 
 			surface.SetDrawColor(self.colorholo or color_white)
 			surface.SetMaterial(self.holo)
-			surface.DrawTexturedRectRotatedPoint(x,y,size * 2 * self.holo_size,size * 2 * self.holo_size,-anghuy[2],-0,0)
+			drawTexturedRectRotatedPoint(x, y, size * 2 * self.holo_size, size * 2 * self.holo_size, -anghuy[2], 0, 0)
 
 		cam.End2D()
 		render.PopFilterMag()

@@ -8,13 +8,7 @@ function PLAYER:LegAttack()
     if self:GetNWBool("TauntStopMoving", false) then return end
     if hook.Run( "PlayerCanLegAttack", self ) == false then return end
 
-	local handClass = "weapon_hands_sh"
-	if self:HasWeapon("weapon_hg_coolhands") then
-		handClass = "weapon_hg_coolhands"
-	else
-		handClass = "weapon_hands_sh"
-	end
-
+    local handClass = "weapon_hands_sh"
     local hands = self:GetWeapon(handClass)
     if not IsValid(hands) then
         self:Notify("Where is your hands swep???", 1, "WHERE YOUR HANDS AT??", 0)
@@ -38,7 +32,7 @@ function PLAYER:LegAttack()
     self:PlayCustomAnims(anim, true, speed, true, animstopAdjust, {
         [0.12] = function(self)
             if hg.GetCurrentCharacter(self):IsRagdoll() then return end
-            if !self:IsOnGround() then self:PlayCustomAnims("") return end
+            if not self:IsOnGround() then self:PlayCustomAnims("") return end
             local ang = self:EyeAngles()
             ang[1] = 0
 
@@ -55,7 +49,7 @@ function PLAYER:LegAttack()
         end,
         [0.21] = function(self)
             if hg.GetCurrentCharacter(self):IsRagdoll() then return end
-            if !self:IsOnGround() then self:PlayCustomAnims("") return end
+            if not self:IsOnGround() then self:PlayCustomAnims("") return end
             local ang = self:EyeAngles()
             if ang[1] > 55 and not (self:KeyDown(IN_DUCK) or self:Crouching()) then
 				self:ViewPunch(vpang)
@@ -77,7 +71,7 @@ function PLAYER:LegAttack()
         end,
         [0.33] = function(self) -- kick moment
             if hg.GetCurrentCharacter(self):IsRagdoll() then return end
-            if !self:IsOnGround() then self:PlayCustomAnims("") return end
+            if not self:IsOnGround() then self:PlayCustomAnims("") return end
             local ang = self:EyeAngles()
             ang[1] = 0
 
@@ -103,7 +97,7 @@ function PLAYER:LegAttack()
             end
             
             local entss = {}--ents.FindInBox( tr.HitPos + rad, tr.HitPos - rad )
-            if !table.HasValue(entss, tr.Entity) then
+            if not table.HasValue(entss, tr.Entity) then
                 entss[#entss+1] = tr.Entity
             end
             local soundplayed = false
@@ -132,7 +126,7 @@ function PLAYER:LegAttack()
                 if IsValid(ent) and not blacklist[ent] then
                     local normal = ang:Forward()
                     local phys = ent:GetPhysicsObjectNum(tr.PhysicsBone or 0)
-                    if !ent:IsPlayer() and not IsValid(phys) then continue end
+                    if not ent:IsPlayer() and not IsValid(phys) then continue end
                     if not soundplayed then
                         soundplayed = true
 
@@ -157,6 +151,8 @@ function PLAYER:LegAttack()
 					MaxPenLenGlobal = 1
                     hg.AddForceRag(ent, tr.PhysicsBone or 0, normal * dmg * 1000, 0.25)
                     ent:TakeDamageInfo(dmginfo)
+                    PenetrationGlobal = nil
+                    MaxPenLenGlobal = nil
                     
                     if IsValid(phys) then
                         phys:ApplyForceOffset(normal * dmg * 200, tr.HitPos)
@@ -175,13 +171,13 @@ function PLAYER:LegAttack()
 
                         ent:SetVelocity(normal * 150)
                     end
-                    if hgIsDoor(ent) and !ent:GetNoDraw() then
+                    if hgIsDoor(ent) and not ent:GetNoDraw() then
                         ent.HP = ent.HP or 200
                         ent.HP = ent.HP - dmg * (tr.MatType == MAT_METAL and 1 or 2)
                         ent:EmitSound( "physics/wood/wood_crate_impact_hard" .. math.random(1,4) .. ".wav" )
                         
                         if DoorIsOpen(ent) then
-                            if !DoorIsOpen2(ent) then
+                            if not DoorIsOpen2(ent) then
                                 ent:FastOpenDoor(self, 5, true)
                                 --ent:Use(self)
                                 local oldname = self:GetName()

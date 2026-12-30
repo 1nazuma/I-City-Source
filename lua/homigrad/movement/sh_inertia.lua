@@ -69,7 +69,7 @@ local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vect
 			return
 		end
 
-		if !hg.RagdollCombatInUse(ply) and (IsValid(ply.FakeRagdoll) or IsValid(ply:GetNWEntity("FakeRagdollOld"))) then
+		if not hg.RagdollCombatInUse(ply) and (IsValid(ply.FakeRagdoll) or IsValid(ply:GetNWEntity("FakeRagdollOld"))) then
 			if IsValid(ply.FakeRagdoll) then
 				cmd:SetForwardMove(0)
 				cmd:SetSideMove(0)
@@ -261,9 +261,9 @@ local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vect
 			vel2 = 1
 		end
 
-		local change = math.abs(math.AngleDifference(calc_vector2d_angle(ply.LastVelocity), calc_vector2d_angle(vel))) // * (SERVER and 0 or 5)
+		local change = math.abs(math.AngleDifference(calc_vector2d_angle(ply.LastVelocity), calc_vector2d_angle(vel))) -- * (SERVER and 0 or 5)
 
-		if ply.LastVelocity == vel and ply.LastChangeVelocity then // this is so bullshit but it works
+		if ply.LastVelocity == vel and ply.LastChangeVelocity then -- this is so bullshit but it works
 			change = ply.LastChangeVelocity
 		end
 
@@ -337,20 +337,20 @@ local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vect
 
 			local consmul = math.Clamp(((consciousness - 1) * 4 + 1), 0.1, 1)
 
-			//if(water_level > 0)then
-			//	ply.CurrentFrictionMul = math.Approach(ply.CurrentFrictionMul, 0.2, delta_time * ply.FrictionLoseMul * water_level)
-			//else
-				// ply.CurrentFrictionMul = math.Approach(ply.CurrentFrictionMul, consmul, delta_time * ply.FrictionGainMul * (consmul < ply.CurrentFrictionMul and 100 or 10))
-			//end
+			-- if(water_level > 0)then
+			--	ply.CurrentFrictionMul = math.Approach(ply.CurrentFrictionMul, 0.2, delta_time * ply.FrictionLoseMul * water_level)
+			-- else
+				-- ply.CurrentFrictionMul = math.Approach(ply.CurrentFrictionMul, consmul, delta_time * ply.FrictionGainMul * (consmul < ply.CurrentFrictionMul and 100 or 10))
+			-- end
 
 			ply.CurrentFrictionMul = 0.5 / hg_inertiamul:GetFloat()
 			ply.InertiaBlend = ply.InertiaBlend * ply.CurrentFrictionMul
 
 			-- local new_inertia = LerpVector(0.5^(delta_time * ply.InertiaBlend), ply.MovementInertia, inertia_to)
 			-- local new_inertia = LerpVector(1 - 0.5^(delta_time * ply.InertiaBlend), ply.MovementInertia, inertia_to)
-			//local new_inertia = approach_vector(ply.MovementInertia, inertia_to, 1000)//SERVER and delta_time * ply.InertiaBlend * ply:Ping() / 100 or delta_time * ply.InertiaBlend)
-			//local new_inertia = approach_vector_smooth(ply.MovementInertia, inertia_to, hg.lerpFrameTime2(0.075, delta_time))
-			if !ply:OnGround() then
+			-- local new_inertia = approach_vector(ply.MovementInertia, inertia_to, 1000)//SERVER and delta_time * ply.InertiaBlend * ply:Ping() / 100 or delta_time * ply.InertiaBlend)
+			-- local new_inertia = approach_vector_smooth(ply.MovementInertia, inertia_to, hg.lerpFrameTime2(0.075, delta_time))
+			if not ply:OnGround() then
 				ply.MovementInertia = ply.LastVelocity	
 			end
 
@@ -360,10 +360,10 @@ local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vect
 
 			local inertia_len = math.sqrt(ply.MovementInertia.x * ply.MovementInertia.x + ply.MovementInertia.y * ply.MovementInertia.y)
 
-			/*if (SERVER or (ply.huy or 0) < SysTime()) and inertia_len > 10 then
+			--[=[if (SERVER or (ply.huy or 0) < SysTime()) and inertia_len > 10 then
 				if CLIENT then ply.huy = SysTime() + engine.ServerFrameTime() end
 				print(new_inertia, inertia_to)
-			end*/
+			end]=]
 
 			local forward_move, side_move = calc_forward_side_moves(ply.MovementInertia, ply_angles)
 
@@ -389,13 +389,13 @@ local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vect
 		k = k * (org.pelvis == 1 and 0.4 or 1)
 		k = k * ((IsValid(ply:GetNetVar("carryent")) or IsValid(ply:GetNetVar("carryent2"))) and math.Clamp(50 / math.max(ply:GetNetVar("carrymass", 0) + ply:GetNetVar("carrymass2", 0), 1), 0.5, 1) or 1)
 		k = k * math.Clamp(20 / ((org.pain or 0) + 1), 0.01, 1)
-		//k = k * (ishgweapon(wep) and not wep:IsPistolHoldType() and not wep:ReadyStance() and 0.75 or 1)
+		-- k = k * (ishgweapon(wep) and not wep:IsPistolHoldType() and not wep:ReadyStance() and 0.75 or 1)
 
 		local slwdwn = ply:GetNetVar("slowDown", 0)
 		if(slwdwn > 0)then
-			//if(SERVER)then
-				//ply:SetNetVar("slowDown", math.Approach(slwdwn, 0, delta_time * 250))
-			//end
+			-- if(SERVER)then
+				-- ply:SetNetVar("slowDown", math.Approach(slwdwn, 0, delta_time * 250))
+			-- end
 			k = k * math.Clamp((250 - slwdwn) / 250, 0.75, 1)
 		end
 
@@ -489,7 +489,7 @@ local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vect
 		if hg_divejump:GetBool() then
 			ply.lastInDuck = ply:KeyPressed(IN_DUCK) and CurTime() or ply.lastInDuck or 0
 			ply.lastInJump = ply:KeyPressed(IN_JUMP) and CurTime() or ply.lastInJump or 0
-			if(SERVER && rag == ply && (ply.lastInJump + 0.1 > CurTime()) && (ply.lastInDuck + 0.1 > CurTime()))then
+			if(SERVER and rag == ply and (ply.lastInJump + 0.1 > CurTime()) and (ply.lastInDuck + 0.1 > CurTime()))then
 				local force = ply:GetAimVector() * 400
 				force[3] = 0
 				local torso = ply:TranslateBoneToPhysBone(ply:LookupBone("ValveBiped.Bip01_Spine2"))
@@ -535,7 +535,7 @@ local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vect
 --\\ Remove sandbox jump boost
 	local gamemod = engine.ActiveGamemode()
 	hook.Add("PlayerSpawn", "RemoveSandboxJumpBoost", function(ply)
-		if (gamemod != "sandbox") then return end
+		if (gamemod ~= "sandbox") then return end
 
 		local PLAYER = baseclass.Get("player_sandbox")
 
@@ -556,7 +556,7 @@ local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vect
 		ply.NowCrouched = cmd:KeyDown(IN_DUCK)
 		ply.OldCrouched = ply.OldCrouched or cmd:KeyDown(IN_DUCK)
 
-		if not ply:OnGround() and ply:WaterLevel() < 2 and ply:GetMoveType() == MOVETYPE_WALK and ply.OldCrouched != ply.NowCrouched then
+		if not ply:OnGround() and ply:WaterLevel() < 2 and ply:GetMoveType() == MOVETYPE_WALK and ply.OldCrouched ~= ply.NowCrouched then
 			cmd:AddKey(IN_DUCK)
 		end
 

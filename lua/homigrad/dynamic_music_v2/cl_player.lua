@@ -67,10 +67,10 @@ end
 hg.DynamicMusicV2.Player.GetTrack = GetTrack
 
 function hg.DynamicMusicV2.Player.SetupLayers()
-    if !IsValid(lply) then return end
+    if not IsValid(lply) then return end
     local Track = GetTrack()
     
-    if !Track then return end
+    if not Track then return end
     
     hg.DynamicMusicV2.Player.Stop(true)
     local amount = table.Count(Track.Layers)
@@ -86,28 +86,28 @@ function hg.DynamicMusicV2.Player.SetupLayers()
 end
 
 function hg.DynamicMusicV2.Player.Stop(overide)
-    if !IsValid(lply) then return end
+    if not IsValid(lply) then return end
 
     for k,v in ipairs(layers) do
-        if !IsValid(v[2]) then continue end
+        if not IsValid(v[2]) then continue end
         v[2]:Stop()
     end
     table.Empty(layers)
 
-    if !overide then
+    if not overide then
         hg.DynamicMusicV2.Player.CurrentTrack = "None"
         hg.DynamicMusicV2.Player.State = DYNAMIC_MUSIC_STOP
     end
 end
 
 local function LayerFadeOut(channel)
-    if !IsValid(channel) then return end
+    if not IsValid(channel) then return end
     local l_volume = LerpFT(0.02, channel:GetVolume(), 0)
     channel:SetVolume(l_volume)
 end
 
 local function LayerFade(channel, volume, howfast)
-    if !IsValid(channel) then return end
+    if not IsValid(channel) then return end
     local l_volume = LerpFT( howfast or 0.02, channel:GetVolume(), volume or 1)
     channel:SetVolume(l_volume)
 end
@@ -132,9 +132,9 @@ end
 --hg.DynamicMusicV2.Player.Start( "final_heartbeat" )
 
 function hg.DynamicMusicV2.Player.Think()
-    if !IsValid(lply) then return end
+    if not IsValid(lply) then return end
 
-    if hg.DynamicMusicV2.Player.State != DYNAMIC_MUSIC_PLAY then
+    if hg.DynamicMusicV2.Player.State ~= DYNAMIC_MUSIC_PLAY then
         for i = 1, #layers do
             local layer = layers[i]
             LayerFadeOut(layer[2])
@@ -143,7 +143,7 @@ function hg.DynamicMusicV2.Player.Think()
 
     local Track = GetTrack()
 
-    if !Track then return end
+    if not Track then return end
 
     local Preset = Track["Presets"][Track.SelectPreset(lply)]
     for i = 1, #layers do

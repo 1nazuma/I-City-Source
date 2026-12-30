@@ -19,7 +19,7 @@ SWEP.FakeBodyGroups = "000000000"
 SWEP.BarrelLength = 40
 SWEP.SUPBarrelLenght = 47
 SWEP.OpenBolt = true
-SWEP.CantFireFromCollision = false // 2 спусковых крючка все дела
+SWEP.CantFireFromCollision = false -- 2 спусковых крючка все дела
 
 SWEP.FakeViewBobBone = "ValveBiped.Bip01_L_Hand"
 SWEP.FakeViewBobBaseBone = "ValveBiped.Bip01_L_UpperArm"
@@ -96,7 +96,7 @@ local math_random = math.random
 local vecfull = Vector(1,1,1)
 
 local function HideMag(model, unhide)
-	if !IsValid(model) then return end
+	if not IsValid(model) then return end
 
 	local vec = unhide and vecfull or vector_origin
 

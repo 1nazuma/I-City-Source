@@ -115,8 +115,10 @@ function MODE:GiveEquipment()
 
 			ply:SetPlayerClass(ply:Team() == 1 and "Combine" or "Rebel")
 
-			timer.Simple(0.1,function()
-				ply.noSound = false
+			timer.Simple(0.1, function()
+				if IsValid(ply) then
+					ply.noSound = false
+				end
 			end)
 
 			ply:SetSuppressPickupNotices(false)
@@ -144,19 +146,20 @@ function MODE:EndRound()
 			team1 = team1 + 1
 		end
 	end
-	if team0 > team1 then
+	if team0 == 0 and team1 == 0 then
+		winnerteam = 3 -- everybody died
+	elseif team0 > team1 then
 		winnerteam = 0 -- rebel wins
 	elseif team1 > team0 then
 		winnerteam = 1 -- combine winds
-	elseif team0 == team1 then
+	else
 		winnerteam = 2 -- draw
-	elseif team0 == 0 and team1 == 0 then
-		winnerteam = 3 -- everybody died
 	end
 	--print("Endround winnerteam ", winnerteam)
 	self:ClearPlayerRoles()
-	timer.Simple(2,function()
+	timer.Simple(2, function()
 		net.Start("hl2dm_roundend")
+			net.WriteInt(winnerteam, 3)
 		net.Broadcast()
 	end)
 end

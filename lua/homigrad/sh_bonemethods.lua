@@ -182,21 +182,21 @@ end
 local dtime
 function hg.HomigradBones(ply, dtime)
 	--if !IsValid(ply) or !ply:IsPlayer() or !ply:Alive() or IsValid(ply.FakeRagdoll) then return end
-	if !IsValid(ply) or !ply:IsPlayer() or !ply:Alive() then return end
+	if not IsValid(ply) or not ply:IsPlayer() or not ply:Alive() then return end
 
 	local dist = CLIENT and LocalPlayer():GetPos():Distance(ply:GetPos()) or 0
 	local drawdistance = CLIENT and hg_anims_draw_distance:GetInt() or 0
 	local time = CurTime()
 	
-	if CLIENT and (!ply.shouldTransmit or ply.NotSeen) then return end
+	if CLIENT and (not ply.shouldTransmit or ply.NotSeen) then return end
 
 	local dtime2 = SysTime() - (ply.timeFrameasd or (SysTime() - 1))
-	local fps = CLIENT and (hg_anim_fps:GetInt() != 0 and hg_anim_fps:GetInt() or 99999) or 15
+	local fps = CLIENT and (hg_anim_fps:GetInt() ~= 0 and hg_anim_fps:GetInt() or 99999) or 15
 	
 	if CLIENT and (dtime2 < 1 / fps) then return end
 	if SERVER and dtime2 < 0.2 then return end
 	
-	//dtime = dtime2
+	-- dtime = dtime2
 	ply.timeFrameasd = SysTime()
 
 	hook_Run("Bones", ply, dtime2)
@@ -219,7 +219,7 @@ function hg.HomigradBones(ply, dtime)
 		ent:SetFlexWeight(blink, set)
 	end--]]
 	
-	if ply.organism and ply.IsBerserk and ply:IsBerserk() and !IsValid(ply.FakeRagdoll) and ply.organism.llegamputated and ply.organism.rlegamputated then
+	if ply.organism and ply.IsBerserk and ply:IsBerserk() and not IsValid(ply.FakeRagdoll) and ply.organism.llegamputated and ply.organism.rlegamputated then
 		hg.bone.Set(ply, 0, -vector_up * 15, angle_zero, "berserk", 0.01, dtime2)
 	end
 
@@ -231,7 +231,7 @@ function hg.HomigradBones(ply, dtime)
 	
 	for bone, tbl in pairs(ply.manipulated) do
 		for layer, tbl in pairs(tbl.layers) do
-			if (tbl.lastset != time) then
+			if (tbl.lastset ~= time) then
 				if tbl.Pos:IsEqualTol(vector_origin, 0.01) and tbl.Ang:IsEqualTol(angle_zero, 0.01) then
 					ply.manipulated[bone] = nil
 
@@ -375,7 +375,7 @@ function hg.get_unmanipulated_bones(ply, bone, matmodify)--set bone to 0 for the
 	local ang = ply:GetManipulateBoneAngles(bone)
 
 	local parent = ply:GetBoneParent(bone)
-	parent = parent != -1 and parent or 0
+	parent = parent ~= -1 and parent or 0
 	local mat = ply:GetBoneMatrix(bone)
 	local matp = ply:GetBoneMatrix(parent)
 
@@ -421,7 +421,7 @@ function hg.bone.Set(ply, lookup_name, vec, ang, layer, lerp, dtime2)
 	
 	layer = layer or "unspecified"
 
-	if layer and layer != "all" then
+	if layer and layer ~= "all" then
 		createLayer(ply, layer, boneID)
 		
 		if lerp then

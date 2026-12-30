@@ -74,14 +74,14 @@ local ExpTypes = {
 			local forceadd = force * frac * 50000
 
 			if enta.organism then
-				local behindwall = tr.Entity != enta and tr.MatType != MAT_GLASS
+				local behindwall = tr.Entity ~= enta and tr.MatType ~= MAT_GLASS
 				if IsValid(enta.organism.owner) and enta.organism.owner:IsPlayer() then
 					hg.ExplosionDisorientation(enta, 5 * frac / (behindwall and 3 or 1), 6 * frac / (behindwall and 3 or 1))
 					hg.RunZManipAnim(enta.organism.owner, "shieldexplosion")
 				end
 			end
 
-			if tr.Entity != enta then forceadd = forceadd / 5 continue end
+			if tr.Entity ~= enta then forceadd = forceadd / 5 continue end
 
 			if enta:IsPlayer() then
 				hg.AddForceRag(enta, 0, forceadd * 0.5, 0.5)
@@ -136,7 +136,7 @@ local ExpTypes = {
 		local index = Ent:EntIndex()
 
 		timer.Create("GrenadeCheck_" .. index, 0, 0, function()
-			if !IsValid(Ent) then
+			if not IsValid(Ent) then
 				timer.Remove("GrenadeCheck_" .. index)
 			end
 			coroutine.resume(co)
@@ -181,14 +181,14 @@ local ExpTypes = {
 			local forceadd = force * frac * 50000
 
 			if enta.organism then
-				local behindwall = tr.Entity != enta and tr.MatType != MAT_GLASS
+				local behindwall = tr.Entity ~= enta and tr.MatType ~= MAT_GLASS
 				if IsValid(enta.organism.owner) and enta.organism.owner:IsPlayer() and not behindwall then
 					hg.ExplosionDisorientation(enta, 5 * frac, 6 * frac)
 					hg.RunZManipAnim(enta.organism.owner, "shieldexplosion")
 				end
 			end
 
-			if tr.Entity != enta then forceadd = forceadd / 5 continue end
+			if tr.Entity ~= enta then forceadd = forceadd / 5 continue end
 
 
 			if enta:IsPlayer() then
@@ -244,7 +244,7 @@ local ExpTypes = {
 		local index = Ent:EntIndex()
 
 		timer.Create("GrenadeCheck_" .. index, 0, 0, function()
-			if !IsValid(Ent) then
+			if not IsValid(Ent) then
 				timer.Remove("GrenadeCheck_" .. index)
 			end
 			coroutine.resume(co)
@@ -288,14 +288,14 @@ local ExpTypes = {
 			local forceadd = force * frac * 50000
 
 			if enta.organism then
-				local behindwall = tr.Entity != enta and tr.MatType != MAT_GLASS
+				local behindwall = tr.Entity ~= enta and tr.MatType ~= MAT_GLASS
 				if IsValid(enta.organism.owner) and enta.organism.owner:IsPlayer() and not behindwall then
 					hg.ExplosionDisorientation(enta, 5 * frac, 6 * frac)
 					hg.RunZManipAnim(enta.organism.owner, "shieldexplosion")
 				end
 			end
 
-			if tr.Entity != enta then forceadd = forceadd / 5 continue end
+			if tr.Entity ~= enta then forceadd = forceadd / 5 continue end
 
 
 			if enta:IsPlayer() then
@@ -349,7 +349,7 @@ hook.Add("EntityTakeDamage", "ExplosiveDamage", function( target, dmginfo )
 		if (rnd and rnd.name == "coop" and dmginfo:IsDamageType(DMG_BLAST_SURFACE + DMG_BLAST + DMG_BURN + DMG_BULLET + DMG_BUCKSHOT + DMG_AIRBOAT) or dmginfo:IsDamageType(DMG_BLAST_SURFACE + DMG_BLAST + DMG_BURN)) and not target.babahnut then
 			target.hp = target.hp or 50
 			target.hp = target.hp - (dmginfo:GetDamage() / (dmginfo:IsDamageType(DMG_BURN) and 12.5 or 0.5))
-			if target.hp <= 0 and ( !target.Volume or target.Volume > 0 ) and not target.babahnut then
+			if target.hp <= 0 and ( not target.Volume or target.Volume > 0 ) and not target.babahnut then
 				local tbl = expItems[target:GetModel()]
 				target.babahnut = true
 				

@@ -12,7 +12,7 @@ end
 
 hook.Add("PlayerUse", "ZManipUseAnim", function(ply, ent)
 	--print(ent,ent.Use)
-	if IsValid(ent) and !ent:IsRagdoll() and ent.Use and (!ply.ZManipInteractCD or ply.ZManipInteractCD < CurTime()) and !hgIsDoor(ent) then
+	if IsValid(ent) and not ent:IsRagdoll() and ent.Use and (not ply.ZManipInteractCD or ply.ZManipInteractCD < CurTime()) and not hgIsDoor(ent) then
 		if string.find(ent:GetClass(), "prop") or string.find(ent:GetClass(), "breakable") or string.find(ent:GetClass(), "ladder") then return end
 		ply.ZManipInteractCD = CurTime() + 0.95
 		ply.ZManipOldUse = ply:KeyDown(IN_USE)
@@ -26,7 +26,7 @@ hook.Add("PlayerUse", "ZManipUseAnim", function(ply, ent)
 end)
 
 hook.Add("Player Think", "ZManipSwimAnim", function(ply, time, dtime)
-	if ply:WaterLevel() > 0 and !ply:IsOnGround() and ply:GetVelocity():LengthSqr() > 3000 and (!ply.ZManipSwimCD or ply.ZManipSwimCD < CurTime()) then
+	if ply:WaterLevel() > 0 and not ply:IsOnGround() and ply:GetVelocity():LengthSqr() > 3000 and (not ply.ZManipSwimCD or ply.ZManipSwimCD < CurTime()) then
 		ply.ZManipSwimCD = CurTime() + 0.95
 		if not (ply:WaterLevel() > 2) then
 			local snd = math.random(1,11)

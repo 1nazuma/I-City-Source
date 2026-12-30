@@ -402,19 +402,19 @@ local function OpenMenu()
 		surface.SetDrawColor(criRed)
 		surface.DrawRect(0, headerH - 3, w, 3)
 
-		draw.SimpleText("CRISIS RESPONSE", "CRI_Huge", w * 0.5 + 4, headerH * 0.5 + 4, criShadow, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		draw.SimpleText("CRISIS RESPONSE", "CRI_Huge", w * 0.5, headerH * 0.5, criRed, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("mode.criresp.title"), "CRI_Huge", w * 0.5 + 4, headerH * 0.5 + 4, criShadow, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("mode.criresp.title"), "CRI_Huge", w * 0.5, headerH * 0.5, criRed, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		draw.SimpleText("Z-CITY", "CRI_Med", w * 0.99, headerH - ScreenScale(8), criRedDark, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 
 		if self.state == "waiting" then
 			local wa = math.ease.OutCubic(math.Clamp((CurTime() - (self.waitingAt or 0) - 0.3) / 0.7, 0, 1))
 			local yoff = (1 - wa) * h * 0.03
 
-			draw.SimpleText("WAITING FOR PLAYERS", "CRI_Title", w / 2, h * 0.42 + yoff, ColorAlpha(criWhite, 255 * wa), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			draw.SimpleText(hg.L("mode.criresp.waiting"), "CRI_Title", w / 2, h * 0.42 + yoff, ColorAlpha(criWhite, 255 * wa), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 			draw.SimpleText(readyN .. " / " .. readyT, "CRI_Huge", w / 2, h * 0.54 + yoff, ColorAlpha(criRed, 255 * wa), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 			local left = math.max(0, (zb.ROUND_BEGIN or 0) - CurTime())
-			draw.SimpleText("THE ROUND WILL START IN " .. string.FormattedTime(left, "%02i:%02i"), "CRI_Med", w / 2, h * 0.66 + yoff, ColorAlpha(criDim, 200 * wa), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			draw.SimpleText(hg.L("mode.criresp.starting_in", string.FormattedTime(left, "%02i:%02i")), "CRI_Med", w / 2, h * 0.66 + yoff, ColorAlpha(criDim, 200 * wa), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
 
@@ -459,10 +459,11 @@ local function OpenMenu()
 		top:SetTall(ScreenScale(16))
 		top:DockMargin(0, 0, 0, 10)
 		top.Paint = function(self, w, h)
-			draw.SimpleText(string.upper(title), "CRI_Med", w / 2, h / 2, criWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			local upperFn = string.utf8upper or string.upper
+			draw.SimpleText(upperFn(title), "CRI_Med", w / 2, h / 2, criWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 
-		local back = SmallButton(top, "< Back", function() Switch("main") end)
+		local back = SmallButton(top, hg.L("mode.criresp.back"), function() Switch("main") end)
 		back:SetWide(ScreenScale(50))
 		back:Dock(LEFT)
 		return top
@@ -498,10 +499,10 @@ local function OpenMenu()
 		end
 
 		for i, data in ipairs({
-			{"Start Game", StartGame},
-			{"Settings", function() Switch("settings") end},
-			{"Customization", function() Switch("custom") end},
-			{"How to Play", function() Switch("howto") end},
+			{hg.L("mode.criresp.start_game"), StartGame},
+			{hg.L("menu.settings"), function() Switch("settings") end},
+			{hg.L("menu.appearance"), function() Switch("custom") end},
+			{hg.L("mode.criresp.how_to_play"), function() Switch("howto") end},
 		}) do
 			local b = vgui.Create("DButton", scr)
 			b:SetText("")
@@ -534,7 +535,8 @@ local function OpenMenu()
 				end
 
 				local col = Color(Lerp(hv, 225, criRed.r), Lerp(hv, 225, criRed.g), Lerp(hv, 225, criRed.b), alpha)
-				draw.SimpleText(string.upper(data[1]), "CRI_MenuItem", 12 + hv * ScreenScale(14) + xoff, h / 2 + yoff, col, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+				local upperFn = string.utf8upper or string.upper
+				draw.SimpleText(upperFn(data[1]), "CRI_MenuItem", 12 + hv * ScreenScale(14) + xoff, h / 2 + yoff, col, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
 				surface.SetDrawColor(criRed.r, criRed.g, criRed.b, math.min(255 * hv, alpha))
 				surface.DrawRect(12 + xoff, h - 5 + yoff, w * 0.45 * hv, 3)
@@ -554,7 +556,7 @@ local function OpenMenu()
 
 	builders.settings = function()
 		local scr = ScreenBase()
-		TopBar(scr, "Settings")
+		TopBar(scr, hg.L("menu.settings"))
 
 		local box = vgui.Create("DPanel", scr)
 		box:Dock(FILL)
@@ -564,7 +566,7 @@ local function OpenMenu()
 			draw.RoundedBox(8, w / 2 - bw / 2 - 16, 0, bw + 32, h, criPanel)
 		end
 
-		local musicRow = CriRow(box, "MENU MUSIC")
+		local musicRow = CriRow(box, hg.L("mode.criresp.menu_music"))
 		CriToggle(musicRow, function() return cv_music:GetBool() end, function()
 			RunConsoleCommand("criresp_menumusic", cv_music:GetBool() and "0" or "1")
 			timer.Simple(0, function()
@@ -572,7 +574,7 @@ local function OpenMenu()
 			end)
 		end)
 
-		local volRow = CriRow(box, "MUSIC VOLUME")
+		local volRow = CriRow(box, hg.L("mode.criresp.music_volume"))
 		CriArrows(volRow,
 			function() return 11 end,
 			function() return math.Round(cv_musicvol:GetInt() / 10) end,
@@ -585,7 +587,7 @@ local function OpenMenu()
 			function() return cv_musicvol:GetInt() .. "%" end)
 
 		if LocalPlayer():IsAdmin() then
-			local capRow = CriRow(box, "ALLOW MORE THAN 20 PLAYERS")
+			local capRow = CriRow(box, hg.L("mode.criresp.allow_over20"))
 			CriToggle(capRow, function()
 				return GetConVar("criresp_over20"):GetBool()
 			end, function()
@@ -599,7 +601,7 @@ local function OpenMenu()
 			note:DockMargin(4, 0, 4, 0)
 			note:SetFont("CRI_Small")
 			note:SetTextColor(criDim)
-			note:SetText("When disabled only 20 players can join the round, the rest become spectators.")
+			note:SetText(hg.L("mode.criresp.over20_note"))
 			note:SetWrap(true)
 			note:SetAutoStretchVertical(true)
 		end
@@ -610,7 +612,7 @@ local function OpenMenu()
 
 	builders.custom = function()
 		local scr = ScreenBase()
-		TopBar(scr, "Customization")
+		TopBar(scr, hg.L("menu.appearance"))
 
 		local primaries = MODE.SWATPrimaries or {}
 		local gearlist = MODE.SWATGear or {}
@@ -638,7 +640,7 @@ local function OpenMenu()
 		units:DockMargin(0, 0, 10, 0)
 		units.Paint = nil
 
-		CriBar(units, "Special Units")
+		CriBar(units, hg.L("mode.criresp.special_units"))
 
 		local swatCard = vgui.Create("DButton", units)
 		swatCard:Dock(TOP)
@@ -726,7 +728,7 @@ local function OpenMenu()
 		end
 
 		preview.PaintOver = function(self, w, h)
-			draw.SimpleText("HOLD LMB TO ROTATE", "CRI_Small", w / 2, h - 8, criDim, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+			draw.SimpleText(hg.L("mode.criresp.rotate_hint"), "CRI_Small", w / 2, h - 8, criDim, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
 		end
 
 		local pent = preview.Entity
@@ -749,7 +751,7 @@ local function OpenMenu()
 
 		local tileSize = ScreenScale(52)
 
-		CriBar(rightC, "Primary Weapon")
+		CriBar(rightC, hg.L("mode.criresp.primary_weapon"))
 
 		local pgrid = vgui.Create("DIconLayout", rightC)
 		pgrid:Dock(TOP)
@@ -770,7 +772,7 @@ local function OpenMenu()
 			tile:SetSize(tileSize, tileSize + ScreenScale(14))
 		end
 
-		CriBar(rightC, "Equipment - " .. slots .. " slots")
+		CriBar(rightC, hg.L("mode.criresp.equipment_slots", slots))
 
 		local ggrid = vgui.Create("DIconLayout", rightC)
 		ggrid:Dock(TOP)
@@ -805,7 +807,7 @@ local function OpenMenu()
 			--draw.SimpleText("SELECTED: " .. GearCount() .. " / " .. slots .. "  (HANDCUFFS AND SIDEARM ARE ALWAYS ISSUED)", "CRI_Small", 0, h / 2, criDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 		end
 
-		local applyBtn = BoxButton(rightC, "Apply", function()
+		local applyBtn = BoxButton(rightC, hg.L("common.apply"), function()
 			local num = IsValid(preview.Entity) and preview.Entity:GetNumBodyGroups() or 0
 			local t = {}
 			for k = 0, num - 1 do t[k + 1] = groups[k] or 0 end
@@ -841,10 +843,10 @@ local function OpenMenu()
 		top:SetTall(ScreenScale(16))
 		top:DockMargin(10, 10, 10, 6)
 		top.Paint = function(self, w, h)
-			draw.SimpleText("HOW TO PLAY", "CRI_Med", 0, h / 2, criRed, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw.SimpleText(hg.L("mode.criresp.how_to_play"), "CRI_Med", 0, h / 2, criRed, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 		end
 
-		local back = SmallButton(top, "< Back", function() Switch("main") end)
+		local back = SmallButton(top, hg.L("mode.criresp.back"), function() Switch("main") end)
 		back:SetWide(ScreenScale(44))
 		back:Dock(RIGHT)
 
@@ -969,10 +971,6 @@ song = song or nil
 songfade = songfade or 0
 
 function MODE:RenderScreenspaceEffects()
-	if (menuShownAt or 0) + 1 < CurTime() then
-		zb.RemoveFade()
-	end
-
 	if zb.ROUND_BEGIN + 85 < CurTime() then
 		if songfade <= 0.01 and IsValid(song) then
 			song:Stop()

@@ -8,7 +8,7 @@ BlurBackground = hg.DrawBlur
 
 function PANEL:Paint( w, h )
 
-    local text = "Time to Rock The Vote"
+    local text = hg.L("rtv.title")
 
 	BlurBackground(self)
 

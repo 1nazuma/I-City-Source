@@ -181,7 +181,7 @@ hook.Add("Player Disconnected", "removeshits", function()
 end)
 
 hook.Add("radialOptions", "DislocatedJoint", function()
-    if !lply:Alive() or !lply.organism or lply.organism.otrub then return end
+    if not lply:Alive() or not lply.organism or lply.organism.otrub then return end
 	if (lply.tried_fixing_limb or 0) > CurTime() then return end
 	local org = lply.organism
 	if org.pain > 60 then return end
@@ -212,7 +212,7 @@ hook.Add("radialOptions", "DislocatedJoint", function()
 end)
 
 hook.Add("radialOptions", "DislocatedJoint2", function()
-    if !lply:Alive() or !lply.organism or lply.organism.otrub then return end
+    if not lply:Alive() or not lply.organism or lply.organism.otrub then return end
 	if (lply.tried_fixing_limb or 0) > CurTime() then return end
 	local org = lply.organism
 	if org.pain > 60 then return end
@@ -243,7 +243,7 @@ hook.Add("radialOptions", "DislocatedJoint2", function()
 end)
 
 hook.Add("radialOptions", "DislocatedJaw", function()
-    if !lply:Alive() or !lply.organism or lply.organism.otrub then return end
+    if not lply:Alive() or not lply.organism or lply.organism.otrub then return end
 	if (lply.tried_fixing_limb or 0) > CurTime() then return end
 	local org = lply.organism
 	if org.pain > 60 then return end
@@ -276,13 +276,13 @@ end)
 hook.Add("PostRender", "screenshot_think", function()
 	local org = lply.organism
 	
-	if not org or not org.brain or org.otrub or !lply:Alive() then return end
+	if not org or not org.brain or org.otrub or not lply:Alive() then return end
 	
 	local part = CurTime() - alivestart
-	//print(part)
-	if part % 60 > 59 and (screened != math.Round(part / 60, 0)) then
+	-- print(part)
+	if part % 60 > 59 and (screened ~= math.Round(part / 60, 0)) then
 		screened = math.Round(part / 60, 0)
-		//gui.HideGameUI()
+		-- gui.HideGameUI()
 
 		if gui.IsGameUIVisible() or gui.IsConsoleVisible() or IsValid(vgui.GetHoveredPanel()) then return end
 
@@ -293,7 +293,7 @@ hook.Add("PostRender", "screenshot_think", function()
 			w = ScrW(),
 			h = ScrH(),
 			quality = 1,
-			//alpha = false
+			-- alpha = false
 		} )
 
 		if not data then return end
@@ -316,7 +316,7 @@ local lerpedbrain = 0
 hook.Add("Post Post Pre Post Processing", "ShowScreens", function()
 	local org = lply.organism
 	
-	if !lply:Alive() then return end
+	if not lply:Alive() then return end
 	if not org or not org.brain then return end
 
 	local part = CurTime() - braindeathstart
@@ -326,7 +326,7 @@ hook.Add("Post Post Pre Post Processing", "ShowScreens", function()
 	if show_multiki then
 		lerpedbrain = LerpFT(0.05, lerpedbrain, org.brain)
 		local time = 40 - (lerpedbrain - 0.1) * 20
-		if part % time > time / 3 and curscreen <= #screens and screens[curscreen] and !screens[curscreen]:IsError() then
+		if part % time > time / 3 and curscreen <= #screens and screens[curscreen] and not screens[curscreen]:IsError() then
 			switch = true
 			local part2 = math.ease.InOutSine(math.sin(((part % time) - time / 3) / (time / 3 * 2) * math.pi))
 			lerpedpart = LerpFT(0.1, lerpedpart, part2)
@@ -358,10 +358,10 @@ hook.Add("Post Post Pre Post Processing", "organism-effects", function()
 	local organism = lply:Alive() and lply.organism or (viewmode == 1 and IsValid(spect) and spect.organism) or {}
 	local new_organism = lply:Alive() and lply.new_organism or (viewmode == 1 and IsValid(spect) and spect.new_organism) or {}
 
-	//hg.DrawAffliction(0, 0, 100, 100, 1, "pale")
+	-- hg.DrawAffliction(0, 0, 100, 100, 1, "pale")
 
 	if organism.owner == LocalPlayer() then
-		if new_organism.otrub and !old then
+		if new_organism.otrub and not old then
 			hook.Run("HG_OnOtrub", new_organism.owner)
 		end
 		
@@ -403,8 +403,8 @@ hook.Add("Post Post Pre Post Processing", "organism-effects", function()
 	local adrenK = math.min(math.max(1 + adrenaline, 1), 1.2)
 
 	if org.otrub then
-		//DrawMotionBlur(0.1, 1., 0.1)
-		//lply:ScreenFade( SCREENFADE.IN, clr_black2, 2, 0.5 )
+		-- DrawMotionBlur(0.1, 1., 0.1)
+		-- lply:ScreenFade( SCREENFADE.IN, clr_black2, 2, 0.5 )
 	end
 	
 	--maybe 56, 30?
@@ -414,7 +414,7 @@ hook.Add("Post Post Pre Post Processing", "organism-effects", function()
 	if otrub or ((fakeTimer and fakeTimer - 2 > CurTime()) and GetConVar("hg_deathfadeout"):GetBool()) then
 		--if otrub or (fakeTimer and fakeTimer - 2 > CurTime()) then
 		clr_black1.a = math.Clamp(pain / 50 * 255, 250, 255)
-		//lply:ScreenFade( SCREENFADE.IN, clr_black2, 2, 0.5 )
+		-- lply:ScreenFade( SCREENFADE.IN, clr_black2, 2, 0.5 )
 		--lply:ScreenFade( SCREENFADE.IN, Color(0,0,0,255), 2, 0.5 )
 		
 		if isnumber(zb.ROUND_STATE) and (zb.ROUND_STATE ~= 1) then
@@ -466,27 +466,27 @@ hook.Add("Post Post Pre Post Processing", "organism-effects", function()
 			ang1[1] = math.cos(time) + math.sin(time * 0.5) + math.sin((time - 5) * 1.1)
 			ang1[2] = math.sin(time) + math.cos(time * 0.5) + math.sin((time + 1) * 1.1)
 			ViewPunch(ang1 * mul * 0.125)
-			//ViewPunch2(ang1 * mul * 1 * 0.25)
+			-- ViewPunch2(ang1 * mul * 1 * 0.25)
 
-			//local ang = lply:EyeAngles()
-			//lply:SetEyeAngles(ang - ang1 * 0.01)
+			-- local ang = lply:EyeAngles()
+			-- lply:SetEyeAngles(ang - ang1 * 0.01)
 
 			ang2[3] = math.Rand(-15,15) * mul
-			//SetViewPunchAngles(ang2)
-			//ViewPunch(ang1 * mul * 1)
+			-- SetViewPunchAngles(ang2)
+			-- ViewPunch(ang1 * mul * 1)
 		end
 	end
 
 
-	//pain = math.abs(math.cos(CurTime())) * 40
+	-- pain = math.abs(math.cos(CurTime())) * 40
 	if (pain > 0) or (hurt > 0) or (immobilization > 0) or (brain > 0) then
 		local k = ((hurt + immobilization / 15) / 2)
 		--DrawToyTown(1, k * ScrH())
 		local newpain = pain - 10
 		if newpain > 0 then
-			//surface.SetDrawColor(0, 0, 0, (newpain / 20) * 255 - math.ease.InOutCirc(math.abs(math.cos(CurTime()))) * 50)
-			//surface.SetMaterial(pain_mat)
-			//surface.DrawTexturedRect(-1, -1, ScrW()+1, ScrH()+1)
+			-- surface.SetDrawColor(0, 0, 0, (newpain / 20) * 255 - math.ease.InOutCirc(math.abs(math.cos(CurTime()))) * 50)
+			-- surface.SetMaterial(pain_mat)
+			-- surface.DrawTexturedRect(-1, -1, ScrW()+1, ScrH()+1)
 			local blur = math.max((newpain / 30 + brain * 10),0) / 30
 			if blur > 0 then
 				DrawMaterialOverlay( "sprites/mat_jack_hmcd_scope_aberration", blur )
@@ -496,7 +496,7 @@ hook.Add("Post Post Pre Post Processing", "organism-effects", function()
 	hg_potatopc = hg_potatopc or hg.ConVars.potatopc
 	local potato = hg_potatopc:GetBool()
 	if (k1 > 0) or (k2 > 0) or (k3 > 0) or brain > 0 then
-		if !potato then
+		if not potato then
 			DrawToyTown(2, (k3 * 3 + k2 * 1 + brain * 10) * ScrH() / 2)
 		else
 
@@ -510,7 +510,7 @@ hook.Add("Post Post Pre Post Processing", "organism-effects", function()
 		DrawMaterialOverlay( "particle/warp4_warp_noz", -(analgesia - 0.5) * math.sin(CurTime()) * 5 / 150 )
 	end
 
-	/*
+	--[=[
 
 	local amt = (math.cos(addtime) + math.sin(addtime * 3) + math.sin(addtime * 2)) / 90
 	local amt2 = (math.sin(addtime) + math.cos(addtime * 5) + math.sin(addtime * 6)) / 90
@@ -526,18 +526,18 @@ hook.Add("Post Post Pre Post Processing", "organism-effects", function()
 	blindoverlay:SetMatrix("$basetexturetransform", mat)
 	surface.DrawTexturedRect(0, 0, ScrW(), ScrH())
 
-	*/
+	]=]
 
 	tabblood["$pp_colour_colour"] = Lerp(FrameTime() * 30, tabblood["$pp_colour_colour"], (blood / 5000) * (potato and (blood / 5000) or 1) + (math.max(org.analgesia - 1, 0) * math.sin(CurTime()) * 5))
-	//tabblood["$pp_colour_contrast"] = Lerp(FrameTime() * 30, tabblood["$pp_colour_contrast"], health < 80 and math.max(1.5 * ( 1 - math.min(health / 50, 1) ), 1 ) or 1)
+	-- tabblood["$pp_colour_contrast"] = Lerp(FrameTime() * 30, tabblood["$pp_colour_contrast"], health < 80 and math.max(1.5 * ( 1 - math.min(health / 50, 1) ), 1 ) or 1)
 	tabblood["$pp_colour_brightness"] = Lerp(FrameTime() * 30, tabblood["$pp_colour_brightness"], (potato and (blood / 5000 - 1) / 2 or 0) )
-	tabblood["$pp_colour_addb"] = !org.otrub and ((potato and k2 / 5 or 0)) or 0
-	//tabblood["$pp_colour_addg"] = k2 / 15
-	//tabblood["$pp_colour_addr"] = k2 / 15
+	tabblood["$pp_colour_addb"] = not org.otrub and ((potato and k2 / 5 or 0)) or 0
+	-- tabblood["$pp_colour_addg"] = k2 / 15
+	-- tabblood["$pp_colour_addr"] = k2 / 15
 	--tab["$pp_colour_brightness"] = k1 > 1 and -(k1 - 1) / 20 or 0
 	--tab["$pp_colour_contrast"] = k1 > 1 and -(k1 - 1) / 10 + 1 or 1
 	--DrawBloom( 0.80, 2, 9, 9, 1, 1, 1, 1, 1 )
-	//DrawColorModify(tab)
+	-- DrawColorModify(tab)
 	
 	DrawColorModify(tabblood)
 
@@ -587,8 +587,8 @@ hook.Add("Post Post Pre Post Processing", "organism-effects", function()
 		surface.SetDrawColor(0,0,0,255)
 		if amtflashed and amtflashed > 0.1 and amtflashed < 0.8 and ent.Blinking > 0.1 then
 			surface.DrawRect(-1, -1,ScrW() + 1,ScrH() + 1)
-			//surface.DrawRect(-1,-1,ScrW()+1,ent.Blinking * ScrH())
-			//surface.DrawRect(-1,ScrH() + 1,ScrW()+1,-ent.Blinking * ScrH())
+			-- surface.DrawRect(-1,-1,ScrW()+1,ent.Blinking * ScrH())
+			-- surface.DrawRect(-1,ScrH() + 1,ScrW()+1,-ent.Blinking * ScrH())
 		end
 	end
 end)
@@ -601,7 +601,7 @@ hook.Add("OnNetVarSet","wounds_netvar",function(index, key, var)
 		if IsValid(ent) then
 			if ent.wounds then
 				for i = 1, #ent.wounds do
-					if !var or !var[i] then continue end
+					if not var or not var[i] then continue end
 					var[i][5] = ent.wounds[i][5]
 				end
 			end
@@ -658,11 +658,11 @@ function hg.applyFountain(pos, ang, mul, mul2, forward, ent)
 		if math.random(2) == 1 then return end
 		hg.addBloodPart2(pos, ang:Forward() * forward * 0.5 + VectorRand(-25,25) * mul2, nil, nil, nil, nil, true, nil, ent)
 		hg.addBloodPart2(pos + VectorRand(-1,1), ang:Forward() * forward * 0.25 + VectorRand(-10,10) * mul2, nil, nil, nil, nil, true, nil, ent)
-		//hg.addBloodPart2(pos + VectorRand(-1,1), ang:Forward() * forward * 0.25 + VectorRand(-10,10) * mul2, nil, nil, nil, nil, true, nil, ent)
+		-- hg.addBloodPart2(pos + VectorRand(-1,1), ang:Forward() * forward * 0.25 + VectorRand(-10,10) * mul2, nil, nil, nil, nil, true, nil, ent)
 	else
 		hg.addBloodPart(pos, ang:Forward() * forward * 2 * math.abs(math.sin(CurTime() * 3) + math.cos(CurTime() * 5) + math.sin(CurTime() * 2) + 4) * 0.1 + ang:Right() * 15 * (math.sin(CurTime()) * 1) + ang:Right() * math.sin(CurTime() * 2) * 15 + VectorRand(-3, 3),nil,nil,nil,true)
 		hg.addBloodPart(pos + VectorRand(-1,1), ang:Forward() * 55 + VectorRand(-25,25) * mul2,nil,nil,nil,nil, nil, ent)
-		//hg.addBloodPart(pos + VectorRand(-1,1), ang:Forward() * 55 + VectorRand(-25,25) * mul2,nil,nil,nil,nil, nil, ent)
+		-- hg.addBloodPart(pos + VectorRand(-1,1), ang:Forward() * 55 + VectorRand(-25,25) * mul2,nil,nil,nil,nil, nil, ent)
 	end
 end
 
@@ -678,7 +678,6 @@ local checkpulsebones = {
 local hg_blood_fps = ConVarExists("hg_blood_fps") and GetConVar("hg_blood_fps") or CreateClientConVar("hg_blood_fps", 24, true, nil, "fps to draw blood", 12, 165)
 
 local pitchAddClasses = {
-	["furry"] = 20,
 	["headcrabzombie"] = -60
 }
 local muffedClasses = {
@@ -699,13 +698,13 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 
 	local org = ent.organism
 
-	if !org then return end
+	if not org then return end
 
 	if org and org.pulse and org.o2 and org.o2[1] then
 		local pulse = org.heartbeat
 		org.pulsethink = org.pulsethink or 0
 		local speed = math.Clamp(org.heartbeat / 60, 1, 3.3) * 0.5 * (org.o2[1] < 8 and 0 or 1)
-		org.pulsethink = org.pulsethink + (org.heartbeat > 1 and 1 or 0) * (org.holdingbreath and 0 or 1) * FrameTime() * 5.6 * (speed) * (org.lungsfunction and 1 or 0) * ((org.alive and !ent.headexploded) and 1 or 0)
+		org.pulsethink = org.pulsethink + (org.heartbeat > 1 and 1 or 0) * (org.holdingbreath and 0 or 1) * FrameTime() * 5.6 * (speed) * (org.lungsfunction and 1 or 0) * ((org.alive and not ent.headexploded) and 1 or 0)
 		
 		local torso = hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine2")
 		--local chest = hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine1")
@@ -727,7 +726,7 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 				nextTorsoBoneUpdate[ent] = now + TORSO_BONE_UPDATE_INTERVAL
 				ent:ManipulateBoneScale(torso, vecTorso)
 			end
-			//ent:ManipulateBoneAngles(torso, Angle(0, amt, 0))
+			-- ent:ManipulateBoneAngles(torso, Angle(0, amt, 0))
 
 			vecTorso[1] = 0
 			vecTorso[2] = amt * 2
@@ -793,7 +792,7 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 	local org = ent.organism or {}
 	local owner = ent
 	
-	local beatsPerSecond = math.max(min(30 / math.max(org.pulse or 70,2), 4), 0.1) * (!hg_old_blood:GetBool() and 0.3 or 1)
+	local beatsPerSecond = math.max(min(30 / math.max(org.pulse or 70,2), 4), 0.1) * (not hg_old_blood:GetBool() and 0.3 or 1)
 	
 	if org.pulse and org.heartbeat > 30 and (org.lastpulse or 0) + (1 / math.Clamp(org.heartbeat, 1, 600)) * 60 < CurTime() then
 		org.lastpulse = CurTime()
@@ -804,9 +803,9 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 		local carryent = lply:GetNetVar("carryent")
 		local carrybone = lply:GetNetVar("carrybone")
 		local cantcheck = org.CantCheckPulse
-		local checkingplayer = (IsValid(carryent) and carryent.organism == ply.organism and !cantcheck and checkpulsebones[carryent:GetBoneName(carryent:TranslateBoneToPhysBone(carrybone))])
+		local checkingplayer = (IsValid(carryent) and carryent.organism == ply.organism and not cantcheck and checkpulsebones[carryent:GetBoneName(carryent:TranslateBoneToPhysBone(carrybone))])
 		
-		if dist < 64 * 64 and ((ply == lply and !checkingplayer) or checkingplayer) then
+		if dist < 64 * 64 and ((ply == lply and not checkingplayer) or checkingplayer) then
 			local vol = checkingplayer and 2 or ((pain > 60 and ply == lply) and 1 or (pulse > 200 and ((200 - 95) / 50 + 0.12 - (pulse - 200) / 1000) or pulse > 95 and (pulse - 95) / 50 + 0.12 or 0.12))
 			if not checkingplayer then
 				vol = math.Clamp(vol, 0, 0.7) * hg_heartbeat_volume:GetFloat()
@@ -877,9 +876,9 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 				if wound[5] + beatsPerSecond < time then
 					if seen and hg.LookupBoneCached(ent, wound[4]) then
 						local bone = wound[4]
-						local should = !(hg.amputatedlimbs2[bone] and org[hg.amputatedlimbs2[bone].."amputated"])
+						local should = not (hg.amputatedlimbs2[bone] and org[hg.amputatedlimbs2[bone].."amputated"])
 
-						if !should then continue end
+						if not should then continue end
 
 						local mat = ent:GetBoneMatrix(hg.LookupBoneCached(ent, bone))
 						if not mat then return end
@@ -896,7 +895,7 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 							hg.addBloodPart(pos, VectorRand(-15, 15), nil, size, size, false, nil, ent)
 						end
 
-						wound[5] = time + (water and 2 or (math.Rand(0, 1) * (!hg_old_blood:GetBool() and 0.5 or 1) / wound[1] * 15))
+						wound[5] = time + (water and 2 or (math.Rand(0, 1) * (not hg_old_blood:GetBool() and 0.5 or 1) / wound[1] * 15))
 					else
 						local pos = ent:GetPos()
 
@@ -907,7 +906,7 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 							hg.addBloodPart(pos, VectorRand(-15, 15), nil, size, size, false, nil, ent)
 						end
 
-						wound[5] = time + (water and 2 or (math.Rand(0, 1) * (!hg_old_blood:GetBool() and 0.5 or 1) / wound[1] * 15))
+						wound[5] = time + (water and 2 or (math.Rand(0, 1) * (not hg_old_blood:GetBool() and 0.5 or 1) / wound[1] * 15))
 					end
 				end
 			end
@@ -924,9 +923,9 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 					if seen and hg.LookupBoneCached(ent, wound[4]) then
 						local bone = wound[4]
 
-						local should = !(hg.amputatedlimbs2[bone] and org[hg.amputatedlimbs2[bone].."amputated"])
+						local should = not (hg.amputatedlimbs2[bone] and org[hg.amputatedlimbs2[bone].."amputated"])
 
-						if !should then continue end
+						if not should then continue end
 						
 						local mat = ent:GetBoneMatrix(hg.LookupBoneCached(ent, bone))
 						if not mat then return end
@@ -1011,13 +1010,13 @@ local vecFull = Vector(1, 1, 1)
 
 function hg.GoreCalc(ent, ply)
 	local org = ent.new_organism or ent.organism
-	if !org then return end
+	if not org then return end
 
 	for bone, nam in pairs(limbs) do
-		if !org[bone.."amputated"] then
+		if not org[bone.."amputated"] then
 			local bon = hg.LookupBoneCached(ent, nam)
 
-			if !ent:GetManipulateBoneScale(bon):IsEqualTol(vecFull, 0.01) then
+			if not ent:GetManipulateBoneScale(bon):IsEqualTol(vecFull, 0.01) then
 				ent:ManipulateBoneScale(bon, vecFull)
 			end
 
@@ -1037,11 +1036,11 @@ function hg.GoreCalc(ent, ply)
 
 		local fem = ThatPlyIsFemale(ent) and 1 or 0
 		
-		if !modelPlacements[fem][nam] then continue end
+		if not modelPlacements[fem][nam] then continue end
 
 		local pos, ang = LocalToWorld(modelPlacements[fem][nam][1], modelPlacements[fem][nam][2], mat2:GetTranslation(), mat2:GetAngles())
 		
-		if !IsValid(headboom_mdl) then
+		if not IsValid(headboom_mdl) then
 			headboom_mdl = ClientsideModel(grub)
 			headboom_mdl:SetNoDraw(true)
 			headboom_mdl:SetSubMaterial(0, "models/flesh")
@@ -1068,8 +1067,8 @@ hook.Add("HG.InputMouseApply","zzzzzzzzzzzzbrain_death",function(tbl)
 		
 		local amt = lply.organism.brain / 0.3
 
-		local xa = Lerp(1 * amt,tbl.x,prank[#prank][1])// + math.sin(CurTime() / 5) * amt * 10
-		local ya = Lerp(1 * amt,tbl.y,prank[#prank][2])// + math.cos(CurTime() / 5) * math.sin(CurTime() / 2) * amt * 10
+		local xa = Lerp(1 * amt,tbl.x,prank[#prank][1])-- + math.sin(CurTime() / 5) * amt * 10
+		local ya = Lerp(1 * amt,tbl.y,prank[#prank][2])-- + math.cos(CurTime() / 5) * math.sin(CurTime() / 2) * amt * 10
 
 		tbl.angle.pitch = math.Clamp(tbl.angle.pitch + tbl.y / 100 + ya / 100, -89, 89)
 		tbl.angle.yaw = tbl.angle.yaw - tbl.x / 100 - xa / 100

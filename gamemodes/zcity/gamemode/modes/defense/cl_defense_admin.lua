@@ -34,24 +34,15 @@ surface.CreateFont("Defense_AdminInfo", {
 })
 
 local function DrawBackgroundBlur(panel)
-    local x, y = panel:LocalToScreen(0, 0)
-    local scrW, scrH = ScrW(), ScrH()
-    
-    surface.SetDrawColor(0, 0, 0, 150)
-    surface.SetMaterial(Material("pp/blurscreen"))
-    
-    for i = 1, 5 do
-        Material("pp/blurscreen"):SetFloat("$blur", (i / 3) * 4)
-        Material("pp/blurscreen"):Recompute()
-        render.UpdateScreenEffectTexture()
-        surface.DrawTexturedRect(-x, -y, scrW, scrH)
+    if hg and hg.DrawBlur and IsValid(panel) then
+        hg.DrawBlur(panel, 5)
     end
-    
+
     surface.SetDrawColor(0, 0, 0, 180)
     surface.DrawRect(0, 0, panel:GetWide(), panel:GetTall())
 end
 
-function CreateAdminWaveMenu(subMode, currentWave, totalWaves, isActive)
+local function CreateAdminWaveMenu(subMode, currentWave, totalWaves, isActive)
     if IsValid(adminWaveMenu) then 
         adminWaveMenu:Remove() 
     end
@@ -95,13 +86,13 @@ function CreateAdminWaveMenu(subMode, currentWave, totalWaves, isActive)
         surface.SetDrawColor(ADMIN_MENU.PRIMARY_COLOR)
         surface.DrawOutlinedRect(0, 0, w, h, 2)
         
-        draw.SimpleText("DEBUG", "Defense_AdminTitle", w/2, 25, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("mode.defense.admin.debug"), "Defense_AdminTitle", w/2, 25, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         
 
-        local status = isActive and "Active" or "Prepare"
-        draw.SimpleText("Wave now: " .. currentWave .. " / " .. totalWaves, "Defense_AdminText", w/2, 70, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
-        draw.SimpleText("Sub-Mode: " .. subMode, "Defense_AdminText", w/2, 95, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
-        draw.SimpleText("Status: " .. status, "Defense_AdminText", w/2, 120, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
+        local status = isActive and hg.L("mode.defense.admin.active") or hg.L("mode.defense.admin.prepare")
+        draw.SimpleText(hg.L("mode.defense.admin.wave_now", currentWave, totalWaves), "Defense_AdminText", w/2, 70, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("mode.defense.admin.submode", subMode), "Defense_AdminText", w/2, 95, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("mode.defense.admin.status", status), "Defense_AdminText", w/2, 120, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER)
     end
     
 
@@ -150,7 +141,7 @@ function CreateAdminWaveMenu(subMode, currentWave, totalWaves, isActive)
             surface.SetDrawColor(ADMIN_MENU.PRIMARY_COLOR)
             surface.DrawOutlinedRect(0, 0, w, h, 1)
             
-            draw.SimpleText("Волна " .. i, "Defense_AdminText", w/2, h/2, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(hg.L("mode.defense.admin.wave_btn", i), "Defense_AdminText", w/2, h/2, ADMIN_MENU.TEXT_COLOR, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
         
         waveBtn.DoClick = function()
@@ -170,7 +161,7 @@ function CreateAdminWaveMenu(subMode, currentWave, totalWaves, isActive)
     infoPanel.Paint = function(self, w, h)
         surface.SetDrawColor(30, 30, 30)
         surface.DrawRect(0, 0, w, h)
-        draw.SimpleText("Нажмите на номер волны чтобы перейти к ней", "Defense_AdminInfo", w/2, h/2, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(hg.L("mode.defense.admin.wave_hint"), "Defense_AdminInfo", w/2, h/2, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 end
 

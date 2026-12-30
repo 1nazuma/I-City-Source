@@ -1,32 +1,46 @@
 local function IncluderFunc(fileName)
-	if (fileName:find("sv_")) then
-		include(fileName)
-	elseif (fileName:find("shared.lua") or fileName:find("sh_")) then
-		if (SERVER) then
-			AddCSLuaFile(fileName)
-		end
+    local base = string.lower(string.GetFileFromFilename(fileName) or fileName)
 
-		include(fileName)
-	elseif (fileName:find("cl_")) then
-		if (SERVER) then
-			AddCSLuaFile(fileName)
-		else
-			include(fileName)
-		end
-	end
+    if string.StartWith(base, "sv_") or base == "init.lua" then
+        if SERVER then
+            include(fileName)
+        end
+    elseif string.StartWith(base, "cl_") or base == "cl_init.lua" then
+        if SERVER then
+            AddCSLuaFile(fileName)
+        else
+            include(fileName)
+        end
+    elseif string.StartWith(base, "sh_") or base == "shared.lua" then
+        if SERVER then
+            AddCSLuaFile(fileName)
+        end
+
+        include(fileName)
+    end
 end
 
---прошу обратить внимание что файлы внутри папок загружаются первыми
+-- Files inside subdirectories load before sibling files
 local function LoadFromDir(directory)
-	local files, folders = file.Find(directory .. "/*", "LUA")
+    local files, folders = file.Find(directory .. "/*", "LUA")
 
-	for _, v in ipairs(folders) do
-		LoadFromDir(directory .. "/" .. v)
-	end
+    if folders then
+        table.sort(folders)
 
-	for _, v in ipairs(files) do
-		IncluderFunc(directory .. "/" .. v)
-	end
+        for _, v in ipairs(folders) do
+            LoadFromDir(directory .. "/" .. v)
+        end
+    end
+
+    if files then
+        table.sort(files)
+
+        for _, v in ipairs(files) do
+            if string.EndsWith(v, ".lua") then
+                IncluderFunc(directory .. "/" .. v)
+            end
+        end
+    end
 end
 
 LoadFromDir("zcity/gamemode/libraries")
@@ -34,129 +48,179 @@ LoadFromDir("zcity/gamemode/libraries")
 zb.modesHooks = {}
 zb.modes = zb.modes or {}
 
-local function addModeHook( MODE, hookName, func )
-	zb.modesHooks[MODE.name] = zb.modesHooks[MODE.name] or {}
-	zb.modesHooks[MODE.name][hookName] = func
+local function addModeHook(mode, hookName, func)
+    zb.modesHooks[mode.name] = zb.modesHooks[mode.name] or {}
+    zb.modesHooks[mode.name][hookName] = func
 
-	hook.Add( hookName, "zb_modehook_" .. hookName, function( ... )
-		local Current = zb.CROUND_MAIN or zb.CROUND or "tdm"
+    hook.Add(hookName, "zb_modehook_" .. hookName, function(...)
+        local current = zb.CROUND_MAIN or zb.CROUND or "tdm"
+        local modeHooks = zb.modesHooks[current]
 
-		local modeHooks = zb.modesHooks[Current]
-		if modeHooks and modeHooks[hookName] then
-			local ModeTable = zb.modes[Current]
-			local a, b, c, d, e, f = modeHooks[hookName]( ModeTable, ... )
+        if modeHooks and modeHooks[hookName] then
+            local modeTable = zb.modes[current]
+            local a, b, c, d, e, f = modeHooks[hookName](modeTable, ...)
 
-			if a ~= nil then
-				return a, b, c, d, e, f
-			end
-		end
-	end )
+            if a ~= nil then
+                return a, b, c, d, e, f
+            end
+        end
+    end)
 end
 
-local function InitMode()
-	if table.IsEmpty(MODE) then return end
+local function InitMode(mode, rawModes, initialized, visiting)
+    if not mode or table.IsEmpty(mode) or not mode.name then
+        return
+    end
 
-	local name = MODE.name
-	local saved = zb.modes[name] and zb.modes[name].saved or {} -- saved table is used for saving data between hotloads
+    local name = mode.name
 
-	if MODE.base then
-		table.Inherit(MODE, zb.modes[MODE.base])
+    if initialized[name] then
+        return
+    end
 
-		for i, tbl in pairs(MODE) do
-			if istable(MODE[i]) and istable(zb.modes[MODE.base][i]) then
-				tbl2 = {}
+    if visiting[name] then
+        ErrorNoHalt("[ZCity] Circular mode inheritance detected for mode '" .. tostring(name) .. "'!\n")
 
-				table.CopyFromTo(MODE[i], tbl2)
+        return
+    end
 
-				MODE[i] = tbl2
-			end
-		end
+    visiting[name] = true
 
-		if MODE.AfterBaseInheritance then
-			MODE:AfterBaseInheritance()
-		end
-	end
+    if mode.base then
+        local baseMode = rawModes[mode.base] or zb.modes[mode.base]
 
-	zb.modes[name] = MODE
-	zb.modes[name].saved = saved
+        if baseMode then
+            if rawModes[mode.base] and not initialized[mode.base] then
+                InitMode(baseMode, rawModes, initialized, visiting)
+            end
 
-	if SERVER then
-		if MODE.SetupChances then
-			MODE:SetupChances()
-		else
-			zb.ModesChances[name] = zb.ModesChances[name] or MODE.Chance
-		end
-	end
+            local resolvedBase = zb.modes[mode.base] or baseMode
+            table.Inherit(mode, resolvedBase)
 
-	for k, v2 in pairs(MODE) do
-		if isfunction(v2) then
-			addModeHook(MODE, k, v2)
-		end
-	end
+            for k, v in pairs(mode) do
+                if istable(v) and istable(resolvedBase[k]) then
+                    local tbl2 = {}
+                    table.CopyFromTo(v, tbl2)
+                    mode[k] = tbl2
+                end
+            end
+
+            if mode.AfterBaseInheritance then
+                mode:AfterBaseInheritance()
+            end
+        else
+            ErrorNoHalt("[ZCity] Mode '" .. tostring(name) .. "' references missing base '" .. tostring(mode.base) .. "'!\n")
+        end
+    end
+
+    local saved = zb.modes[name] and zb.modes[name].saved or {}
+    zb.modes[name] = mode
+    zb.modes[name].saved = saved
+
+    if SERVER then
+        if mode.SetupChances then
+            mode:SetupChances()
+        else
+            zb.ModesChances[name] = zb.ModesChances[name] or mode.Chance
+        end
+    end
+
+    for k, v2 in pairs(mode) do
+        if isfunction(v2) then
+            addModeHook(mode, k, v2)
+        end
+    end
+
+    visiting[name] = nil
+    initialized[name] = true
 end
 
 local chancesfile = "zbattle/modeschances.json"
 
 if SERVER then
-	hook.Add("ShutDown", "savechances", function()
-		file.Write(chancesfile, util.TableToJSON(zb.ModesChances or {}, true))
-	end)
+    hook.Add("ShutDown", "savechances", function()
+        file.Write(chancesfile, util.TableToJSON(zb.ModesChances or {}, true))
+    end)
 
-	concommand.Add("zb_getmodeschances", function(ply, cmd, args)
-		if not ply:IsAdmin() then
-			return
-		end
+    concommand.Add("zb_getmodeschances", function(ply)
+        if not ply:IsAdmin() then return end
 
-		ply:zChatPrint(util.TableToJSON(zb.ModesChances, true))
-	end)
+        ply:zChatPrint(util.TableToJSON(zb.ModesChances, true))
+    end)
 
-	concommand.Add("zb_setmodechance", function(ply, cmd, args)
-		if not ply:IsAdmin() then
-			return
-		end
+    concommand.Add("zb_setmodechance", function(ply, _, args)
+        if not ply:IsAdmin() then return end
 
-		local mode = args[1]
-		local chance = tonumber(args[2])
+        local mode = args[1]
+        local chance = tonumber(args[2])
 
-		if !zb.ModesChances[mode] or !chance then return end
+        if not zb.ModesChances[mode] or not chance then return end
 
-		zb.ModesChances[mode] = chance
-	end)
+        zb.ModesChances[mode] = chance
+    end)
 
-	concommand.Add("zb_savemodeschances", function(ply, cmd, args)
-		if not ply:IsAdmin() then
-			return
-		end
+    concommand.Add("zb_savemodeschances", function(ply)
+        if not ply:IsAdmin() then return end
 
-		file.Write(chancesfile, util.TableToJSON(zb.ModesChances or {}, true))
-	end)
+        file.Write(chancesfile, util.TableToJSON(zb.ModesChances or {}, true))
+    end)
 end
 
 local function LoadModes()
-	local directory = "zcity/gamemode/modes"
-	local files, folders = file.Find(directory .. "/*", "LUA")
+    local directory = "zcity/gamemode/modes"
+    local files, folders = file.Find(directory .. "/*", "LUA")
 
-	if SERVER then
-		zb.ModesChances = util.JSONToTable(file.Read(chancesfile,  "DATA") or "") or {}
-	end
+    if SERVER then
+        zb.ModesChances = util.JSONToTable(file.Read(chancesfile, "DATA") or "") or {}
+    end
 
-	for _, v in ipairs(files) do
-		MODE = {}
-		IncluderFunc(directory .. "/" .. v)
-		InitMode()
-		MODE = nil
-	end
+    local rawModes = {}
+    local loadOrder = {}
 
-	for _, v in ipairs(folders) do
-		MODE = {}
-		LoadFromDir(directory .. "/" .. v)
-		InitMode()
-		MODE = nil
-	end
+    if files then
+        table.sort(files)
 
-	if SERVER and !file.Exists(chancesfile,  "DATA") then
-		file.Write(chancesfile, util.TableToJSON(zb.ModesChances, true))
-	end
+        for _, v in ipairs(files) do
+            if not string.EndsWith(v, ".lua") then continue end
+
+            MODE = {}
+            IncluderFunc(directory .. "/" .. v)
+
+            if not table.IsEmpty(MODE) and MODE.name then
+                rawModes[MODE.name] = MODE
+                loadOrder[#loadOrder + 1] = MODE.name
+            end
+
+            MODE = nil
+        end
+    end
+
+    if folders then
+        table.sort(folders)
+
+        for _, v in ipairs(folders) do
+            MODE = {}
+            LoadFromDir(directory .. "/" .. v)
+
+            if not table.IsEmpty(MODE) and MODE.name then
+                rawModes[MODE.name] = MODE
+                loadOrder[#loadOrder + 1] = MODE.name
+            end
+
+            MODE = nil
+        end
+    end
+
+    local initialized = {}
+    local visiting = {}
+
+    for _, modeName in ipairs(loadOrder) do
+        InitMode(rawModes[modeName], rawModes, initialized, visiting)
+    end
+
+    if SERVER and not file.Exists(chancesfile, "DATA") then
+        file.Write(chancesfile, util.TableToJSON(zb.ModesChances, true))
+    end
 end
 
 LoadModes()

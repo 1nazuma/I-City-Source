@@ -7,7 +7,7 @@ function SWEP:CreateWorldModel()
 	model:SetMaterial("models/wireframe")
 	model:Spawn()
 	timer.Simple(0,function()
-		if !IsValid(model) then return end
+		if not IsValid(model) then return end
 		model:PhysicsDestroy()
 	end)
 	model:SetMoveType(MOVETYPE_NONE)
@@ -50,7 +50,7 @@ function SWEP:WorldModel_Transform(bNoApply, bNoAdditional)
 		
 		local aimvec = ent:IsNPC() and matrixR:GetAngles() or owner:GetAimVector():Angle()
 
-		//self:ChangeGunPos()
+		-- self:ChangeGunPos()
 		
 		local matrixRAngRot = matrixR:GetAngles()
 		matrixRAngRot:RotateAroundAxis(matrixRAngRot:Forward(),180)
@@ -67,7 +67,7 @@ function SWEP:WorldModel_Transform(bNoApply, bNoAdditional)
 		--local oldPos = -(-desiredPos)
 		--local oldAng = -(-desiredAng)
 		
-		if !owner:IsNPC() then
+		if not owner:IsNPC() then
 			local desiredPos1, desiredAng1 = self:PosAngChanges(owner, desiredPos, desiredAng, bNoAdditional, nil, dtime)
 			
 			desiredPos = LerpVector(self.lerped_positioning or 0, desiredPos, desiredPos1)
@@ -86,7 +86,7 @@ function SWEP:WorldModel_Transform(bNoApply, bNoAdditional)
 		self.desiredPos, self.desiredAng = newPos, newAng
 
 		if self:ShouldUseFakeModel() then
-			//newPos, newAng = LocalToWorld(self.FakePos, self.FakeAng, newPos, newAng)
+			-- newPos, newAng = LocalToWorld(self.FakePos, self.FakeAng, newPos, newAng)
 		end
 
 		if bNoApply then

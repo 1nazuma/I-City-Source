@@ -239,7 +239,7 @@ function MODE:GiveEquipment()
 end
 
 
-function SetCommanderRoleByID(playerID)
+function MODE.SetCommanderRoleByID(playerID)
     local ply = Player(playerID)
     if IsValid(ply) then
         ply:SetNWString("PlayerRole", "Commander")

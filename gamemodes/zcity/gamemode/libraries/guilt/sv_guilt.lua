@@ -59,7 +59,7 @@ hook.Add( "PlayerInitialSpawn","ZB_GuiltSQL", function( ply )
 
                     timer.Simple(0, function()
                         ply:Ban(5, false)
-                        ply:Kick("Your karma is too low: " .. math.Round( karma, 0 ) .. ". Try again in 5 minutes." )
+                        ply:Kick(hg.L("guilt.kicked_low_karma", math.Round(karma, 0)))
                     end)
                 end
 			else
@@ -172,7 +172,7 @@ hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, har
     hook.Run("HarmDone", Attacker, Victim, amt)
 
     if newharm >= maxharm and oldharmdone < newharm then
-        //Attacker:AddFrags(1) -- better make it a system that counts kills and gives frags at the end of the round
+        -- Attacker:AddFrags(1) -- better make it a system that counts kills and gives frags at the end of the round
     end
 
     Victim = hg.GetCurrentCharacter(Victim) or Victim
@@ -189,18 +189,18 @@ hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, har
     
     Attacker.LastAttacked = CurTime()
 
-    if Victim.isTraitor and !Attacker.isTraitor and rnd.name == "hmcd" and !zb.IsForce(Attacker) then return end
-    if Attacker.isTraitor and !Victim.isTraitor and rnd.name == "hmcd" then return end
+    if Victim.isTraitor and not Attacker.isTraitor and rnd.name == "hmcd" and not zb.IsForce(Attacker) then return end
+    if Attacker.isTraitor and not Victim.isTraitor and rnd.name == "hmcd" then return end
     
-    if rnd.name != "hmcd" and (Attacker.Team and Victim.Team and attackerTeam ~= Victim:Team()) then return end
-    if zb.ROUND_STATE != 1 and (rnd.name != "cstrike" or !zb.RoundsLeft) then return end
-    if Victim.Guilt and Victim.Guilt > 1 and !zb.IsForce(Attacker) then return end
+    if rnd.name ~= "hmcd" and (Attacker.Team and Victim.Team and attackerTeam ~= Victim:Team()) then return end
+    if zb.ROUND_STATE ~= 1 and (rnd.name ~= "cstrike" or not zb.RoundsLeft) then return end
+    if Victim.Guilt and Victim.Guilt > 1 and not zb.IsForce(Attacker) then return end
     if Attacker:IsBerserk() then return end
 
     local victimWep = Victim:IsPlayer() and IsValid(Victim:GetActiveWeapon()) and Victim:GetActiveWeapon()
     
     if newharm >= maxharm and oldharmdone < newharm then
-        //Attacker:AddFrags(-1)
+        -- Attacker:AddFrags(-1)
     end
     
     amt = amt * 1
@@ -227,13 +227,16 @@ hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, har
     zb.HarmDoneKarma[Victim][Attacker] = zb.HarmDoneKarma[Victim][Attacker] + add
 
     if shouldBanGuilt and Attacker.Guilt >= 100 then
-		-- if ULib then
-        	ULib.addBan( Attacker:SteamID(), 30, "Kicked and banned for dealing too much team damage.", Attacker:Name(), "System" )
-		-- else
-		-- 	Attacker:Ban(30, true)
-		-- end
+        local reason = "Kicked and banned for dealing too much team damage."
 
-        PrintMessage(HUD_PRINTTALK, "Player "..Attacker:Name().." has been banned for 30 minutes for RDMing in a team based gamemode.")
+        if ULib and ULib.addBan then
+            ULib.addBan(Attacker:SteamID(), 30, reason, Attacker:Name(), "System")
+        elseif IsValid(Attacker) then
+            Attacker:Ban(30, false)
+            Attacker:Kick(reason)
+        end
+
+        PrintMessage(HUD_PRINTTALK, "Player " .. Attacker:Name() .. " has been banned for 30 minutes for RDMing in a team based gamemode.")
     end
 
     Attacker:SetNetVar("Karma", Attacker.Karma)
@@ -255,20 +258,24 @@ hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, har
             end
 
             local time = math.Round(60 - karma * 4, 0)
+            local reason = "Kicked and banned for having too low karma."
 
-			-- if ULib then
-				ULib.addBan( steamID, 60, "Kicked and banned for having too low karma.", name, "System" )
-			-- else
-			-- 	Attacker:Ban(60, true)
-			-- end
-            
-            PrintMessage(HUD_PRINTTALK, "Player "..name.." has been banned for "..time.." minutes for having too low karma.")
+            if ULib and ULib.addBan then
+                ULib.addBan(steamID, 60, reason, name, "System")
+            elseif IsValid(Attacker) then
+                Attacker:Ban(60, false)
+                Attacker:Kick(reason)
+            end
+
+            hg.Lang.SendChat(nil, "guilt.banned_low_karma", name, time)
         end)
     end
 end)
 
 function zb.IsForce(Attacker)
-    return Attacker.PlayerClassName == "police" and Attacker.PlayerClassName == "nationalguard" and Attacker.PlayerClassName == "swat"
+    local cls = Attacker.PlayerClassName
+
+    return cls == "police" or cls == "nationalguard" or cls == "swat"
 end
 
 local function IsLookingAt(ply, targetVec)
@@ -280,7 +287,7 @@ end -- i dont think it should matter if he looks at you or not. just drop your w
 function zb.ForcesAttackedInnocent(self, Victim)
     local victimWep = Victim:IsPlayer() and IsValid(Victim:GetActiveWeapon()) and Victim:GetActiveWeapon()
 
-    return 1 * ((!Victim.LastAttacked or (Victim.LastAttacked + 10 > CurTime())) and 0 or 1) + 1 * (Victim:IsPlayer() and ((IsLookingAt(Victim, self:EyePos()) and (victimWep and (ishgweapon(victimWep) or ((victimWep:GetClass() == "weapon_hands_sh" and victimWep:GetFists() or victimWep.ismelee2) and Victim:GetPos():DistanceSqr(self:GetPos()) <= (72 * 72))))) and 0 or 1) or 1)
+    return 1 * ((not Victim.LastAttacked or (Victim.LastAttacked + 10 > CurTime())) and 0 or 1) + 1 * (Victim:IsPlayer() and ((IsLookingAt(Victim, self:EyePos()) and (victimWep and (ishgweapon(victimWep) or ((victimWep:GetClass() == "weapon_hands_sh" and victimWep:GetFists() or victimWep.ismelee2) and Victim:GetPos():DistanceSqr(self:GetPos()) <= (72 * 72))))) and 0 or 1) or 1)
 end
 
 hook.Add("PlayerDisconnected","GuiltSaveOnDisconect",function(ply)
@@ -291,10 +298,10 @@ hook.Add("Player Spawn","SlowlyRestoreKarma",function(ply)
     if OverrideSpawn then return end
 
     ply.lastwarning = nil
-    //ply.firstwarning = nil
+    -- ply.firstwarning = nil
     ply.Karma = ply.Karma or 100
     ply:SetNetVar("Karma",ply.Karma)
-    //ply:guilt_SetValue( ply.Karma or 100 )
+    -- ply:guilt_SetValue( ply.Karma or 100 )
     
     ply.Guilt = 0
 end)
@@ -303,10 +310,10 @@ hook.Add("Player Think", "karmagain", function(ply)
     if (ply.KarmaGainThink or 0) > CurTime() then return end
     ply.KarmaGainThink = CurTime() + 120
 
-    ply.Karma = math.Clamp(ply.Karma + (ply.Karma > 100 and 0.1 or (ply.KarmaGain or 0.75)), 0, zb.MaxKarma)// * (1 + ply:HasPurchase("zpremium")), 0, zb.MaxKarma)
+    ply.Karma = math.Clamp(ply.Karma + (ply.Karma > 100 and 0.1 or (ply.KarmaGain or 0.75)), 0, zb.MaxKarma)-- * (1 + ply:HasPurchase("zpremium")), 0, zb.MaxKarma)
     
     ply:SetNetVar("Karma", ply.Karma)
-    //ply:guilt_SetValue( ply.Karma or 100 )
+    -- ply:guilt_SetValue( ply.Karma or 100 )
 end)
 
 hook.Add("Org Clear","removekarmashaking",function(org)
@@ -337,7 +344,7 @@ hook.Add("Org Think", "Its_Karma_Bro",function(owner, org, timeValue)
             local time = 15
             
             ply:Notify(seizuremsgs[math.random(#seizuremsgs)], 16, "seizure", 1, function()
-                if !IsValid(ply) then return end
+                if not IsValid(ply) then return end
                 
                 ply:ChatPrint("You are experiencing an epileptic seizure.")
             end)
@@ -377,7 +384,7 @@ hook.Add("ZB_StartRound","NO_HARM",function()
             ply.KarmaGain = 0.75
         end
 
-        //ply:guilt_SetValue( ply.Karma or 100 )
+        -- ply:guilt_SetValue( ply.Karma or 100 )
     end
     
     zb.HarmDone = {}
@@ -399,40 +406,48 @@ net.Receive("get_karma",function(len, ply)
     net.Send(ply)
 end)
 
-concommand.Add("hg_setkarma",function(ply,cmd,args)
+concommand.Add("hg_setkarma", function(ply, cmd, args)
     if not ply:IsAdmin() then return end
-    
+
     local lenargs = #args
     local newply = player.GetListByName(lenargs > 1 and args[1] or ply:Name())[1]
+    local val = tonumber(lenargs > 1 and args[2] or args[1])
 
-    newply.Karma = tonumber(lenargs > 1 and args[2] or args[1])
-    newply:SetNetVar("Karma",ply.Karma)
-    //newply:guilt_SetValue( ply.Karma or 100 )
+    if not IsValid(newply) or not val then return end
+
+    newply.Karma = val
+    newply:SetNetVar("Karma", newply.Karma)
 end)
 
 util.AddNetworkString("open_guilt_menu")
 util.AddNetworkString("forgive_player")
 
-net.Receive("open_guilt_menu",function(len, ply)
+net.Receive("open_guilt_menu", function(len, ply)
     if ply:Alive() then return end
     local tbl = zb.HarmDoneKarma[ply] or {}
     net.Start("open_guilt_menu")
     net.WriteTable(tbl)
     net.Send(ply)
-    //current round guilt
 end)
 
 net.Receive("forgive_player", function(len, ply)
+    if not IsValid(ply) or ply:Alive() then return end
+    if (ply._nextForgiveCD or 0) > CurTime() then return end
+    ply._nextForgiveCD = CurTime() + 0.2
+
     local ent = net.ReadEntity()
     if not IsValid(ent) or not zb.HarmDoneKarma[ply] then return end
+
     local harm = zb.HarmDoneKarma[ply][ent]
-    if not harm then return end
+    if not harm or harm <= 0 then return end
 
-    ent.Karma = math.Clamp(ent.Karma + harm, 0, zb.MaxKarma)
-    ent:SetNetVar("Karma",ent.Karma)
-    //ent:guilt_SetValue((ent.Karma or 100))
+    ent.Karma = math.Clamp((ent.Karma or zb.MaxKarma) + harm, 0, zb.MaxKarma)
+    ent:SetNetVar("Karma", ent.Karma)
 
-    zb.HarmDone[ply][ent] = 0
+    if zb.HarmDone[ply] then
+        zb.HarmDone[ply][ent] = 0
+    end
+
     zb.HarmDoneKarma[ply][ent] = 0
     net.Start("open_guilt_menu")
     net.WriteTable(zb.HarmDoneKarma[ply])
@@ -441,7 +456,7 @@ end)
 
 hook.Add("Player Spawn", "GuiltKnown",function(ply)
     if ply.Karma then
-        ply:ChatPrint("Your current karma is "..tostring(math.Round(ply.Karma)).."")
+        hg.Lang.SendChat(ply, "guilt.current_karma", tostring(math.Round(ply.Karma)))
     end
 end)
 
@@ -452,10 +467,10 @@ hook.Add("ZC_SomeoneGetFallBy","IdiotsMustBeKilled",function(Attacker,Victim)
    
     if Attacker == Victim then return end
 
-    if Victim.isTraitor and !Attacker.isTraitor and rnd.name == "hmcd" and !zb.IsForce(Attacker) then return end
-    if Attacker.isTraitor and !Victim.isTraitor and rnd.name == "hmcd" then return end
-    if rnd.name != "hmcd" and (Attacker.Team and Victim.Team and Attacker:Team() ~= Victim:Team()) then return end
-    if zb.ROUND_STATE != 1 and (rnd.name != "cstrike" or !zb.RoundsLeft) then return end
+    if Victim.isTraitor and not Attacker.isTraitor and rnd.name == "hmcd" and not zb.IsForce(Attacker) then return end
+    if Attacker.isTraitor and not Victim.isTraitor and rnd.name == "hmcd" then return end
+    if rnd.name ~= "hmcd" and (Attacker.Team and Victim.Team and Attacker:Team() ~= Victim:Team()) then return end
+    if zb.ROUND_STATE ~= 1 and (rnd.name ~= "cstrike" or not zb.RoundsLeft) then return end
     if Victim.Guilt and Victim.Guilt > 1 then return end
 
     Attacker.Guilt = Attacker.Guilt or 0

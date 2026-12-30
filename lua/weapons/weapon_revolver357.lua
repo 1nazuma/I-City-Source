@@ -18,7 +18,7 @@ SWEP.AttachmentAng = Angle(0,0,0)
 SWEP.FakeAttachment = "muzzle"
 
 
-//PrintBones(Entity(1):GetActiveWeapon():GetWM())
+-- PrintBones(Entity(1):GetActiveWeapon():GetWM())
 
 
 function SWEP:RevolverPostInit()
@@ -202,7 +202,7 @@ SWEP.Penetration = 10
 SWEP.CustomShell = "10mm"
 
 function SWEP:PostFireBullet(bullet)
-	SlipWeapon(self, bullet)
+	hg.SlipWeapon(self, bullet)
 end
 
 SWEP.punchmul = 15

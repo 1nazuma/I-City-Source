@@ -40,7 +40,7 @@ for i, tbl in ipairs(friendlytable) do
 end
 
 function MODE.GuiltCheck(Attacker, Victim, add, harm, amt)
-    if !hg.FriendlyClasses[Attacker.PlayerClassName] or !hg.FriendlyClasses[Attacker.PlayerClassName][Victim.PlayerClassName] then return 0, false end
+    if not hg.FriendlyClasses[Attacker.PlayerClassName] or not hg.FriendlyClasses[Attacker.PlayerClassName][Victim.PlayerClassName] then return 0, false end
 	
     return 1.5, true
 end
@@ -132,14 +132,6 @@ local RemoveGordonWeapons = {
     ["weapon_physcannon"] = true,
     ["item_suit"] = true
 }
-
-hook.Add("EntityTakeDamage","dontfuckingdamagethem",function(ent,dmginfo)
-    if CurrentRound().name == "coop" then
-        local att = dmginfo:GetAttacker()
-        if IsValid(ent) and IsValid(att) and att:IsPlayer() and ent:IsNPC() and ((ent:Disposition(att) == D_LI) or (ent:Disposition(att) == D_NU)) then
-		end
-    end
-end)
 
 MODE.ForBigMaps = true
 
@@ -271,7 +263,7 @@ local function getspawnpos(i)
         end
 
         for k, v in pairs(tbl) do
-            if hasMasterSpawn and !v:HasSpawnFlags(1) then continue end
+            if hasMasterSpawn and not v:HasSpawnFlags(1) then continue end
             tab[#tab + 1] = v:GetPos()
         end
     end

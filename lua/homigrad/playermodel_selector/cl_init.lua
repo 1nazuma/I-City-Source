@@ -27,6 +27,7 @@ end
 local sndClick, sndRelease, sndHover = "shitty/tap_depress.wav", "shitty/tap_release.wav", "shitty/tap-resonant.wav"
 local idleAnims = {"idle_all_01", "menu_walk", "pose_standing_02", "idle_fist", "idle"}
 local Menu
+local PMS_Frame = nil
 
 local function CanUse()
 	return engine.ActiveGamemode() == "sandbox" or LocalPlayer():IsAdmin()

@@ -91,12 +91,14 @@ function PLUGIN.NetworkBulletRemove(bullet, ply)
 end
 
 net.Receive("HG.Plugin[bullet](CreateBullet)", function(len, ply)
-	-- if(not ply.HG_PHYSBULLET_LastFullNet or (ply.HG_PHYSBULLET_LastFullNet + PLUGIN.NetCDCreateBullet) <= CurTime())then
+	if not IsValid(ply) then return end
+	if (ply.HG_PHYSBULLET_LastFullNet or 0) > CurTime() then return end
+	ply.HG_PHYSBULLET_LastFullNet = CurTime() + PLUGIN.NetCDCreateBullet
+
 	local bullet_key = PLUGIN.net_readkey()
 	local bullet = PLUGIN.BulletsTable[bullet_key]
-	
-	if(bullet)then
+
+	if bullet then
 		PLUGIN.NetworkBulletFull(bullet, ply)
 	end
-	-- end
 end)

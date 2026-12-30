@@ -10,7 +10,7 @@ include("sh_worldmodel.lua")
 include("sh_attachment.lua")
 include("sh_fake.lua")
 include("sh_ammo.lua")
-include("sh_weaponsinv.lua")
+include("sh_weaponsInv.lua")
 include("cl_camera.lua")
 include("cl_optics.lua")
 include("cl_shells.lua")
@@ -48,7 +48,7 @@ matproxy.Add({
 })
 
 hook.Add("radialOptions", "ReloadOnFloor", function()
-	if !lply:Alive() or !lply.organism or lply.organism.otrub then return end
+	if not lply:Alive() or not lply.organism or lply.organism.otrub then return end
 	local org = lply.organism
 	if org.pain > 50 or (org.rarmamputated and org.larmamputated) then return end
 	local ent = (IsValid(hg.eyeTrace(lply).Entity) and hg.eyeTrace(lply).Entity) or (IsValid(lply:GetNetVar("carryent")) and lply:GetNetVar("carryent"))
@@ -70,7 +70,7 @@ hook.Add("radialOptions", "ReloadOnFloor", function()
 end)
 
 hook.Add("radialOptions", "PlaceBipod", function()
-	if !lply:Alive() or !lply.organism or lply.organism.otrub then return end
+	if not lply:Alive() or not lply.organism or lply.organism.otrub then return end
 	local org = lply.organism
 	if org.pain > 50 or (org.rarmamputated and org.larmamputated) then return end
 	local ent = lply:GetActiveWeapon()

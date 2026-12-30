@@ -10,13 +10,13 @@ phrases = {
 		{"vo/trainyard/male01/cit_pedestrian", ".wav", 1, 5},
 		{"vo/outland_11a/silo/reb1_idles", ".wav", 1, 7},
 		{"vo/npc/male01/hi", ".wav", 1, 2},
-		//{"vo/npc/male01/startle", ".wav", 1, 2},
+		-- {"vo/npc/male01/startle", ".wav", 1, 2},
 		{"vo/npc/male01/vanswer", ".wav", 1, 14},
-		//{"vo/npc/male01/wetrustedyou", ".wav", 1, 2},
-		//{"vo/npc/male01/whoops", ".wav", 1, 1},
-		//{"vo/npc/male01/yeah", ".wav", 2, 2},
-		//{"vo/npc/male01/gordead_ans", ".wav", 1, 20},
-		//{"vo/npc/male01/heretohelp", ".wav", 1, 2},
+		-- {"vo/npc/male01/wetrustedyou", ".wav", 1, 2},
+		-- {"vo/npc/male01/whoops", ".wav", 1, 1},
+		-- {"vo/npc/male01/yeah", ".wav", 2, 2},
+		-- {"vo/npc/male01/gordead_ans", ".wav", 1, 20},
+		-- {"vo/npc/male01/heretohelp", ".wav", 1, 2},
 		{"vo/npc/male01/holddownspot", ".wav", 1, 2},
 		{"vo/npc/male01/imstickinghere", ".wav", 1, 1},
 	},
@@ -30,13 +30,13 @@ phrases = {
 		{"vo/trainyard/female01/cit_hit", ".wav", 1, 5},
 		{"vo/trainyard/female01/cit_pedestrian", ".wav", 1, 5},
 		{"vo/npc/female01/hi", ".wav", 1, 2},
-		//{"vo/npc/female01/startle", ".wav", 1, 2},
+		-- {"vo/npc/female01/startle", ".wav", 1, 2},
 		{"vo/npc/female01/vanswer", ".wav", 1, 14},
-		//{"vo/npc/female01/wetrustedyou", ".wav", 1, 2},
-		//{"vo/npc/female01/whoops", ".wav", 1, 1},
-		//{"vo/npc/female01/yeah", ".wav", 2, 2},
-		//{"vo/npc/female01/gordead_ans", ".wav", 1, 20},
-		//{"vo/npc/female01/heretohelp", ".wav", 1, 2},
+		-- {"vo/npc/female01/wetrustedyou", ".wav", 1, 2},
+		-- {"vo/npc/female01/whoops", ".wav", 1, 1},
+		-- {"vo/npc/female01/yeah", ".wav", 2, 2},
+		-- {"vo/npc/female01/gordead_ans", ".wav", 1, 20},
+		-- {"vo/npc/female01/heretohelp", ".wav", 1, 2},
 		{"vo/npc/female01/holddownspot", ".wav", 1, 2}
 	}
 }
@@ -310,14 +310,13 @@ if CLIENT then
 		local organism = lply.organism or {}
 
 		if lply:Alive() and not organism.otrub and lply.PlayerClassName ~= "Gordon" then
-			--hg.radialOptions[#hg.radialOptions + 1] = {randomPhrase, (LocalPlayer().PlayerClassName == "Slugcat" and "Wáaaaǎa\nWāaaàaâ") or (LocalPlayer().PlayerClassName == "Gordon" and "...") or "Say something"}
 			hg.radialOptions[#hg.radialOptions + 1] = {
 				[1] = function(mouseClick)
 					if mouseClick == 1 or organism.pain > 60 then
 						randomPhrase()
 					else
 						--print(lply:GetPlayerClass())
-						if lply.PlayerClassName and lply:GetPlayerClass() and !lply:GetPlayerClass().CanUseDefaultPhrase then return end
+						if lply.PlayerClassName and lply:GetPlayerClass() and not lply:GetPlayerClass().CanUseDefaultPhrase then return end
 						local tbl = {}
 						for context, phrases in pairs(contextPhrases[1]) do
 							if lply.organism.pain > 30 and (context == "Satisfied" or context == "Cheer") then continue end
@@ -326,13 +325,13 @@ if CLIENT then
 								[1] = function()
 									RunConsoleCommand("hg_phrase_context", context)
 								end,
-								[2] = context
+								[2] = (hg.Lang and hg.Lang.Exists("phrase." .. context)) and hg.L("phrase." .. context) or context
 							}
 						end
 						hg.CreateRadialMenu(tbl)
 					end
 				end,
-				[2] = organism.pain > 60 and (organism.pain <= 100 and "Yell in pain" or "Moan in pain") or (lply.PlayerClassName == "furry" and "Meow") or "Do Phrase\nRMB - Menu"
+				[2] = organism.pain > 60 and (organism.pain <= 100 and hg.L("radial.yell_pain") or hg.L("radial.moan_pain")) or hg.L("radial.do_phrase")
 			}
 		end
 	end)

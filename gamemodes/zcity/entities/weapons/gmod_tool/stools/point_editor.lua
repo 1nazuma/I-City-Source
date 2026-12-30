@@ -6,7 +6,7 @@ TOOL.ClientConVar["point"] = ""
 function TOOL:LeftClick(trace, attach)
 	local ply = self:GetOwner()
 	if not ply:IsAdmin() then
-		ply:ChatPrint("You are a furry")
+		ply:ChatPrint("Admin access required.")
 		return false
 	end
 
@@ -34,13 +34,13 @@ end
 function TOOL:RightClick(trace)
 	local ply = self:GetOwner()
 	if not ply:IsAdmin() then
-		ply:ChatPrint("You are a furry")
+		ply:ChatPrint("Admin access required.")
 		return false
 	end
 
 	if SERVER then
 		timer.Simple(0.1, function()
-			if ply:KeyDown(IN_ATTACK2) then return end
+			if not IsValid(ply) or ply:KeyDown(IN_ATTACK2) then return end
 
 			local pos = trace.HitPos
 			local closest_distance = 500
@@ -207,10 +207,10 @@ function TOOL:DrawToolScreen(width, height)
 	surface.SetDrawColor(clr)
 	surface.DrawRect(0, 0, width, height)
 
-	draw.SimpleText("#PLUVERS", "ZB_ScrappersMedium", width / 2, height / 2, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText("Point Editor", "ZB_ScrappersMedium", width / 2, height / 2, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 	local ply = self:GetOwner()
-	if ply:GetInfo("point_editor_point") == "" or !point_editor then return end
+	if ply:GetInfo("point_editor_point") == "" or not point_editor then return end
 
 	draw.SimpleText(point_editor:GetString(), "ZB_ScrappersSmall", width / 2, height * 0.7, zb.Points[point_editor:GetString()].Color or color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 end

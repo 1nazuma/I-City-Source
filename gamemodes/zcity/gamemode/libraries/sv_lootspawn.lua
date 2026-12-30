@@ -199,7 +199,7 @@ function hg.GenerateLoot(ply,ent,func)
 	
 	local mul = hook.Run("ZB_LootMultiplier", ply)
 
-	if !mul then
+	if not mul then
 		mul = traitor_opened and 1.5 or (very_low_karma_player and 0.25 or (low_karma_player and 0.5 or (high_karma_player and 1.25 or 1)))
 	end
 
@@ -224,10 +224,10 @@ function hg.GenerateLoot(ply,ent,func)
 	
 	Tab = "Weapons"
 	
-	//ply.Profession == "doctor"
-	//ply.Profession == "engineer"
-	//ply.Profession == "huntsman"
-	//ply.Profession == "cook"
+	-- ply.Profession == "doctor"
+	-- ply.Profession == "engineer"
+	-- ply.Profession == "huntsman"
+	-- ply.Profession == "cook"
 	
 	local tab = curRound.GetLootTable and curRound:GetLootTable()
 	
@@ -237,19 +237,11 @@ function hg.GenerateLoot(ply,ent,func)
 		local _, tabs = hg.WeightedRandomSelect(chances, mul)
 
 		tab = tabs
-		
-		if curRound.name == "pathowogen" and time < 90 then
-			tab = chances[1][2]
-		end
 	end
 
 	--print(tab)
 
 	local _, entName = hg.WeightedRandomSelect(tab)
-
-	if hg.PluvTown.Active and (entName == "weapon_bigconsumable" or entName == "weapon_smallconsumable") then
-		entName = "weapon_pluviska"
-	end
 
 	-- if curRound and curRound.name == "scrappers" and math.random(100) < 80 then
 	-- 	local random = math.random(1, 3)
@@ -275,7 +267,7 @@ function hg.GenerateLoot(ply,ent,func)
 		if (entName == "*ammo*") or string.find(entName, "ent_ammo") then
 			Tab = "Ammo"
 			
-			if !string.find(entName, "ent_ammo") then
+			if not string.find(entName, "ent_ammo") then
 				local ammo
 				if IsValid(ply) and math.random(3) == 1 then
 					for i, wep in RandomPairs(ply:GetWeapons()) do
@@ -376,7 +368,7 @@ local functions_break = {
     ["Ammo"] = function(ent, ammo)
 		local ammo = isnumber(ammo) and ammo or game.GetAmmoID(hg.ammotypes[ammo].name)
 		local tp = hg.ammotypes[game.GetAmmoName(ammo)]
-		if !tp then return end
+		if not tp then return end
 		local ammo = tp.name
 		local ent2 = ents.Create("ent_ammo_" .. ammo)
         ent2:Spawn()
@@ -392,7 +384,7 @@ local functions_break = {
     end,
     ["Attachments"] = function(ent, att)
         local ent2 = ents.Create("ent_att_" .. att)
-		if !IsValid(ent2) then return end
+		if not IsValid(ent2) then return end
         ent2:Spawn()
         ent2:SetPos(ent:GetPos())
         ent2:SetAngles(ent:GetAngles())
@@ -608,12 +600,15 @@ local vec = Vector(0, 0, 64)
 local vec_dist = Vector(500,500,500)
 hook.Add("Boxes Think", "SpawnBoxes", function()
 	if zb.ROUND_STATE ~= 1 or not CurrentRound().LootSpawn then return end
-	//local spawnPos = table.Random(spawns) + vec
+	-- local spawnPos = table.Random(spawns) + vec
 
-	//local spawnPos = zb:FurthestFromEveryone(spawns) + vec
+	-- local spawnPos = zb:FurthestFromEveryone(spawns) + vec
 	local tbl = player.GetAll()
+	if #tbl == 0 then return end
+
 	local ply = tbl[math.random(#tbl)]
-	
+	if not IsValid(ply) then return end
+
 	local vel = ply:GetVelocity() * math.random(1, 100) + VectorRand(-1024, 1024)
 	vel[3] = 0
 
@@ -626,7 +621,7 @@ hook.Add("Boxes Think", "SpawnBoxes", function()
 	tr.collisiongroup = COLLISION_GROUP_PLAYER
 	local trace = util.TraceLine(tr)
 	
-	maxcount = 8
+	local maxcount = 8
 	while maxcount > 0 do
 		maxcount = maxcount - 1
 		local tr = {}
@@ -660,7 +655,7 @@ hook.Add("Boxes Think", "SpawnBoxes", function()
 
 	if (math.random(2) == 1) and not CurrentRound().noBoxes then
 
-		/*if math.random(4) == 1 then
+		--[=[if math.random(4) == 1 then
 			local huy = ents.Create("prop_physics")
 			huy:SetPos(spawnPos)
 			local _, randprop = table.Random(hg.props)
@@ -668,13 +663,13 @@ hook.Add("Boxes Think", "SpawnBoxes", function()
 			huy:SetModel(randprop)
 			huy:Spawn()
 			return
-		end*/
+		end]=]
 
 		local huy = ents.Create("prop_physics")
 		huy:SetPos(spawnPos)
 		local randprop
 		for model, tbl in RandomPairs(math.random(6) == 1 and hg.props or hg.loot_boxes) do
-			if !istable(tbl) or !tbl[3] then randprop = model break end
+			if not istable(tbl) or not tbl[3] then randprop = model break end
 		end
 		if not util.IsValidProp(randprop) then huy:Remove() return end
 		huy:SetModel(randprop)
@@ -684,7 +679,7 @@ hook.Add("Boxes Think", "SpawnBoxes", function()
 		tr.collisiongroup = COLLISION_GROUP_WORLD
 		local trace = util.TraceEntity(tr, huy)
 		
-		if !trace.Hit then
+		if not trace.Hit then
 			huy:Spawn()
 		else
 			huy:Remove()
@@ -695,7 +690,7 @@ hook.Add("Boxes Think", "SpawnBoxes", function()
 	end
 
 	local entName, AmmoCount, Tab = hg.GenerateLoot()
-	//print(entName)
+	-- print(entName)
 	if not entName or entName == "" then return end
 
 	local huy = ents.Create(entName)

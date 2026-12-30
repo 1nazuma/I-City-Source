@@ -183,7 +183,7 @@ PLUGIN.Bullet_StandartMask = MASK_SHOT
 	end
 
 	function PLUGIN.net_writevelocity(value, len)
-		if(!len)then
+		if(not len)then
 			len = value:Length()
 			value = value / len
 		end
@@ -357,7 +357,7 @@ PLUGIN.Bullet_StandartMask = MASK_SHOT
 		
 		--=\\Изменения self.Vel
 			--==\\Gravity
-				if(!self.NoGravity)then
+				if(not self.NoGravity)then
 					self.Vel = self.Vel + physenv_gravity * interval
 				end
 			--==//
@@ -441,7 +441,7 @@ PLUGIN.Bullet_StandartMask = MASK_SHOT
 			trace_hit = trace.Hit
 			
 			if(self.PenetratingMaterial)then
-				if(!trace.AllSolid)then
+				if(not trace.AllSolid)then
 					local max_penetrate_iterations = 10
 					local one_penetrate_chunk = move_vector / max_penetrate_iterations * self.Penetration / 50
 					local penetration_pos = nil
@@ -462,11 +462,11 @@ PLUGIN.Bullet_StandartMask = MASK_SHOT
 							penetration_trace = util.TraceHull(hull_trace)
 						end
 						
-						if(!penetration_trace.StartSolid and penetration_trace.Hit)then
+						if(not penetration_trace.StartSolid and penetration_trace.Hit)then
 							penetration_pos = penetration_trace.HitPos
 							
 							break
-						elseif(!penetration_trace.AllSolid)then
+						elseif(not penetration_trace.AllSolid)then
 							last_unsure_penetration_pos = hull_trace.start
 						end
 					end
@@ -483,7 +483,7 @@ PLUGIN.Bullet_StandartMask = MASK_SHOT
 							tr_back.mask = self.TraceMask
 							local trace_backwards = util.TraceLine(tr_back)
 							
-							if(!trace_backwards.StartSolid)then
+							if(not trace_backwards.StartSolid)then
 								local effectdata = EffectData()
 								
 								effectdata:SetOrigin(trace_backwards.HitPos)
@@ -542,7 +542,7 @@ PLUGIN.Bullet_StandartMask = MASK_SHOT
 				if(SERVER and IsValid(trace.Entity))then
 					self.AttackedEnts = self.AttackedEnts or {}
 					
-					if(!self.AttackedEnts[trace.Entity])then
+					if(not self.AttackedEnts[trace.Entity])then
 						self.AttackedEnts[trace.Entity] = true
 						local speedmul = (len_before / self.StartLen)
 						local dmg = DamageInfo()
@@ -655,7 +655,7 @@ PLUGIN.Bullet_StandartMask = MASK_SHOT
 					if(self.TracerSetings.TracerTail)then
 						local material_name = self.TracerSetings.TracerTail:GetName()
 						
-						if(!traces_materials[material_name])then
+						if(not traces_materials[material_name])then
 							traces_materials[material_name] = CreateMaterial(material_name .. "_albedo", "UnlitGeneric", {
 								["$basetexture"] = self.TracerSetings.TracerTail:GetTexture("$basetexture"),
 								["$additive"] = 1,
@@ -929,7 +929,7 @@ PLUGIN.Bullet_StandartMask = MASK_SHOT
 								trace_penetrating = util.TraceLine(hull_trace)
 							end
 							
-							if(!trace_penetrating.StartSolid)then
+							if(not trace_penetrating.StartSolid)then
 								ricochet = false
 
 								break
@@ -942,7 +942,7 @@ PLUGIN.Bullet_StandartMask = MASK_SHOT
 					else
 						if(trace.HitSky)then
 							ricochet = false
-						elseif(!trace_new.AllSolid and trace.HitTexture != "**displacement**")then
+						elseif(not trace_new.AllSolid and trace.HitTexture ~= "**displacement**")then
 							if(size_mins and size_maxs)then	--; DEPRECATED
 								--
 							else
@@ -1004,7 +1004,7 @@ hook.Add("EntityFireBullets", "あPhysBullets", function(ent, bullet)
 		if(SERVER)then
 			if bullet.DontUsePhysBullets then return end
 
-			if(!IsValid(bullet.IgnoreEntity))then
+			if(not IsValid(bullet.IgnoreEntity))then
 				bullet.IgnoreEntity = ent
 			end
 

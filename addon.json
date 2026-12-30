@@ -1,9 +1,16 @@
 {
 	"title": "I-City Source[Closed Beta]",
 	"type": "gamemode",
-	"tags": 
-	[
+	"tags": [
 		"fun",
 		"realism"
+	],
+	"ignore": [
+		".git/*",
+		".gitignore",
+		".gitattributes",
+		"LICENSE",
+		"*.md",
+		".vscode/*"
 	]
 }

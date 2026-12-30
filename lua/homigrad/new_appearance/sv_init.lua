@@ -8,12 +8,12 @@ hg.PointShop = hg.PointShop or {}
 local PSmodule = hg.PointShop
 
 local function CheckAttachments(ply,tbl)
-    if !IsValid(ply) or !ply:IsPlayer() then return end
+    if not IsValid(ply) or not ply:IsPlayer() then return end
     --print(ply:PS_HasItem(uid))
     if hg.Appearance.GetAccessToAll(ply) then return tbl end
     for i = 1, #tbl.AAttachments do
         local uid = tbl.AAttachments[i]
-        if PSmodule.Items[uid] and (!ply:PS_HasItem(uid) and ply:IsPlayer()) then
+        if PSmodule.Items[uid] and (not ply:PS_HasItem(uid) and ply:IsPlayer()) then
             tbl.AAttachments[i] = ""
             ply:ChatPrint(uid .. " - not bought, removed")
         end
@@ -35,7 +35,7 @@ local function CheckAttachments(ply,tbl)
 
         local uid = bodygroup["ID"]
         --print(bodygroup[2],uid,PSmodule.Items[uid],ply:PS_HasItem(uid))
-        if bodygroup[2] and uid and PSmodule.Items[uid] and (!ply:PS_HasItem(uid) and ply:IsPlayer()) then
+        if bodygroup[2] and uid and PSmodule.Items[uid] and (not ply:PS_HasItem(uid) and ply:IsPlayer()) then
             tbl.ABodygroups[k] = nil
             ply:ChatPrint(v .. " - not bought, removed")
         end
@@ -47,7 +47,7 @@ end
 local function ForceApplyAppearance(ply, tbl, noModelChange)
     local tMdl = APmodule.PlayerModels[1][tbl.AModel] or APmodule.PlayerModels[2][tbl.AModel] or tbl.AModel
     local mdl = istable(tMdl) and tMdl.mdl or tMdl
-    if mdl ~= ply:GetModel() and !noModelChange then
+    if mdl ~= ply:GetModel() and not noModelChange then
         ply:SetModel(mdl)
     end
 
@@ -92,14 +92,14 @@ local function ForceApplyAppearance(ply, tbl, noModelChange)
     local bodygroups = ply:GetBodyGroups()
     tbl.ABodygroups = tbl.ABodygroups or {}
     for k, v in ipairs(bodygroups) do
-        if !v.name then continue end
-        if !tbl.ABodygroups[v.name] then continue end
-        if !hg.Appearance.Bodygroups[v.name] then continue end
+        if not v.name then continue end
+        if not tbl.ABodygroups[v.name] then continue end
+        if not hg.Appearance.Bodygroups[v.name] then continue end
         --PrintTable(hg.Appearance.Bodygroups[v.name][tMdl.sex and 2 or 1])
         for i = 0, #v.submodels do
             local b = v.submodels[i]
-            if !hg.Appearance.Bodygroups[v.name][tMdl.sex and 2 or 1][tbl.ABodygroups[v.name]] then continue end
-            if hg.Appearance.Bodygroups[v.name][tMdl.sex and 2 or 1][tbl.ABodygroups[v.name]][1] != b then continue end
+            if not hg.Appearance.Bodygroups[v.name][tMdl.sex and 2 or 1][tbl.ABodygroups[v.name]] then continue end
+            if hg.Appearance.Bodygroups[v.name][tMdl.sex and 2 or 1][tbl.ABodygroups[v.name]][1] ~= b then continue end
             ply:SetBodygroup(k-1,i)
         end
     end
@@ -131,41 +131,46 @@ function ApplyAppearance(Client,tAppearance,bRandom,bResponeIsValid,bUseCahsed)
         tAppearance = APmodule.GetRandomAppearance()
         tAppearance = Client.CachedAppearance or tAppearance
         --Client:ChatPrint(tAppearance.AModel)
-        if !APmodule.AppearanceValidater(tAppearance) then tAppearance = APmodule.GetRandomAppearance() end
+        if not APmodule.AppearanceValidater(tAppearance) then tAppearance = APmodule.GetRandomAppearance() end
         net.Start("OnlyGet_Appearance")
         net.Send(Client)
         WearAppearance(Client,tAppearance)
         return
     end
 
-    if !bResponeIsValid then
+    if not bResponeIsValid then
         tWaitResponse[Client] = CurTime() + 3
         net.Start("Get_Appearance")
         net.Send(Client)
     return end
-    if !tWaitResponse[Client] then return end
+    if not tWaitResponse[Client] then return end
     if tWaitResponse[Client] > CurTime() then
         ApplyAppearance(Client,nil,true)
     return end
 
-    if !tAppearance then ApplyAppearance(Client,nil,true) return end
-    if !APmodule.AppearanceValidater(tAppearance) then ApplyAppearance(Client,nil,true) return end
+    if not tAppearance then ApplyAppearance(Client,nil,true) return end
+    if not APmodule.AppearanceValidater(tAppearance) then ApplyAppearance(Client,nil,true) return end
 
     WearAppearance(Client,tAppearance)
 end
 
-net.Receive("Get_Appearance",function(len,client)
+net.Receive("Get_Appearance", function(len, client)
+    if not IsValid(client) or (client._nextGetAppNet or 0) > CurTime() then return end
+    client._nextGetAppNet = CurTime() + 0.5
+
     local tAppearance = net.ReadTable()
     local bRandom = net.ReadBool()
-    if !APmodule.AppearanceValidater(tAppearance) then bRandom = true end
+    if not APmodule.AppearanceValidater(tAppearance) then bRandom = true end
 
-    ApplyAppearance(client,tAppearance, table.IsEmpty(tAppearance) and true or bRandom,true)
+    ApplyAppearance(client, tAppearance, table.IsEmpty(tAppearance) and true or bRandom, true)
 end)
 
-net.Receive("OnlyGet_Appearance",function(len,client)
+net.Receive("OnlyGet_Appearance", function(len, client)
+    if not IsValid(client) or (client._nextOnlyGetAppNet or 0) > CurTime() then return end
+    client._nextOnlyGetAppNet = CurTime() + 0.5
+
     local tAppearance = net.ReadTable()
-    local bRandom = !tAppearance or table.IsEmpty(tAppearance)
-    --client:ChatPrint(bRandom)
+    local bRandom = not tAppearance or table.IsEmpty(tAppearance)
     client.CachedAppearance = bRandom and APmodule.GetRandomAppearance() or tAppearance
 end)
 
@@ -174,7 +179,7 @@ APmodule.ApplyAppearance = ApplyAppearance
 -- Ragdoll apply
 function ApplyAppearanceRagdoll(ent, ply)
     local Appearance = ply.CurAppearance
-    if !Appearance then return end
+    if not Appearance then return end
     ent:SetNWString("PlayerName", ply:GetNWString("PlayerName", Appearance.AName))
     ent:SetNetVar("Accessories", ply:GetNetVar("Accessories",""))
 
@@ -190,9 +195,9 @@ end
 if engine.ActiveGamemode() == "sandbox" then
     hook.Add("PlayerSpawn","SetAppearance",function(ply)
         if OverrideSpawn then return end
-        timer.Simple(0,function()
-            ApplyAppearance(ply,nil,nil,nil,true)
-            --ply.OldAppearance = false
+        timer.Simple(0, function()
+            if not IsValid(ply) then return end
+            ApplyAppearance(ply, nil, nil, nil, true)
         end)
     end)
 end

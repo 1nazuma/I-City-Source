@@ -92,7 +92,7 @@ function SWEP:CanPrimaryAttack()
 end
 
 function SWEP:CustomBlockAnim(addPosLerp, addAngLerp)
-    local check = self:GetBlocking() and self:GetWM():GetSequenceName(self:GetWM():GetSequence()) != "cut"
+    local check = self:GetBlocking() and self:GetWM():GetSequenceName(self:GetWM():GetSequence()) ~= "cut"
     addPosLerp.z = addPosLerp.z + (check and 2 or 0)
     addPosLerp.x = addPosLerp.x + (check and 0 or 0)
     addPosLerp.y = addPosLerp.y + (check and 3 or 0)

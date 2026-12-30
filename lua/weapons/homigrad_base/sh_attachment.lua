@@ -26,7 +26,13 @@ function SWEP:ClearAttachments()
 		end
 	end
 
-	if SERVER then timer.Simple(0.2, function() self:SetNetVar("attachments",self.attachments) end) end
+	if SERVER then
+		timer.Simple(0.2, function()
+			if IsValid(self) then
+				self:SetNetVar("attachments", self.attachments)
+			end
+		end)
+	end
 	self:CallOnRemove("removeAtt", function()
 		self.attachments = nil
 		if self.modelAtt then
@@ -159,17 +165,6 @@ end
 function SWEP:ThinkAtt()
 end
 
-local colBlackTransparent = Color(0, 0, 0, 125)
-local angZero = Angle(0, 0, 0)
-local vecZero = Vector(0, 0, 0)
-function SWEP:ThinkAtt()
-	if true then return end
-	if SERVER then return end
-	local att = self:GetMuzzleAtt()
-	local owner = self:GetOwner()
-	if not self:IsLocal() then return end
-end
-
 
 local angZero = Angle(0, 0, 0)
 local vecZero = Vector(0, 0, 0)
@@ -179,7 +174,7 @@ local hg_attachment_draw_distance = ConVarExists("hg_attachment_draw_distance") 
 function SWEP:DrawAttachments()
 	local owner = self:GetOwner()
 	self.attacments = self:GetNetVar("attachments",{})
-	//self.Supressor = (self:HasAttachment("barrel", "supressor") and true) or self.SetSupressor
+	-- self.Supressor = (self:HasAttachment("barrel", "supressor") and true) or self.SetSupressor
 	local magwell, magwellData = self:HasAttachment("magwell")
 	if magwellData then 
 		self.Primary.ClipSize = magwellData.capacity
@@ -201,12 +196,10 @@ function SWEP:DrawAttachments()
 	
 
 	if self.availableAttachments.mount then
-		if self.availableAttachments.mount then
-			if not self.attachments then return end
-			local data = self.attachments["sight"] and self.attachments["sight"][1] and hg.attachments.sight[self.attachments["sight"][1]] or self.attachments["underbarrel"] and self.attachments["underbarrel"][1] and hg.attachments.underbarrel[self.attachments["underbarrel"][1]]
-			if data then
-				self.attachments.mount = self.availableAttachments.mount[data.mountType]
-			end
+		if not self.attachments then return end
+		local data = self.attachments["sight"] and self.attachments["sight"][1] and hg.attachments.sight[self.attachments["sight"][1]] or self.attachments["underbarrel"] and self.attachments["underbarrel"][1] and hg.attachments.underbarrel[self.attachments["underbarrel"][1]]
+		if data then
+			self.attachments.mount = self.availableAttachments.mount[data.mountType]
 		end
 	end
 	
@@ -404,7 +397,7 @@ function SWEP:Attachment_Transform(model,pos,ang,plc,att,attdata,available)
 			model:SetSubMaterial(0,"")
 			model:SetSubMaterial(1,"null")
 			for i,mat in pairs(model:GetMaterials()) do
-				if mat != attdata.holotex or mat != attdata.mat then continue end
+				if mat ~= attdata.holotex or mat ~= attdata.mat then continue end
 				model:SetSubMaterial(i,"null")
 			end
 			model2.submats = true
@@ -418,7 +411,7 @@ function SWEP:Attachment_Transform(model,pos,ang,plc,att,attdata,available)
 
 		model2:SetupBones()
 		model2:SetModelScale(attdata.modelscale or 1)
-		//model2:DrawModel()
+		-- model2:DrawModel()
 	end
 end
 
@@ -466,6 +459,8 @@ else
 	net.Receive("hmcd_togglelaser", function()
 		local wep = net.ReadEntity()
 		local turn = net.ReadInt(5)
+		if not IsValid(wep) then return end
+
 		wep.lasertoggle = turn
 	end)
 end
@@ -512,9 +507,9 @@ if CLIENT then
 		if not IsValid(model) then return end
 		local pos, anga = model:GetPos(), model:GetAngles()
 		local pos, ang = LocalToWorld(attachmentData.offsetPos or vecZero, attachmentData.offsetAng or angZero, pos, anga)
-		//local tr, _, _ = self:GetTrace()
+		-- local tr, _, _ = self:GetTrace()
 		
-		//if not IsValid(self:GetOwner()) or not self:GetOwner():IsPlayer() then ang = anga end
+		-- if not IsValid(self:GetOwner()) or not self:GetOwner():IsPlayer() then ang = anga end
 
 		--[[
 			if not IsValid(lply.EZNVGlamp) then
@@ -713,20 +708,20 @@ if CLIENT then
 
 	local function removeAttachment(att)
 		RunConsoleCommand("ZB_AttachRemove", att)
-		/*timer.Simple(0.6,function()
+		--[=[timer.Simple(0.6,function()
 			if IsValid(menuPanel) then
 				CreateMenu()
 			end
-		end)*/
+		end)]=]
 	end
 
 	local function addAttachment(att)
 		RunConsoleCommand("ZB_AttachAdd", att)
-		/*timer.Simple(0.6,function()
+		--[=[timer.Simple(0.6,function()
 			if IsValid(menuPanel) then
 				CreateMenu()
 			end
-		end)*/
+		end)]=]
 	end
 
 	surface.CreateFont("AttachFONT", {
@@ -766,13 +761,13 @@ if CLIENT then
 		end
 		
 		for i, att in pairs(tbl) do
-			if !att then continue end
+			if not att then continue end
 			table.insert(tblcpy, {att, false})
 		end
 
 		if achtbl then
 			for i, att in pairs(achtbl) do
-				if !att or !next(att) then continue end
+				if not att or not next(att) then continue end
 				table.insert(tblcpy, {att[1], true})
 			end
 		end
@@ -825,7 +820,7 @@ if CLIENT then
 		lbl:DockMargin(10,0,0,10)
 
 		lbl.Paint = function(self, w, h)
-			draw.SimpleText("LMB - Add attachment | RMB - remove attachment", "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			draw.SimpleText(hg.L("att.menu.hint"), "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 
 		local scroll = vgui.Create("DScrollPanel",frame)
@@ -845,7 +840,7 @@ if CLIENT then
 		end
 
 		scroll.Think = function()
-			//tblcpy = refreshtbl()
+			-- tblcpy = refreshtbl()
 		end
 
 		function frame:RefreshTbl()
@@ -861,16 +856,17 @@ if CLIENT then
 			
 			table.sort(tblcpy, function(a, b) return ((string.byte(a[1][1], 1, 1) + (a[2] and 9999 or 0)) > (string.byte(b[1][1], 1, 1) + (b[2] and 9999 or 0))) end)
 			for k, v in pairs(tblcpy) do
-				if !hg.attachmentslaunguage[v[1]] then continue end
+				if not hg.attachmentslaunguage[v[1]] then continue end
+				local attName = (hg and hg.Lang and hg.Lang.GetItemName(v[1])) or hg.attachmentslaunguage[v[1]]
 				local but = vgui.Create("DButton")
-				but:SetText( hg.attachmentslaunguage[v[1]]..(v[2] and " - on the weapon" or "") )
+				but:SetText(attName .. (v[2] and hg.L("att.menu.on_weapon") or ""))
 				but:SetFont("ZCity_Tiny")
 				but:Dock( TOP )
 				but:DockMargin( 0, 0, 0, 5 )
 				but:SetSize(0, ScreenScaleH(20))
 
 				local but2 = vgui.Create("DButton", but)
-				but2:SetText( "Drop" )
+				but2:SetText(hg.L("att.menu.drop"))
 				but2:SetFont("ZCity_SuperTiny")
 				but2:Dock( RIGHT )
 
@@ -898,13 +894,13 @@ if CLIENT then
 					img:SetImage( hg.attachmentsIcons[v[1]] )
 				end
 
-				/*but.Think = function()
+				--[=[but.Think = function()
 					if !hg.attachmentslaunguage[tblcpy[k][1]] then return end
 	
 					img:SetImage( hg.attachmentsIcons[tblcpy[k][1]] )
 	
 					but:SetText( hg.attachmentslaunguage[tblcpy[k][1]]..(tblcpy[k][2] and " - on the weapon" or "") )
-				end*/
+				end]=]
 	
 				but.DoClick = function()
 					if v[2] then return end
@@ -913,7 +909,7 @@ if CLIENT then
 				end
 	
 				but.DoRightClick = function()
-					if !v[2] then return end
+					if not v[2] then return end
 	
 					removeAttachment(v[1])
 				end

@@ -31,7 +31,7 @@ util.AddNetworkString("CS_Killfeed")
 util.AddNetworkString("CS_Roundover")
 
 function MODE:DontKillPlayer(ply)
-    return zb.RoundsLeft and (zb.RoundsLeft != self.Rounds)
+    return zb.RoundsLeft and (zb.RoundsLeft ~= self.Rounds)
 end
 
 function MODE:CanLaunch()
@@ -46,7 +46,7 @@ function MODE:CanLaunch()
 end
 
 function MODE:OverrideBalance()--return true to keep alive players
-    return zb.RoundsLeft and (zb.RoundsLeft != self.Rounds)
+    return zb.RoundsLeft and (zb.RoundsLeft ~= self.Rounds)
 end
 
 function MODE:RoundStartPost()
@@ -77,7 +77,7 @@ function MODE:Intermission()
         zb.nextcsround = nil
     end
 
-    if !zb.rtype then
+    if not zb.rtype then
         zb.rtype = (
             (#zb.GetMapPoints( "BOMB_ZONE_A" ) > 0 or #zb.GetMapPoints( "BOMB_ZONE_B" ) > 0) and  "bomb") or 
             (zb.hostagepoints and #zb.hostagepoints > 0 and "hostage")
@@ -105,11 +105,18 @@ function MODE:Intermission()
     end
 
     if zb.rtype == "bomb" then
-        timer.Simple(3,function()
+        timer.Simple(3, function()
+            if zb.CROUND ~= "cstrike" then return end
+
             local team_t = team.GetPlayers(0)
+            if #team_t == 0 then return end
+
             local ply = team_t[math.random(#team_t)]
-            
+            if not IsValid(ply) then return end
+
             local ent = ents.Create("bomb")
+            if not IsValid(ent) then return end
+
             ent:SetPos(ply:EyePos())
             ent:Spawn()
 
@@ -117,12 +124,20 @@ function MODE:Intermission()
             ent.tbl = self
         end)
     elseif zb.rtype == "hostage" then
-        timer.Simple(3,function()
-            local ent = ents.Create("prop_ragdoll")
+        timer.Simple(3, function()
+            if zb.CROUND ~= "cstrike" then return end
+
             local team_t = team.GetPlayers(0)
+            if #team_t == 0 then return end
+
             local ply = team_t[math.random(#team_t)]
-			--ent:SetModel("models/humans/group01/"..(math.random(2) == 1 and "fe" or "").."male_0"..math.random(9)..".mdl")
-            ent:SetModel("models/player/hostage/hostage_0"..math.random(4)..".mdl")
+            if not IsValid(ply) then return end
+
+            local ent = ents.Create("prop_ragdoll")
+            if not IsValid(ent) then return end
+
+            --ent:SetModel("models/humans/group01/"..(math.random(2) == 1 and "fe" or "").."male_0"..math.random(9)..".mdl")
+            ent:SetModel("models/player/hostage/hostage_0" .. math.random(4) .. ".mdl")
             ent:SetPos(ply:GetPos())
             ent:Spawn()
             ent:SetCollisionGroup(COLLISION_GROUP_WEAPON)
@@ -133,6 +148,7 @@ function MODE:Intermission()
             zb.hostage = ent
 
             timer.Simple(1, function()
+                if not IsValid(ent) then return end
                 hg.handcuff(ent)
             end)
         end)
@@ -172,8 +188,30 @@ COMMANDS.nextcsround = {
 	0
 }
 
-function MODE:CanLaunch()
-    return true
+local function HostageInZone(pos)
+	local pts = zb.hostagepoints
+	if not pts then return false end
+
+	local vec1
+	local vec2
+	local vec3
+	local vec4
+
+	if #pts >= 2 then
+		vec1 = -(-pts[1].pos)
+		vec1[3] = vec1[3] - 256
+		vec2 = -(-pts[2].pos)
+		vec2[3] = vec2[3] + 256
+	end
+
+	if #pts >= 4 then
+		vec3 = -(-pts[3].pos)
+		vec3[3] = vec3[3] - 256
+		vec4 = -(-pts[4].pos)
+		vec4[3] = vec4[3] + 256
+	end
+
+	return (#pts >= 2 and pos:WithinAABox(vec1, vec2)) or (#pts >= 4 and pos:WithinAABox(vec3, vec4))
 end
 
 function MODE:EndRound()
@@ -192,18 +230,20 @@ function MODE:EndRound()
     local ctcount = #tbl[1]
 
     if zb.rtype == "bomb" then
+        local bombExploded = zb.bombexploded
+        zb.bombexploded = nil
+
         if not IsValid(zb.bomb) then
             winner = 1
         end
 
-        if zb.bombexploded then
+        if bombExploded then
             winner = 0
-            zb.bombexploded = nil
         else
             winner = 1
         end
 
-        if IsValid(zb.bomb) and tcount == 0 and not zb.bombexploded then
+        if IsValid(zb.bomb) and tcount == 0 and not bombExploded then
             winner = 1
         end
 
@@ -211,7 +251,7 @@ function MODE:EndRound()
             winner = 0
         end
 
-        if IsValid(zb.bomb) and ctcount == 0 and tcount == 0 and zb.bombexploded then
+        if IsValid(zb.bomb) and ctcount == 0 and tcount == 0 and bombExploded then
             winner = 0
         end
 
@@ -274,9 +314,9 @@ function MODE:EndRound()
 	end
     
     net.Start("CS_Roundover")
-        net.WriteBool(winner)
+        net.WriteUInt(winner, 3)
         net.WriteString(winnerprt)
-        net.Broadcast()
+    net.Broadcast()
     winreason = 0
 
 	local winsTeam0 = zb.Winners[0] or 0
@@ -294,7 +334,7 @@ function MODE:EndRound()
 	end
 
     
-    if zb.nextround != self.name then
+    if zb.nextround ~= self.name then
         zb.Winners = {}
         zb.bombexploded = nil
         zb.bomb = nil
@@ -327,31 +367,6 @@ function MODE:EndRound()
 
         zb.RoundsLeft = nil
     end
-end
-
-function HostageInZone(pos)
-	local pts = zb.hostagepoints
-
-	local vec1
-	local vec2
-	local vec3
-	local vec4
-
-	if #pts >= 2 then
-		vec1 = -(-pts[1].pos)
-		vec1[3] = vec1[3] - 256
-		vec2 = -(-pts[2].pos)
-		vec2[3] = vec2[3] + 256
-	end
-
-    if #pts >= 4 then
-        vec3 = -(-pts[3].pos)
-		vec3[3] = vec3[3] - 256
-		vec4 = -(-pts[4].pos)
-		vec4[3] = vec4[3] + 256
-    end
-    
-	return (#pts >= 2 and pos:WithinAABox(vec1,vec2)) or (#pts >= 4 and pos:WithinAABox(vec3,vec4))
 end
 
 function MODE:ShouldRoundEnd()

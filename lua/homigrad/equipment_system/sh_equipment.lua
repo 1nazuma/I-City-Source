@@ -89,20 +89,20 @@ if CLIENT then
         local mdl = ply.FirstPersonHelmetModel
         local mdl2 = ply.FirstPersonHelmetModel2
 
-        if mdl:GetModel() != self.Overlay.Model then
+        if mdl:GetModel() ~= self.Overlay.Model then
             mdl:SetModel(self.Overlay.Model)
         end
 
-        if mdl2:GetModel() != self.Overlay.Model then
+        if mdl2:GetModel() ~= self.Overlay.Model then
             mdl2:SetModel(self.Overlay.Model)
         end
         
-        if setMat and !mdl.matseted1 then
+        if setMat and not mdl.matseted1 then
             mdl:SetSubMaterial(0,setMat)
             mdl.matseted = false
             mdl.matseted1 = true
             --print('huy')
-        elseif !setMat and !mdl.matseted then
+        elseif not setMat and not mdl.matseted then
             --print("huy")
             mdl:SetSubMaterial(0,nil)
             mdl.matseted = true
@@ -230,7 +230,7 @@ end
 local developer = GetConVar("developer")
 local function protec(org, bone, dmg, dmgInfo, placement, boneindex, dir, hit, ricochet, hitbox, oldOrgan)
     local armor = org.owner:GetEquipmentBySlot(placement)
-	if !IsValid(armor) then return end
+	if not IsValid(armor) then return end
 
     local HitBoxName = hitbox[9]
     local plates = armor.PlatesLinks
@@ -268,7 +268,7 @@ local function protec(org, bone, dmg, dmgInfo, placement, boneindex, dir, hit, r
 	ArmorEffect(placement, plate, dmgInfo, org, hit, prot)
 
     local oldDurability = plate.Durability
-    if dmgInfo:IsDamageType(DMG_BULLET + DMG_SLASH) and ( (!org.oldPlate or org.oldPlate != plates[HitBoxName]) or (!org.oldDmgInfo1 or org.oldDmgInfo1 != dmgInfo) ) then
+    if dmgInfo:IsDamageType(DMG_BULLET + DMG_SLASH) and ( (not org.oldPlate or org.oldPlate ~= plates[HitBoxName]) or (not org.oldDmgInfo1 or org.oldDmgInfo1 ~= dmgInfo) ) then
         org.oldPlate = plates[HitBoxName]
         org.oldDmgInfo1 = dmgInfo
         plate.Durability = math.max(plate.Durability - (penetration * plate.BalisticMaterial), 0)
@@ -286,16 +286,16 @@ local function protec(org, bone, dmg, dmgInfo, placement, boneindex, dir, hit, r
         end
     end
 
-    if not org.oldDmgInfo or org.oldDmgInfo != dmgInfo then
+    if not org.oldDmgInfo or org.oldDmgInfo ~= dmgInfo then
         org.oldSideLink = armor.SideLinks and armor.SideLinks[HitBoxName] or nil
         armor.nodamagetypeChange = false
     end
 
-    if armor.SideLinks and armor.SideLinks[HitBoxName] != org.oldSideLink then
+    if armor.SideLinks and armor.SideLinks[HitBoxName] ~= org.oldSideLink then
         armor.nodamagetypeChange = true
     end
 
-    if oldOrgan and !oldOrgan[7] then
+    if oldOrgan and not oldOrgan[7] then
         armor.nodamagetypeChange = true
     end
 
@@ -310,7 +310,7 @@ local function protec(org, bone, dmg, dmgInfo, placement, boneindex, dir, hit, r
 		return
 	end
     
-    if not org.oldDmgInfo or (org.oldDmgInfo != dmgInfo) or armor.SideLinks and !armor.nodamagetypeChange then
+    if not org.oldDmgInfo or (org.oldDmgInfo ~= dmgInfo) or armor.SideLinks and not armor.nodamagetypeChange then
         dmgInfo:SetDamageType(DMG_CLUB)
         dmgInfo:SetDamageForce(dmgInfo:GetDamageForce() * protectionDamageMul)
         dmgInfo:ScaleDamage(protectionDamageMul)
@@ -349,20 +349,20 @@ hook.Add("Initialize", "init-atts", loadArmor)
 
 hook.Add("Think","RemoveMeLoadArmor",function()
     hook.Remove("Think","RemoveMeLoadArmor")
-    if !HG_BaseHitBoxSetLoaded then return end 
+    if not HG_BaseHitBoxSetLoaded then return end 
     loadArmor()
 end)
 
 --\\ concommands
 
     concommand.Add("hg_eqipment_enable", function(ply, cmd, args)
-        if !IsValid(ply) then return end
-        if !ply:Alive() or !ply.organism or ply.organism.otrub then return end
-        if !args[1] or !tonumber(args[1]) then return end
+        if not IsValid(ply) then return end
+        if not ply:Alive() or not ply.organism or ply.organism.otrub then return end
+        if not args[1] or not tonumber(args[1]) then return end
         local Equipment = ply:GetNetVar("zc_equipment", {})
         if not Equipment[tonumber(args[1])] then return end
         local Equip = Entity(Equipment[tonumber(args[1])])
-        if !IsValid(Equip) then return end
+        if not IsValid(Equip) then return end
 
         if Equip.Enable then
             Equip:Enable(ply)

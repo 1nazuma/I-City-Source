@@ -7,7 +7,7 @@ SWEP.WorldAng = Angle(5, 0, 180)
 SWEP.UseCustomWorldModel = false
 
 function SWEP:ShouldUseFakeModel()
-	return self.WorldModelFake// and IsValid(self:GetOwner())
+	return self.WorldModelFake-- and IsValid(self:GetOwner())
 end
 
 SWEP.weaponAng = Angle(0, 0, 0)
@@ -83,7 +83,7 @@ function SWEP:ChangeGunPos(dtime)
 		ply.viewingGun = not (self:KeyDown(IN_ATTACK2) or self:KeyDown(IN_ATTACK)) and ply.viewingGun or nil
 	end
 	
-	local huya = false//self.lerpaddcloseanim > (self:IsPistolHoldType() and 0.7 or 0.39)
+	local huya = false-- self.lerpaddcloseanim > (self:IsPistolHoldType() and 0.7 or 0.39)
 	-- local func = hg.postureFuncWorldModel[ply:GetNWFloat("InLegKick",0) > CurTime() and 3 or self.reload and 0 or (self:IsSprinting() or huya) and ((ply.posture == 3 and 3) or ((ply.posture == 3 or fakeRagdoll) and 3) or (self:IsPistolHoldType() and 3 or 3)) or ply.posture] or funcNil
 	
 	-- if not self.inspect then
@@ -164,9 +164,9 @@ function SWEP:PosAngChanges(ply, desiredPos, desiredAng, bNoAdditional, closeani
 	local inuse = self:InUse()
 		
 	self.setrhik = true
-	self.setlhik = !self:IsPistolHoldType() or !ply.suiciding
-	self.setlhik = !self:IsResting() and (not (ply.posture == 7 or ply.posture == 8 or ( (self:IsPistolHoldType() or self.CanEpicRun) and self:IsSprinting() and !(ply.organism and ply.organism.rarmamputated) ) or (self:IsPistolHoldType() and ply.posture == 9) or (self:IsPistolHoldType() and ply.suiciding) ) or self.reload and self.setlhik or false)
-	self.setlhik = !(self:IsPistolHoldType() and (self:GetButtstockAttack() - CurTime() > -0.5)) and self.setlhik
+	self.setlhik = not self:IsPistolHoldType() or not ply.suiciding
+	self.setlhik = not self:IsResting() and (not (ply.posture == 7 or ply.posture == 8 or ( (self:IsPistolHoldType() or self.CanEpicRun) and self:IsSprinting() and not (ply.organism and ply.organism.rarmamputated) ) or (self:IsPistolHoldType() and ply.posture == 9) or (self:IsPistolHoldType() and ply.suiciding) ) or self.reload and self.setlhik or false)
+	self.setlhik = not (self:IsPistolHoldType() and (self:GetButtstockAttack() - CurTime() > -0.5)) and self.setlhik
 	
 	local tr = hg.eyeTrace(ply, 60, ent)
 	if not tr then return end
@@ -229,11 +229,11 @@ function SWEP:PosAngChanges(ply, desiredPos, desiredAng, bNoAdditional, closeani
     
 	local restpos
 
-    if self:GetNWVector("RestPos") and IsValid(self:GetNWEntity("RestEntity")) or self:GetNWEntity("RestEntity"):IsWorld() then
+	if self:IsResting() and self:GetNWVector("RestPos") and (IsValid(self:GetNWEntity("RestEntity")) or self:GetNWEntity("RestEntity"):IsWorld()) then
 		local posa, anga2, anga = self:GetBipodPosAng()
 
-        restpos = LocalToWorld(self:GetNWVector("RestPos"), angle_zero, posa, anga)
-    end
+		restpos = LocalToWorld(self:GetNWVector("RestPos"), angle_zero, posa, anga)
+	end
 	
     if restpos then
         localPos:Zero()
@@ -301,7 +301,7 @@ local function DrawWorldModel(self, force)
 	if not IsValid(self) or not self.WorldModel_Transform then return end
 	local owner = self:GetOwner()
 	
-	if IsValid(owner) and (owner != lply) and not owner.shouldTransmit or owner.NotSeen then
+	if IsValid(owner) and (owner ~= lply) and not owner.shouldTransmit or owner.NotSeen then
 		return
 	end
 
@@ -311,11 +311,11 @@ local function DrawWorldModel(self, force)
 
 	local willdraw = false
 	
-	local localdraw = (self:IsLocal2() and (owner:GetActiveWeapon() == self) and !owner:InVehicle()) and not force
+	local localdraw = (self:IsLocal2() and (owner:GetActiveWeapon() == self) and not owner:InVehicle()) and not force
 	
 	if not owner:IsNPC() then self:DrawPost() end
-	//self.worldModel:SetRenderOrigin(self:GetPos())
-	//self.worldModel:SetPos(self:GetPos())
+	-- self.worldModel:SetRenderOrigin(self:GetPos())
+	-- self.worldModel:SetPos(self:GetPos())
 	
 	if not localdraw then
 		if IsValid(owner) and (owner.GetActiveWeapon and (owner:GetActiveWeapon() ~= self) or owner:IsRagdoll()) then
@@ -324,7 +324,7 @@ local function DrawWorldModel(self, force)
 				willdraw = true
 			else
 				if IsValid(self.worldModel) then
-					//self.worldModel:Remove()
+					-- self.worldModel:Remove()
 					self.worldModel:SetNoDraw(true)
 				end
 				self:ClearAttModels()
@@ -391,12 +391,12 @@ local function DrawWorldModel(self, force)
 			end
 		end
 		
-		/*SWEP.MagModel = "models/btk/nam_akmmag.mdl" 
+		--[=[SWEP.MagModel = "models/btk/nam_akmmag.mdl" 
 
 		SWEP.lmagpos = Vector(0,0,0)
 		SWEP.lmagang = Angle(0,0,0)
 		SWEP.lmagpos2 = Vector(0,0,0)
-		SWEP.lmagang2 = Angle(0,0,0)*/
+		SWEP.lmagang2 = Angle(0,0,0)]=]
 		if self.GetDebug and LocalPlayer():IsSuperAdmin() and self:ShouldUseFakeModel() and IsValid(self:GetWM()) then
 			local matrix = self:GetWM():GetBoneMatrix(isnumber(self.FakeMagDropBone) and self.FakeMagDropBone or self:GetWM():LookupBone(self.FakeMagDropBone or "Magazine") or self:GetWM():LookupBone("ValveBiped.Bip01_L_Hand"))
 			if matrix then
@@ -463,7 +463,7 @@ end
 
 hg.DrawWorldModel = DrawWorldModel
 
-//hg.models = hg.models or {}
+-- hg.models = hg.models or {}
 
 function SWEP:CreateWorldModel()
 	if not IsValid(self) then return end
@@ -515,7 +515,7 @@ function SWEP:CreateWorldModel()
 		self:ModelCreated(model)
 	end
 
-	//hg.models[model:GetModel()] = model
+	-- hg.models[model:GetModel()] = model
 	
 	model:SetNoDraw(true)
 	model:SetOwner(self)
@@ -551,7 +551,7 @@ local math_max = math.max
 hook.Add("NotifyShouldTransmit", "PvsThingy", function(ent, shouldTransmit)
 	ent.shouldTransmit = shouldTransmit
 	
-	if !shouldTransmit and ishgweapon(ent) then
+	if not shouldTransmit and ishgweapon(ent) then
 		if IsValid(ent.worldModel) then
 			ent.worldModel:Remove()
 		end
@@ -560,32 +560,29 @@ end)
 
 function SWEP:WorldModel_Transform(bNoApply, bNoAdditional, model)
 	local model, owner = model or self.worldModel, self:GetOwner()
-	if not IsValid(model) then self.worldModel = self:CreateWorldModel() model = self.worldModel end
-	
+
 	if IsValid(owner) and (owner:IsNPC() or owner:IsPlayer()) then
 		local ent = IsValid(owner.FakeRagdoll) and owner.FakeRagdoll or owner
 		local inuse = self:InUse()
-		
-		local dtime = SysTime() - (self.last_transform or SysTime())
-		self.last_transform = SysTime()
+		local should = hg.ShouldTPIK(owner) and not (ent ~= owner and not inuse)
 
-		local should = hg.ShouldTPIK(owner) and not (ent ~= owner and not (inuse))
 		if not should and not IsValid(owner.FakeRagdoll) then
 			if IsValid(model) then
-				-- local ownAngs = owner:EyeAngles()
-				-- model:SetRenderAngles(ownAngs)
-				-- model:SetRenderOrigin(owner:EyePos() + ownAngs:Forward() * 15 + owner:GetUp() * -10)
-
-				model:SetModel(self.WorldModel)
-				model:AddEffects(EF_BONEMERGE)
-				model:SetParent(owner)
 				model:Remove()
-				model = nil
+				self.worldModel = nil
 			end
 
 			return
 		end
-		
+
+		if not IsValid(model) then
+			self.worldModel = self:CreateWorldModel()
+			model = self.worldModel
+		end
+
+		local dtime = SysTime() - (self.last_transform or SysTime())
+		self.last_transform = SysTime()
+
 		-- if not should then ent:SetupBones() end
 		
 		local RHand = ent:LookupBone("ValveBiped.Bip01_R_Hand")
@@ -595,16 +592,16 @@ function SWEP:WorldModel_Transform(bNoApply, bNoAdditional, model)
 		local matrixR = ent:GetBoneMatrix(RHand) or ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_R_Forearm"))
 		
 		if not matrixR then 
-			//matrixR = Matrix()
-			//local att = ent:GetAttachment(ent:LookupAttachment("anim_attachment_RH"))
-			//matrixR:SetTranslation(att.Pos)
-			//matrixR:SetAngles(att.Ang)
+			-- matrixR = Matrix()
+			-- local att = ent:GetAttachment(ent:LookupAttachment("anim_attachment_RH"))
+			-- matrixR:SetTranslation(att.Pos)
+			-- matrixR:SetAngles(att.Ang)
 			return
 		end
 		
 		local aimvec = ent:IsNPC() and matrixR:GetAngles() or owner:GetAimVector():Angle()
 
-		//self:ChangeGunPos()
+		-- self:ChangeGunPos()
 		
 		local desiredAng
 		if ent ~= owner then
@@ -627,7 +624,7 @@ function SWEP:WorldModel_Transform(bNoApply, bNoAdditional, model)
 		--local oldPos = -(-desiredPos)
 		--local oldAng = -(-desiredAng)
 				
-		if !owner:IsNPC() then//should then
+		if not owner:IsNPC() then-- should then
 			local desiredPos1, desiredAng1 = self:PosAngChanges(owner, desiredPos, desiredAng, bNoAdditional, nil, dtime)
 			
 			desiredPos = LerpVector(self.lerped_positioning or 0, desiredPos, desiredPos1)
@@ -661,6 +658,11 @@ function SWEP:WorldModel_Transform(bNoApply, bNoAdditional, model)
 		model:SetAngles(newAng)
 		self:DrawShadow(true)
 	else
+		if not IsValid(model) then
+			self.worldModel = self:CreateWorldModel()
+			model = self.worldModel
+		end
+
 		local pos, ang = self:GetPos(), self:GetAngles()
 
 		if self:ShouldUseFakeModel() then
@@ -770,6 +772,11 @@ function SWEP:WorldModel_Transform_Holstered()
 		self.desiredPos = newPos
 		self.desiredAng = newAng
 	else
+		if not IsValid(model) then
+			self.worldModel = self:CreateWorldModel()
+			model = self.worldModel
+		end
+
 		local pos, ang = self:GetPos(), self:GetAngles()
 
 		if self:ShouldUseFakeModel() then
@@ -821,7 +828,7 @@ function SWEP:DrawWorldModel()
 	local owner = self:GetOwner()
 	if IsValid(owner) and owner:IsNPC() then
 		DrawWorldModel(self)
-		//self:DrawModel()
+		-- self:DrawModel()
 	end
 
 	if CLIENT then
@@ -832,13 +839,13 @@ function SWEP:DrawWorldModel()
 	end
 
 	if (not IsValid(owner)) then
-		//self:SetupBones()
-		//self:SetRenderOrigin()
-		//self:SetRenderAngles()
-		//self:DrawModel()
-		//self:DrawPost()
-		//self:DrawAttachments()
-		//if IsValid(self.worldModel) then
+		-- self:SetupBones()
+		-- self:SetRenderOrigin()
+		-- self:SetRenderAngles()
+		-- self:DrawModel()
+		-- self:DrawPost()
+		-- self:DrawAttachments()
+		-- if IsValid(self.worldModel) then
 			--[[self.worldModel:SetupBones()
 			self.worldModel:SetRenderOrigin(self:GetPos())
 			self.worldModel:SetRenderAngles(self:GetAngles())
@@ -846,7 +853,7 @@ function SWEP:DrawWorldModel()
 			self.worldModel:SetAngles(self:GetAngles())
 			self.worldModel:DrawModel()--]]
 			DrawWorldModel(self)
-		//end
+		-- end
 	end
 end
 
@@ -869,7 +876,7 @@ function hg.RenderWeapons(ent, owner)
 	end
 
 	local inv = ent:GetNetVar("Inventory",nil) or ent.PredictedInventory
-	if ent == owner and not owner:IsPlayer()  and inv != nil and inv["Weapons"] then
+	if ent == owner and not owner:IsPlayer()  and inv ~= nil and inv["Weapons"] then
 		if not ent.shouldTransmit then return end
 		if ent.NotSeen then return end
 	
@@ -889,17 +896,19 @@ local string_find = string.find
 
 hook.Add("PostDrawTranslucentRenderables", "huyCock333", function()
 	hg.weapons = hg.weapons or {}
-	for i=1, #hg.weapons do
-		self = hg.weapons[i]
-		if not IsValid(self) then table.remove(hg.weapons,i) continue end
-		if IsValid(self:GetOwner()) and self:GetOwner().GetActiveWeapon and self:GetOwner():GetActiveWeapon() ~= self and self.shouldntDrawHolstered then removeFlashlights(self) continue end
-		if not self.attachments then removeFlashlights(self) continue end
-		if not self.lasertoggle then removeFlashlights(self) end
-		local underbarrel = self.attachments.underbarrel
-		if (underbarrel and not table_IsEmpty(underbarrel) and string_find(underbarrel[1] or "", "laser")) or self.laser then
-			self:DrawLaser()
+
+	for i = #hg.weapons, 1, -1 do
+		local wep = hg.weapons[i]
+		if not IsValid(wep) then table.remove(hg.weapons, i) continue end
+		if IsValid(wep:GetOwner()) and wep:GetOwner().GetActiveWeapon and wep:GetOwner():GetActiveWeapon() ~= wep and wep.shouldntDrawHolstered then removeFlashlights(wep) continue end
+		if not wep.attachments then removeFlashlights(wep) continue end
+		if not wep.lasertoggle then removeFlashlights(wep) end
+
+		local underbarrel = wep.attachments.underbarrel
+		if (underbarrel and not table_IsEmpty(underbarrel) and string_find(underbarrel[1] or "", "laser")) or wep.laser then
+			wep:DrawLaser()
 		else
-			removeFlashlights(self)
+			removeFlashlights(wep)
 		end
 	end
 end)

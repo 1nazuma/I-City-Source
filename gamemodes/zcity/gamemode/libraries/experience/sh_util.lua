@@ -165,14 +165,36 @@ end
 if SERVER then
     util.AddNetworkString("get_svPData")
 
-    net.Receive( "get_svPData", function( len, ply )
+    local allowedStatGetters = {
+        Kills = "GetKills",
+        Suicides = "GetSuicides",
+        Deaths = "GetDeaths",
+    }
+
+    net.Receive("get_svPData", function(len, ply)
+        if not IsValid(ply) then return end
+
+        local now = CurTime()
+        if (ply._statReqReset or 0) <= now then
+            ply._statReqReset = now + 1
+            ply._statReqCount = 0
+        end
+
+        ply._statReqCount = (ply._statReqCount or 0) + 1
+        if ply._statReqCount > 12 then return end
+
         local ent = net.ReadEntity()
         local dataName = net.ReadString()
-        if not ent["Get"..dataName] then return end
+        local getterName = allowedStatGetters[dataName]
+
+        if not IsValid(ent) or not ent:IsPlayer() or not getterName then return end
+        local getter = ent[getterName]
+        if not getter then return end
+
         net.Start("get_svPData")
-            net.WriteEntity( ent )
-            net.WriteString( dataName )
-            net.WriteFloat( ent["Get"..dataName] and ent["Get"..dataName](ent) or 0 )
+            net.WriteEntity(ent)
+            net.WriteString(dataName)
+            net.WriteFloat(tonumber(getter(ent)) or 0)
         net.Send(ply)
     end)
 

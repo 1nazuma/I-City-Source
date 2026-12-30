@@ -210,7 +210,7 @@ function SWEP:DrawPost()
 	local vec = self.vec
 	if CLIENT and IsValid(wep) then
 		self.shooanim = Lerp(FrameTime()*15,self.shooanim or 0,0)
-		self.shooanim = (!self.reload and self:Clip1() < 1 and 2) or (self.reload and 0) or self.shooanim
+		self.shooanim = (not self.reload and self:Clip1() < 1 and 2) or (self.reload and 0) or self.shooanim
 		vec[1] = 0*self.shooanim
 		vec[2] = -0.05*self.shooanim
 		vec[3] = -1*self.shooanim

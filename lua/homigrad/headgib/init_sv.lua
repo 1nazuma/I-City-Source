@@ -4,7 +4,7 @@ local vecZero = Vector(0,0,0)
 local vecInf = Vector(0,0,0) / 0
 
 local function removeBone(rag, bone, phys_bone, nohuys)
-	if !nohuys then rag:ManipulateBoneScale(bone, vecZero) end
+	if not nohuys then rag:ManipulateBoneScale(bone, vecZero) end
 	--rag:ManipulateBonePosition(bone,vecInf) -- Thanks Rama (only works on certain graphics cards!)
 
 	if rag.gibRemove[phys_bone] then return end
@@ -171,12 +171,12 @@ function Gib_Input(rag, bone, force)
 
 		local armors = rag:GetNetVar("Armor",{})
 
-		if armors["head"] and !hg.armor["head"][armors["head"]].nodrop then
+		if armors["head"] and not hg.armor["head"][armors["head"]].nodrop then
 			local ent = hg.DropArmorForce(rag, armors["head"])
 			ent:SetPos(phys_obj:GetPos())
 		end
 		
-		if armors["face"] and !hg.armor["face"][armors["face"]].nodrop then
+		if armors["face"] and not hg.armor["face"][armors["face"]].nodrop then
 			local ent = hg.DropArmorForce(rag, armors["face"])
 			ent:SetPos(phys_obj:GetPos())
 		end

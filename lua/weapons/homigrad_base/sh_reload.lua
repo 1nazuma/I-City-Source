@@ -31,7 +31,7 @@ function SWEP:CanReload()
 		return false
 	end
 
-	if !ply.GetAmmoCount then return true end
+	if not ply.GetAmmoCount then return true end
 	
 	if self.ReloadNext or not self:CanUse() or ply:GetAmmoCount(self:GetPrimaryAmmoType()) == 0 or self:Clip1() >= self:GetMaxClip1() + (self.drawBullet and not self.OpenBolt and 1 or 0) then --shit
 		return
@@ -47,7 +47,7 @@ end
 function SWEP:InsertAmmo(need)
 	local owner = self:GetOwner()
 	local primaryAmmo = self:GetPrimaryAmmoType()
-	if !owner.GetAmmoCount then return end
+	if not owner.GetAmmoCount then return end
 	local primaryAmmoCount = owner:GetAmmoCount(primaryAmmo)
 	need = need or self:GetMaxClip1() - self:Clip1()
 	need = math.min(primaryAmmoCount, need)
@@ -130,7 +130,7 @@ function SWEP:Step_Reload(time)
 		--print(self.StaminaReloadTime)
 		local shouldalreadyreload
 		if SERVER then
-			//shouldalreadyreload = self:ReloadSounds(part)
+			-- shouldalreadyreload = self:ReloadSounds(part)
 			self:ReloadSounds(part)
 		end
 
@@ -140,11 +140,11 @@ function SWEP:Step_Reload(time)
 			if self.GetDebug then
 				self:GetOwner():PrintMessage( 4,tostring(time) )
 			end
-			//local nextTimeEvent = self.FakeReloadEventsMap[self.countevent]
-			//local event = self.FakeReloadEvents[nextTimeEvent]
+			-- local nextTimeEvent = self.FakeReloadEventsMap[self.countevent]
+			-- local event = self.FakeReloadEvents[nextTimeEvent]
 			local event = self.FakeReloadEvents[time]
 			--print(self.FakeReloadEvents[time])
-			//if event and nextTimeEvent < time and self.FakeEventPlayed ~= event then
+			-- if event and nextTimeEvent < time and self.FakeEventPlayed ~= event then
 			if event and self.FakeEventPlayed ~= event then
 				event( self, self.StaminaReloadMul )
 				self.FakeEventPlayed = event
@@ -421,7 +421,7 @@ function SWEP:ReloadSounds(time)
 	local sounds = self.ReloadSoundes
 	local floortime2 = math.floor(time * (#sounds))
 
-	if sounds and sounds[floortime2] and self.SndReloadCD != floortime2 and sounds[floortime2] != "none" and (SERVER or self:IsLocal()) then
+	if sounds and sounds[floortime2] and self.SndReloadCD ~= floortime2 and sounds[floortime2] ~= "none" and (SERVER or self:IsLocal()) then
 		self:GetOwner():EmitSound( sounds[floortime2], 60, math.random(98,102), 0.5, CHAN_AUTO )
 		self.SndReloadCD = floortime2
 	end
@@ -437,9 +437,14 @@ SWEP.StaminaReloadMul = 1
 net.Receive("hgwep reload", function()
 	local self = net.ReadEntity()
 	local time = net.ReadFloat()
-	if self and self.SetClip1 then self:SetClip1(net.ReadInt(10)) end
-	self.StaminaReloadTime = net.ReadFloat()
-	self.StaminaReloadMul = net.ReadFloat()
+	local clip = net.ReadInt(10)
+	local staminaTime = net.ReadFloat()
+	local staminaMul = net.ReadFloat()
+	if not IsValid(self) then return end
+
+	if self.SetClip1 then self:SetClip1(clip) end
+	self.StaminaReloadTime = staminaTime
+	self.StaminaReloadMul = staminaMul
 	if self.Reload then self:Reload(time) end
 end)
 

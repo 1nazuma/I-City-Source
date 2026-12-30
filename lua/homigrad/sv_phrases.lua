@@ -255,13 +255,13 @@ hg.GetPlayerClassPhrases = GetPlayerClassPhrases
 local mClamp, mRandom = math.Clamp, math.random
 
 local function PlayClassPhrase(ply, phraseType)
-	if !IsValid(ply) or !ply:Alive() then return end
+	if not IsValid(ply) or not ply:Alive() then return end
 	if ply.organism and ply.organism.otrub then return end
 	if (ply.phrCld or 0) > CurTime() then return end
 
 	local classPhrases = GetPlayerClassPhrases(ply, phraseType)
 
-	if !classPhrases or #classPhrases == 0 then
+	if not classPhrases or #classPhrases == 0 then
 		return
 	end
 
@@ -289,7 +289,7 @@ end)
 util.AddNetworkString("hg_phrase")
 net.Receive("hg_phrase", function(len, ply)
 	if (ply.phrCld or 0) > CurTime() then return end
-	local result = hook.Run("HG_CanDoPhrase", ply, cmd, args) // return here true to reject phrase 
+	local result = hook.Run("HG_CanDoPhrase", ply, cmd, args) -- return here true to reject phrase 
 	if result then return end
 
 	local playerClass = ply.PlayerClassName
@@ -322,7 +322,7 @@ net.Receive("hg_phrase", function(len, ply)
 	local phr = phrases2[math.Round(mClamp(gender, 1, 2))]
 	phr = phr[math.Round(mClamp(i, 1, #phr))]
 	
-	if !phr then return end
+	if not phr then return end
 
 	local random = math.Round(mClamp(num, phr[3], phr[4]))
 
@@ -365,15 +365,9 @@ net.Receive("hg_phrase", function(len, ply)
 
 	if SoundDuration(phrase) == 0 then return end
 
-	local wawer = string.match(ply:GetModel(), "scug")
-	if wawer then
-		ent:EmitSound(phrase, wawer and 65 or muffed and 65 or 75,ply.VoicePitch or 100,1,CHAN_AUTO,0, muffed and 14 or 0)
-		ent:EmitSound(phrase, wawer and 65 or muffed and 65 or 75,ply.VoicePitch or 100,1,CHAN_AUTO,0, muffed and 14 or 0)
-	else
-		ent:EmitSound(phrase, muffed and 65 or 75,ply.VoicePitch or 100,1,CHAN_AUTO,0, pitch and 56 or muffed and 14 or 0)
-	end
+	ent:EmitSound(phrase, muffed and 65 or 75, ply.VoicePitch or 100, 1, CHAN_AUTO, 0, pitch and 56 or muffed and 14 or 0)
 
-	if string.match( phrase, ".ogg" ) then // ogg doesn't return the right soundduration
+	if string.match( phrase, ".ogg" ) then -- ogg doesn't return the right soundduration
 		ply.phrCld = CurTime() + 1
 	else
 		ply.phrCld = CurTime() + (SoundDuration(phrase) or 0)
@@ -401,7 +395,7 @@ hook.Add("PreHomigradDamage","BurnScream", function( ent, dmgInfo )
 	local ply = ent:IsRagdoll() and hg.RagdollOwner(ent) or ent
 
 	if dmgInfo:IsDamageType(DMG_BURN) and IsValid(ply) and ply:IsPlayer() 
-	and ply.organism and !ply.organism.otrub and ply:Alive() then
+	and ply.organism and not ply.organism.otrub and ply:Alive() then
 		local phrase = "zcitysnd/"..(ThatPlyIsFemale(ply) and "fe" or "").."male/burn/death_burn"..mRandom(1,ThatPlyIsFemale(ply) and femaleCount or maleCount)..".mp3"
 
 		-- overrides
@@ -422,7 +416,7 @@ hook.Add("PreHomigradDamage","BurnScream", function( ent, dmgInfo )
 end)
 
 hook.Add("Org Think", "WhatsSoFunny",function(owner, org, timeValue)
-	if (owner.lastBerserkLaughSoundCD or 0) < CurTime() and !org.otrub and owner:IsBerserk() and mRandom(1, 50) == 1 then
+	if (owner.lastBerserkLaughSoundCD or 0) < CurTime() and not org.otrub and owner:IsBerserk() and mRandom(1, 50) == 1 then
 		local phrase = (ThatPlyIsFemale(owner) and table.Random(f_laugh)) or table.Random(laugh)
 
 		local muffed = owner.armors["face"] == "mask2"
@@ -434,7 +428,7 @@ hook.Add("Org Think", "WhatsSoFunny",function(owner, org, timeValue)
 	end
 end)
 
-// Stop it in water
+-- Stop it in water
 hook.Add("OnEntityWaterLevelChanged","StopPhraseInWater",function(ent,old,new)
 	if ent:IsPlayer() or ent:IsRagdoll() then
 		local ply = ent:IsRagdoll() and hg.RagdollOwner(ent) or ent
@@ -446,17 +440,17 @@ hook.Add("OnEntityWaterLevelChanged","StopPhraseInWater",function(ent,old,new)
 	end
 end)
 
-// Context Phrases
+-- Context Phrases
 concommand.Add("hg_phrase_context",function(ply, cmd, args)
-	if !IsValid(ply) then return end
-	local result = hook.Run("HG_CanDoPhrase", ply, cmd, args) // return here true to reject phrase 
+	if not IsValid(ply) then return end
+	local result = hook.Run("HG_CanDoPhrase", ply, cmd, args) -- return here true to reject phrase 
 	if result then return end
 
-	result = hook.Run("HG_Phrase_Context", ply, cmd, args) // return here true to reject phrase 
+	result = hook.Run("HG_Phrase_Context", ply, cmd, args) -- return here true to reject phrase 
 	if result then return end
 
 	local phrase = contextPhrases[ThatPlyIsFemale(ply) and 2 or 1][args[1]]
-	if !phrase then return end
+	if not phrase then return end
 
 	phrase = args[2] and phrase[tonumber(args[2])] or table.Random(phrase)
 	if SoundDuration(phrase) == 0 then return end
@@ -467,10 +461,10 @@ end)
 
 hook.Add("HG_CanDoPhrase", "Pharse_Check", function(ply, cmd, args)
 	if (ply.phrCld or 0) > CurTime() then return true end
-	if ply.PlayerClassName == "Gordon" then return true end // move it to gordon playerclass soon...
-	if !IsValid(ply) or !ply:Alive() or ply:WaterLevel() >= 3 then return true end
+	if ply.PlayerClassName == "Gordon" then return true end -- move it to gordon playerclass soon...
+	if not IsValid(ply) or not ply:Alive() or ply:WaterLevel() >= 3 then return true end
 	local org = ply.organism
-	if !org then return true end
+	if not org then return true end
 	if org.otrub then return true end
 	if org.o2[1] < 15 then return true end
 	if org.holdingbreath then return true end
@@ -480,12 +474,12 @@ hook.Add("HG_CanDoPhrase", "Pharse_Check", function(ply, cmd, args)
 		hg.organism.CoughBlood(org)
 	end
 
-	if !hg.organism.CanBreath(org) then return true end
+	if not hg.organism.CanBreath(org) then return true end
 end)
 
 hook.Add("HG_Phrase_Context", "Pharse_Check", function(ply, cmd, args)
 	local org = ply.organism
-	if !org then return true end
+	if not org then return true end
 
 	if org.brain > 0.1 then
 		return true
@@ -495,8 +489,8 @@ hook.Add("HG_Phrase_Context", "Pharse_Check", function(ply, cmd, args)
 end)
 
 hook.Add("HarmDone", "killmazafaka", function(attacker, victim, amt)
-	if !IsValid(attacker) or !attacker:IsPlayer() then return end
-	if !IsValid(victim) or !victim:IsPlayer() then return end
+	if not IsValid(attacker) or not attacker:IsPlayer() then return end
+	if not IsValid(victim) or not victim:IsPlayer() then return end
 	if attacker == victim then return end
 	
 	if amt < 0.8 then return end
@@ -505,7 +499,7 @@ hook.Add("HarmDone", "killmazafaka", function(attacker, victim, amt)
 	if playerClass == "terrorist" or playerClass == "nationalguard" or 
 	   playerClass == "commanderforces" or playerClass == "swat" then
 		timer.Simple(0.5, function()
-			if IsValid(attacker) and IsValid(victim) and !victim:Alive() then
+			if IsValid(attacker) and IsValid(victim) and not victim:Alive() then
 				PlayClassPhrase(attacker, "kill")
 			end
 		end)
@@ -513,10 +507,10 @@ hook.Add("HarmDone", "killmazafaka", function(attacker, victim, amt)
 end)
 
 hook.Add("HarmDone", "MateDead", function(attacker, victim, amt)
-	if !IsValid(victim) or !victim:IsPlayer() then return end
+	if not IsValid(victim) or not victim:IsPlayer() then return end
 	
 	local victimClass = victim.PlayerClassName
-	if !(victimClass == "terrorist" or victimClass == "nationalguard" or 
+	if not (victimClass == "terrorist" or victimClass == "nationalguard" or 
 			victimClass == "commanderforces" or victimClass == "swat") then return end
 	
 	for _, ply in player.Iterator() do
@@ -530,7 +524,7 @@ hook.Add("HarmDone", "MateDead", function(attacker, victim, amt)
 					mask = MASK_OPAQUE
 				})
 				
-				if !tr.Hit or tr.Entity == victim then
+				if not tr.Hit or tr.Entity == victim then
 					timer.Simple(math.Rand(0.5, 2), function()
 						if IsValid(ply) and ply:Alive() then
 							PlayClassPhrase(ply, "teammate_death")
@@ -546,15 +540,15 @@ end)
 hook.Add("HGReloading", "Perezaryad", function(wep)
 	if CLIENT then return end
 	local ply = wep:GetOwner()
-	if !IsValid(ply) then return end
+	if not IsValid(ply) then return end
 	
 	local playerClass = ply.PlayerClassName
-	if !(playerClass == "terrorist" or playerClass == "nationalguard" or playerClass == "swat") then return end
+	if not (playerClass == "terrorist" or playerClass == "nationalguard" or playerClass == "swat") then return end
 	
 	ply.ClassReloadSND_CD = ply.ClassReloadSND_CD or 0
 	if ply.ClassReloadSND_CD > CurTime() then return end
 	
-	if ply:Alive() and !ply.organism.otrub and mRandom(1, 100) <= 25 then
+	if ply:Alive() and not ply.organism.otrub and mRandom(1, 100) <= 25 then
 		PlayClassPhrase(ply, "reload")
 		ply.ClassReloadSND_CD = CurTime() + 3 
 	end

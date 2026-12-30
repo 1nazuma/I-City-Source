@@ -5,6 +5,9 @@ local WS = hg.WeaponSelector
 
 function WS.GetPrintName( self )
 	local class = self:GetClass()
+	if hg and hg.Lang and hg.Lang.Exists("wep." .. class .. ".name") then
+		return hg.L("wep." .. class .. ".name")
+	end
 	local phrase = language.GetPhrase(class)
 	return phrase ~= class and phrase or self:GetPrintName()
 end
@@ -93,7 +96,7 @@ function WS.WeaponSelectorDraw( ply )
         local Ammout = 0
         local lastPos = 0
         for Id = 0, #slotTbl do
-            wepId = Id
+            local wepId = Id
             local wep = slotTbl[wepId]
             if not wep then continue end
             --print(wepId,wep)
@@ -214,7 +217,7 @@ local function canUseSelector(ply)
         return true
     end
 
-    return IsAiming(ply) or (IsValid(wep) and wep:GetClass() == "weapon_physgun" and ply:KeyDown(IN_ATTACK)) or (lply.organism and lply.organism.pain and lply.organism.pain > 100) or GetGlobalBool("RadialInventory", false)
+    return hg.IsAiming(ply) or (IsValid(wep) and wep:GetClass() == "weapon_physgun" and ply:KeyDown(IN_ATTACK)) or (lply.organism and lply.organism.pain and lply.organism.pain > 100) or GetGlobalBool("RadialInventory", false)
 end
 
 function WS.ChangeSelectionWep( ply, key )

@@ -1,3 +1,4 @@
+SWEP.Base = "weapon_zcity_base"
 if SERVER then AddCSLuaFile() end
 SWEP.PrintName = "Claymore"
 SWEP.Category = "Weapons - Explosive"
@@ -69,7 +70,7 @@ end
 
 local bone, name
 function SWEP:BoneSet(lookup_name, vec, ang)
-    if IsValid(self:GetOwner()) and !self:GetOwner():IsPlayer() then return end
+    if IsValid(self:GetOwner()) and not self:GetOwner():IsPlayer() then return end
 	hg.bone.Set(self:GetOwner(), lookup_name, vec, ang)
 end
 

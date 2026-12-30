@@ -36,8 +36,8 @@ end
 function Quaternion(w --[[ 1.0 ]], x --[[ 0.0 ]], y --[[ 0.0 ]], z --[[ 0.0 ]])
 
 	return IsQuaternion(w)
-		&& setmetatable({ w = w.w, x = w.x, y = w.y, z = w.z }, QUATERNION)
-		|| setmetatable({ w = w || 1.0, x = x || 0.0, y = y || 0.0, z = z || 0.0 }, QUATERNION);
+		and setmetatable({ w = w.w, x = w.x, y = w.y, z = w.z }, QUATERNION)
+		or setmetatable({ w = w or 1.0, x = x or 0.0, y = y or 0.0, z = z or 0.0 }, QUATERNION);
 end
 
 ---
@@ -46,7 +46,7 @@ end
 -- @return boolean True if the quaternions are equal, false otherwise.
 -- 
 function QUATERNION:__eq(q)
-	return self.w == q.w && self.x == q.x && self.y == q.y && self.z == q.z;
+	return self.w == q.w and self.x == q.x and self.y == q.y and self.z == q.z;
 end
 
 ---
@@ -119,7 +119,7 @@ function QUATERNION:SetMatrix(m)
 		scale = math.sqrt(trace) * 2.0;
 		self:Set(0.25 * scale, (m32 - m23) / scale, (m13 - m31) / scale, (m21 - m12) / scale);
 	else
-		if (m11 > m22 && m11 > m33) then
+		if (m11 > m22 and m11 > m33) then
 			scale = math.sqrt(1.0 + m11 - m22 - m33) * 2.0;
 			self:Set((m32 - m23) / scale, 0.25 * scale, (m21 + m12) / scale, (m13 + m31) / scale);
 		elseif (m22 > m33) then
@@ -142,7 +142,7 @@ end
 --
 function QUATERNION:SetDirection(forward, up --[[ Vector(0, 0, 1) ]])
 
-	up = up && up:GetNormalized() || Vector(0, 0, 1);
+	up = up and up:GetNormalized() or Vector(0, 0, 1);
 	forward = forward:GetNormalized();
 
 	local m     = Matrix();
@@ -174,7 +174,7 @@ end
 --
 function QUATERNION:Normalize()
 	local  len = self:Length();
-	return len > 0 && self:DivScalar(len) || self;
+	return len > 0 and self:DivScalar(len) or self;
 end
 
 ---
@@ -275,7 +275,7 @@ function QUATERNION:Add(q)
 end
 
 function QUATERNION:__add(q)
-	return IsQuaternion(q) && Quaternion(self):Add(q) || Quaternion(self):AddScalar(q);
+	return IsQuaternion(q) and Quaternion(self):Add(q) or Quaternion(self):AddScalar(q);
 end
 
 ---
@@ -297,7 +297,7 @@ function QUATERNION:Sub(q)
 end
 
 function QUATERNION:__sub(q)
-	return IsQuaternion(q) && Quaternion(self):Sub(q) || Quaternion(self):SubScalar(q);
+	return IsQuaternion(q) and Quaternion(self):Sub(q) or Quaternion(self):SubScalar(q);
 end
 
 ---
@@ -327,7 +327,7 @@ function QUATERNION:Mul(q)
 end
 
 function QUATERNION:__mul(q)
-	return IsQuaternion(q) && Quaternion(self):Mul(q) || Quaternion(self):MulScalar(q);
+	return IsQuaternion(q) and Quaternion(self):Mul(q) or Quaternion(self):MulScalar(q);
 end
 
 function QUATERNION:__concat(q)
@@ -353,7 +353,7 @@ function QUATERNION:Div(q)
 end
 
 function QUATERNION:__div(q)
-	return IsQuaternion(q) && Quaternion(self):Div(q) || Quaternion(self):DivScalar(q);
+	return IsQuaternion(q) and Quaternion(self):Div(q) or Quaternion(self):DivScalar(q);
 end
 
 ---
@@ -399,7 +399,7 @@ function QUATERNION:SLerp(q, alpha)
 	if (dot < self.__lerp) then
 
 		local theta    = math.acos(dot);
-		local thetaInv = math.abs(theta) < self.__epsl && 1.0 || (1.0 / math.sin(theta));
+		local thetaInv = math.abs(theta) < self.__epsl and 1.0 or (1.0 / math.sin(theta));
 
 		alphaStart = math.sin((1.0 - alpha) * theta) * thetaInv;
 		alphaEnd   = math.sin(alpha * theta) * thetaInv;
@@ -459,7 +459,7 @@ function QUATERNION:AngleAxis()
 	local qw  = self.w;
 	local den = math.sqrt(1.0 - qw * qw);
 
-	return math.deg(2.0 * math.acos(qw)), den > self.__epsl && (Vector(self.x, self.y, self.z) / den) || self.__axis;
+	return math.deg(2.0 * math.acos(qw)), den > self.__epsl and (Vector(self.x, self.y, self.z) / den) or self.__axis;
 end
 
 ---
@@ -471,7 +471,7 @@ function QUATERNION:Matrix(m --[[ Matrix() ]])
 
 	local qw, qx, qy, qz = self:Unpack();
 
-	m = m || Matrix();
+	m = m or Matrix();
 	m:SetUnpacked(
 		1.0 - 2.0 * (qy * qy + qz * qz), 2.0 * (qx * qy - qw * qz),       2.0 * (qx * qz + qw * qy),       0.0,
 		2.0 * (qx * qy + qw * qz),       1.0 - 2.0 * (qx * qx + qz * qz), 2.0 * (qy * qz - qw * qx),       0.0,

@@ -622,7 +622,7 @@ hg.attachments.sight = {
 
 		viewFunction = function(self,model,pos)
 			if self:KeyDown(IN_ATTACK2) then
-				if (IsValid(self:GetOwner().FakeRagdoll) and self:KeyDown(IN_JUMP)) or (!IsValid(self:GetOwner().FakeRagdoll) and self:KeyDown(IN_USE)) then
+				if (IsValid(self:GetOwner().FakeRagdoll) and self:KeyDown(IN_JUMP)) or (not IsValid(self:GetOwner().FakeRagdoll) and self:KeyDown(IN_USE)) then
 					if not self.keypr then
 						self.viewmode1 = not self.viewmode1
 						self.keypr = true
@@ -778,7 +778,7 @@ hg.attachments.sight = {
 			do return pos end
 
 			if self:KeyDown(IN_ATTACK2) then
-				if (IsValid(self:GetOwner().FakeRagdoll) and self:KeyDown(IN_JUMP)) or (!IsValid(self:GetOwner().FakeRagdoll) and self:KeyDown(IN_USE)) then
+				if (IsValid(self:GetOwner().FakeRagdoll) and self:KeyDown(IN_JUMP)) or (not IsValid(self:GetOwner().FakeRagdoll) and self:KeyDown(IN_USE)) then
 					if not self.keypr then
 						self.viewmode1 = not self.viewmode1
 						self.keypr = true
@@ -879,7 +879,7 @@ hg.attachments.sight = {
 
 		viewFunction = function(self,model,pos)
 			if self:KeyDown(IN_ATTACK2) then
-				if (IsValid(self:GetOwner().FakeRagdoll) and self:KeyDown(IN_JUMP)) or (!IsValid(self:GetOwner().FakeRagdoll) and self:KeyDown(IN_USE)) then
+				if (IsValid(self:GetOwner().FakeRagdoll) and self:KeyDown(IN_JUMP)) or (not IsValid(self:GetOwner().FakeRagdoll) and self:KeyDown(IN_USE)) then
 					if not self.keypr then
 						self.viewmode1 = not self.viewmode1
 						self.keypr = true

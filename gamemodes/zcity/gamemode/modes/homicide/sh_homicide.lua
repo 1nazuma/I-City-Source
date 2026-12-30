@@ -208,7 +208,7 @@ Can detect presence and potency of chemical agents in the air.]],
 			inv["Weapons"]["hg_flashlight"] = true
 			
 			ply:SetNetVar("Inventory", inv)
-			CleanChemicalsOfPlayer(ply)
+			hg.Chemicals.Clean(ply)
 		end,
 	},
 	--==//
@@ -428,26 +428,6 @@ MODE.Roles.gunfreezone = {
 
 	innocent = {
 		name = "Innocent",
-		color = Color(0,120,190)
-	},
-}
-
-MODE.Roles.supermario = {
-	traitor = {
-		objective = "You're the evil Mario! Jump around and take down everyone.",
-		name = "Traitor Mario",
-		color = Color(190,0,0)
-	},
-
-	gunner = {
-		objective = "You're the hero Mario! Use your jumping ability to stop the traitor.",
-		name = "Hero Mario",
-		color = Color(158,0,190)
-	},
-
-	innocent = {
-		objective = "You're a bystander Mario, survive and avoid the traitor's traps!",
-		name = "Innocent Mario",
 		color = Color(0,120,190)
 	},
 }

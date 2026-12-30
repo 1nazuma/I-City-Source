@@ -37,7 +37,7 @@ function ENT:Think()
 	local speed = self:GetPhysicsObject():GetVelocity():LengthSqr()
 	if self.constrained then return end
 	if self.AeroDrag then
-		AeroDrag(self, self:GetAngles():Forward(), 10)
+		hg.AeroDrag(self, self:GetAngles():Forward(), 10)
 	end
 	self:SetCollisionGroup(speed < 220000 and COLLISION_GROUP_WEAPON or COLLISION_GROUP_NONE)
 end
@@ -66,7 +66,7 @@ function ENT:PhysicsCollide(data, phys)
 		self:EmitSound(self.AttackHitFlesh, 65)
 	end
 
-	if (data.HitEntity.organism) and ((self.DamageType or DMG_SLASH) == DMG_SLASH) and !self.shouldntlodge then
+	if (data.HitEntity.organism) and ((self.DamageType or DMG_SLASH) == DMG_SLASH) and not self.shouldntlodge then
 
 		local pos, ang = self:GetPos(), self:GetAngles()
 

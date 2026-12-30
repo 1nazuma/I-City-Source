@@ -208,7 +208,7 @@ function SWEP:Shoot(override)
 	--self:GetWeaponEntity():SetSequence(1)
 	if not self:CanPrimaryAttack() then return false end
 	if not self:CanUse() then return false end
-	if CLIENT and self:GetOwner() != LocalPlayer() and not override then return false end
+	if CLIENT and self:GetOwner() ~= LocalPlayer() and not override then return false end
 	local primary = self.Primary
 
 	if primary.Next > CurTime() then return false end

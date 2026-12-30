@@ -88,7 +88,7 @@ function SWEP:PostFireBullet(bullet)
 			owner:SetVelocity(owner:GetVelocity() - owner:GetVelocity()/0.45)
 		end
 	end
-	SlipWeapon(self, bullet)
+	hg.SlipWeapon(self, bullet)
 end
 
 SWEP.FakeMagDropBone = "magazine"

@@ -121,7 +121,7 @@ module[2] = function(owner, org, mulTime)
 			coagulatespeed = coagulatespeed + coagulate / rand2 * 1
 			
 			local rand = math.Rand(0, 2) * 2
-			//if wound[5] + beatsPerSecond * 2 < time then
+			-- if wound[5] + beatsPerSecond * 2 < time then
 				wound[5] = time
 				org.blood = max(org.blood - bleed, 1)
 				
@@ -131,7 +131,7 @@ module[2] = function(owner, org, mulTime)
 				end
 
 				if wound[1] == 0 then table.remove(org.wounds, i) owner:SetNetVar("wounds",org.wounds) end
-			//end
+			-- end
 		end
 	end
 
@@ -141,8 +141,8 @@ module[2] = function(owner, org, mulTime)
 	end
 
 	if org.liver > 0.5 then
-		//org.blood = math.max(org.blood - mulTime * 10 * org.pulse / 70 * org.liver,0)
-		//bleedoutspeed = bleedoutspeed + mulTime * 10 * org.pulse / 70 * org.liver
+		-- org.blood = math.max(org.blood - mulTime * 10 * org.pulse / 70 * org.liver,0)
+		-- bleedoutspeed = bleedoutspeed + mulTime * 10 * org.pulse / 70 * org.liver
 	end
 
 	bleedoutspeed = bleedoutspeed / (beatsPerSecond + 2)
@@ -190,7 +190,7 @@ module[2] = function(owner, org, mulTime)
 		org.wantToVomit = org.wantToVomit + math.Rand(0, org.internalBleed / 1000 + org.pneumothorax / 200) * mulTime * 5
 		
 		if org.wantToVomit > 0.90 then
-			//owner:Notify(about_to_puke[math.random(#about_to_puke)], 15, "internalbleed_pre")
+			-- owner:Notify(about_to_puke[math.random(#about_to_puke)], 15, "internalbleed_pre")
 		end
 	end
 
@@ -228,7 +228,7 @@ end
 util.AddNetworkString("bloodsquirt2")
 
 function hg.organism.Vomit(owner, snd)
-	if !hg.IsValidPlayer(owner) then return end
+	if not hg.IsValidPlayer(owner) then return end
 	
 	local org = owner.organism
 	org.blood = math.max(org.blood - 200, 0)
@@ -248,12 +248,12 @@ function hg.organism.Vomit(owner, snd)
 	owner:SetNetVar("vomiting", CurTime() + 1.5)
 
 	ent:EmitSound(snd or "zcitysnd/real_sonar/"..(ThatPlyIsFemale(ent) and "female" or "male").."_cough"..math.random(4)..".mp3")
-	if !on_spine then ent:EmitSound("vomit/vomit5.mp3") end
+	if not on_spine then ent:EmitSound("vomit/vomit5.mp3") end
 	
 	if owner.armors and owner.armors.face and hg.armor.face[owner.armors.face].voice_change then
 		owner:SetNetVar("zableval_masku", true)
 	else
-		if !on_spine then
+		if not on_spine then
 			net.Start("bloodsquirt2")
 			net.WriteEntity(ent)
 			net.WriteString(bon)

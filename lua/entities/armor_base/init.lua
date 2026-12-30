@@ -14,7 +14,7 @@ function ENT:Initialize()
 	self:DrawShadow(false)
 	self:SetPos(self:GetPos() + vec30)
 
-	if self.material and !istable(self.material) then
+	if self.material and not istable(self.material) then
 		self.mat = self.material
 		self:SetSubMaterial(0,self.material)
 	end

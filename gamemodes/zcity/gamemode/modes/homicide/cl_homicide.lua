@@ -12,8 +12,7 @@ MODE.TypeSounds = {
 	["soe"] = "snd_jack_hmcd_disaster.mp3",
 	["gunfreezone"] = "snd_jack_hmcd_panic.mp3" ,
 	["suicidelunatic"] = "zbattle/jihadmode.mp3",
-	["wildwest"] = "snd_jack_hmcd_wildwest.mp3",
-	["supermario"] = "snd_jack_hmcd_psycho.mp3"
+	["wildwest"] = "snd_jack_hmcd_wildwest.mp3"
 }
 local fade = 0
 net.Receive("HMCD_RoundStart",function()
@@ -37,20 +36,20 @@ net.Receive("HMCD_RoundStart",function()
 
 	if(lply.isTraitor and screen_time_is_default)then
 		if(MODE.TraitorExpectedAmt == 1)then
-			chat.AddText("You are alone on your mission.")
+			chat.AddText(hg.L("mode.hmcd.chat.alone"))
 		else
 			if(MODE.TraitorExpectedAmt == 2)then
-				chat.AddText("You have 1 accomplice")
+				chat.AddText(hg.L("mode.hmcd.chat.one_accomplice"))
 			else
-				chat.AddText("There are(is) " .. MODE.TraitorExpectedAmt - 1 .. " traitor(s) besides you")
+				chat.AddText(hg.L("mode.hmcd.chat.accomplices", MODE.TraitorExpectedAmt - 1))
 			end
 
-			chat.AddText("Traitor secret words are: \"" .. MODE.TraitorWord .. "\" and \"" .. MODE.TraitorWordSecond .. "\".")
+			chat.AddText(hg.L("mode.hmcd.chat.words", MODE.TraitorWord, MODE.TraitorWordSecond))
 		end
 
 		if(lply.MainTraitor)then
 			if(MODE.TraitorExpectedAmt > 1)then
-				chat.AddText("Traitor names (only you, as a main traitor can see them):")
+				chat.AddText(hg.L("mode.hmcd.chat.names"))
 			end
 
 			for key = 1, MODE.TraitorExpectedAmt do
@@ -68,7 +67,7 @@ net.Receive("HMCD_RoundStart",function()
 	lply.Profession = net.ReadString()
 	--//
 
-	if(MODE.RoleChooseRoundTypes[MODE.Type] and !screen_time_is_default)then
+	if(MODE.RoleChooseRoundTypes[MODE.Type] and not screen_time_is_default)then
 		MODE.DynamicFadeScreenEndTime = CurTime() + MODE.RoleChooseRoundStartTime
 	else
 		MODE.DynamicFadeScreenEndTime = CurTime() + MODE.DefaultRoundStartTime
@@ -92,8 +91,7 @@ MODE.TypeNames = {
 	["soe"] = "State of Emergency",
 	["gunfreezone"] = "Gun Free Zone",
 	["suicidelunatic"] = "Suicide Lunatic",
-	["wildwest"] = "Wild west",
-	["supermario"] = "Super Mario"
+	["wildwest"] = "Wild west"
 }
 
 --local hg_coolvetica = ConVarExists("hg_coolvetica") and GetConVar("hg_coolvetica") or CreateClientConVar("hg_coolvetica", "0", true, false, "changes every text to coolvetica because its good", 0, 1)
@@ -101,7 +99,7 @@ local hg_font = ConVarExists("hg_font") and GetConVar("hg_font") or CreateClient
 local font = function() -- hg_coolvetica:GetBool() and "Coolvetica" or "Bahnschrift"
     local usefont = "Bahnschrift"
 
-    if hg_font:GetString() != "" then
+    if hg_font:GetString() ~= "" then
         usefont = hg_font:GetString()
     end
 
@@ -241,37 +239,14 @@ MODE.TypeObjectives.suicidelunatic = {
 	},
 
 	gunner = {
-		objective = "Sheep fucker's gone crazy, now you need to survive.",
+		objective = "A suicide bomber has gone rogue. Survive at all costs.",
 		name = "an Innocent",
 		color1 = Color(0,120,190)
 	},
 
 	innocent = {
-		objective = "Sheep fucker's gone crazy, now you need to survive.",
+		objective = "A suicide bomber has gone rogue. Survive at all costs.",
 		name = "an Innocent",
-		color1 = Color(0,120,190)
-	},
-}
-
-
-MODE.TypeObjectives.supermario = {
-	traitor = {
-		objective = "You're the evil Mario! Jump around and take down everyone.",
-		name = "Traitor Mario",
-		color1 = Color(190,0,0),
-		color2 = Color(190,0,0)
-	},
-
-	gunner = {
-		objective = "You're the hero Mario! Use your jumping ability to stop the traitor.",
-		name = "Hero Mario",
-		color1 = Color(158,0,190),
-		color2 = Color(158,0,190)
-	},
-
-	innocent = {
-		objective = "You're a bystander Mario, survive and avoid the traitor's traps!",
-		name = "Innocent Mario",
 		color1 = Color(0,120,190)
 	},
 }
@@ -282,8 +257,6 @@ function MODE:RenderScreenspaceEffects()
 	local time_diff = fade_end_time - CurTime()
 
 	if(time_diff > 0)then
-		zb.RemoveFade()
-
 		local fade = math.min(time_diff / MODE.FadeScreenTime, 1)
 
 		surface.SetDrawColor(0, 0, 0, 255 * fade)
@@ -291,11 +264,27 @@ function MODE:RenderScreenspaceEffects()
 	end
 end
 
-local handicap = {
-	[1] = "You are handicapped: your right leg is broken.",
-	[2] = "You are handicapped: you are suffering from severe obesity.",
-	[3] = "You are handicapped: you are suffering from hemophilia.",
-	[4] = "You are handicapped: you are physically incapacitated."
+local handicapKeys = {
+	[1] = "mode.hmcd.handicap.1",
+	[2] = "mode.hmcd.handicap.2",
+	[3] = "mode.hmcd.handicap.3",
+	[4] = "mode.hmcd.handicap.4"
+}
+
+local typeRoleNameKeys = {
+	soe = {traitor = "mode.hmcd.role.traitor", gunner = "mode.hmcd.role.innocent", innocent = "mode.hmcd.role.innocent"},
+	standard = {traitor = "mode.hmcd.role.murderer", gunner = "mode.hmcd.role.bystander", innocent = "mode.hmcd.role.bystander"},
+	wildwest = {traitor = "mode.hmcd.role.killer", gunner = "mode.hmcd.role.sheriff", innocent = "mode.hmcd.role.cowboy"},
+	gunfreezone = {traitor = "mode.hmcd.role.murderer", gunner = "mode.hmcd.role.bystander", innocent = "mode.hmcd.role.bystander"},
+	suicidelunatic = {traitor = "mode.hmcd.role.shahid", gunner = "mode.hmcd.role.innocent", innocent = "mode.hmcd.role.innocent"}
+}
+
+local typeObjKeys = {
+	soe = {traitor = "mode.hmcd.obj.traitor", gunner = "mode.hmcd.obj.soe_gunner", innocent = "mode.hmcd.obj.soe_innocent"},
+	standard = {traitor = "mode.hmcd.obj.traitor", gunner = "mode.hmcd.obj.std_gunner", innocent = "mode.hmcd.obj.std_innocent"},
+	wildwest = {traitor = "mode.hmcd.obj.ww_traitor", gunner = "mode.hmcd.obj.ww_gunner", innocent = "mode.hmcd.obj.ww_innocent"},
+	gunfreezone = {traitor = "mode.hmcd.obj.traitor", gunner = "mode.hmcd.obj.std_innocent", innocent = "mode.hmcd.obj.std_innocent"},
+	suicidelunatic = {traitor = "mode.hmcd.obj.sl_traitor", gunner = "mode.hmcd.obj.sl_innocent", innocent = "mode.hmcd.obj.sl_innocent"}
 }
 
 function MODE:HUDPaint()
@@ -305,9 +294,13 @@ function MODE:HUDPaint()
 	
 	fade = Lerp(FrameTime()*1, fade, math.Clamp(StartTime + 5 - CurTime(),-2,2))
 
-	draw.SimpleText("Homicide | " .. (MODE.TypeNames[MODE.Type] or "Unknown"), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	local typeNameKey = "mode.hmcd.type." .. MODE.Type
+	local typeLabel = (hg.Lang and hg.Lang.Exists(typeNameKey)) and hg.L(typeNameKey) or (MODE.TypeNames[MODE.Type] or hg.L("common.unknown"))
+	draw.SimpleText(hg.L("mode.hmcd.title", typeLabel), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0,162,255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-	local Rolename = ( lply.isTraitor and MODE.TypeObjectives[MODE.Type].traitor.name ) or ( lply.isGunner and MODE.TypeObjectives[MODE.Type].gunner.name ) or MODE.TypeObjectives[MODE.Type].innocent.name
+	local roleSlot = (lply.isTraitor and "traitor") or (lply.isGunner and "gunner") or "innocent"
+	local roleNameKey = typeRoleNameKeys[MODE.Type] and typeRoleNameKeys[MODE.Type][roleSlot]
+	local Rolename = (roleNameKey and hg.L(roleNameKey)) or MODE.TypeObjectives[MODE.Type][roleSlot].name
 	local ColorRole = ( lply.isTraitor and MODE.TypeObjectives[MODE.Type].traitor.color1 ) or ( lply.isGunner and MODE.TypeObjectives[MODE.Type].gunner.color1 ) or MODE.TypeObjectives[MODE.Type].innocent.color1
 	ColorRole.a = 255 * fade
 
@@ -317,24 +310,24 @@ function MODE:HUDPaint()
 	local color_white_faded = Color(255, 255, 255, 255 * fade)
 	color_white_faded.a = 255 * fade
 
-	draw.SimpleText("You are "..Rolename , "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(hg.L("mode.you_are", Rolename), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 
 
 	local cur_y = sh * 0.5
 
-	-- local ColorRole = ( lply.isTraitor and MODE.TypeObjectives[MODE.Type].traitor.color1 ) or ( lply.isGunner and MODE.TypeObjectives[MODE.Type].gunner.color1 ) or MODE.TypeObjectives[MODE.Type].innocent.color1
-	-- ColorRole.a = 255 * fade
-	if(lply.SubRole and lply.SubRole != "")then
+	if(lply.SubRole and lply.SubRole ~= "")then
 		cur_y = cur_y + ScreenScale(20)
 
-		draw.SimpleText("" .. ((MODE.SubRoles[lply.SubRole] and MODE.SubRoles[lply.SubRole].Name or lply.SubRole) or lply.SubRole), "ZB_HomicideMediumLarge", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		local subRoleKey = "mode.hmcd.subrole." .. lply.SubRole
+		local subRoleLabel = (hg.Lang and hg.Lang.Exists(subRoleKey)) and hg.L(subRoleKey) or (MODE.SubRoles[lply.SubRole] and MODE.SubRoles[lply.SubRole].Name or lply.SubRole)
+		draw.SimpleText(subRoleLabel, "ZB_HomicideMediumLarge", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
-	if(!lply.MainTraitor and lply.isTraitor)then
+	if(not lply.MainTraitor and lply.isTraitor)then
 		cur_y = cur_y + ScreenScale(20)
 
-		draw.SimpleText("Assistant", "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("mode.hmcd.assistant"), "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
 
@@ -345,7 +338,7 @@ function MODE:HUDPaint()
 			MODE.TraitorsLocal = MODE.TraitorsLocal or {}
 
 			if(#MODE.TraitorsLocal > 1)then
-				draw.SimpleText("Traitors list:", "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+				draw.SimpleText(hg.L("mode.hmcd.traitors_list"), "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 				for _, traitor_info in ipairs(MODE.TraitorsLocal) do
 					local traitor_color = Color(traitor_info[1].r, traitor_info[1].g, traitor_info[1].b, 255 * fade)
@@ -355,7 +348,7 @@ function MODE:HUDPaint()
 				end
 			end
 		else
-			draw.SimpleText("Traitor secret words:", "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			draw.SimpleText(hg.L("mode.hmcd.secret_words"), "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 			cur_y = cur_y + ScreenScale(15)
 
@@ -367,46 +360,42 @@ function MODE:HUDPaint()
 		end
 	end
 
-	if(lply.Profession and lply.Profession != "")then
+	if(lply.Profession and lply.Profession ~= "")then
 		cur_y = cur_y + ScreenScale(20)
 
-		draw.SimpleText("Occupation: " .. ((MODE.Professions[lply.Profession] and MODE.Professions[lply.Profession].Name or lply.Profession) or lply.Profession), "ZB_HomicideMedium", sw * 0.5, cur_y, color_role_innocent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		local profKey = "mode.hmcd.prof." .. lply.Profession
+		local profLabel = (hg.Lang and hg.Lang.Exists(profKey)) and hg.L(profKey) or (MODE.Professions[lply.Profession] and MODE.Professions[lply.Profession].Name or lply.Profession)
+		draw.SimpleText(hg.L("mode.hmcd.occupation", profLabel), "ZB_HomicideMedium", sw * 0.5, cur_y, color_role_innocent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 	
-	if(handicap[lply:GetLocalVar("karma_sickness", 0)])then
+	local handicapKey = handicapKeys[lply:GetLocalVar("karma_sickness", 0)]
+	if handicapKey then
 		cur_y = cur_y + ScreenScale(20)
 
-		draw.SimpleText(handicap[lply:GetLocalVar("karma_sickness", 0)], "ZB_HomicideMedium", sw * 0.5, cur_y, color_role_innocent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L(handicapKey), "ZB_HomicideMedium", sw * 0.5, cur_y, color_role_innocent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
-	local Objective = ( lply.isTraitor and MODE.TypeObjectives[MODE.Type].traitor.objective ) or ( lply.isGunner and MODE.TypeObjectives[MODE.Type].gunner.objective ) or MODE.TypeObjectives[MODE.Type].innocent.objective
+	local objKey = typeObjKeys[MODE.Type] and typeObjKeys[MODE.Type][roleSlot]
+	local Objective = (objKey and hg.L(objKey)) or MODE.TypeObjectives[MODE.Type][roleSlot].objective
 
-	if(lply.SubRole and lply.SubRole != "")then
+	if(lply.SubRole and lply.SubRole ~= "")then
 		if(MODE.SubRoles[lply.SubRole] and MODE.SubRoles[lply.SubRole].Objective)then
 			Objective = MODE.SubRoles[lply.SubRole].Objective
 		end
 	end
 
-	if(!lply.MainTraitor and lply.isTraitor)then
-		Objective = "You are equipped with nothing. Help other traitors win."
+	if(not lply.MainTraitor and lply.isTraitor)then
+		Objective = hg.L("mode.hmcd.obj.assistant")
 	end
 
 	--; WARNING Traitor's objective is not lined up with SubRole's
-	if(!MODE.RoleEndedChosingState)then
-		Objective = "Round is starting..."
+	if(not MODE.RoleEndedChosingState)then
+		Objective = hg.L("mode.hmcd.obj.starting")
 	end
 
 	local ColorObj = ( lply.isTraitor and MODE.TypeObjectives[MODE.Type].traitor.color2 ) or ( lply.isGunner and MODE.TypeObjectives[MODE.Type].gunner.color2 ) or MODE.TypeObjectives[MODE.Type].innocent.color2 or Color(255,255,255)
 	ColorObj.a = 255 * fade
 	draw.SimpleText( Objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, ColorObj, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-	if hg.PluvTown.Active then
-		surface.SetMaterial(hg.PluvTown.PluvMadness)
-		surface.SetDrawColor(255, 255, 255, math.random(175, 255) * fade / 2)
-		surface.DrawTexturedRect(sw * 0.25, sh * 0.44 - ScreenScale(15), sw / 2, ScreenScale(30))
-
-		draw.SimpleText("SOMEWHERE IN PLUVTOWN", "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), Color(0, 0, 0, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	end
 end
 
 local CreateEndMenu
@@ -447,7 +436,7 @@ net.Receive("hmcd_announce_traitor_lose", function()
 	local traitor_alive = net.ReadBool()
 
 	if(IsValid(traitor))then
-		chat.AddText(color_white, (traitor_alive and "" or "Traitor "), traitor:GetPlayerColor():ToColor(), traitor:GetPlayerName() .. ", " .. traitor:Nick(), color_white, " was " .. (traitor_alive and "a Traitor." or "killed."))
+		chat.AddText(color_white, traitor_alive and "" or hg.L("mode.hmcd.end.traitor_prefix"), traitor:GetPlayerColor():ToColor(), traitor:GetPlayerName() .. ", " .. traitor:Nick(), color_white, hg.L(traitor_alive and "mode.hmcd.end.was_traitor" or "mode.hmcd.end.was_killed"))
 	end
 end)
 
@@ -476,24 +465,22 @@ if IsValid(hmcdEndMenu) then
 end
 
 CreateEndMenu = function(traitor)
-	if IsValid(hmcdEndMenu) then
-		hmcdEndMenu:Remove()
-		hmcdEndMenu = nil
-	end
+	zb.CloseRoundEndMenu()
 
 	Dynamic = 0
 	hmcdEndMenu = vgui.Create("ZFrame")
 
-	if !IsValid(hmcdEndMenu) then return end
+	if not IsValid(hmcdEndMenu) then return end
+
+	zb.RoundEndMenu = hmcdEndMenu
 
 	local players = {}
 
-	local traitorName = IsValid(traitor) and traitor:GetPlayerName() or "unknown"
-	local traitorNick = IsValid(traitor) and traitor:Nick() or "unknown"
+	local traitorName = IsValid(traitor) and traitor:GetPlayerName() or hg.L("common.unknown")
+	local traitorNick = IsValid(traitor) and traitor:Nick() or hg.L("common.unknown")
 
 	for i, ply in player.Iterator() do
-		if ply:Team() == TEAM_SPECTATOR then continue end
-		if !IsValid(ply) then return end
+		if not IsValid(ply) or ply:Team() == TEAM_SPECTATOR then continue end
 		
 		players[#players + 1] = {
 			nick = ply:Nick(),
@@ -536,17 +523,19 @@ CreateEndMenu = function(traitor)
 		surface.DrawOutlinedRect(0, 0, w, h, 2.5)
 		surface.SetFont("ZB_InterfaceMedium")
 		surface.SetTextColor(col.r, col.g, col.b, col.a)
-		local lengthX, lengthY = surface.GetTextSize("Close")
-		surface.SetTextPos(lengthX - lengthX / 1.1, 4)
-		surface.DrawText("Close")
+		local closeText = hg.L("common.close")
+		local lengthX, lengthY = surface.GetTextSize(closeText)
+		surface.SetTextPos(w / 2 - lengthX / 2, 4)
+		surface.DrawText(closeText)
 	end
 
 	hmcdEndMenu.PaintOver = function(self,w,h)
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local lengthX, lengthY = surface.GetTextSize(traitorName .. " was a traitor ("..traitorNick..")")
+		local titleText = hg.L("mode.hmcd.end.title", traitorName, traitorNick)
+		local lengthX, lengthY = surface.GetTextSize(titleText)
 		surface.SetTextPos(w / 2 - lengthX / 2, 20)
-		surface.DrawText(traitorName .. " was a traitor ("..traitorNick..")")
+		surface.DrawText(titleText)
 	end
 
 	-- PLAYERS
@@ -564,7 +553,7 @@ CreateEndMenu = function(traitor)
 
 		but.Paint = function(self,w,h)
 			local col1 = (info.isTraitor and colRed) or (info.alive and colBlue) or colGray
-			local col2 = info.isTraitor and (info.alive and colRedUp or colSpect1) or ((info.alive and !info.incapacitated) and colBlueUp) or colSpect1
+			local col2 = info.isTraitor and (info.alive and colRedUp or colSpect1) or ((info.alive and not info.incapacitated) and colBlueUp) or colSpect1
 			local name = info.nick
 			surface.SetDrawColor(col1.r, col1.g, col1.b, col1.a)
 			surface.DrawRect(0, 0, w, h)
@@ -589,7 +578,7 @@ CreateEndMenu = function(traitor)
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
 			local lengthX, lengthY = surface.GetTextSize(info.name)
 			surface.SetTextPos(15, h / 2 - lengthY / 2)
-			surface.DrawText(info.name .. ((!info.alive and " - died") or (info.incapacitated and " - incapacitated") or ""))
+			surface.DrawText(info.name .. ((not info.alive and hg.L("roundend.died")) or (info.incapacitated and hg.L("roundend.incapacitated")) or ""))
 
 			surface.SetFont("ZB_InterfaceMediumLarge")
 			surface.SetTextColor(col.r, col.g, col.b, col.a)
@@ -599,7 +588,7 @@ CreateEndMenu = function(traitor)
 		end
 
 		function but:DoClick()
-			if info.steamid == "BOT" then chat.AddText(Color(255, 0, 0), "That's a bot.") return end
+			if info.steamid == "BOT" then chat.AddText(Color(255, 0, 0), hg.L("common.that_bot")) return end
 			gui.OpenURL("https://steamcommunity.com/profiles/"..info.steamid)
 		end
 
@@ -610,10 +599,7 @@ CreateEndMenu = function(traitor)
 end
 
 function MODE:RoundStart()
-	-- if IsValid(hmcdEndMenu) then
-	-- 	hmcdEndMenu:Remove()
-	-- 	hmcdEndMenu = nil
-	-- end
+	zb.CloseRoundEndMenu()
 end
 
 --\\
@@ -632,8 +618,7 @@ function hg.SelectPlayerRole(role, mode)
 	end
 
 	if(MODE.RoleChooseRoundTypes[mode])then
-		//VGUI_HMCD_RolePanelList = vgui.Create("ZB_TraitorSelectionMenu")
-		//VGUI_HMCD_RolePanelList:Center()
+			-- VGUI_HMCD_RolePanelList:Center()
 		VGUI_HMCD_RolePanelList = vgui.Create("HMCD_RolePanelList")
 		VGUI_HMCD_RolePanelList.RolesIDsList = MODE.RoleChooseRoundTypes[mode][role]	--; WARNING TCP Reroute
 		VGUI_HMCD_RolePanelList.Mode = mode

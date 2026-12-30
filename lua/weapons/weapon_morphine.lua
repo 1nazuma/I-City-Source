@@ -116,11 +116,11 @@ if SERVER then
 			self.poisoned2 = nil
 		end
 
-		if self.modeValues[1] != 0 then
+		if self.modeValues[1] ~= 0 then
 			entOwner:EmitSound("pshiksnd")
 		else
-			//owner:SelectWeapon("weapon_hands_sh")
-			//self:Remove()
+			-- owner:SelectWeapon("weapon_hands_sh")
+			-- self:Remove()
 		end
 	end
 end

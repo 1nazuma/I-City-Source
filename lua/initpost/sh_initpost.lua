@@ -11,7 +11,7 @@ function GAMEMODE:HandlePlayerLanding( ply, velocity, WasOnGround )
 
     if ( ply:GetMoveType() == MOVETYPE_NOCLIP ) then return end
 
-    if ( ply:IsOnGround() && !WasOnGround ) then
+    if ( ply:IsOnGround() and not WasOnGround ) then
         ply:AnimRestartGesture( GESTURE_SLOT_JUMP, ACT_LAND, true )
     end
 end
@@ -208,7 +208,7 @@ local function estimate(file)
 end
 
 local function estimate_data(data)
-    if !isstring(data) then return 0 end
+    if not isstring(data) then return 0 end
 	-- Simulated file handle
 	local sfh = {pos = 0, data = data}
 	function sfh:seek(whence, offset)
@@ -235,7 +235,7 @@ local function estimate_data(data)
 	return estimate(sfh)
 end
 
-//if CLIENT then
+-- if CLIENT then
     hg.precachedsounds = {}
 
     function hg.PrecacheSound(name)
@@ -244,7 +244,7 @@ end
         game.GetWorld():EmitSound(name, 75, 100, 1, CHAN_AUTO, SND_STOP)
         local dur = estimate_data(file.Read("sound/"..name, "GAME"))
         
-        //print(SoundDuration(name), dur, name)
+        -- print(SoundDuration(name), dur, name)
 
         hg.precachedsounds[name] = dur
     end
@@ -290,8 +290,8 @@ end
 		"ground_control/radio/ghetto/thanks5.mp3",
 	}
 
-	//PrintTable(hg.ghetto_phrases)
-//end
+	-- PrintTable(hg.ghetto_phrases)
+-- end
 
 --// Don't allow dx8 users to play, because we are using shaders and other stuff that requires dx9
 if CLIENT then
@@ -299,7 +299,6 @@ if CLIENT then
 
     if fuckyo < 90 then
 		local function noYouDont()
-			if SERVER then return end
 			surface.SetDrawColor(30,0,0,255)
 			surface.DrawRect(0, 0, ScrW(), ScrH())
 
@@ -310,7 +309,6 @@ if CLIENT then
 		end
 		
 		hook.Add("HUDPaint", "noYouDon't", noYouDont)
-		hook.Add("HUDPaint", "noYouDon't", noYouDont)
 		hook.Add("HUDPaintBackground", "noYouDon't", noYouDont)
 		hook.Add("PreDrawHUD", "noYouDon't", noYouDont)
 		hook.Add("PostDrawHUD", "noYouDon't", noYouDont)
@@ -318,26 +316,20 @@ if CLIENT then
 end
 
 if CLIENT then
-	function SDOIsDoor(self)
-		return self:GetClass() == "prop_door_rotating" or self:GetClass() == "func_door_rotating"
-	end
-	
 	hook.Add("OnEntityCreated", "doorInstructions", function(ent)
-		if SDOIsDoor(ent) then
-			if CLIENT then
-				local use = input.LookupBinding("+use") or "BIND YOUR +USE KEY PLEASE. WRITE \"bind e +use\" IN CONSOLE FOR THE LOVE OF GOD"
-				local walk = input.LookupBinding("+walk") or "BIND YOUR +WALK KEY PLEASE. WRITE \"bind alt +walk\" IN CONSOLE FOR THE LOVE OF GOD"
-				local speed = input.LookupBinding("+speed") or "BIND YOUR +SPEED KEY PLEASE. WRITE \"bind shift +speed\" IN CONSOLE FOR THE LOVE OF GOD"
-				
-				ent.HowToUseInstructions = 
-				"<font=ZCity_Tiny>"..string.upper( use ).." open normally</font>\n"..
-				"<font=ZCity_Tiny>"..string.upper( walk ).." + ".. string.upper( use ) .." open slower</font>\n"..
-				"<font=ZCity_Tiny>"..string.upper( speed ).." + ".. string.upper( use ) .." open faster</font>\n"
+		if hg.IsRotatingDoor(ent) then
+			local use = input.LookupBinding("+use") or "BIND YOUR +USE KEY PLEASE. WRITE \"bind e +use\" IN CONSOLE FOR THE LOVE OF GOD"
+			local walk = input.LookupBinding("+walk") or "BIND YOUR +WALK KEY PLEASE. WRITE \"bind alt +walk\" IN CONSOLE FOR THE LOVE OF GOD"
+			local speed = input.LookupBinding("+speed") or "BIND YOUR +SPEED KEY PLEASE. WRITE \"bind shift +speed\" IN CONSOLE FOR THE LOVE OF GOD"
+			
+			ent.HowToUseInstructions = 
+			"<font=ZCity_Tiny>"..string.upper( use ).." open normally</font>\n"..
+			"<font=ZCity_Tiny>"..string.upper( walk ).." + ".. string.upper( use ) .." open slower</font>\n"..
+			"<font=ZCity_Tiny>"..string.upper( speed ).." + ".. string.upper( use ) .." open faster</font>\n"
 
-				ent.HudHintMarkup = markup.Parse("<font=ZCity_Tiny>".. "Door" .."</font>\n<font=ZCity_SuperTiny><colour=125,125,125>".. ent.HowToUseInstructions .."</colour></font>", 450)
-				ent.AdditionalInfoFunc = function()
-					return lply:KeyDown(IN_WALK) and "Open door for "..math.Round(100 - math.min(math.abs(lply:EyeAngles().p) / 60, 1) * 100).."%" or ""--lply:GetNWInt("door_open_amt", 0)
-				end
+			ent.HudHintMarkup = markup.Parse("<font=ZCity_Tiny>".. "Door" .."</font>\n<font=ZCity_SuperTiny><colour=125,125,125>".. ent.HowToUseInstructions .."</colour></font>", 450)
+			ent.AdditionalInfoFunc = function()
+				return lply:KeyDown(IN_WALK) and "Open door for "..math.Round(100 - math.min(math.abs(lply:EyeAngles().p) / 60, 1) * 100).."%" or ""--lply:GetNWInt("door_open_amt", 0)
 			end
 		end
 	end)

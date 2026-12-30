@@ -14,17 +14,17 @@ local hg_bulletholesfps = CreateConVar("hg_bulletholesfps", "0", FCVAR_ARCHIVE +
 local hg_bulletholes = CreateConVar("hg_bulletholes", "0", FCVAR_ARCHIVE + FCVAR_NOTIFY + FCVAR_REPLICATED, "Enable R6S bulletholes feature", 0, 1)
 
 hook.Add("PostRender", "sadasdsad", function()
-    if !hg_bulletholes:GetBool() then return end
+    if not hg_bulletholes:GetBool() then return end
     local holes = GetNetVar("BulletHoles")
     local view = render.GetViewSetup()
 
-    if !holes then return end
+    if not holes then return end
     local any = false
 
     for i = 1, #holes do
         local tbl = holes[i]
 
-        if !tbl.pos1 then continue end
+        if not tbl.pos1 then continue end
         local normf = tbl.dir:Forward()
         local dot = (tbl.pos1 - view.origin):GetNormalized():Dot(normf)
         --if dot < 0 then continue end
@@ -60,7 +60,7 @@ hook.Add("PostRender", "sadasdsad", function()
         
         render.RenderView({
             znear = len,
-            //origin = pos + view.angles:Forward() * add,
+            -- origin = pos + view.angles:Forward() * add,
             drawhud = false,
             drawmonitors = false,
             drawviewer = false,
@@ -79,10 +79,10 @@ hook.Add("PostRender", "sadasdsad", function()
 end)
 
 hook.Add("PreDrawEffects","bulletholes-test",function()
-    if !hg_bulletholes:GetBool() then return end
+    if not hg_bulletholes:GetBool() then return end
     local holes = GetNetVar("BulletHoles")
     
-    if !holes then return end
+    if not holes then return end
     if drawing then return end
 
     local view = render.GetViewSetup()
@@ -111,10 +111,10 @@ hook.Add("PreDrawEffects","bulletholes-test",function()
     for i = 1, #holes do
         local tbl = holes[i]
         local ent = tbl[6]
-        if !(IsValid(ent) or (ent and ent:IsWorld())) then continue end
+        if not (IsValid(ent) or (ent and ent:IsWorld())) then continue end
         local pos, dir, pen, hitnormal, pen2 = tbl[1], tbl[2], tbl[3], tbl[4], tbl[5]
 
-        if (!ent:IsWorld() and ((!tbl.lastpos or !tbl.lastpos:IsEqualTol(ent:GetPos(), 0.1)) or (!tbl.lastang or !tbl.lastang:IsEqualTol(ent:GetAngles(), 0.1)))) or !tbl.pos1 then
+        if (not ent:IsWorld() and ((not tbl.lastpos or not tbl.lastpos:IsEqualTol(ent:GetPos(), 0.1)) or (not tbl.lastang or not tbl.lastang:IsEqualTol(ent:GetAngles(), 0.1)))) or not tbl.pos1 then
             local pos, dir = LocalToWorld(pos, dir, ent:GetPos(), ent:GetAngles())
             local _, hitnormal = LocalToWorld(vector_origin, hitnormal, vector_origin, ent:GetAngles())
         
@@ -132,7 +132,7 @@ hook.Add("PreDrawEffects","bulletholes-test",function()
             tbl.lastpos = ent:GetPos()
             tbl.lastang = ent:GetAngles()
 
-            if !pos1 or !pos2 or !pos3 or !pos4 then
+            if not pos1 or not pos2 or not pos3 or not pos4 then
                 tbl.pos1 = nil
                 
                 continue
@@ -179,7 +179,7 @@ hook.Add("PreDrawEffects","bulletholes-test",function()
     for i = 1, #holes do
         local tbl = holes[i]
 
-        if !tbl.dot then continue end
+        if not tbl.dot then continue end
         local normf = tbl.hitnormal:Forward()
         local dot = tbl.dot
         --if dot < 0 then continue end

@@ -68,10 +68,6 @@ SWEP.SwingAng2 = 0
 SWEP.AttackPos = Vector(0, 0, 0)
 SWEP.UnNailables = {MAT_METAL, MAT_SAND, MAT_SLOSH, MAT_GLASS}
 game.AddDecal("hmcd_jackanail", "decals/mat_jack_hmcd_nailhead")
-function hgCheckBindObjects(ent1)
-	if not ent1.Nails then return end
-	return (ent1.Nails and ent1.Nails[0] and #ent1.Nails[0]) or 0
-end
 
 function SWEP:CanPrimaryAttack()
 	return not hg.KeyDown(self:GetOwner(), IN_RELOAD) and self:GetNextPrimaryFire() < CurTime()
@@ -264,10 +260,6 @@ function SWEP:CanNail(Tr)
 	return (Owner:GetAmmoCount(self.Ammo) > 0) and Tr.Hit and Tr.Entity and (IsValid(Tr.Entity) or Tr.Entity:IsWorld()) and not (Tr.Entity:IsPlayer() or Tr.Entity:IsNPC()) and not table.HasValue(self.UnNailables, Tr.MatType)
 end
 
-function DoorIsOpen(door)
-	return not door:GetInternalVariable("m_bLocked")
-end
-
 local vpang = Angle(3, 0, 0)
 function SWEP:SecondaryAttack()
 	if CLIENT then return end
@@ -280,11 +272,15 @@ function SWEP:SecondaryAttack()
 			Owner:EmitSound("nail_pull.mp3", 65, 100, 1, CHAN_AUTO)
 			self.pulling = true
 			timer.Simple(2, function()
+				if not IsValid(self) then return end
 				self.pulling = false
+
+				if not IsValid(Owner) or not IsValid(Tr.Entity) then return end
+
 				if Tr.Entity.LockedDoorNail then
 					if not Tr.Entity.LockedDoor and not Tr.Entity.LockedDoorMap then Tr.Entity:Fire("unlock", "", 0) end
 					Tr.Entity.LockedDoorNail = nil
-					Owner:SetAmmo(Owner:GetAmmoCount(self.Ammo) + (tr.Entity.CadedByBuilder and 2 or 3), self.Ammo)
+					Owner:SetAmmo(Owner:GetAmmoCount(self.Ammo) + (Tr.Entity.CadedByBuilder and 2 or 3), self.Ammo)
 					return
 				end
 

@@ -60,7 +60,7 @@ function SWEP:PostSetupDataTables()
 end
 
 function SWEP:OnVarChanged( name, old, new )
-	if !IsValid(self:GetWM()) then return end
+	if not IsValid(self:GetWM()) then return end
 
 	self:GetWM():SetSkin(new)
 end

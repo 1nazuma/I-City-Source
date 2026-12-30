@@ -36,7 +36,7 @@ function SWEP:PostSetupDataTables()
 end
 
 function SWEP:OnVarChanged( name, old, new )
-	if !IsValid(self:GetWM()) then return end
+	if not IsValid(self:GetWM()) then return end
 	
 	if name == "DeagleBodygroup" then
 		self:GetWM():SetBodygroup(4,new)
@@ -155,7 +155,7 @@ SWEP.Primary.Wait = 0.2
 SWEP.ReloadTime = 4.2
 
 function SWEP:PostFireBullet(bullet)
-	SlipWeapon(self, bullet)
+	hg.SlipWeapon(self, bullet)
 end
 
 SWEP.ReloadSoundes = {
@@ -194,9 +194,9 @@ SWEP.availableAttachments = {
 		["mount"] = Vector(-3, 0.5, 0),
 		["mountAngle"] = Angle(0, 0, 0),
 	},
-	//mount = {
-		//[1] = {"mount2", Vector(-5, -0.5, 0), {}},
-	//}
+	-- mount = {
+		-- [1] = {"mount2", Vector(-5, -0.5, 0), {}},
+	-- }
 }
 
 SWEP.ShockMultiplier = 2

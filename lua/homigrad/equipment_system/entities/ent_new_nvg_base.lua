@@ -67,7 +67,7 @@ function ENT:Think()
         hook.Add("Post Pre Post Processing","renderblurNvg",function()
             local color = color_black
             color.a = bluring*55
-            if !lply:IsLocal() then
+            if not lply:IsLocal() then
                 draw.RoundedBox(0,-1,-1,ScrW()+2, ScrH()+2,color)
             end
             bluring = LerpFT( 0.1, bluring, BlurAfterNVG)
@@ -82,7 +82,7 @@ function ENT:Think()
 end
 
 function ENT:RenderModifyPosAng(entDrawOn, pos, ang)
-    self.EnabledRot = LerpFT(0.2, self.EnabledRot or 0, !self:GetEnabled(false) and 25 or 0)
+    self.EnabledRot = LerpFT(0.2, self.EnabledRot or 0, not self:GetEnabled(false) and 25 or 0)
     ang:RotateAroundAxis(ang:Right(), self.EnabledRot)
 end
 
@@ -101,7 +101,7 @@ function ENT:Enable(ply)
 	end)
 end
 
-ENT.DrawOverlay = RenderNVGOverlay
+ENT.DrawOverlay = hg.RenderNVGOverlay
 --\\ Balistic settings                              -- soon can be enchanced, per plate material, durability and other stuff
 
 --\\ HitBoxSets Hitbox Creation

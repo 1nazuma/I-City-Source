@@ -276,7 +276,11 @@ MODE.Types.standard = {
 		ply:Give("weapon_traitor_poison_consumable")
 		ply:Give("weapon_traitor_suit")
 		local wep = ply:Give("weapon_zoraki")
-		timer.Simple(1,function() wep:ApplyAmmoChanges(2) end)
+		timer.Simple(1, function()
+			if IsValid(wep) then
+				wep:ApplyAmmoChanges(2)
+			end
+		end)
 
 		ply.organism.stamina.range = 220
 
@@ -295,12 +299,12 @@ MODE.Types.standard = {
 		ply:SetPlayerClass("police")
 		local glock = ply:Give("weapon_glock17")
 		ply:GiveAmmo(glock:GetMaxClip1() * 3,glock:GetPrimaryAmmoType(),true)
-		if math.random(0,1) then
-			hg.AddAttachmentForce(ply,gun,"holo16")
+		if math.random(0, 1) == 1 then
+			hg.AddAttachmentForce(ply, glock, "holo16")
 		end
 
-		if math.random(0,1) then
-			hg.AddAttachmentForce(ply,gun,"laser3")
+		if math.random(0, 1) == 1 then
+			hg.AddAttachmentForce(ply, glock, "laser3")
 		end
 
 		ply:Give("weapon_medkit_sh")
@@ -310,7 +314,7 @@ MODE.Types.standard = {
 		ply:Give("weapon_handcuffs")
 		ply:Give("weapon_handcuffs_key")
 		ply:Give("weapon_hg_tonfa")
-		
+
 		local gun = ply:Give("weapon_taser")
 		ply:GiveAmmo(gun:GetMaxClip1() * 3,gun:GetPrimaryAmmoType(),true)
 
@@ -324,7 +328,6 @@ MODE.Types.standard = {
 		ply:SetNetVar("Inventory",inv)
 		ply.organism.recoilmul = 0.8
 
-		ply:SetNetVar("CurPluv", "pluvberet")
 
 		zb.GiveRole(ply, "Police Officer", Color(15,15,255))
 	end
@@ -352,13 +355,12 @@ MODE.Types.wildwest = {
 		ply.organism.recoilmul = 1.0
 		ply.organism.stamina.range = 220
 
-		ply:SetNetVar("CurPluv", "pluvfancy")
 
 		local inv = ply:GetNetVar("Inventory")
 		inv["Weapons"]["hg_sling"] = true
 		ply:SetNetVar("Inventory",inv)
 	end,
-    /*local tMdl = APmodule.PlayerModels[1][tbl.AModel] or APmodule.PlayerModels[2][tbl.AModel] or tbl.AModel
+    --[=[local tMdl = APmodule.PlayerModels[1][tbl.AModel] or APmodule.PlayerModels[2][tbl.AModel] or tbl.AModel
     ply:SetModel(istable(tMdl) and tMdl.mdl or tMdl)
 
     local clr = tbl.AColor
@@ -376,7 +378,7 @@ MODE.Types.wildwest = {
             for i = 1, #mats do
                 if mats[i] == v then slot = i-1 break end
             end
-            ply:SetSubMaterial(slot, hg.Appearance.Clothes[tMdl.sex and 2 or 1][tbl.AClothes[k]] )*/
+            ply:SetSubMaterial(slot, hg.Appearance.Clothes[tMdl.sex and 2 or 1][tbl.AClothes[k]] )]=]
 
 	GunManLoot = function(ply)
 		for k,v in player.Iterator() do
@@ -416,7 +418,6 @@ MODE.Types.wildwest = {
 				weapon:SetClip1(weapon:GetMaxClip1())
 			end
 
-			v:SetNetVar("CurPluv", "pluvfancy")
 
 			local inv = v:GetNetVar("Inventory")
 			inv["Weapons"] = inv["Weapons"] or {}
@@ -431,12 +432,12 @@ MODE.Types.wildwest = {
 		ply:SetPlayerClass("police")
 		local glock = ply:Give("weapon_glock17")
 		ply:GiveAmmo(glock:GetMaxClip1() * 3,glock:GetPrimaryAmmoType(),true)
-		if math.random(0,1) then
-			hg.AddAttachmentForce(ply,gun,"holo16")
+		if math.random(0, 1) == 1 then
+			hg.AddAttachmentForce(ply, glock, "holo16")
 		end
 
-		if math.random(0,1) then
-			hg.AddAttachmentForce(ply,gun,"laser3")
+		if math.random(0, 1) == 1 then
+			hg.AddAttachmentForce(ply, glock, "laser3")
 		end
 
 		ply:Give("weapon_medkit_sh")
@@ -459,7 +460,6 @@ MODE.Types.wildwest = {
 		inv["Weapons"]["hg_flashlight"] = true
 		ply:SetNetVar("Inventory",inv)
 
-		ply:SetNetVar("CurPluv", "pluvberet")
 
 		zb.GiveRole(ply, "Police Officer", Color(15,15,255))
 	end
@@ -489,7 +489,11 @@ MODE.Types.gunfreezone = {
 		ply:Give("weapon_traitor_suit")
 
 		local wep = ply:Give("weapon_zoraki")
-		timer.Simple(1,function() wep:ApplyAmmoChanges(2) end)
+		timer.Simple(1, function()
+			if IsValid(wep) then
+				wep:ApplyAmmoChanges(2)
+			end
+		end)
 
 		ply.organism.stamina.range = 220
 
@@ -506,12 +510,12 @@ MODE.Types.gunfreezone = {
 		ply:SetPlayerClass("police")
 		local glock = ply:Give("weapon_glock17")
 		ply:GiveAmmo(glock:GetMaxClip1() * 3,glock:GetPrimaryAmmoType(),true)
-		if math.random(0,1) then
-			hg.AddAttachmentForce(ply,glock,"holo16")
+		if math.random(0, 1) == 1 then
+			hg.AddAttachmentForce(ply, glock, "holo16")
 		end
 
-		if math.random(0,1) then
-			hg.AddAttachmentForce(ply,glock,"laser3")
+		if math.random(0, 1) == 1 then
+			hg.AddAttachmentForce(ply, glock, "laser3")
 		end
 
 		ply:Give("weapon_medkit_sh")
@@ -537,7 +541,6 @@ MODE.Types.gunfreezone = {
 
 		zb.GiveRole(ply, "Police Officer", Color(15,15,255))
 
-		ply:SetNetVar("CurPluv", "pluvberet")
 	end
 }
 
@@ -580,7 +583,6 @@ MODE.Types.soe = {
 		inv["Weapons"]["hg_sling"] = true
 		ply:SetNetVar("Inventory",inv)
 
-		ply:SetNetVar("CurPluv", "pluvboss")
 	end,
 	PoliceTime = 250,
 	PoliceAllowed = true,
@@ -623,7 +625,6 @@ MODE.Types.soe = {
 		ply:SetActiveWeapon(hands)
 	
 		zb.GiveRole(ply, "National Guard", Color(55, 85, 0))
-		ply:SetNetVar("CurPluv", "pluvberet")
 	end,
 	PoliceText = "National guards have arrived.",
 	PoliceSound = "snd_jack_hmcd_heli2.mp3"
@@ -717,10 +718,10 @@ function MODE:Intermission()
 		end
 	end
 
-	//MODE.NextRoundMainTraitors = MODE.NextRoundMainTraitors or {}
+	-- MODE.NextRoundMainTraitors = MODE.NextRoundMainTraitors or {}
 	for i, ply in RandomPairs(player.GetAll()) do
 		if ply.isTraitor or ply:Team() == TEAM_SPECTATOR then continue end
-		//if not MODE.NextRoundMainTraitors[ply:SteamID()] then continue end
+		-- if not MODE.NextRoundMainTraitors[ply:SteamID()] then continue end
 
 		if traitors_needed > 0 then
 			ply.isTraitor = true
@@ -751,7 +752,7 @@ function MODE:Intermission()
 		end
 	end
 
-	self.saved.PoliceTime = CurTime() + math.min(self.Types[self.Type].PoliceTime * (#player.GetAll() / 4),self.Types[self.Type].PoliceTime * 2.2)
+	self.saved.PoliceTime = CurTime() + math.min(self.Types[self.Type].PoliceTime * (player.GetCount() / 4), self.Types[self.Type].PoliceTime * 2.2)
 	self.PoliceSpawned = false
 	self.PoliceAllowed = self.Types[self.Type].PoliceAllowed
 
@@ -943,7 +944,7 @@ function MODE:RoundThink()
 	
 			if spawned > 0 then
 				self.PoliceSpawned = true
-				PrintMessage(HUD_PRINTTALK, "Police have arrived.")
+				hg.Lang.SendChat(nil, "mode.hmcd.sv.police_arrived")
 				EmitSound("snd_jack_hmcd_policesiren.wav", vector_origin, 0, CHAN_AUTO, 1, 125, 0, 100)
 			end
 		end
@@ -965,7 +966,7 @@ function MODE:RoundThink()
 			local count = math.min(#available, 5)
 	
 			if count > 0 then
-				PrintMessage(HUD_PRINTTALK, "SWAT team incoming!")
+				hg.Lang.SendChat(nil, "mode.hmcd.sv.swat_incoming")
 				EmitSound("snd_jack_hmcd_heli2.mp3", vector_origin, 0, CHAN_AUTO, 1, 125, 0, 100)
 				MODE:SpawnForce("swat", count)
 			end
@@ -980,7 +981,7 @@ function MODE:RoundThink()
 			local spawned = self:SpawnForce("nationalguard", count)
 			if spawned > 0 then
 				self.PoliceSpawned = true
-				PrintMessage(HUD_PRINTTALK, self.Types[self.Type].PoliceText or "National Guard have arrived.")
+				hg.Lang.SendChat(nil, "mode.hmcd.sv.ng_arrived")
 				EmitSound(self.Types[self.Type].PoliceSound or "snd_jack_hmcd_heli2.mp3", vector_origin, 0, CHAN_AUTO, 1, 125, 0, 100)
 			end
 		end
@@ -1069,7 +1070,6 @@ function MODE:EquipSWAT(ply, index)
 
     ply.organism.recoilmul = 0.6
 
-    ply:SetNetVar("CurPluv", "pluvberet")
     local hands = ply:Give("weapon_hands_sh")
     ply:SetActiveWeapon(hands)
 
@@ -1107,7 +1107,6 @@ function MODE:EquipNationalGuard(ply, index)
 	inv["Weapons"]["hg_sling"] = true
 	ply:SetNetVar("Inventory", inv)
 
-	ply:SetNetVar("CurPluv", "pluvberet")
     local hands = ply:Give("weapon_hands_sh")
     ply:SetActiveWeapon(hands)
     zb.GiveRole(ply, "National Guard", Color(60, 90, 0))
@@ -1145,7 +1144,7 @@ net.Receive("HMCD(StartPlayersRoleSelection)", function(len, ply)
 		end
 	end
 end)
-// ...
+-- ...
 
 
 util.AddNetworkString("HMCD_TraitorDeathState")
@@ -1189,7 +1188,7 @@ hook.Add("PlayerCanPickupWeapon", "HMCD_TraitorRadioPickup", function( ply, weap
         if ply:HasWeapon("weapon_walkie_talkie") then
             weapon:Remove()
 			ply:SetActiveWeapon("weapon_walkie_talkie")
-			ply:ChatPrint("You hide the additional walkie talkie.")
+			hg.Lang.SendChat(ply, "mode.hmcd.sv.hide_radio")
         end
     end
 end)
@@ -1209,7 +1208,7 @@ net.Receive("HMCD_RequestTraitorStatuses", function(len, ply)
         end
     end
 end)
-// ...
+-- ...
 
 function MODE.ShouldStartRoleRound()
 	do return false end
@@ -1257,7 +1256,7 @@ function MODE:RoundStart()
 	
 	if(roles_choose)then
 		MODE.StartPlayersRoleSelection()
-		PrintMessage(HUD_PRINTTALK, "Traitor is choosing roles for " .. MODE.RoleChooseRoundStartTime ..  " seconds")
+		hg.Lang.SendChat(nil, "mode.hmcd.sv.choosing_roles", MODE.RoleChooseRoundStartTime)
 	else
 		MODE.ChoosingPlayersList = {}
 
@@ -1301,7 +1300,7 @@ function MODE:EndRound()
 			gunners[#gunners + 1] = ply
 		end
 		
-		if(ply:Alive() and ply.organism and !ply.organism.incapacitated)then
+		if(ply:Alive() and ply.organism and not ply.organism.incapacitated)then
 			players_alive = players_alive + 1
 		end
 
@@ -1334,7 +1333,7 @@ function MODE:EndRound()
 	if self.Type then
 		if(MODE.RoleChooseRound)then
 			if(winner ~= 1)then
-				PrintMessage(HUD_PRINTTALK, "All traitors were stopped.")
+				hg.Lang.SendChat(nil, "mode.hmcd.sv.traitors_stopped")
 				
 				for _, traitor in ipairs(traitors) do
 					net.Start("hmcd_announce_traitor_lose")
@@ -1354,47 +1353,61 @@ function MODE:EndRound()
 					traitor:GiveSkill( math.Rand(0.1,0.3) )
 					traitor:SetPData("zb_hmcd_t_wins",traitor:GetPData("zb_hmcd_t_wins",0) + 1)
 				end
-				PrintMessage(HUD_PRINTTALK, "Every innocent was murdered.")
+				hg.Lang.SendChat(nil, "mode.hmcd.sv.innocents_dead")
 			end
 			
 			timer.Simple(2, function()
 				if(players_alive == 0)then
-					PrintMessage(HUD_PRINTTALK, "No one survived.")
+					hg.Lang.SendChat(nil, "mode.hmcd.sv.no_survivors")
 				else
 					if(players_alive == 1)then
-						PrintMessage(HUD_PRINTTALK, "Only 1 survivor left in the city.")
+						hg.Lang.SendChat(nil, "mode.hmcd.sv.one_survivor")
 					else
-						PrintMessage(HUD_PRINTTALK, players_alive .. " survivors left in the city.")
+						hg.Lang.SendChat(nil, "mode.hmcd.sv.n_survivors", players_alive)
 					end
 				end
 			end)
 		else
-			if traitor and IsValid(traitor) then
-				--local CheckAlive = #self:CheckAlivePlayers()[1]
-				PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Messages[winner]..(winner == 0 and (traitor:Alive() and " neutralized." or " killed.") or ""))
-				
+			local traitor = (#traitors == 1) and traitors[1] or nil
+
+			if IsValid(traitor) then
+				PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Messages[winner] .. (winner == 0 and (traitor:Alive() and " neutralized." or " killed.") or ""))
+
 				timer.Simple(2, function()
-					PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Message..traitor:Name())
+					if IsValid(traitor) then
+						PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Message .. traitor:Name())
+					end
 				end)
 
 				if winner == 1 then
-					traitor:GiveExp( math.Rand(30,50) )
-					traitor:GiveSkill( math.Rand(0.15,0.3) )
-					traitor:SetPData("zb_hmcd_t_wins",traitor:GetPData("zb_hmcd_t_wins",0) + 1)
+					traitor:GiveExp(math.Rand(30, 50))
+					traitor:GiveSkill(math.Rand(0.15, 0.3))
+					traitor:SetPData("zb_hmcd_t_wins", traitor:GetPData("zb_hmcd_t_wins", 0) + 1)
 				else
-					traitor:GiveSkill( -math.Rand(0.05,0.1) )
+					traitor:GiveSkill(-math.Rand(0.05, 0.1))
 				end
-				
+
 				hook.Run("ZB_TraitorWinOrNot", traitor, winner)
 			else
-				PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Messages[winner]..(winner == 0 and (" killed.") or ""))
-				for _, traitor in ipairs(traitors) do
-					net.Start("hmcd_announce_traitor_lose")
-						net.WriteEntity(traitor)
-						net.WriteBool(traitor:Alive())
-					net.Broadcast()
+				PrintMessage(HUD_PRINTTALK, self.Types[self.Type].Messages[winner] .. (winner == 0 and " killed." or ""))
 
-					hook.Run("ZB_TraitorWinOrNot", traitor, winner)
+				for _, tPly in ipairs(traitors) do
+					if not IsValid(tPly) then continue end
+
+					if winner == 1 then
+						tPly:GiveExp(math.Rand(30, 50))
+						tPly:GiveSkill(math.Rand(0.15, 0.3))
+						tPly:SetPData("zb_hmcd_t_wins", tPly:GetPData("zb_hmcd_t_wins", 0) + 1)
+					else
+						tPly:GiveSkill(-math.Rand(0.05, 0.1))
+
+						net.Start("hmcd_announce_traitor_lose")
+							net.WriteEntity(tPly)
+							net.WriteBool(tPly:Alive())
+						net.Broadcast()
+					end
+
+					hook.Run("ZB_TraitorWinOrNot", tPly, winner)
 				end
 			end
 		end
@@ -1477,11 +1490,11 @@ hook.Add("Player_Death", "HMCD_PlayerDeath", function(ply, _)
 			if not biggest_attacker or not IsValid(ply) then return end
 			
 			if biggest_attacker == ply:Name() then
-				ply:ChatPrint("You suicided.")
+				hg.Lang.SendChat(ply, "mode.hmcd.sv.suicided")
 			elseif not biggest_attacker then
-				ply:ChatPrint("You have died.")
+				hg.Lang.SendChat(ply, "mode.hmcd.sv.died")
 			else
-				ply:ChatPrint("You were killed by "..biggest_attacker..".")
+				hg.Lang.SendChat(ply, "mode.hmcd.sv.killed_by", biggest_attacker)
 			end
 		end
 	end)
@@ -1526,7 +1539,7 @@ function MODE.SpawnPlayers(spawn_with_subroles)
 
     local player_count = 0
     for i, ply in player.Iterator() do
-        if(ply:Team() != TEAM_SPECTATOR)then
+        if(ply:Team() ~= TEAM_SPECTATOR)then
             player_count = player_count + 1
         end
     end
@@ -1545,8 +1558,8 @@ function MODE.SpawnPlayers(spawn_with_subroles)
             end
 
             for _, ply in RandomPairs(player.GetAll()) do
-                if(ply:Team() != TEAM_SPECTATOR)then
-                    if((math.random(100) <= (ply.Karma or 100)) and (math.random(1, 3) == 1 or (!ply.isTraitor and !ply.isGunner)))then
+                if(ply:Team() ~= TEAM_SPECTATOR)then
+                    if((math.random(100) <= (ply.Karma or 100)) and (math.random(1, 3) == 1 or (not ply.isTraitor and not ply.isGunner)))then
                         local profession_key, profession = hg.WeightedRandomSelect(professions_possible)
                         professions_possible[profession_key][1] = professions_possible[profession_key][1] / 2
                         ply.Profession = profession
@@ -1562,7 +1575,7 @@ function MODE.SpawnPlayers(spawn_with_subroles)
 
             if(professions_count_to_satisfy > 0)then
                 for _, ply in RandomPairs(player.GetAll()) do
-                    if(ply:Team() != TEAM_SPECTATOR and !ply.Profession)then
+                    if(ply:Team() ~= TEAM_SPECTATOR and not ply.Profession)then
                         local profession_key, profession = hg.WeightedRandomSelect(professions_possible)
                         professions_possible[profession_key][1] = professions_possible[profession_key][1] / 2
                         ply.Profession = profession
@@ -1580,23 +1593,19 @@ function MODE.SpawnPlayers(spawn_with_subroles)
 
     local all_players = player.GetAll()
     for idx, current_ply in player.Iterator() do
-        if(current_ply:Team() != TEAM_SPECTATOR)then
+        if(current_ply:Team() ~= TEAM_SPECTATOR)then
             current_ply.SubRole = nil
 
             ApplyAppearance(current_ply,nil,nil,nil,true)
             current_ply:Spawn()
             current_ply:GetRandomSpawn()
 
-            if(!current_ply:Alive())then
+            if(not current_ply:Alive())then
                 continue
             end
 
             current_ply:SetSuppressPickupNotices(true)
             current_ply.noSound = true
-
-            if(MODE.Type == "supermario")then
-                MODE.Types.supermario.CustomJump(current_ply)
-            end
 
             local sub_role = nil
             if(spawn_with_subroles and MODE.RoleChooseRoundTypes[MODE.Type])then
@@ -1614,7 +1623,7 @@ function MODE.SpawnPlayers(spawn_with_subroles)
 
                     elseif(current_ply.isTraitor)then
                         local role_info = MODE.SubRoles[sub_role]
-                        if(!role_info or !MODE.RoleChooseRoundTypes[MODE.Type].Traitor[sub_role])then
+                        if(not role_info or not MODE.RoleChooseRoundTypes[MODE.Type].Traitor[sub_role])then
                             sub_role = MODE.RoleChooseRoundTypes[MODE.Type].TraitorDefaultRole or "traitor_default"
                             role_info = MODE.SubRoles[sub_role]
                         end
@@ -1642,7 +1651,7 @@ function MODE.SpawnPlayers(spawn_with_subroles)
 					if walkie_talkie.Frequencies then
 						MODE.TraitorFrequency = MODE.TraitorFrequency or math.random(1, #walkie_talkie.Frequencies)
 						walkie_talkie.Frequency = MODE.TraitorFrequency
-						current_ply:ChatPrint("Walkie-Talkie Frequency = " .. walkie_talkie.Frequencies[MODE.TraitorFrequency])
+						hg.Lang.SendChat(current_ply, "mode.hmcd.sv.radio_freq", walkie_talkie.Frequencies[MODE.TraitorFrequency])
 					end
                 end
             end

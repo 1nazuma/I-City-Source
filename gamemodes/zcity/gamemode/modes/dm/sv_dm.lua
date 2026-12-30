@@ -19,7 +19,7 @@ util.AddNetworkString("dm_start")
 util.AddNetworkString("dm_end")
 
 function MODE:CanLaunch()
-    return true//(zb.GetWorldSize() >= ZBATTLE_BIGMAP)
+    return true-- (zb.GetWorldSize() >= ZBATTLE_BIGMAP)
 end
 
 function MODE:Intermission()
@@ -137,7 +137,7 @@ local function MakeDissolver(ent, position, dissolveType)
     timer.Simple(5, function()
         if IsValid(Dissolver) then Dissolver:Remove() end
     end)
-	if !IsValid(Dissolver) then return end
+	if not IsValid(Dissolver) then return end
     Dissolver.Target = "dissolve"..ent:EntIndex()
     Dissolver:SetKeyValue("dissolvetype", dissolveType)
     Dissolver:SetKeyValue("magnitude", 0)
@@ -215,14 +215,13 @@ function MODE:RoundStart()
 		timer.Simple(0.1, function() ply.noSound = false end)
 		ply:SetSuppressPickupNotices(false)
 		zb.GiveRole(ply, "Fighter", Color(190,15,15))
-		ply:SetNetVar("CurPluv", "pluvboss")
 	end
 end
 
 local cooldown = CurTime()
 hook.Add("Think","bober",function(ply)
 	local rnd = CurrentRound()
-	if not rnd or rnd.name != "dm" then return end
+	if not rnd or rnd.name ~= "dm" then return end
 	if (zb.ROUND_START or CurTime()) + 20 > CurTime() then return end
 	if cooldown > CurTime() then return end
 	if deathmatch_nozone:GetBool() then return end
@@ -241,14 +240,14 @@ hook.Add("Think","bober",function(ply)
 			end
 
 			if hgIsDoor(ent) then
-				if !ent:GetNoDraw() then
+				if not ent:GetNoDraw() then
 					hgBlastThatDoor(ent)
 				end
 
 				continue
 			end
 			
-			if string.find(ent:GetClass(), "prop_") and !hg.expItems[ent:GetModel()] then
+			if string.find(ent:GetClass(), "prop_") and not hg.expItems[ent:GetModel()] then
 				MakeDissolver(ent, ent:GetPos(), 0)
 			end
 		end

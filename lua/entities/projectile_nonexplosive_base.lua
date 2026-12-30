@@ -18,7 +18,7 @@ ENT.Force = 0.2
 function hg.BestArrowToTake(ent)
 	local org = ent.organism
 	
-	if !IsValid(ent) or !org or !org.LodgedEntities or #org.LodgedEntities == 0 then return end
+	if not IsValid(ent) or not org or not org.LodgedEntities or #org.LodgedEntities == 0 then return end
 	
 	local i = #org.LodgedEntities
 	
@@ -26,7 +26,7 @@ function hg.BestArrowToTake(ent)
 		while i > 0 do
 			i = i - 1
 
-			if i == 0 or !org.LodgedEntities[i].CrossbowBolt then
+			if i == 0 or not org.LodgedEntities[i].CrossbowBolt then
 				break
 			end
 		end
@@ -60,7 +60,7 @@ if SERVER then
 		local org = rag and rag.organism or ent.organism
 		rag = rag or ent
 		
-		if !org then
+		if not org then
 			self:SetPos(hit_pos)
 			self:SetAngles((normal):Angle())
 			constraint.Weld(self, rag, 0, rag:IsPlayer() and 0 or phys_bone_id, 0, true, false)
@@ -113,7 +113,7 @@ if SERVER then
 	end
 
 	function ENT:PhysicsCollide(data, physobj)
-		if data.DeltaTime > .2 and data.Speed > 200 and !self.Hit then
+		if data.DeltaTime > .2 and data.Speed > 200 and not self.Hit then
             local dir = data.HitPos - (data.HitPos + self:GetAngles():Forward() * -5)
             --print(dir:GetNormalized())
             local hitNormal = data.HitNormal
@@ -153,32 +153,9 @@ if SERVER then
 		end
 	end
 
-	function AeroDrag(ent, forward, mult, spdReq)
-		if(constraint.HasConstraints(ent))then
-			return
-		end
-		
-		if ent:IsPlayerHolding() then return end
-		local Phys = ent:GetPhysicsObject()
-		if not IsValid(Phys) then return end
-		local Vel = Phys:GetVelocity()
-		local Spd = Vel:Length()
-	
-		if not spdReq then
-			spdReq = 300
-		end
-	
-		if Spd < spdReq then return end
-		mult = mult or 1
-		local Pos, Mass = Phys:LocalToWorld(Phys:GetMassCenter()), Phys:GetMass()
-		Phys:ApplyForceOffset(Vel * Mass / 6 * mult, Pos + forward)
-		Phys:ApplyForceOffset(-Vel * Mass / 6 * mult, Pos - forward)
-		Phys:AddAngleVelocity(-Phys:GetAngleVelocity() * Mass / 1000)
-	end
-
     local vecSmoke = Vector(255,255,255)
     function ENT:Think()
-		AeroDrag(self, self:GetAngles():Forward(), .6)
+		hg.AeroDrag(self, self:GetAngles():Forward(), 0.6, nil, true)
         self:NextThink(CurTime() + 0.1)
     end
 
@@ -212,11 +189,11 @@ if SERVER then
 	function hg.TakeArrow(ent, ply)
 		local org = ent.organism
 		
-		if !IsValid(ent) or !org or !org.LodgedEntities or #org.LodgedEntities == 0 then return end
+		if not IsValid(ent) or not org or not org.LodgedEntities or #org.LodgedEntities == 0 then return end
 		
 		local i = hg.BestArrowToTake(ent)
 		
-		if !i or i == 0 then return end
+		if not i or i == 0 then return end
 
 		local tbl = table.remove(org.LodgedEntities, i)
 
@@ -282,7 +259,7 @@ elseif CLIENT then
 		if ply.organism and ply.organism.canmove and ply.organism.LodgedEntities and #ply.organism.LodgedEntities > 0 then
 			local i = hg.BestArrowToTake(ply)
 
-			if !i or i == 0 then return end
+			if not i or i == 0 then return end
 
 			if i and ply.organism.LodgedEntities[i] then
 				local class = ply.organism.LodgedEntities[i].takeent
@@ -301,7 +278,7 @@ elseif CLIENT then
 	hg.lodgedmodels = hg.lodgedmodels or {}
 
 	function hg.ProjectilesDraw(ent, ply)
-		if !IsValid(arrowasdasd) then
+		if not IsValid(arrowasdasd) then
 			arrowasdasd = ClientsideModel("models/z_city/nmrih/items/arrow/ammo_arrow_single.mdl")
 			arrowasdasd:SetNoDraw(true)
 		end
@@ -311,7 +288,7 @@ elseif CLIENT then
 				local arrow = hg.lodgedmodels[settings.model] or arrowasdasd
 				
 				if settings.model then
-					if !IsValid(hg.lodgedmodels[settings.model]) then
+					if not IsValid(hg.lodgedmodels[settings.model]) then
 						local model = ClientsideModel(settings.model)
 						model:SetNoDraw(true)
 						

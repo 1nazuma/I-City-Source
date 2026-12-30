@@ -7,7 +7,7 @@
 --//
 
 if SERVER then AddCSLuaFile() end
-SWEP.Base = "weapon_base"
+SWEP.Base = "weapon_zcity_base"
 SWEP.PrintName = "Cyanide Capsule"
 SWEP.InstructionsBasic = "Potassium cyanide powder in a capsule\nToxic (time to incapacitation ~90 seconds from 140mg)\nSugary drinks will decompose KCN upon consumption\nNOT to be mixed with food or applied to bandages, you don't want to kill anyone with it do you?"	--; TODO Mansion tea cup
 SWEP.Instructions = SWEP.InstructionsBasic
@@ -170,36 +170,38 @@ function SWEP:DoPoison(ent)
 end
 
 --\\Chemical resistance
-function DegradeChemicalsOfPlayer(ply)
+hg.Chemicals = hg.Chemicals or {}
+
+function hg.Chemicals.Degrade(ply)
 	ply.PassiveAbility_ChemicalAccumulation = ply.PassiveAbility_ChemicalAccumulation or {}
-	
+
 	for chemical_name, amt in pairs(ply.PassiveAbility_ChemicalAccumulation) do
 		ply.PassiveAbility_ChemicalAccumulation[chemical_name] = math.max(amt - FrameTime() * (chemical_degrade_speeds[chemical_name] or 1), 0)
 	end
 end
 
-function CleanChemicalsOfPlayer(ply)
+function hg.Chemicals.Clean(ply)
 	ply.PassiveAbility_ChemicalAccumulation = {}
 end
 
-function GetChemicalOfPlayer(ply, chemical_name)
+function hg.Chemicals.Get(ply, chemical_name)
 	ply.PassiveAbility_ChemicalAccumulation = ply.PassiveAbility_ChemicalAccumulation or {}
-	ply.PassiveAbility_ChemicalAccumulation[chemical_name] = (ply.PassiveAbility_ChemicalAccumulation[chemical_name] or 0)
-	
+	ply.PassiveAbility_ChemicalAccumulation[chemical_name] = ply.PassiveAbility_ChemicalAccumulation[chemical_name] or 0
+
 	return ply.PassiveAbility_ChemicalAccumulation[chemical_name]
 end
 
-function SetChemicalToPlayer(ply, chemical_name, amt)
+function hg.Chemicals.Set(ply, chemical_name, amt)
 	amt = amt or 1
 	ply.PassiveAbility_ChemicalAccumulation = ply.PassiveAbility_ChemicalAccumulation or {}
 	ply.PassiveAbility_ChemicalAccumulation[chemical_name] = amt
 end
 
-function AddChemicalToPlayer(ply, chemical_name, amt)
+function hg.Chemicals.Add(ply, chemical_name, amt)
 	amt = amt or 1
 	ply.PassiveAbility_ChemicalAccumulation = ply.PassiveAbility_ChemicalAccumulation or {}
 	ply.PassiveAbility_ChemicalAccumulation[chemical_name] = (ply.PassiveAbility_ChemicalAccumulation[chemical_name] or 0) + amt
-	
+
 	return ply.PassiveAbility_ChemicalAccumulation[chemical_name]
 end
 --//
@@ -217,7 +219,7 @@ if(SERVER)then
 		local poison_start_time = poison.StartTime
 		local poison_potency = poison.Potency
 		
-		if((poison_start_time + (20 / poison_potency)) < CurTime() and (!poison.NextNotification1 or poison.NextNotification1 <= CurTime()))then
+		if((poison_start_time + (20 / poison_potency)) < CurTime() and (not poison.NextNotification1 or poison.NextNotification1 <= CurTime()))then
 			poison.NextNotification1 = CurTime() + math.max(5 / poison_potency, 1)
 			
 			if not org.otrub then org.owner:EmitSound((ThatPlyIsFemale(org.owner) and "vo/npc/female01/moan0"..math.random(5)..".wav" ) or "vo/npc/male01/moan0"..math.random(5)..".wav") end
@@ -227,7 +229,7 @@ if(SERVER)then
 			org.stamina[1] = math.min(org.stamina[1], 50 / poison_potency)
 			org.o2[1] = math.min(org.o2[1], org.o2.range / poison_potency)
 			org.disorientation = math.max(org.disorientation, 10 * poison_potency)
-			//org.pulse = math.max(org.pulse, 120 + 10 * poison_potency)
+			-- org.pulse = math.max(org.pulse, 120 + 10 * poison_potency)
 		end
 
 		if((poison_start_time + (90 / poison_potency)) < CurTime())then

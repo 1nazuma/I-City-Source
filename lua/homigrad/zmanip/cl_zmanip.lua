@@ -6,15 +6,15 @@ local drawfuncopendoor = function(ent, ply, vm, time)
 	if ply.zmanipaddtbl then
 		local door = ply.zmanipaddtbl[1]
 
-		if !IsValid(door) then return end
+		if not IsValid(door) then return end
 
 		local lh = vm:LookupBone("ValveBiped.Bip01_L_Hand")
 		local mat = vm:GetBoneMatrix(lh)
 		
 		local handle = door:LookupBone("handle")
-		if !handle then return end
+		if not handle then return end
 		local matdoor = door:GetBoneMatrix(handle)
-		if !matdoor then return end
+		if not matdoor then return end
 
 		local dot = door:GetAngles():Forward():Dot(ply:EyeAngles():Forward())
 		local sign = dot > 0
@@ -37,7 +37,7 @@ local drawfuncinteract = function(ent, ply, vm, time)
 	if ply.zmanipaddtbl then
 		local ent = ply.zmanipaddtbl[1]
 
-		if !IsValid(ent) then return end
+		if not IsValid(ent) then return end
 
 		local lh = vm:LookupBone("ValveBiped.Bip01_L_Hand")
 		local mat = vm:GetBoneMatrix(lh)
@@ -139,7 +139,7 @@ function hg.RunZManipAnim(ply, anim, revers, timeOveride, addtbl)
 	local ent = hg.GetCurrentCharacter(ply)
 	local zmdl = ply.zmodel
 
-	if !IsValid(zmdl) then return end
+	if not IsValid(zmdl) then return end
 	--if ply.zmanipstart ~= nil then return end
 	local tbl = hg.ZManipAnims[anim] or anim
 	if not tbl.mdl then return end
@@ -169,7 +169,7 @@ net.Receive("RunZManipAnim", function()
 	local timeOveride = net.ReadFloat()
 	local addtbl = net.ReadTable()
 	
-	hg.RunZManipAnim(ply, anim, revers, timeOveride != 0 and timeOveride or nil, addtbl)
+	hg.RunZManipAnim(ply, anim, revers, timeOveride ~= 0 and timeOveride or nil, addtbl)
 end)
 
 local mdl = Model("models/zmanip/c_zmanipinteract.mdl") -- interact use
@@ -192,8 +192,8 @@ function hg.DoZManip(ent, ply)
 
 	local wep = ply:GetActiveWeapon()
 
-	if wep.ShouldDoZManip and !wep:ShouldDoZManip() then return end
-	if !IsValid(wep) then return end
+	if wep.ShouldDoZManip and not wep:ShouldDoZManip() then return end
+	if not IsValid(wep) then return end
 
 	local tr = hg.eyeTrace(ply, 60)
 	if not tr then return end
@@ -252,7 +252,7 @@ function hg.DoZManip(ent, ply)
             WorldModel.OldAngPunch = WorldModel.OldAngPunch or gAngles
             local punch = ( WorldModel.OldAngPunch - gAngles ) / 250
 
-            //ViewPunch2( -punch )
+            -- ViewPunch2( -punch )
             ViewPunch( punch )
 
             WorldModel.OldAngPunch = gAngles
@@ -273,14 +273,14 @@ function hg.DoZManip(ent, ply)
 	local bones = hg.TPIKBonesLH
 	for _, bone in ipairs(bones) do
 		local wm_boneindex = WorldModel:LookupBone(bone)
-		if !wm_boneindex then continue end
+		if not wm_boneindex then continue end
 		local wm_bonematrix = WorldModel:GetBoneMatrix(wm_boneindex)
-		if !wm_bonematrix then continue end
+		if not wm_bonematrix then continue end
 
 		local ply_boneindex = ent:LookupBone(bone)
-		if !ply_boneindex then continue end
+		if not ply_boneindex then continue end
 		local ply_bonematrix = ent:GetBoneMatrix(ply_boneindex)
-		if !ply_bonematrix then continue end
+		if not ply_bonematrix then continue end
 
 		local bonepos = wm_bonematrix:GetTranslation()
 		local boneang = wm_bonematrix:GetAngles()

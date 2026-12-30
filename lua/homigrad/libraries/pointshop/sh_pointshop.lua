@@ -58,9 +58,10 @@ if CLIENT then
         return pointshopVars.items[ uid ]
     end
 
-    net.Receive("hg_pointshop_send_notificate",function()
+    net.Receive("hg_pointshop_send_notificate", function()
         local txt = net.ReadString()
-        sound.PlayURL("https://www.myinstants.com/media/sounds/short-notice.mp3","mono",function() Derma_Message(txt, "Result", "OK") end)
+        surface.PlaySound("buttons/button15.wav")
+        Derma_Message(txt, "Result", "OK")
     end)
 end
 

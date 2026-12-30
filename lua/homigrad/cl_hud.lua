@@ -78,7 +78,7 @@ local hg_font = ConVarExists("hg_font") and GetConVar("hg_font") or CreateClient
 local font = function() -- hg_coolvetica:GetBool() and "Coolvetica" or "Bahnschrift"
     local usefont = "Bahnschrift"
 
-    if hg_font:GetString() != "" then
+    if hg_font:GetString() ~= "" then
         usefont = hg_font:GetString()
     end
 
@@ -211,14 +211,14 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 	hg.radialOptions = {}
 	local paining = lply.organism and lply.organism.pain and (lply.organism.pain > 100 or lply.organism.brain > 0.2) or false
 	
-	if !options_arg then
+	if not options_arg then
 		local functions = hook.GetTable()["radialOptions"]
 		for i, func in SortedPairs(functions) do
 			func()
 		end
 	end
 
-	//hook_Run("radialOptions")
+	-- hook_Run("radialOptions")
 	local options1 = options_arg or hg.radialOptions
 
 	hg.radialOptions = options1
@@ -239,7 +239,7 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 	menuPanel:SetAlpha(0)
 	menuPanel:AlphaTo(255,0.2)
 	menuPanel.bAutoClose = bAutoClose
-	if !options_arg then input.SetCursorPos(sizeX / 2, sizeY / 2) end
+	if not options_arg then input.SetCursorPos(sizeX / 2, sizeY / 2) end
 
 	function menuPanel:Close()
 		if not IsValid(self) or self.zcsoClosing then return end
@@ -251,7 +251,7 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 	end
 
 	local thinkwait = 0
-	if !options_arg then
+	if not options_arg then
 		menuPanel.Think = function()
 			if menuPanel:GetAlpha() < 255 then return end
 			if thinkwait > CurTime() then return end
@@ -260,8 +260,7 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 			local functions = hook.GetTable()["radialOptions"]
 			
 			for i, func in SortedPairs(functions) do
-				//if i == "zmeyka_test" then continue end
-				func()
+					func()
 			end
 		end
 	end
@@ -275,7 +274,7 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 		vecXY.x = x
 		vecXY.y = y
 		local deg = (vecXY:GetNormalized() - vecDown):Angle()
-		//deg[2] = deg[2] - 180
+		-- deg[2] = deg[2] - 180
 		deg = math.NormalizeAngle((deg[2] - 180) * 2) + 180
 		
 		local options = {}
@@ -296,7 +295,6 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 			isMouseOnRadial = sqrt <= r and sqrt > 4
 			isMouseIntersecting = isMouseOnRadial and deg > num * partDeg and deg < (num + 1) * partDeg
 			if isMouseIntersecting then current_option = num + 1 end
-			if sqrt > 0 and current_option > 0 and num and !intersect_xyPartDeg then return end
 
 			optionSelected[num] = optionSelected[num] or 0
 			optionSelected[num] = LerpFT(0.1, optionSelected[num], isMouseIntersecting and 1 or 0)
@@ -320,7 +318,7 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 
 					if paining then
 						math.randomseed(math.Round(CurTime() / 5 + num + i, 0))
-						opt = ""//hg.get_status_message(ply)
+						opt = ""-- hg.get_status_message(ply)
 						math.randomseed(os.time())
 					end
 
@@ -363,7 +361,7 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 				surface.DrawTexturedRect(sizeW, sizeH, scrW * 0.1, scrH * 0.1)
 			else
 				local txt = option[2] --// Text
-				if txt and !options_old then return end
+				if txt and not options_old then return end
 				if paining then
 					math.randomseed(math.Round(CurTime() / 5 + num, 0))
 					txt = hg.get_status_message(ply)
@@ -372,7 +370,7 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 				draw.DrawText(txt, "HomigradFont", scrW / 2 + math.sin(a) * r * 0.75, scrH / 2 + math.cos(a) * r * 0.75, colWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 			end
 		end
-		if !paining then
+		if not paining then
 			draw.SimpleText(lply:GetPlayerName(),"HomigradFontGigantoNormous",scrW * 0.0215* viewLerp,scrH * 0.042, colBack, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 			draw.SimpleText( ( (lply.role and lply.role.name) or ""),"HomigradFontGigantoNormous" ,scrW * 0.0215 * viewLerp,scrH * 0.098, colBack, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
@@ -409,7 +407,7 @@ local function PressRadialMenu(mouseClick)
 		if isfunction(func) then needed_mouseclick = func(mouseClick, current_option_select) end
 	end
 
-	if needed_mouseclick != -1 and IsValid(menuPanel) and mouseClick != (needed_mouseclick or 2) and not menuPanel.bAutoClose then
+	if needed_mouseclick ~= -1 and IsValid(menuPanel) and mouseClick ~= (needed_mouseclick or 2) and not menuPanel.bAutoClose then
 		menuPanel:Close()
 	end
 end
@@ -444,7 +442,7 @@ hook.Add( "PlayerBindPress", "PlayerBindPressExample2huy", function( ply, bind, 
 		end
 
 		if (bind == "+menu") then
-			if pressed and !IsValid(MENUPANELHUYHUY) then
+			if pressed and not IsValid(MENUPANELHUYHUY) then
 				CreateRadialMenu()
 			else
 				PressRadialMenu(1)
@@ -530,7 +528,7 @@ end
 hook.Add("radialOptions", "77", function()
 	local organism = lply.organism or {}
 	if not organism.otrub and IsValid(lply:GetActiveWeapon()) and lply:GetActiveWeapon():GetClass() ~= "weapon_hands_sh" then
-		local tbl = {dropWeapon, "Drop Weapon"}
+		local tbl = {dropWeapon, hg.L("radial.drop_weapon")}
 		hg.radialOptions[#hg.radialOptions + 1] = tbl
 	end
 end)
@@ -584,6 +582,8 @@ hook.Add("radialOptions", "7", function()
 			else
 				local commands = {}
 				for i, str in ipairs(gestures) do
+					local gKey = istable(str) and str[1] or str
+					local langKey = "gesture." .. string.gsub(gKey, " ", "_")
 					commands[i] = {
 						[1] = function()
 							if istable(str) then
@@ -596,12 +596,12 @@ hook.Add("radialOptions", "7", function()
 								end
 							end
 						end,
-						[2] = string.NiceName(istable(str) and str[1] or str)
+						[2] = (hg.Lang and hg.Lang.Exists(langKey)) and hg.L(langKey) or string.NiceName(gKey)
 					}
 				end
 				CreateRadialMenu(commands)
 			end
-		end, "Do Gesture\nRMB - Menu"}
+		end, hg.L("radial.do_gesture")}
         hg.radialOptions[#hg.radialOptions + 1] = tbl
     end
 end)
@@ -664,7 +664,7 @@ end
 
 hook.Add("HUDPaint","Identifier",function()
 	if lply.organism and lply.organism.otrub then return end
-	if !lply:Alive() then return end
+	if not lply:Alive() then return end
 	if lply:GetNetVar("disappearance", nil) then return end 
 	
 	local trace = getHudTrace()
@@ -692,19 +692,6 @@ hook.Add("HUDPaint","Identifier",function()
 	end
 end)
 
---sound.PlayURL("https://cdn.discordapp.com/attachments/1254022273661145108/1257385761414582382/pon_pon_016eb317d_1.mp4?ex=66882bbe&is=6686da3e&hm=429f0e4427bdc9d80673d3bfa2eccf48221ae5572ec508fb7699274c2c7041ef&","",function() end)
-
-function scare()
-	-- hook.Add("RenderScreenspaceEffects","Scare",function()
-		-- for i = 1, 5 do
-		-- CopyRight("Плывиски","HomigradFontBig",ScrW()/2 +(math.cos(CurTime()*1)*15*i),ScrH()/2+(math.sin(CurTime()*1)*55*i)+15,Color(255,255,255),math.cos(CurTime()*1)*1,2+math.sin(CurTime()*1)*0.5)
-		-- end
-	-- end)
-	-- for i = 1, 15 do
-		-- sound.PlayURL("https://cdn.discordapp.com/attachments/1254022273661145108/1257385761414582382/pon_pon_016eb317d_1.mp4?ex=66882bbe&is=6686da3e&hm=429f0e4427bdc9d80673d3bfa2eccf48221ae5572ec508fb7699274c2c7041ef&","",function() end)
-	-- end
-end
-
 local hint
 local hg_hints = ConVarExists("hg_hints") and GetConVar("hg_hints") or CreateClientConVar("hg_hints", "1", true, false, "Toggle UI hints")
 
@@ -713,7 +700,7 @@ local HintBackgroundColor = Color( 0, 0, 0, 200 )
 hook.Add("HUDPaint","EntHints",function()
 	if not hg_hints:GetBool() then return end 
 	if lply.organism and lply.organism.otrub then return end
-	if !lply:Alive() then return end
+	if not lply:Alive() then return end
 	
 	local trace = getHudTrace()
 
@@ -739,49 +726,19 @@ function hg.BasicHudHint(ent, trace)
 	if ent.AdditionalInfoFunc then
 		local str = ent.AdditionalInfoFunc()
 
-		local w, h = surface.GetTextSize(str)
 		surface.SetFont("ZCity_Tiny")
+		local w, h = surface.GetTextSize(str)
 		surface.SetTextColor(color_white)
 		surface.SetTextPos(x - w * 0.5, y + hint:GetHeight() + h)
 		surface.DrawText(str)
 	end
 end
 
-local leg = Material("zbattle/medical/broken_bone.png", "")
-
-local white = Color(255, 255, 255, 255)
-local bkg = Color(43, 30, 30)
-hook.Add("HUDPaint","afflictionlist",function()
-	--[[if lply.organism and lply.organism.otrub then return end
-	if !lply:Alive() then return end
-	
-	local org = lply.organism
-
-	if org.lleg >= 0.99 then
-		local w, h = 200, 200
-
-		local ent = hg.GetCurrentCharacter(lply)
-		local lkp = ent:LookupBone("ValveBiped.Bip01_R_Thigh")
-		local matrix = ent:GetBoneMatrix(lkp)
-
-		if matrix then
-			local pos = matrix:GetTranslation() + matrix:GetForward() * ent:BoneLength(lkp + 1) * 0.5
-			local scrpos = pos:ToScreen()
-
-			surface.SetMaterial(leg)
-			surface.SetDrawColor(white)
-			--surface.DrawRect(sw / 2 - w / 2, sh / 2 - h / 2, w, h)
-			surface.SetDrawColor(white)
-			surface.DrawTexturedRect(scrpos.x - w / 2, scrpos.y - h / 2, w, h)
-		end
-	end--]]
-end)
-
 -- Now playable :steamhappy:
 -- No. fuc kyouy
 if game.SinglePlayer() then
 	hook.Add("HUDPaint","Exit the singleplayer",function()
-		draw.SimpleText("Z-City is not meant to be played in singleplayer, in map selection menu change SINGLEPLAYER (green button top right corner) to 2 players or any.", "HomigradFontMedium", ScrW() / 2,ScrH() / 2, nil, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		draw.SimpleText("A lot of stuff won't work and we won't provide any fixes to singleplayer EVER", "HomigradFontMedium", ScrW() / 2,ScrH() * 7 / 12, nil,TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("hud.sp_warning_1"), "HomigradFontMedium", ScrW() / 2,ScrH() / 2, nil, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(hg.L("hud.sp_warning_2"), "HomigradFontMedium", ScrW() / 2,ScrH() * 7 / 12, nil,TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end)
 end

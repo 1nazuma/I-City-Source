@@ -18,7 +18,7 @@ local function FindAirdropPosition()
     local validPlayers = {}
 
     for _, ply in player.Iterator() do
-        if ply:Alive() and ply:Team() != TEAM_SPECTATOR then
+        if ply:Alive() and ply:Team() ~= TEAM_SPECTATOR then
             table.insert(validPlayers, ply)
         end
     end
@@ -301,7 +301,7 @@ local function SpawnSupportTeam(requester)
 
         npc:AddEntityRelationship(requester, D_LI, 99)
         for _, player in player.Iterator() do
-            if player:IsPlayer() and player:Alive() and player:Team() != TEAM_SPECTATOR then
+            if player:IsPlayer() and player:Alive() and player:Team() ~= TEAM_SPECTATOR then
                 npc:AddEntityRelationship(player, D_LI, 99)
                 player:AddEntityRelationship(npc, D_LI, 99)
             end
@@ -321,7 +321,7 @@ local function SpawnSupportTeam(requester)
         
 
         for _, player in player.Iterator() do
-            if player:Alive() and player:Team() != TEAM_SPECTATOR and player != requester then
+            if player:Alive() and player:Team() ~= TEAM_SPECTATOR and player ~= requester then
                 player:ChatPrint("Commander " .. requester:Nick() .. " has called in a support team!")
             end
         end
@@ -344,7 +344,7 @@ local function RespawnDeadPlayers(requester)
 
     local deadPlayers = {}
     for _, ply in player.Iterator() do
-        if not ply:Alive() and ply:Team() != TEAM_SPECTATOR then
+        if not ply:Alive() and ply:Team() ~= TEAM_SPECTATOR then
             table.insert(deadPlayers, ply)
         end
     end
@@ -440,7 +440,7 @@ local function RespawnDeadPlayers(requester)
 
     local respawnedCount = 0
     for _, ply in ipairs(deadPlayers) do
-        if IsValid(ply) and not ply:Alive() and ply:Team() != TEAM_SPECTATOR then
+        if IsValid(ply) and not ply:Alive() and ply:Team() ~= TEAM_SPECTATOR then
 
             local spawnPoint = spawnPoints[math.random(#spawnPoints)]
             local spawnPos = MODE.GetGroundedPlayerSpawn and MODE:GetGroundedPlayerSpawn(spawnPoint) or spawnPoint.pos
@@ -530,7 +530,7 @@ net.Receive("RequestSupport", function(len, ply)
     if CurTime() - ply.LastSupportRequestTime < 2 then return end
     ply.LastSupportRequestTime = CurTime()
     
-    if ply:GetNWString("PlayerRole") != "Commander" then return end
+    if ply:GetNWString("PlayerRole") ~= "Commander" then return end
     local MODE = CurrentRound()
     if not MODE or MODE.name ~= "defense" then return end
 
@@ -602,28 +602,35 @@ net.Receive("defense_commander_purchase", function(len, ply)
     end
     
     local items = net.ReadTable()
-    if not items or #items > 20 then return end 
+    if not istable(items) or table.Count(items) > 20 then return end
+
     local totalCost = 0
     local itemEntities = {}
     local specialItems = {}
-    
-    
+    local validatedDrops = {}
+
     for _, item in pairs(items) do
-        if not item or not item.entity then continue end
-        
+        if not istable(item) or not isstring(item.entity) then continue end
+
         local foundItem = FindItemByEntity(item.entity)
-        
+
         if foundItem then
-            local quantity = math.min(item.quantity or 1, 10) 
+            local rawQty = tonumber(item.quantity) or 1
+            local quantity = math.Clamp(math.floor(rawQty), 1, 10)
             local itemCost = foundItem.price * quantity
             totalCost = totalCost + itemCost
-            
+
             if foundItem.special then
                 table.insert(specialItems, {
                     item = foundItem,
                     quantity = quantity
                 })
             else
+                validatedDrops[#validatedDrops + 1] = {
+                    price = foundItem.price,
+                    quantity = quantity
+                }
+
                 for i = 1, quantity do
                     table.insert(itemEntities, item.entity)
                 end
@@ -673,14 +680,9 @@ net.Receive("defense_commander_purchase", function(len, ply)
             
             if not success and IsValid(ply) then
                 local refundAmount = 0
-                
-                for _, item in pairs(items) do
-                    if not item.special then
-                        local foundItem = FindItemByEntity(item.entity)
-                        if foundItem then
-                            refundAmount = refundAmount + (foundItem.price * (item.quantity or 1))
-                        end
-                    end
+
+                for _, drop in ipairs(validatedDrops) do
+                    refundAmount = refundAmount + (drop.price * drop.quantity)
                 end
                 
                 if refundAmount > 0 and IsValid(ply) then

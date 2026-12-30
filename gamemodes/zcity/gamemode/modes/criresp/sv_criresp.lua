@@ -105,6 +105,7 @@ local function SyncReady()
 end
 
 net.Receive("criresp_ready", function(len, ply)
+	if not IsValid(ply) or ply.criresp_ready then return end
 	if zb.CROUND ~= "criresp" or zb.ROUND_STATE ~= 0 then return end
 	if assigned[ply] == nil then return end
 
@@ -113,11 +114,15 @@ net.Receive("criresp_ready", function(len, ply)
 end)
 
 net.Receive("criresp_over20", function(len, ply)
-	if not ply:IsAdmin() then return end
+	if not IsValid(ply) or not ply:IsAdmin() or (ply._nextCriOver20 or 0) > CurTime() then return end
+	ply._nextCriOver20 = CurTime() + 0.25
 	overlimit:SetBool(net.ReadBool())
 end)
 
 net.Receive("criresp_custom", function(len, ply)
+	if not IsValid(ply) or (ply._nextCriCustom or 0) > CurTime() then return end
+	ply._nextCriCustom = CurTime() + 0.25
+
 	local primary = net.ReadUInt(8)
 	local groups = net.ReadString()
 	if #groups > 48 then groups = "" end

@@ -18,22 +18,21 @@ local tracer = {
 
 function EFFECT:Init(data)
     local gun = data:GetEntity()
+    local validGun = IsValid(gun)
     self.gun = gun
-    local ammotype = string.lower( string.Replace( gun.Primary and gun.Primary.Ammo or "nil"," ", "") )
+    local ammotype = string.lower(string.Replace((validGun and gun.Primary and gun.Primary.Ammo) or "nil", " ", ""))
     self.bullet = (hg.ammotypes[ammotype] and hg.ammotypes[ammotype].TracerSetings) or tracer
     self.Speed = self.bullet.TracerSpeed or 25000
-    
+
     self.EndPos = data:GetOrigin()
 
     self.magnitude = data:GetMagnitude()
-    local fireinthehole = IsValid(gun) and (math.Round(self.magnitude) == 1)
-    
-    local trace = gun.GetTrace and gun:GetTrace(true, nil, nil, true)
-    --if not (fireinthehole and gun.GetTrace and trace) then return end
-    
-    local mpos = ((fireinthehole and gun.GetTrace) and trace) or data:GetStart()
-    
-    if !mpos then self:Remove() return end
+    local fireinthehole = validGun and (math.Round(self.magnitude) == 1)
+
+    local trace = validGun and gun.GetTrace and gun:GetTrace(true, nil, nil, true)
+    local mpos = ((fireinthehole and trace) or data:GetStart())
+
+    if not mpos then self:Remove() return end
 
     self.TrueLength = (mpos - self.EndPos):Length()
     self.StartPos = mpos + ((self.EndPos - mpos):GetNormalized() * BulletsMinDistance)
@@ -50,16 +49,17 @@ function EFFECT:Init(data)
     local bullet = self.bullet
     
     local dlight = DynamicLight(self:EntIndex())
-	dlight.pos = self.StartPos
-	dlight.r = bullet.TracerColor.r
-	dlight.g = bullet.TracerColor.g
-	dlight.b = bullet.TracerColor.b
-	dlight.brightness = 1
-	dlight.Decay = 1
-	dlight.Size = bullet.TracerHeadSize / 5
-	dlight.DieTime = self.DieTime
-    
-    self.dlight = dlight
+    if dlight then
+        dlight.pos = self.StartPos
+        dlight.r = bullet.TracerColor.r
+        dlight.g = bullet.TracerColor.g
+        dlight.b = bullet.TracerColor.b
+        dlight.brightness = 1
+        dlight.Decay = 1
+        dlight.Size = bullet.TracerHeadSize / 5
+        dlight.DieTime = self.DieTime
+        self.dlight = dlight
+    end
 end
 
 function EFFECT:Think()
@@ -91,5 +91,7 @@ function EFFECT:Render()
         render.SetMaterial(bullet.TracerTail)
         render.DrawBeam(startbeampos, endbeampos, width, bullet.TracerTPoint2, bullet.TracerTPoint1, col)
     end
-    self.dlight.pos = endbeampos
+    if self.dlight then
+        self.dlight.pos = endbeampos
+    end
 end

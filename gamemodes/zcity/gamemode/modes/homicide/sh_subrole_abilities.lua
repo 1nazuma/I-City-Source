@@ -253,7 +253,7 @@ function MODE.DisarmOther(ply, other_ply, aim_ent)
 	if(other_ply:Alive())then
 		local weapon = other_ply:GetActiveWeapon()
 
-		if(IsValid(weapon) and !weapon.NoDrop)then
+		if(IsValid(weapon) and not weapon.NoDrop)then
 			other_ply:DropWeapon(weapon)
 			ply:PickupWeapon(weapon, false)
 		end

@@ -169,7 +169,7 @@ function SWEP:PostSetupDataTables()
 end
 
 function SWEP:OnVarChanged( name, old, new )
-	if !IsValid(self:GetWM()) then return end
+	if not IsValid(self:GetWM()) then return end
 
 	self:GetWM():SetBodyGroups(new)
 end
@@ -267,7 +267,7 @@ local function reloadFunc(self)
 			return
 		end
 
-		if !self.drawBullet then
+		if not self.drawBullet then
 			self:PlayAnim(self.AnimList["finish_empty"], {0.5,0,0.2}, false, function(self)
 				cock(self, 1)
 				self:PlayAnim(self.AnimList["cycle"], 1, false, function(self)
@@ -316,7 +316,7 @@ function SWEP:Reload(time)
 				reloadFunc(self)
 				return
 			end
-			if !self.drawBullet then
+			if not self.drawBullet then
 				self:PlayAnim(self.AnimList["finish_empty"], {0.5,0,0.2}, false, function(self)
 					cock(self, 1)
 					self:PlayAnim(self.AnimList["cycle"], 1, false, function(self)

@@ -31,13 +31,11 @@ if SERVER then
 
 		if whitelistModels[ent:GetModel()] then
 			local maxs, mins = ent:OBBMaxs(), ent:OBBMins()
-			local vec = vecZero
 			local hole = vecHole[ent:GetModel()]
 			local pos
 
 			if hole then
-				vec:Set(hole)
-				pos = maxs + mins + vec
+				pos = maxs + mins + hole
 			end
 
 			hg.drums[ent:EntIndex()] = {
@@ -96,7 +94,7 @@ if SERVER then
 				for i, obj in ipairs(ents_FindInSphere(pos, 32)) do
 					if obj:GetMoveType() == MOVETYPE_NONE then continue end
 					
-					if IsValid(obj) and (((not obj:IsPlayer()) or (obj:Alive() and obj:GetMoveType() != MOVETYPE_NOCLIP and !IsValid(obj.FakeRagdoll))) and not obj:IsOnFire() and obj:WaterLevel() < 1)  then
+					if IsValid(obj) and (((not obj:IsPlayer()) or (obj:Alive() and obj:GetMoveType() ~= MOVETYPE_NOCLIP and not IsValid(obj.FakeRagdoll))) and not obj:IsOnFire() and obj:WaterLevel() < 1)  then
 						--obj:Ignite(30 * ((obj.shouldburn or 0) + 1))
 						CreateVFire(obj, obj:GetPos(), -vector_up, 100, tbl[3])
 						--CreateVFire(parent, pos, normal, newFeed, spreader)
@@ -175,7 +173,7 @@ if SERVER then
 
 						table.insert(hg.gasolinePath, {tr.HitPos, false})
 					end
-				elseif tr.Entity != Entity(0) then
+				elseif tr.Entity ~= Entity(0) then
 					tr.Entity.shouldburn = tr.Entity.shouldburn and tr.Entity.shouldburn + 1 or 1
 				end
 
@@ -219,8 +217,8 @@ if SERVER then
 	end)
 
 	hook.Add("ExplosivesTakeDamage", "drum_damage", function(ent, dmgInfo)
-		if !hg.drums[ent:EntIndex()] then return end
-		if !(dmgInfo:IsDamageType(DMG_BULLET + DMG_BUCKSHOT) or (dmgInfo:IsDamageType(DMG_SLASH) and dmgInfo:GetDamage() >= 25)) then return end
+		if not hg.drums[ent:EntIndex()] then return end
+		if not (dmgInfo:IsDamageType(DMG_BULLET + DMG_BUCKSHOT) or (dmgInfo:IsDamageType(DMG_SLASH) and dmgInfo:GetDamage() >= 25)) then return end
 		
 		local dmgPos = dmgInfo:GetDamagePosition()
 		local tr = util.QuickTrace(dmgPos,(ent:GetPos() + ent:OBBCenter()) - dmgPos)
@@ -260,7 +258,7 @@ else
 			
 			local effparticles = hg.effparticles
 			
-			if isnumber(tbl[2]) and (!effparticles[i] or !effparticles[i]:IsValid()) then
+			if isnumber(tbl[2]) and (not effparticles[i] or not effparticles[i]:IsValid()) then
 				effparticles[i] = CreateParticleSystemNoEntity("vFire_Base_Medium",tbl[1],AngleRand()*5)
 			end
 
@@ -318,7 +316,7 @@ else
                 
                 local volumePos = center + Vector(0,0,(drum.Volume / (dot) - ent:OBBCenter()[3]))
                 volumePos:Add(ent:GetVelocity() / 8)
-                /*
+                --[=[
                 local center = ent:OBBCenter()
                 center:Rotate(ent:GetAngles())
 
@@ -329,17 +327,17 @@ else
                 local volumePos = center - Vector(0,0,45 - drum.Volume)
 
                 --слишком сложно
-                */
+                ]=]
                 
 
                 surface.DrawRect((pos + volumePos):ToScreen().x,(pos + volumePos):ToScreen().y,10,10)
                 surface.DrawRect((pos + high_point):ToScreen().x,(pos + high_point):ToScreen().y,10,10)
                 
-                /*
+                --[=[
                 local aa,ab = ent:OBBMaxs(),ent:OBBMins()
                 local _,max = ent:GetRotatedAABB(aa, ab)
                 surface.DrawRect((pos + a):ToScreen().x,(pos + b):ToScreen().y,10,10)
-				*/
+				]=]
             end
         end
 

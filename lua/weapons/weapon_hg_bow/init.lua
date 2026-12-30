@@ -104,7 +104,7 @@ function SWEP:ThinkAdd()
 		self:PlayAnim("deploy")
 	end
 
-	if !string.find(self.anim, "empty") and ply:GetAmmoCount("Arrow") == 0 then
+	if not string.find(self.anim, "empty") and ply:GetAmmoCount("Arrow") == 0 then
 		self:PlayAnim("deploy_empty")
 	end
 

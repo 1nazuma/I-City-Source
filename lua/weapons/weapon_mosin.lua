@@ -22,7 +22,7 @@ SWEP.FakeBodyGroups = "000000000"
 SWEP.BarrelLength = 40
 SWEP.SUPBarrelLenght = 47
 SWEP.OpenBolt = true
-SWEP.CantFireFromCollision = false // 2 спусковых крючка все дела
+SWEP.CantFireFromCollision = false -- 2 спусковых крючка все дела
 
 SWEP.FakeViewBobBone = "ValveBiped.Bip01_L_Hand"
 SWEP.FakeViewBobBaseBone = "ValveBiped.Bip01_L_UpperArm"
@@ -122,7 +122,7 @@ local math_random = math.random
 local vecfull = Vector(1,1,1)
 
 local function HideMag(model, unhide)
-	if !IsValid(model) then return end
+	if not IsValid(model) then return end
 
 	local vec = unhide and vecfull or vector_origin
 
@@ -132,7 +132,7 @@ local function HideMag(model, unhide)
 end
 
 local function HideMag2(model, unhide)
-	if !IsValid(model) then return end
+	if not IsValid(model) then return end
 
 	local vec = unhide and vecfull or vector_origin
 
@@ -140,7 +140,7 @@ local function HideMag2(model, unhide)
 end
 
 local function SetModelAmmo(model, self)
-	if !IsValid(model) then return end
+	if not IsValid(model) then return end
 
 	model:SetBodygroup(1, math.Clamp(self:Clip1(), 0, self.Primary.ClipSize))
 end
@@ -282,7 +282,7 @@ local function reloadFunc(self)
 			return
 		end
 
-		if !self.drawBullet then
+		if not self.drawBullet then
 			cock(self,1)
 			self:PlayAnim(self.AnimList["finish_empty"] or "bolt_close_0", 1, false, function(self) self:SetNetVar("shootgunReload", 0) end, false, true) 
 		else

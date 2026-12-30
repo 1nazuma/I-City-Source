@@ -192,11 +192,6 @@ local function BindObjects(ent1, pos1, ent2, pos2, power, bone1, bone2)
 	return ent1:IsWorld() and ent2.DuctTape[bone2][2] or ent1.DuctTape[bone1][2]
 end
 
-function hgCheckDuctTapeObjects(ent1)
-	if not ent1.DuctTape then return end
-	return (ent1.DuctTape and ent1.DuctTape[0] and #ent1.DuctTape[0]) or 0
-end
-
 if SERVER then
 	hook.Add("Should Fake Up", "DuctTaped", function(ply)
 		if ply and IsValid(ply.FakeRagdoll) then
@@ -313,7 +308,9 @@ function SWEP:PrimaryAttack()
 				Owner:ViewPunch(Angle(3, 0, 0))
 				self:SprayDecals()
 				Owner:PrintMessage(HUD_PRINTCENTER, "Door Sealed")
-				timer.Simple(.1, function() if self.TapeAmount <= 0 then self:Remove() end end)
+				timer.Simple(0.1, function()
+					if IsValid(self) and self.TapeAmount <= 0 then self:Remove() end
+				end)
 				self:SetHolding(25)
 			else
 				local Strength = BindObjects(TrOne.Entity, TrOne.HitPos, TrTwo.Entity, TrTwo.HitPos, 2, TrOne.PhysicsBone, TrTwo.PhysicsBone)
@@ -327,7 +324,9 @@ function SWEP:PrimaryAttack()
 				util.Decal("hmcd_jackatape", TrTwo.HitPos + TrTwo.HitNormal, TrTwo.HitPos - TrTwo.HitNormal)
 				--Owner:PrintMessage(HUD_PRINTCENTER,"Bond strength: "..tostring(Strength))
 				Owner:ChatPrint("Bond strength: " .. tostring(Strength))
-				timer.Simple(.1, function() if self.TapeAmount <= 0 then self:Remove() end end)
+				timer.Simple(0.1, function()
+					if IsValid(self) and self.TapeAmount <= 0 then self:Remove() end
+				end)
 				self:SetHolding(25)
 			end
 		end
