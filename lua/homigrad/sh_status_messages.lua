@@ -296,6 +296,34 @@ local heatvomit_phraselist = {
 	"Fuuck.. Oughhh.. I don't feel-"
 }
 
+local allowedlist_types = {
+	heatvomit = heatvomit_phraselist,
+}
+
+local PHRASELIST_IDS = {
+	[audible_pain] = "audible_pain",
+	[sharp_pain] = "sharp_pain",
+	[random_phrase] = "random_phrase",
+	[fear_hurt_ironic] = "fear_hurt_ironic",
+	[fear_phrases] = "fear_phrases",
+	[is_aimed_at_phrases] = "is_aimed_at",
+	[near_death_poetic] = "near_death_poetic",
+	[near_death_positive] = "near_death_positive",
+	[broken_limb] = "broken_limb",
+	[dislocated_limb] = "dislocated_limb",
+	[hungry_a_bit] = "hungry_a_bit",
+	[very_hungry] = "very_hungry",
+	[after_unconscious] = "after_unconscious",
+	[slight_braindamage_phraselist] = "slight_braindamage",
+	[braindamage_phraselist] = "braindamage",
+	[cold_phraselist] = "cold",
+	[freezing_phraselist] = "freezing",
+	[numb_phraselist] = "numb",
+	[hot_phraselist] = "hot",
+	[heatstroke_phraselist] = "heatstroke",
+	[heatvomit_phraselist] = "heatvomit",
+}
+
 local hg_showthoughts = ConVarExists("hg_showthoughts") and GetConVar("hg_showthoughts") or CreateClientConVar("hg_showthoughts", "1", true, true, "Toggle thoughts of your character", 0, 1)
 
 function string.Random(length)
@@ -457,34 +485,6 @@ local function get_status_message(ply)
 		return ""
 	end
 end
-
-local allowedlist_types = {
-	heatvomit = heatvomit_phraselist,
-}
-
-local PHRASELIST_IDS = {
-	[audible_pain] = "audible_pain",
-	[sharp_pain] = "sharp_pain",
-	[random_phrase] = "random_phrase",
-	[fear_hurt_ironic] = "fear_hurt_ironic",
-	[fear_phrases] = "fear_phrases",
-	[is_aimed_at_phrases] = "is_aimed_at",
-	[near_death_poetic] = "near_death_poetic",
-	[near_death_positive] = "near_death_positive",
-	[broken_limb] = "broken_limb",
-	[dislocated_limb] = "dislocated_limb",
-	[hungry_a_bit] = "hungry_a_bit",
-	[very_hungry] = "very_hungry",
-	[after_unconscious] = "after_unconscious",
-	[slight_braindamage_phraselist] = "slight_braindamage",
-	[braindamage_phraselist] = "braindamage",
-	[cold_phraselist] = "cold",
-	[freezing_phraselist] = "freezing",
-	[numb_phraselist] = "numb",
-	[hot_phraselist] = "hot",
-	[heatstroke_phraselist] = "heatstroke",
-	[heatvomit_phraselist] = "heatvomit",
-}
 
 function hg.get_phraselist(ply, type)
 	if not IsValid(ply) then

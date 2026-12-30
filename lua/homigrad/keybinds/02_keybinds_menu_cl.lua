@@ -279,14 +279,17 @@ function hg.DrawKeybindsMenu(parentPanel)
                 draw.SimpleText(L(act.TitleKey, act.Id), "ZCity_Tiny", 12, h * 0.34, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
                 local desc = L(act.DescKey, "")
+                local showAdsHint = false
 
-                if KB.Config.ads_qe_lean and act.Id == "lean_left" then
+                if KB.Config.ads_qe_lean and act.Id == "lean_left" and KB.GetBind("lean_left") <= KEY_NONE then
                     desc = L("keybinds.hint.ads_q", "ADS + Q active") .. (desc ~= "" and (" | " .. desc) or "")
+                    showAdsHint = true
                 elseif KB.Config.ads_qe_lean and act.Id == "lean_right" then
                     desc = L("keybinds.hint.ads_e", "ADS + E active") .. (desc ~= "" and (" | " .. desc) or "")
+                    showAdsHint = true
                 end
 
-                draw.SimpleText(desc, "ZCity_Tiny", 12, h * 0.72, (KB.Config.ads_qe_lean and (act.Id == "lean_left" or act.Id == "lean_right")) and clrWarn or clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                draw.SimpleText(desc, "ZCity_Tiny", 12, h * 0.72, showAdsHint and clrWarn or clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             end
 
             local btn = vgui.Create("DButton", row)

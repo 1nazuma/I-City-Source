@@ -3,7 +3,7 @@ hg.Keybinds = hg.Keybinds or {}
 
 local KB = hg.Keybinds
 
-KB.VERSION = 1
+KB.VERSION = 2
 KB.DATA_PATH = "icity_keybinds.json"
 
 KB.Categories = {
@@ -77,13 +77,13 @@ KB.Presets = {
         ads_qe_lean = true,
         lean_toggle = false,
         binds = {
-            radial_menu = KEY_Q,
-            lean_left = KEY_NONE,
+            radial_menu = MOUSE_4,
+            lean_left = KEY_Q,
             lean_right = KEY_NONE,
             ragdoll_fake = KEY_Z,
             leg_kick = KEY_V,
             place_bipod = MOUSE_5,
-            free_look = MOUSE_4,
+            free_look = KEY_LALT,
             drop_weapon = KEY_G,
             toggle_laser = KEY_T,
             change_posture = KEY_B,
@@ -129,7 +129,7 @@ KB.Presets = {
         ads_qe_lean = true,
         lean_toggle = false,
         binds = {
-            radial_menu = KEY_Q,
+            radial_menu = MOUSE_4,
             leg_kick = KEY_F,
             ragdoll_fake = KEY_Z,
             toggle_laser = KEY_T,
@@ -138,8 +138,8 @@ KB.Presets = {
             inspect_weapon = KEY_I,
             drop_weapon = KEY_G,
             hold_breath = KEY_LSHIFT,
-            free_look = MOUSE_4,
-            lean_left = KEY_NONE,
+            free_look = KEY_LALT,
+            lean_left = KEY_Q,
             lean_right = KEY_NONE,
             unload_ammo = KEY_U,
             change_ammotype = KEY_O,
@@ -152,10 +152,12 @@ KB.Presets = {
 }
 
 KB.BlockedDefaultBinds = {
+    ["+menu"] = true,
     ["+menu_context"] = true,
     ["gmod_undo"] = true,
     ["undo"] = true,
-    ["impulse 100"] = true
+    ["impulse 100"] = true,
+    ["noclip"] = true
 }
 
 KB.AllowedCriticalBinds = {

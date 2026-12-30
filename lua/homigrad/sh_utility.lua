@@ -182,6 +182,10 @@ end
 		if CLIENT then
 			if owner == LocalPlayer() then
 				localKey = owner.organism and owner:KeyDown(key) or false
+
+				if not localKey and (key == IN_ALT1 or key == IN_ALT2) and owner.organism and hg.Keybinds and hg.Keybinds.IsVirtualBitDown then
+					localKey = hg.Keybinds.IsVirtualBitDown(key)
+				end
 			else
 				localKey = owner.keydown[key]
 			end
