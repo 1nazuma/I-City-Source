@@ -348,6 +348,8 @@ function PANEL:PostInit()
         ["Hands"] = 0.5
     }
     function viewer:Think()
+        if not IsValid(main) then return end
+
         self.SmoothFOV = LerpFT(0.05,self.SmoothFOV or self:GetFOV(), main.modelPosID == "All" and 75 or 35)
         self.LookAngles = LerpFT(0.05, self.LookAngles or 11, main.modelPosID == "All" and 11 or 0)
         self:SetFOV( self.SmoothFOV )
@@ -360,6 +362,8 @@ function PANEL:PostInit()
     local funpos1x
     local funpos3x
     function viewer:LayoutEntity( Entity )
+        if not IsValid(main) or not main.AppearanceTable then return end
+
         local lookX, lookY = input.GetCursorPos()
         lookX = lookX / sizeX - 0.5
         lookY = lookY / sizeY - 0.5
@@ -413,7 +417,10 @@ function PANEL:PostInit()
     end
 
     function viewer:PostDrawModel(Entity)
+        if not IsValid(main) or not main.AppearanceTable then return end
+
         local tbl = main.AppearanceTable
+        tbl.AAttachments = tbl.AAttachments or {}
         Entity.PredictedAccessories = tbl.AAttachments
         for k,attach in ipairs(tbl.AAttachments) do
             DrawAccesories(Entity, Entity, attach, hg.Accessories[attach],false,true)
@@ -443,6 +450,8 @@ function PANEL:PostInit()
     modelSelector:Dock(FILL)
     modelSelector:SetContentAlignment(5)
     function modelSelector:OnSelect(i,str)
+        if not IsValid(main) or not main.AppearanceTable then return end
+
         main.AppearanceTable.AModel = str
     end
 
@@ -489,6 +498,8 @@ function PANEL:PostInit()
     ApplyButton:SetText("Apply")
     ApplyButton:Dock(RIGHT)
     function ApplyButton:DoClick()
+        if not IsValid(main) or not main.AppearanceTable then return end
+
         hg.Appearance.CreateAppearanceFile(hg.Appearance.SelectedAppearance:GetString(),main.AppearanceTable)
 
         net.Start("OnlyGet_Appearance")
@@ -512,6 +523,8 @@ function PANEL:PostInit()
     NameEntry:DockMargin(ScreenScale(4), 0, ScreenScale(4), 0)
     NameEntry:SetContentAlignment(5)
     function NameEntry:OnChange()
+        if not IsValid(main) or not main.AppearanceTable then return end
+
         main.AppearanceTable.AName = self:GetValue()
     end
     function NameEntry:Paint(w, h)
@@ -552,6 +565,8 @@ function PANEL:PostInit()
         
         presetName = string.gsub(presetName, "[^%w%s_-]", "")
         
+        if not IsValid(main) or not main.AppearanceTable then return end
+
         SavePreset(presetName, main.AppearanceTable)
         surface.PlaySound("buttons/button14.wav")
         notification.AddLegacy("Preset '" .. presetName .. "' saved!", NOTIFY_GENERIC, 3)
@@ -579,6 +594,7 @@ function PANEL:PostInit()
         end
         
         local presetMenu = vgui.Create("DFrame")
+        table.insert(accessoryMenus, presetMenu)
         presetMenu:SetTitle("Load Preset")
         presetMenu:SetSize(ScreenScale(120), ScreenScale(100))
         presetMenu:Center()
@@ -613,19 +629,25 @@ function PANEL:PostInit()
             end
             
             function presetBtn:DoClick()
+                if not IsValid(main) then
+                    if IsValid(presetMenu) then presetMenu:Close() end
+
+                    return
+                end
+
                 local loadedPreset = LoadPreset(presetName)
                 if loadedPreset then
                     main.AppearanceTable = loadedPreset
-                    NameEntry:SetText(loadedPreset.AName or "")
-                    modelSelector:SetText(loadedPreset.AModel or "Male 01")
-                    presetNameEntry:SetText(presetName)
+                    if IsValid(NameEntry) then NameEntry:SetText(loadedPreset.AName or "") end
+                    if IsValid(modelSelector) then modelSelector:SetText(loadedPreset.AModel or "Male 01") end
+                    if IsValid(presetNameEntry) then presetNameEntry:SetText(presetName) end
                     surface.PlaySound("buttons/button14.wav")
                     notification.AddLegacy("Preset '" .. presetName .. "' loaded!", NOTIFY_GENERIC, 3)
                 else
                     surface.PlaySound("buttons/button10.wav")
                     notification.AddLegacy("Failed to load preset!", NOTIFY_ERROR, 3)
                 end
-                presetMenu:Close()
+                if IsValid(presetMenu) then presetMenu:Close() end
             end
             
             function presetBtn:DoRightClick()
@@ -689,11 +711,17 @@ function PANEL:PostInit()
     local originalAccessory = {nil, nil, nil}
 
     local accessoryMenus = {}
+    local activeDermaMenus = {}
     local function CloseAllAccessoryMenus()
         for _, menu in ipairs(accessoryMenus) do
             if IsValid(menu) then menu:Close() end
         end
         accessoryMenus = {}
+
+        for _, dmenu in ipairs(activeDermaMenus) do
+            if IsValid(dmenu) then dmenu:Remove() end
+        end
+        activeDermaMenus = {}
     end
 
     local hatSelector = vgui.Create("DButton",viewer)
@@ -713,9 +741,11 @@ function PANEL:PostInit()
     end
     
     function hatSelector:DoClick()
+        if not IsValid(main) or not main.AppearanceTable then return end
+
         main.modelPosID = "Head"
         CloseAllAccessoryMenus()
-        
+        main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
         originalAccessory[1] = main.AppearanceTable.AAttachments[1]
         
         local hatSelectMenu = CreateStyledAccessoryMenu(nil, "Select Hat")
@@ -727,10 +757,17 @@ function PANEL:PostInit()
             
             hatSelectMenu:AddAccessoryIcon(v.model, k, v, 
                 function(accessorKey)
+                    if not IsValid(main) or not main.AppearanceTable then return end
+
+                    main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
                     main.AppearanceTable.AAttachments[1] = accessorKey
                     previewAccessory[1] = nil
                 end,
                 function(accessorKey, isPreviewing)
+                    if not IsValid(main) or not main.AppearanceTable then return end
+
+                    main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
+
                     if isPreviewing then
                         previewAccessory[1] = accessorKey
                         main.AppearanceTable.AAttachments[1] = accessorKey
@@ -743,16 +780,24 @@ function PANEL:PostInit()
         end
         
         hatSelectMenu:AddNoneOption(function()
+            if not IsValid(main) or not main.AppearanceTable then return end
+
+            main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
             main.AppearanceTable.AAttachments[1] = "none"
             previewAccessory[1] = nil
         end)
         
         function hatSelectMenu:OnClose()
-            if previewAccessory[1] then
+            if previewAccessory[1] and IsValid(main) and main.AppearanceTable then
+                main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
                 main.AppearanceTable.AAttachments[1] = originalAccessory[1]
-                previewAccessory[1] = nil
             end
-            main.modelPosID = "All"
+
+            previewAccessory[1] = nil
+
+            if IsValid(main) then
+                main.modelPosID = "All"
+            end
         end
 
         function hatSelectMenu:OnFocusChanged(gained)
@@ -776,9 +821,11 @@ function PANEL:PostInit()
     end
     
     function faceSelector:DoClick()
+        if not IsValid(main) or not main.AppearanceTable then return end
+
         main.modelPosID = "Face"
         CloseAllAccessoryMenus()
-        
+        main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
         originalAccessory[2] = main.AppearanceTable.AAttachments[2]
         
         local faceSelectorMenu = CreateStyledAccessoryMenu(nil, "Select Face Accessory")
@@ -790,10 +837,17 @@ function PANEL:PostInit()
             
             faceSelectorMenu:AddAccessoryIcon(v.model, k, v,
                 function(accessorKey)
+                    if not IsValid(main) or not main.AppearanceTable then return end
+
+                    main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
                     main.AppearanceTable.AAttachments[2] = accessorKey
                     previewAccessory[2] = nil
                 end,
                 function(accessorKey, isPreviewing)
+                    if not IsValid(main) or not main.AppearanceTable then return end
+
+                    main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
+
                     if isPreviewing then
                         previewAccessory[2] = accessorKey
                         main.AppearanceTable.AAttachments[2] = accessorKey
@@ -806,16 +860,24 @@ function PANEL:PostInit()
         end
         
         faceSelectorMenu:AddNoneOption(function()
+            if not IsValid(main) or not main.AppearanceTable then return end
+
+            main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
             main.AppearanceTable.AAttachments[2] = "none"
             previewAccessory[2] = nil
         end)
         
         function faceSelectorMenu:OnClose()
-            if previewAccessory[2] then
+            if previewAccessory[2] and IsValid(main) and main.AppearanceTable then
+                main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
                 main.AppearanceTable.AAttachments[2] = originalAccessory[2]
-                previewAccessory[2] = nil
             end
-            main.modelPosID = "All"
+
+            previewAccessory[2] = nil
+
+            if IsValid(main) then
+                main.modelPosID = "All"
+            end
         end
 
         function faceSelectorMenu:OnFocusChanged(gained)
@@ -840,9 +902,11 @@ function PANEL:PostInit()
     bodySelector:SetPos(sizeX * 0.1, sizeY * 0.5)
     
     function bodySelector:DoClick()
+        if not IsValid(main) or not main.AppearanceTable then return end
+
         main.modelPosID = "Torso"
         CloseAllAccessoryMenus()
-        
+        main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
         originalAccessory[3] = main.AppearanceTable.AAttachments[3]
         
         local bodySelectorMenu = CreateStyledAccessoryMenu(nil, "Select Body Accessory")
@@ -854,10 +918,17 @@ function PANEL:PostInit()
             
             bodySelectorMenu:AddAccessoryIcon(v.model, k, v,
                 function(accessorKey)
+                    if not IsValid(main) or not main.AppearanceTable then return end
+
+                    main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
                     main.AppearanceTable.AAttachments[3] = accessorKey
                     previewAccessory[3] = nil
                 end,
                 function(accessorKey, isPreviewing)
+                    if not IsValid(main) or not main.AppearanceTable then return end
+
+                    main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
+
                     if isPreviewing then
                         previewAccessory[3] = accessorKey
                         main.AppearanceTable.AAttachments[3] = accessorKey
@@ -870,17 +941,24 @@ function PANEL:PostInit()
         end
         
         bodySelectorMenu:AddNoneOption(function()
+            if not IsValid(main) or not main.AppearanceTable then return end
+
+            main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
             main.AppearanceTable.AAttachments[3] = "none"
             previewAccessory[3] = nil
         end)
         
         function bodySelectorMenu:OnClose()
-            if previewAccessory[3] then
+            if previewAccessory[3] and IsValid(main) and main.AppearanceTable then
+                main.AppearanceTable.AAttachments = main.AppearanceTable.AAttachments or {}
                 main.AppearanceTable.AAttachments[3] = originalAccessory[3]
-                previewAccessory[3] = nil
             end
 
-            main.modelPosID = "All"
+            previewAccessory[3] = nil
+
+            if IsValid(main) then
+                main.modelPosID = "All"
+            end
         end
 
         function bodySelectorMenu:OnFocusChanged(gained)
@@ -904,10 +982,16 @@ function PANEL:PostInit()
     end
     bodyMatSelector:SetPos(sizeX * 0.5, sizeY * 0.5)
     function bodyMatSelector:DoClick()
+        if not IsValid(main) or not main.AppearanceTable then return end
+
         main.modelPosID = "Torso"
+        CloseAllAccessoryMenus()
         local bodyMatSelectorMenu = DermaMenu()
+        table.insert(activeDermaMenus, bodyMatSelectorMenu)
         for k, v in SortedPairs(hg.Appearance.Clothes[tMdl.sex and 2 or 1]) do
             local mater = bodyMatSelectorMenu:AddOption(k,function()
+                if not IsValid(main) or not main.AppearanceTable then return end
+
 				surface.PlaySound("player/weapon_draw_0"..math.random(2, 5)..".wav")
                 main.AppearanceTable.AClothes.main = k
             end)
@@ -922,13 +1006,17 @@ function PANEL:PostInit()
         end
         local colorSelector = vgui.Create("DColorCombo",bodyMatSelectorMenu)
         function colorSelector:OnValueChanged(clr)
+            if not IsValid(main) or not main.AppearanceTable then return end
+
             main.AppearanceTable.AColor = clr
         end
         colorSelector:SetColor(main.AppearanceTable.AColor)
         bodyMatSelectorMenu:AddPanel(colorSelector)
         bodyMatSelectorMenu:Open()
         function bodyMatSelectorMenu:OnRemove()
-            main.modelPosID = "All"
+            if IsValid(main) then
+                main.modelPosID = "All"
+            end
         end
     end
 
@@ -948,10 +1036,16 @@ function PANEL:PostInit()
     end
     legsMatSelector:SetPos(sizeX * 0.5, sizeY * 0.5)
     function legsMatSelector:DoClick()
+        if not IsValid(main) or not main.AppearanceTable then return end
+
         main.modelPosID = "Legs"
+        CloseAllAccessoryMenus()
         local legsMatSelectorMenu = DermaMenu()
+        table.insert(activeDermaMenus, legsMatSelectorMenu)
         for k, v in SortedPairs(hg.Appearance.Clothes[tMdl.sex and 2 or 1]) do
             local mater = legsMatSelectorMenu:AddOption(k,function()
+                if not IsValid(main) or not main.AppearanceTable then return end
+
 				surface.PlaySound("player/weapon_draw_0"..math.random(2, 5)..".wav")
                 main.AppearanceTable.AClothes.pants = k
             end)
@@ -966,7 +1060,9 @@ function PANEL:PostInit()
         end
         legsMatSelectorMenu:Open()
         function legsMatSelectorMenu:OnRemove()
-            main.modelPosID = "All"
+            if IsValid(main) then
+                main.modelPosID = "All"
+            end
         end
     end
 
@@ -986,10 +1082,16 @@ function PANEL:PostInit()
     end
     bootsMatSelector:SetPos(sizeX * 0.5, sizeY * 0.5)
     function bootsMatSelector:DoClick()
+        if not IsValid(main) or not main.AppearanceTable then return end
+
         main.modelPosID = "Boots"
+        CloseAllAccessoryMenus()
         local bootsMatSelectorMenu = DermaMenu()
+        table.insert(activeDermaMenus, bootsMatSelectorMenu)
         for k, v in SortedPairs(hg.Appearance.Clothes[tMdl.sex and 2 or 1]) do
             local mater = bootsMatSelectorMenu:AddOption(k,function()
+                if not IsValid(main) or not main.AppearanceTable then return end
+
 				surface.PlaySound("player/weapon_draw_0"..math.random(2, 5)..".wav")
                 main.AppearanceTable.AClothes.boots = k
             end)
@@ -1004,7 +1106,9 @@ function PANEL:PostInit()
         end
         bootsMatSelectorMenu:Open()
         function bootsMatSelectorMenu:OnRemove()
-            main.modelPosID = "All"
+            if IsValid(main) then
+                main.modelPosID = "All"
+            end
         end
     end
 
@@ -1024,11 +1128,17 @@ function PANEL:PostInit()
     end
     glovesSelector:SetPos(sizeX * 0.5, sizeY * 0.5)
     function glovesSelector:DoClick()
+        if not IsValid(main) or not main.AppearanceTable then return end
+
         main.modelPosID = "Hands"
+        CloseAllAccessoryMenus()
         local glovesSelectorMenu = DermaMenu()
+        table.insert(activeDermaMenus, glovesSelectorMenu)
         for k, v in SortedPairs(hg.Appearance.Bodygroups["HANDS"][tMdl.sex and 2 or 1]) do
             if not lply:PS_HasItem(v["ID"]) and v[2] and not hg.Appearance.GetAccessToAll(lply) then continue end
             glovesSelectorMenu:AddOption(k,function()
+                if not IsValid(main) or not main.AppearanceTable then return end
+
 				surface.PlaySound("player/weapon_draw_0"..math.random(2, 5)..".wav")
                 main.AppearanceTable.ABodygroups = main.AppearanceTable.ABodygroups or {}
                 main.AppearanceTable.ABodygroups["HANDS"] = k
@@ -1036,7 +1146,9 @@ function PANEL:PostInit()
         end
         glovesSelectorMenu:Open()
         function glovesSelectorMenu:OnRemove()
-            main.modelPosID = "All"
+            if IsValid(main) then
+                main.modelPosID = "All"
+            end
         end
     end
 
@@ -1056,17 +1168,25 @@ function PANEL:PostInit()
     end
     faceMatSelector:SetPos(sizeX * 0.5, sizeY * 0.5)
     function faceMatSelector:DoClick()
+        if not IsValid(main) or not main.AppearanceTable then return end
+
         main.modelPosID = "Face"
+        CloseAllAccessoryMenus()
         local faceMatSelectorMenu = DermaMenu()
+        table.insert(activeDermaMenus, faceMatSelectorMenu)
         for k, v in SortedPairs(hg.Appearance.FacemapsSlots[hg.Appearance.FacemapsModels[tMdl.mdl]]) do
             local mater = faceMatSelectorMenu:AddOption(k,function()
+                if not IsValid(main) or not main.AppearanceTable then return end
+
 				surface.PlaySound("player/weapon_draw_0"..math.random(2, 5)..".wav")
                 main.AppearanceTable.AFacemap = k
             end)
         end
         faceMatSelectorMenu:Open()
         function faceMatSelectorMenu:OnRemove()
-            main.modelPosID = "All"
+            if IsValid(main) then
+                main.modelPosID = "All"
+            end
         end
     end
     --backViewButton:
@@ -1076,6 +1196,11 @@ function PANEL:PostInit()
         CloseAllAccessoryMenus()
         if oldClose then oldClose(self) end
     end
+
+    function self:OnRemove()
+        CloseAllAccessoryMenus()
+    end
+
     self:CallbackAppearance()
 end
 
@@ -1091,6 +1216,8 @@ function hg.CreateApperanceMenu(ParentPanel)
     end
 
     hg.PointShop:SendNET( "SendPointShopVars", nil, function( data )
+        if not IsValid(ParentPanel) then return end
+
         if IsValid(zpan) then
             zpan:Close()
         end
