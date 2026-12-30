@@ -14,7 +14,9 @@ if CLIENT then
 	    local wep = ply:GetActiveWeapon()
 	    local type_ = math.Round(args[1])
 	    if wep and ishgweapon(wep) and (wep:Clip1() == 0 or wep.AllwaysChangeAmmo) and wep:CanUse() and wep.AmmoTypes and wep.AmmoTypes[type_] then
-	        ply:ChatPrint(hg.L("radial.changed_ammotype", wep.AmmoTypes[type_][1]))
+	        local rawAmmo = wep.AmmoTypes[type_][1]
+	        local dispAmmo = (hg and hg.Lang and hg.Lang.GetItemName(rawAmmo)) or rawAmmo
+	        ply:ChatPrint(hg.L("radial.changed_ammotype", dispAmmo))
 	        net.Start("changeAmmoType")
 	        net.WriteEntity(wep)
 	        net.WriteInt(type_, 4)
@@ -278,7 +280,7 @@ if CLIENT then
             local ammotypes = {}
             
             for k, ammotype in ipairs(wep.AmmoTypes) do
-                ammotypes[k] = ammotype[1]
+                ammotypes[k] = (hg and hg.Lang and hg.Lang.GetItemName(ammotype[1])) or ammotype[1]
             end 
 
             tbl[#tbl + 1] = {

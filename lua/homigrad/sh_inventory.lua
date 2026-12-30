@@ -34,12 +34,31 @@ if SERVER then return end
 
     --\\ Item info
         local function GetName(tab, key, thing)
-            if tab == "Ammo" then return game.GetAmmoName(key) or tostring(key) end
-            if tab == "Armor" or tab == "Attachments" then return language.GetPhrase(thing) end
+            local getItem = hg and hg.Lang and hg.Lang.GetItemName
+
+            if tab == "Ammo" then
+                local ammoName = game.GetAmmoName(key) or tostring(key)
+                return getItem and getItem(ammoName) or ammoName
+            end
+
+            if tab == "Armor" or tab == "Attachments" then
+                return getItem and getItem(thing) or language.GetPhrase(thing)
+            end
 
             if tab == "Equipment" then
                 local Equip = Entity(thing)
-                return IsValid(Equip) and language.GetPhrase(Equip.PrintName) or ""
+                if not IsValid(Equip) then return "" end
+
+                local cls = Equip:GetClass()
+                if cls and hg and hg.Lang and hg.Lang.Exists("wep." .. cls .. ".name") then
+                    return hg.L("wep." .. cls .. ".name")
+                end
+
+                return getItem and getItem(cls) or language.GetPhrase(Equip.PrintName)
+            end
+
+            if getItem and isstring(key) then
+                return getItem(key)
             end
 
             local stored = weapons.Get(key) or scripted_ents.Get(key)

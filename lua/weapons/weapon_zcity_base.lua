@@ -57,15 +57,43 @@ if CLIENT then
             return
         end
 
-        if self.InfoMarkup == nil then
-            local str = "<font=HomigradFontSmall>"
+        local curLang = (hg and hg.Lang and hg.Lang.GetActive()) or "en"
+        local cls = self:GetClass()
+        local usesLeft = (cls == "weapon_traitor_poison_consumable" and self.GetUsesLeft) and self:GetUsesLeft() or nil
+        local isZombieHands = (cls == "weapon_hands_sh" and isstring(self.Instructions) and string.find(self.Instructions, "zombified", 1, true) ~= nil)
 
-            if self.Author ~= "" then
-                str = str .. titleColor .. "Manufacturer:</color>\t" .. textColor .. self.Author .. "</color>\n"
+        if self.InfoMarkup == nil or self._infoMarkupLang ~= curLang or self._infoMarkupUses ~= usesLeft or self._infoMarkupZombie ~= isZombieHands then
+            self._infoMarkupLang = curLang
+            self._infoMarkupUses = usesLeft
+            self._infoMarkupZombie = isZombieHands
+
+            local authorKey = "wep." .. cls .. ".author"
+            local descKey = isZombieHands and "wep.weapon_hands_sh.desc_zombie" or ("wep." .. cls .. ".desc")
+            local authorText = (hg and hg.Lang and hg.Lang.Exists(authorKey)) and hg.L(authorKey) or self.Author
+            local descText = (hg and hg.Lang and hg.Lang.Exists(descKey)) and hg.L(descKey) or self.Instructions
+
+            if cls == "weapon_traitor_poison_consumable" and hg and hg.Lang and hg.Lang.Exists("wep.weapon_traitor_poison_consumable.desc_base") then
+                descText = hg.L("wep.weapon_traitor_poison_consumable.desc_base")
+
+                if usesLeft ~= nil then
+                    if usesLeft <= 0 then
+                        descText = descText .. hg.L("wep.weapon_traitor_poison_consumable.empty")
+                    else
+                        descText = descText .. hg.L("wep.weapon_traitor_poison_consumable.left", usesLeft * 140)
+                    end
+                end
             end
 
-            if self.Instructions ~= "" then
-                str = str .. titleColor .. "Information:</color>\n" .. textColor .. self.Instructions .. "</color>\n"
+            local mfgLabel = (hg and hg.Lang and hg.Lang.Exists("wep.info.manufacturer")) and hg.L("wep.info.manufacturer") or "Manufacturer:"
+            local infoLabel = (hg and hg.Lang and hg.Lang.Exists("wep.info.information")) and hg.L("wep.info.information") or "Information:"
+            local str = "<font=HomigradFontSmall>"
+
+            if authorText and authorText ~= "" then
+                str = str .. titleColor .. mfgLabel .. "</color>\t" .. textColor .. authorText .. "</color>\n"
+            end
+
+            if descText and descText ~= "" then
+                str = str .. titleColor .. infoLabel .. "</color>\n" .. textColor .. descText .. "</color>\n"
             end
 
             str = str .. "</font>"

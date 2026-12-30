@@ -59,7 +59,7 @@ hook.Add( "PlayerInitialSpawn","ZB_GuiltSQL", function( ply )
 
                     timer.Simple(0, function()
                         ply:Ban(5, false)
-                        ply:Kick("Your karma is too low: " .. math.Round( karma, 0 ) .. ". Try again in 5 minutes." )
+                        ply:Kick(hg.L("guilt.kicked_low_karma", math.Round(karma, 0)))
                     end)
                 end
 			else
@@ -267,7 +267,7 @@ hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, har
                 Attacker:Kick(reason)
             end
 
-            PrintMessage(HUD_PRINTTALK, "Player " .. name .. " has been banned for " .. time .. " minutes for having too low karma.")
+            hg.Lang.SendChat(nil, "guilt.banned_low_karma", name, time)
         end)
     end
 end)
@@ -456,7 +456,7 @@ end)
 
 hook.Add("Player Spawn", "GuiltKnown",function(ply)
     if ply.Karma then
-        ply:ChatPrint("Your current karma is "..tostring(math.Round(ply.Karma)).."")
+        hg.Lang.SendChat(ply, "guilt.current_karma", tostring(math.Round(ply.Karma)))
     end
 end)
 

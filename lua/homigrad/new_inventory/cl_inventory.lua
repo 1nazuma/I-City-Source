@@ -17,7 +17,7 @@ hook.Add("PlayerButtonDown", "NI_PlayerButtonDown", function(ply, key)
 					if wep ~= ply:GetActiveWeapon() then
 						surface.PlaySound("arc9_eft_shared/weapon_generic_spin"..math.random(10)..".ogg")
 					end
-				end, wep:GetPrintName(), nil, nil, icon, clr_inv, clr_inv_selected
+				end, (hg.WeaponSelector and hg.WeaponSelector.GetPrintName(wep)) or wep:GetPrintName(), nil, nil, icon, clr_inv, clr_inv_selected
 			}
 		end
 		hg.CreateRadialMenu(tbl1, false)

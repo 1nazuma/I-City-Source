@@ -228,8 +228,18 @@ local function OpenBuyMenu()
 			ItemButton:DockMargin(0,5,0,0)
 			ItemButton.Paint = function() end
 
+			local dispName = n
+			if hg and hg.Lang and hg.Lang.Exists("mode.tdm.item." .. n) then
+				dispName = hg.L("mode.tdm.item." .. n)
+			elseif hg and hg.Lang and hg.Lang.GetItemName and isstring(Item.ItemClass) then
+				local resolved = hg.Lang.GetItemName(Item.ItemClass)
+				if resolved and resolved ~= Item.ItemClass then
+					dispName = resolved
+				end
+			end
+
 			local lbl = vgui.Create("DLabel", ItemButton)
-			lbl:SetText(n)
+			lbl:SetText(dispName)
 			lbl:DockMargin(10,0,5,0)
 			lbl:Dock(TOP)
 			lbl:SetFont("ZB_TDM_MENU")
@@ -246,7 +256,7 @@ local function OpenBuyMenu()
 			local BuyBtn = vgui.Create("DButton", ItemButton)
 			BuyBtn:DockMargin(10,5,10,10)
 			BuyBtn:Dock(LEFT)
-			BuyBtn:SetText("Buy")
+			BuyBtn:SetText(hg.L("mode.tdm.buy_btn"))
 			BuyBtn:SetTextColor(Color(200,200,200))
 			BuyBtn:SetFont("ZB_TDM_DESC")
 			BuyBtn:SetHeight(ScrH()*0.025)
@@ -263,15 +273,16 @@ local function OpenBuyMenu()
 				local ammo = weapon.Primary.Ammo ~= "none" and weapon.Primary.Ammo or weapon.Ammo or (weapons.GetStored( weapon.Base ) and weapons.GetStored( weapon.Base ).Primary.Ammo)
 				
 				if hg.ammotypeshuy[ammo] then
+					local ammoDisp = (hg and hg.Lang and hg.Lang.GetItemName(ammo)) or ammo
 					local amm = vgui.Create( "DButton", ItemButton)
 					amm:DockMargin(10,5,10,10)
 					amm:Dock(LEFT)
-					amm:SetText(ammo)
+					amm:SetText(ammoDisp)
 					amm:SetTextColor(Color(200,200,200))
 					amm:SetFont("ZB_TDM_DESCSMALL")
 					
 					surface.SetFont("ZB_TDM_DESCSMALL")
-					local w, h = surface.GetTextSize(ammo)
+					local w, h = surface.GetTextSize(ammoDisp)
 
 					amm:SetHeight(ScrH()*0.025)
 					amm:SetWidth(w + 7)
@@ -324,7 +335,8 @@ local function OpenBuyMenu()
 				end
 			end
 		end
-		local tab = Sheet:AddSheet(k,CategoryPanel)
+		local tabLabel = (hg and hg.Lang and hg.Lang.Exists("mode.tdm.cat." .. k)) and hg.L("mode.tdm.cat." .. k) or k
+		local tab = Sheet:AddSheet(tabLabel, CategoryPanel)
 		local rTab = tab["Tab"]
 		rTab.Paint = PaintPanel
 		rTab:SetFont("ZB_TDM_CATEGORY")

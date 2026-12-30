@@ -12,6 +12,9 @@ if not (hg.Lang and hg.Lang.Initialized) then
         AddCSLuaFile("homigrad/lang/en.lua")
         AddCSLuaFile("homigrad/lang/zh_cn.lua")
         AddCSLuaFile("homigrad/lang/ru.lua")
+        AddCSLuaFile("homigrad/lang/weps_en.lua")
+        AddCSLuaFile("homigrad/lang/weps_zh_cn.lua")
+        AddCSLuaFile("homigrad/lang/weps_ru.lua")
     end
 
     if file.Exists("homigrad/lang/sh_lang.lua", "LUA") then
@@ -19,6 +22,9 @@ if not (hg.Lang and hg.Lang.Initialized) then
         include("homigrad/lang/en.lua")
         include("homigrad/lang/zh_cn.lua")
         include("homigrad/lang/ru.lua")
+        include("homigrad/lang/weps_en.lua")
+        include("homigrad/lang/weps_zh_cn.lua")
+        include("homigrad/lang/weps_ru.lua")
     end
 end
 

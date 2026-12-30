@@ -131,6 +131,9 @@ local function Run()
     AddFile("en.lua", "homigrad/lang/")
     AddFile("zh_cn.lua", "homigrad/lang/")
     AddFile("ru.lua", "homigrad/lang/")
+    AddFile("weps_en.lua", "homigrad/lang/")
+    AddFile("weps_zh_cn.lua", "homigrad/lang/")
+    AddFile("weps_ru.lua", "homigrad/lang/")
 
     IncludeDir("homigrad")
 

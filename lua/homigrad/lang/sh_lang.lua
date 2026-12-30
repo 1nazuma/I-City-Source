@@ -267,12 +267,205 @@ if CLIENT then
         end
     end
 
-    function hg.Lang.SyncEnginePhrases()
+    function hg.Lang.GetItemName(classOrKey)
+        if not isstring(classOrKey) or classOrKey == "" then
+            return tostring(classOrKey or "")
+        end
+
+        if hg.Lang.Exists("wep." .. classOrKey .. ".name") then
+            return hg.Lang.Get("wep." .. classOrKey .. ".name")
+        end
+
+        if hg.Lang.Exists("att." .. classOrKey) then
+            return hg.Lang.Get("att." .. classOrKey)
+        end
+
+        if hg.Lang.Exists("armor." .. classOrKey) then
+            return hg.Lang.Get("armor." .. classOrKey)
+        end
+
+        if hg.Lang.Exists("ammo." .. classOrKey) then
+            return hg.Lang.Get("ammo." .. classOrKey)
+        end
+
+        if string.StartWith(classOrKey, "ent_att_") then
+            local k = string.sub(classOrKey, 9)
+
+            if hg.Lang.Exists("att." .. k) then
+                return hg.Lang.Get("att." .. k)
+            end
+        elseif string.StartWith(classOrKey, "ent_armor_") then
+            local k = string.sub(classOrKey, 11)
+
+            if hg.Lang.Exists("armor." .. k) then
+                return hg.Lang.Get("armor." .. k)
+            end
+        elseif string.StartWith(classOrKey, "ent_ammo_") then
+            local k = string.sub(classOrKey, 10)
+
+            if hg.Lang.Exists("ammo." .. k) then
+                return hg.Lang.Get("ammo." .. k)
+            end
+        end
+
+        local mappedAmmoKey = hg.Lang.AmmoNameMap and hg.Lang.AmmoNameMap[classOrKey]
+
+        if mappedAmmoKey and hg.Lang.Exists(mappedAmmoKey) then
+            return hg.Lang.Get(mappedAmmoKey)
+        end
+
+        return language.GetPhrase(classOrKey)
+    end
+
+    function hg.Lang.SyncWeaponsAndItems(isLiveSwitch)
+        if not language or not language.Add then return end
+
+        hg.Lang.AmmoNameMap = hg.Lang.AmmoNameMap or {}
+
+        -- Sync registered SWEPs
+        if weapons and weapons.GetList then
+            for _, wep in ipairs(weapons.GetList()) do
+                local cls = wep and wep.ClassName
+                if not cls then continue end
+
+                local stored = weapons.GetStored(cls) or wep
+                stored._hgOrigPrintName = stored._hgOrigPrintName or stored.PrintName
+                stored._hgOrigCategory = stored._hgOrigCategory or stored.Category
+
+                if hg.Lang.Exists("wep." .. cls .. ".name") then
+                    local loc = hg.Lang.Get("wep." .. cls .. ".name")
+                    language.Add(cls, loc)
+                    stored.PrintName = loc
+                end
+
+                if stored._hgOrigCategory and hg.Lang.Exists("wepcat." .. stored._hgOrigCategory) then
+                    stored.Category = hg.Lang.Get("wepcat." .. stored._hgOrigCategory)
+                end
+            end
+        end
+
+        -- Invalidate held weapon info markups and update PrintName
+        local ply = LocalPlayer()
+
+        if IsValid(ply) and ply.GetWeapons then
+            for _, wep in ipairs(ply:GetWeapons()) do
+                if not IsValid(wep) then continue end
+
+                local cls = wep:GetClass()
+                wep.InfoMarkup = nil
+                wep._infoMarkupLang = nil
+                wep._infoMarkupUses = nil
+
+                if hg.Lang.Exists("wep." .. cls .. ".name") then
+                    wep.PrintName = hg.Lang.Get("wep." .. cls .. ".name")
+                end
+            end
+        end
+
+        -- Sync Attachments
+        if hg.attachments and scripted_ents and scripted_ents.GetStored then
+            for _, attList in pairs(hg.attachments) do
+                if not istable(attList) then continue end
+
+                for attKey in pairs(attList) do
+                    local loc = hg.Lang.Exists("att." .. attKey) and hg.Lang.Get("att." .. attKey) or nil
+
+                    if loc then
+                        language.Add(attKey, loc)
+                    end
+
+                    local sent = scripted_ents.GetStored("ent_att_" .. attKey)
+
+                    if sent and sent.t then
+                        sent.t._hgOrigCategory = sent.t._hgOrigCategory or sent.t.Category
+
+                        if loc then
+                            sent.t.PrintName = loc
+                        end
+
+                        if sent.t._hgOrigCategory and hg.Lang.Exists("wepcat." .. sent.t._hgOrigCategory) then
+                            sent.t.Category = hg.Lang.Get("wepcat." .. sent.t._hgOrigCategory)
+                        end
+                    end
+                end
+            end
+        end
+
+        -- Sync Armors
+        if hg.armor and scripted_ents and scripted_ents.GetStored then
+            local armorCatLoc = hg.Lang.Exists("wepcat.ZCity Armor") and hg.Lang.Get("wepcat.ZCity Armor") or nil
+
+            for _, armorList in pairs(hg.armor) do
+                if not istable(armorList) then continue end
+
+                for armorKey in pairs(armorList) do
+                    local loc = hg.Lang.Exists("armor." .. armorKey) and hg.Lang.Get("armor." .. armorKey) or nil
+
+                    if loc then
+                        language.Add(armorKey, loc)
+                    end
+
+                    local sent = scripted_ents.GetStored("ent_armor_" .. armorKey)
+
+                    if sent and sent.t then
+                        if loc then
+                            sent.t.PrintName = loc
+                        end
+
+                        if armorCatLoc then
+                            sent.t.Category = armorCatLoc
+                        end
+                    end
+                end
+            end
+        end
+
+        -- Sync Ammo Types
+        if hg.ammotypes and scripted_ents and scripted_ents.GetStored then
+            local ammoCatLoc = hg.Lang.Exists("wepcat.ZCity Ammo") and hg.Lang.Get("wepcat.ZCity Ammo") or nil
+
+            for ammoKey, tbl in pairs(hg.ammotypes) do
+                if not istable(tbl) or not isstring(tbl.name) then continue end
+
+                hg.Lang.AmmoNameMap[tbl.name] = "ammo." .. ammoKey
+                local loc = hg.Lang.Exists("ammo." .. ammoKey) and hg.Lang.Get("ammo." .. ammoKey) or nil
+
+                if loc then
+                    language.Add(tbl.name .. "_ammo", loc)
+                    language.Add(tbl.name, loc)
+                end
+
+                local sent = scripted_ents.GetStored("ent_ammo_" .. ammoKey)
+
+                if sent and sent.t then
+                    if loc then
+                        sent.t.PrintName = loc
+                    end
+
+                    if ammoCatLoc then
+                        sent.t.Category = ammoCatLoc
+                    end
+                end
+            end
+        end
+
+        if isLiveSwitch and IsValid(g_SpawnMenu) then
+            timer.Create("HG_Lang_SpawnMenuReload", 0.15, 1, function()
+                if IsValid(g_SpawnMenu) then
+                    RunConsoleCommand("spawnmenu_reload")
+                end
+            end)
+        end
+    end
+
+    function hg.Lang.SyncEnginePhrases(isLiveSwitch)
         if not language or not language.Add then return end
 
         for engineKey, langKey in pairs(hg.Lang.EngineSyncKeys) do
             language.Add(engineKey, hg.Lang.Get(langKey))
         end
+
+        hg.Lang.SyncWeaponsAndItems(isLiveSwitch == true)
     end
 
     function hg.Lang.Refresh()
@@ -280,7 +473,7 @@ if CLIENT then
         active_lang = newLang
 
         hg.Lang.RebuildAllFonts()
-        hg.Lang.SyncEnginePhrases()
+        hg.Lang.SyncEnginePhrases(true)
         hook.Run("HG_LanguageChanged", newLang)
     end
 

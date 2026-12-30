@@ -3300,6 +3300,7 @@ local ammoents = {
 	},
 }
 
+hg.ammotypes = ammotypes
 hg.ammoents = ammoents
 
 local function addAmmoTypes()

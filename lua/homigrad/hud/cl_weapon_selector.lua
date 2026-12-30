@@ -5,6 +5,9 @@ local WS = hg.WeaponSelector
 
 function WS.GetPrintName( self )
 	local class = self:GetClass()
+	if hg and hg.Lang and hg.Lang.Exists("wep." .. class .. ".name") then
+		return hg.L("wep." .. class .. ".name")
+	end
 	local phrase = language.GetPhrase(class)
 	return phrase ~= class and phrase or self:GetPrintName()
 end
