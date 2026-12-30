@@ -248,7 +248,7 @@ end)
 
 local META = FindMetaTable("Player")
 function META:IsBerserk()
-	if !IsValid(self) then return false end
+	if not IsValid(self) then return false end
 	if self:IsPlayer() and not self:Alive() then return false end
 
 	local org = self.organism
@@ -290,9 +290,9 @@ local red = Color(255, 58, 84)
 local blue = Color(47, 0, 255)
 
 hook.Add("PostDrawTranslucentRenderables", "berserkSky", function(depth, drawsky, sky3d)
-	if !hg.underberserk2 then return end
+	if not hg.underberserk2 then return end
 
-	if !drawsky then
+	if not drawsky then
 		cam.Start3D()
 			for _, ply in player.Iterator() do
 				if ply == LocalPlayer() then continue end
@@ -311,7 +311,7 @@ hook.Add("PostDrawTranslucentRenderables", "berserkSky", function(depth, drawsky
 
 	if (drawsky or sky3d) then
 		local sun_info = util.GetSunInfo()
-		if sun_info != nil then HM_sky_material:SetVector("$sunnormal", sun_info.direction) end
+		if sun_info ~= nil then HM_sky_material:SetVector("$sunnormal", sun_info.direction) end
 		--alphacolor.a = hg.berserkIntensity
 		HM_sky_material:SetFloat("$duskscale",math.abs(math.sin(CurTime()*1.5))*1)
 		HM_sky_material:SetFloat("$duskintensity",0.2*hg.berserkIntensity/(hg.berserkIntensity/3))

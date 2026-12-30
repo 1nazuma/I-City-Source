@@ -119,7 +119,7 @@ hook.Add("PlayerPostThink", "HMCD_SubRoles_Abilities", function(ply)
 			if(ply.SubRole == "traitor_chemist")then
 				hg.Chemicals.Degrade(ply)
 				
-				if(!ply.PassiveAbility_ChemicalAccumulation_NextNetworkTime or ply.PassiveAbility_ChemicalAccumulation_NextNetworkTime <= CurTime())then
+				if(not ply.PassiveAbility_ChemicalAccumulation_NextNetworkTime or ply.PassiveAbility_ChemicalAccumulation_NextNetworkTime <= CurTime())then
 					MODE.NetworkChemicalResistanceOfPlayer(ply)
 
 					ply.PassiveAbility_ChemicalAccumulation_NextNetworkTime = CurTime() + 1

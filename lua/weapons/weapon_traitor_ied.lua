@@ -167,7 +167,7 @@ function hg.ExplosionDisorientation(enta, tinnitus, disorientation)
 	enta.organism.owner:AddTinnitus(tinnitus)
 	enta.organism.disorientation = enta.organism.disorientation + (disorientation)
 
-	net.Start("organism_send") // отправляем только дизориентацию (чтобы не нагружать нет), и сразу
+	net.Start("organism_send") -- отправляем только дизориентацию (чтобы не нагружать нет), и сразу
 	local tbl = {}
 	tbl.disorientation = enta.organism.disorientation
 	tbl.shock = enta.organism.shock
@@ -176,7 +176,7 @@ function hg.ExplosionDisorientation(enta, tinnitus, disorientation)
 	net.WriteBool(true)
 	net.WriteBool(false)
 	net.WriteBool(false)
-	net.WriteBool(true) // вот эта шняга отвечает за то чтобы оно просто мерджнуло и всё
+	net.WriteBool(true) -- вот эта шняга отвечает за то чтобы оно просто мерджнуло и всё
 	net.Send(enta.organism.owner)
 end
 
@@ -244,7 +244,7 @@ local function ExplodeTheItem(self,ent)
 				local forceadd = force * physics_frac * 50000  
 
 				if enta.organism then
-					local behindwall = tr.Entity != enta and tr.MatType != MAT_GLASS
+					local behindwall = tr.Entity ~= enta and tr.MatType ~= MAT_GLASS
 					if IsValid(enta.organism.owner) and enta.organism.owner:IsPlayer() and not behindwall then
 						hg.ExplosionDisorientation(enta, 5 * frac * 1.5, 6 * frac * 1.5)
 						hg.RunZManipAnim(enta.organism.owner, "shieldexplosion")
@@ -252,7 +252,7 @@ local function ExplodeTheItem(self,ent)
 				end
 
 				if len > dis then continue end
-				if tr.Entity != enta then 					
+				if tr.Entity ~= enta then 					
 					if IsValid(phys) then
 						phys:ApplyForceCenter((forceadd/20) + vector_up * math.random(500,550))
 					end
@@ -297,7 +297,7 @@ local function ExplodeTheItem(self,ent)
 
 							local Tr = util.QuickTrace(EntPos, dir * 205, ent)
 
-							if Tr.Hit and !Tr.HitSky and !Tr.HitWorld then
+							if Tr.Hit and not Tr.HitSky and not Tr.HitWorld then
 								local bullet = {}
 								bullet.Dir = dir
 								bullet.Src = EntPos
@@ -344,7 +344,7 @@ local function ExplodeTheItem(self,ent)
 				self:Remove()
 			end
 
-			if mat != MAT_METAL then
+			if mat ~= MAT_METAL then
 				ent:Remove()
 			end
 		end)

@@ -62,7 +62,7 @@ hook.Add("PlayerCanSeePlayersChat", "RealiticChar", function(text, teamOnly, lis
 end)
 
 local function funca(ply, txt)
-	if !ply:Alive() or !ply.organism then return end
+	if not ply:Alive() or not ply.organism then return end
 	local starttxt = txt
 
 	if ply.organism.pain > 80 then

@@ -1,4 +1,4 @@
-if !hg or !hg.AdminSystem then return end
+if not hg or not hg.AdminSystem then return end
 
 local AS = hg.AdminSystem
 local ESP = {}
@@ -25,12 +25,12 @@ local teamColors = {
 }
 
 local function GetPlayerTeamColor(target)
-	if !IsValid(target) then return col_default end
+	if not IsValid(target) then return col_default end
 	
 	local tm = target:Team()
 	
 	local teamCol = team.GetColor(tm)
-	if teamCol and (teamCol.r != 255 or teamCol.g != 255 or teamCol.b != 255) then
+	if teamCol and (teamCol.r ~= 255 or teamCol.g ~= 255 or teamCol.b ~= 255) then
 		return Color(teamCol.r, teamCol.g, teamCol.b, 255)
 	end
 	
@@ -69,7 +69,7 @@ local weaponClasses = {
 }
 
 local function GetWeaponClass(wep)
-	if !IsValid(wep) then return "None" end
+	if not IsValid(wep) then return "None" end
 	
 	local class = wep:GetClass()
 	
@@ -100,7 +100,7 @@ local function GetWeaponClass(wep)
 	end
 	
 	local printName = wep:GetPrintName()
-	if printName and printName != "" then
+	if printName and printName ~= "" then
 		return printName
 	end
 	
@@ -123,7 +123,7 @@ local function ShouldShowPlayer(ply, target)
 end
 
 local function Get2DBox(ent)
-	if !IsValid(ent) then return nil end
+	if not IsValid(ent) then return nil end
 	
 	local mins = ent:OBBMins()
 	local maxs = ent:OBBMaxs()
@@ -148,7 +148,7 @@ local function Get2DBox(ent)
 		local worldPos = LocalToWorld(corner, Angle(0,0,0), pos, ang)
 		local screen = worldPos:ToScreen()
 		
-		if !screen.visible then return nil end
+		if not screen.visible then return nil end
 		
 		minX = math.min(minX, screen.x)
 		minY = math.min(minY, screen.y)
@@ -174,10 +174,10 @@ end
 
 function ESP:SetupHooks()
 	hook.Add("SetupOutlines", "AS_ESP_Outlines", function(Add)
-		if !ESP.Enabled then return end
+		if not ESP.Enabled then return end
 		
 		local ply = LocalPlayer()
-		if !IsValid(ply) or !ply:IsAdmin() then return end
+		if not IsValid(ply) or not ply:IsAdmin() then return end
 		
 		local teamTargets = {}
 		for _, target in player.Iterator() do
@@ -197,14 +197,14 @@ function ESP:SetupHooks()
 	end)
 	
 	hook.Add("PreDrawHUD", "AS_ESP_EyeTrace", function()
-		if !ESP.Enabled then return end
-		if !ESPEye:GetBool() then return end
+		if not ESP.Enabled then return end
+		if not ESPEye:GetBool() then return end
 		
 		local ply = LocalPlayer()
-		if !IsValid(ply) or !ply:IsAdmin() then return end
+		if not IsValid(ply) or not ply:IsAdmin() then return end
 		
 		for _, target in player.Iterator() do
-			if !ShouldShowPlayer(ply, target) then continue end
+			if not ShouldShowPlayer(ply, target) then continue end
 			
 			local col = GetPlayerTeamColor(target)
 			local eyePos = target:EyePos()
@@ -218,15 +218,15 @@ function ESP:SetupHooks()
 	end)
 	
 	hook.Add("HUDPaint", "AS_ESP_Draw", function()
-		if !ESP.Enabled then return end
+		if not ESP.Enabled then return end
 		
 		local ply = LocalPlayer()
-		if !IsValid(ply) or !ply:IsAdmin() then return end
+		if not IsValid(ply) or not ply:IsAdmin() then return end
 		
 		local myPos = ply:GetPos()
 		
 		for _, target in player.Iterator() do
-			if !ShouldShowPlayer(ply, target) then continue end
+			if not ShouldShowPlayer(ply, target) then continue end
 			
 			local col = GetPlayerTeamColor(target)
 			
@@ -241,7 +241,7 @@ function ESP:SetupHooks()
 			end
 			
 			local screenPos = (target:GetPos() + UpVector):ToScreen()
-			if !screenPos.visible then continue end
+			if not screenPos.visible then continue end
 			
 			local sx, sy = screenPos.x, screenPos.y
 			local dist = math.floor(myPos:Distance(target:GetPos()) / 52.49)

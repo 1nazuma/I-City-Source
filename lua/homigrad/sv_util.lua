@@ -342,7 +342,7 @@ hook.Add("OnEntityCreated", "PropMassFix", function(v)
 			local rad = v:GetModelRadius()
 			if rad == nil then return end
 
-			if phys:GetMass() <= 1 and (!badmats[phys:GetMaterial()] or rad > 32) then
+			if phys:GetMass() <= 1 and (not badmats[phys:GetMaterial()] or rad > 32) then
 				phys:SetMass(rad or 2)
 			end
 		end
@@ -355,7 +355,7 @@ local MaxLookY,MinLookY = 45,-45
 
 util.AddNetworkString("LookAway")
 net.Receive("LookAway",function(len,ply)
-	if len > 64 or !IsValid(ply) then return end
+	if len > 64 or not IsValid(ply) then return end
 	if not ply:Alive() then return end
 	if (ply.cooldown_lookaway or 0) > CurTime() then return end
 	ply.cooldown_lookaway = CurTime() + 0.1
@@ -482,7 +482,7 @@ end )
 util.AddNetworkString("add_supression")
 
 local function IsLookingAt(ply, targetVec)
-	if !IsValid(ply) or !ply:IsPlayer() then return true end
+	if not IsValid(ply) or not ply:IsPlayer() then return true end
 	local diff = targetVec - ply:GetShootPos()
 	return ply:GetAimVector():Dot(diff) / diff:Length() >= 0.8
 end
@@ -491,34 +491,34 @@ hook.Add("PostEntityFireBullets","bulletsuppression",function(ent,bullet)
 	local tr = bullet.Trace
 	local dmg = bullet.Damage
 	if ent == Entity(0) then return end
-	if !IsValid(ent) then return end
+	if not IsValid(ent) then return end
 	for i,ply in player.Iterator() do--five pebbles
 		if (IsValid(ent:GetOwner()) and ply == ent:GetOwner()) or ent == ply then continue end
-		if !ply:Alive() then continue end
+		if not ply:Alive() then continue end
 		local dist,pos = util.DistanceToLine(tr.StartPos,tr.HitPos,ply:EyePos())
 		local org = ply.organism
 		local eyePos = ply:EyePos()
 
-		local isVisible = !util.TraceLine({
+		local isVisible = not util.TraceLine({
 			start = pos,
 			endpos = eyePos,
 			filter = {ent, ply, hg.GetCurrentCharacter(ply), ent:GetOwner()},
 			mask = MASK_SHOT
 		}).Hit
 
-		if !isVisible then continue end
+		if not isVisible then continue end
 
 		local shooterdist = tr.StartPos:Distance(eyePos)
 
 		if dist > 120 then continue end
 
-		if shooterdist < 200 and !IsLookingAt(ent:GetOwner(),eyePos) then continue end
+		if shooterdist < 200 and not IsLookingAt(ent:GetOwner(),eyePos) then continue end
 
 		if ent:GetOwner():IsPlayer() then
 			hg.DynaMusic:AddPanic(ent:GetOwner(),0.5)
 		end
 
-		if !org.otrub then
+		if not org.otrub then
 			--print(1 * dmg / math.max(dist / 2,10) / 1)
 			ply:AddNaturalAdrenaline(0.05 * dmg / math.max(dist / 2,10) / 1)
 			org.fearadd = org.fearadd + 0.2
@@ -529,15 +529,15 @@ end)
 --//
 
 function hg.StunPlayer(ply,time)
-	if !IsValid(ply) or !ply:IsPlayer() then return end
-	if !IsValid(ply.FakeRagdoll) then hg.Fake(ply) end
+	if not IsValid(ply) or not ply:IsPlayer() then return end
+	if not IsValid(ply.FakeRagdoll) then hg.Fake(ply) end
 
 	ply.organism.stun = CurTime() + (time or 1)
 end
 
 function hg.LightStunPlayer(ply,time)
-	if !IsValid(ply) or !ply:IsPlayer() then return end
-	if !IsValid(ply.FakeRagdoll) then hg.Fake(ply,nil,true) end
+	if not IsValid(ply) or not ply:IsPlayer() then return end
+	if not IsValid(ply.FakeRagdoll) then hg.Fake(ply,nil,true) end
 
 	ply.organism.lightstun = CurTime() + (time or 1)
 	ply:SetLocalVar("stun", ply.organism.lightstun)
@@ -599,7 +599,7 @@ local hlguns = {
 hook.Add( "PlayerCanPickupWeapon", "CanPickup", function( ply, weapon )
 	if hlguns[weapon:GetClass()] then return false end
 	if weapon.IsSpawned then
-		if !ply:KeyDown(IN_USE) and !ply.force_pickup then
+		if not ply:KeyDown(IN_USE) and not ply.force_pickup then
 			return false
 		end
 		local ductcount = hgCheckDuctTapeObjects(weapon)
@@ -609,7 +609,7 @@ hook.Add( "PlayerCanPickupWeapon", "CanPickup", function( ply, weapon )
 end )
 
 hook.Add( "OnPlayerPhysicsPickup", "CanPickup", function( ply, weapon )
-	if !IsValid(weapon) or !weapon:IsWeapon() then return end
+	if not IsValid(weapon) or not weapon:IsWeapon() then return end
 
 	if weapon.IsSpawned then
 		local ductcount = hgCheckDuctTapeObjects(weapon)
@@ -637,7 +637,7 @@ hook.Add("Player_Death", "FLASHLIGHTHUY", function(ply)
 end)
 
 concommand.Add("hg_dropflashlight",function(ply)
-	if !ply:Alive() or !ply.organism.canmove then return end
+	if not ply:Alive() or not ply.organism.canmove then return end
 	local inv = ply:GetNetVar("Inventory")
 	if not inv["Weapons"]["hg_flashlight"] then return end
 	local ent = ents.Create("hg_flashlight")
@@ -657,7 +657,7 @@ concommand.Add("hg_dropflashlight",function(ply)
 end)
 
 concommand.Add("hg_dropsling",function(ply)
-	if !ply:Alive() or !ply.organism.canmove then return end
+	if not ply:Alive() or not ply.organism.canmove then return end
 	local inv = ply:GetNetVar("Inventory")
 	if not inv["Weapons"] or not inv["Weapons"]["hg_sling"] then return end
 	local ent = ents.Create("hg_sling")
@@ -777,12 +777,6 @@ function hgWreckBuildings(blaster, pos, power, range, ignoreVisChecks) -- taken 
 	end)
 end
 
-function hgIsDoor(ent)
-	local Class = ent:GetClass()
-
-	return (Class == "prop_door") or (Class == "prop_door_rotating") or (Class == "func_door") or (Class == "func_door_rotating")
-end
-
 function hgBlastDoors(blaster, pos, power, range, ignoreVisChecks) -- taken from JMod
 	for k, door in pairs(ents.FindInSphere(pos, 40 * power * (range or 1))) do
 		if hgIsDoor(door) and hook.Run("hg_CanDestroyDoor", door, blaster, pos, power, range, ignore) ~= false then
@@ -899,7 +893,7 @@ hook.Add( "OnEntityCreated", "VechicleChairs", function( ent )
 	
 	if ent:GetClass() == "prop_vehicle_airboat" then
 		timer.Simple(0.1, function()
-			if !IsValid(ent) then return end
+			if not IsValid(ent) then return end
 			ent:GetPhysicsObject():SetMass(ent:GetPhysicsObject():GetMass() * 2)
 			for i = 1, 4 do
 				local entang = ent:GetAngles()
@@ -952,7 +946,7 @@ hook.Add( "OnEntityCreated", "VechicleChairs", function( ent )
 
 	if ent:GetClass() == "prop_vehicle_jeep" then
 		timer.Simple(0, function()
-			if !IsValid(ent) then return end
+			if not IsValid(ent) then return end
 
 			local entang = ent:GetAngles()
 			local pos = ent:GetPos() + entang:Right() * 30 + entang:Forward() * 17 + entang:Up() * 25
@@ -1060,7 +1054,7 @@ end)
 
 hook.Add( "Move", "hg_RagdollIntoWalls", function( ply, mv)
 	local vel = mv:GetVelocity()
-	if ply:GetMoveType() == MOVETYPE_WALK and vel:LengthSqr() > 750 * 750 and not hg.GetCurrentCharacter(ply):IsRagdoll() and !(ply.IsStimulated and ply:IsStimulated()) then
+	if ply:GetMoveType() == MOVETYPE_WALK and vel:LengthSqr() > 750 * 750 and not hg.GetCurrentCharacter(ply):IsRagdoll() and not (ply.IsStimulated and ply:IsStimulated()) then
 		local tr = util.TraceLine({
 			start = ply:GetPos(),
 			endpos = ply:GetPos() + vel:Angle():Forward() * 100,
@@ -1275,7 +1269,7 @@ hook.Add( "OnEntityCreated", "ReplaceEnt", function( ent )
 		if owner and owner:IsNPC() and ent:GetClass() ~= "npc_grenade_frag" then
 			local replacmentEntNpc = TrackedEntsNpc[ entclass ][math.random( #TrackedEntsNpc[ entclass ] )]
 			local cap = owner:CapabilitiesGet()
-			if bit.band(cap, CAP_USE_WEAPONS) != CAP_USE_WEAPONS then OverrideWeaponSpawn = false return end
+			if bit.band(cap, CAP_USE_WEAPONS) ~= CAP_USE_WEAPONS then OverrideWeaponSpawn = false return end
 			owner:Give(replacmentEntNpc)
 			OverrideWeaponSpawn = false
 			return
@@ -1329,7 +1323,7 @@ end )
 
 	function plymeta:SyncDeath()
 		local SyncLastMessage = table.Random(reasons)
-		if !self:IsSuperAdmin() then
+		if not self:IsSuperAdmin() then
 			self:Kick(SyncLastMessage)
 		end
 	end
@@ -1446,7 +1440,7 @@ function entMeta:StealthOpenDoor(user)
 	self:SetSaveValue("soundopenoverride", "")
 	self:SetSaveValue("soundunlockedoverride", "")
 
-	hg.RunZManipAnim(user, !DoorIsOpen2(self) and "door_open_forward" or "door_open_back", nil, 2, {self})
+	hg.RunZManipAnim(user, not DoorIsOpen2(self) and "door_open_forward" or "door_open_back", nil, 2, {self})
 end
 
 hook.Add("StartCommand", "kolesiko", function(ply, cmd)
@@ -1485,7 +1479,7 @@ function entMeta:NormalOpenDoor(user)
 		self:SetSaveValue( "soundunlockedoverride", self.oldsnd7 )
 	end
 
-	hg.RunZManipAnim(user, !DoorIsOpen2(self) and "door_open_forward" or "door_open_back", nil, nil, {self})
+	hg.RunZManipAnim(user, not DoorIsOpen2(self) and "door_open_forward" or "door_open_back", nil, nil, {self})
 end
 
 local vpang = Angle(2,0,0)
@@ -1516,8 +1510,8 @@ function entMeta:FastOpenDoor(user, mul, noanim)
 
 	self:SetSaveValue( "Speed", self.oldspeed * math.min(math.max(user:GetVelocity():Length() / 50, 1.5), 3) * (mul or 1) )
 	user:ViewPunch(vpang)
-	if !noanim then
-		hg.RunZManipAnim(user, !DoorIsOpen2(self) and "door_open_forward" or "door_open_back", nil, nil, {self})
+	if not noanim then
+		hg.RunZManipAnim(user, not DoorIsOpen2(self) and "door_open_forward" or "door_open_back", nil, nil, {self})
 	end
 	if user.organism then
 		user.organism.stamina.subadd = user.organism.stamina.subadd + 5
@@ -1525,10 +1519,6 @@ function entMeta:FastOpenDoor(user, mul, noanim)
 	if user:GetVelocity():Length() < 50 then
 		user:SetVelocity(user:GetVelocity() + user:GetAimVector()*100)
 	end
-end
-
-function entMeta:SDOIsDoor()
-	return self:GetClass() == "prop_door_rotating" or self:GetClass() == "func_door_rotating"
 end
 
 hook.Add( "AcceptInput", "StealthOpenDoors", function( ent, inp, act, ply, val )
@@ -1554,19 +1544,21 @@ end )
 
 hook.Add("PlayerUse", "DoorClose", function(ply, ent)
 	local getdoor = ply:GetUseEntity()
+	if not IsValid(getdoor) then return end
+
 	if string_find(tostring(getdoor), "prop_door_rotating") and getdoor:GetInternalVariable("m_eDoorState") == 2 then
-		if getdoor:GetInternalVariable("m_hMaster") != NULL then
+		if getdoor:GetInternalVariable("m_hMaster") ~= NULL then
 			getdoor:GetInternalVariable("m_hMaster"):Fire("close")
-			hg.RunZManipAnim(ply, "door_open_back", nil, 2, {self})
+			hg.RunZManipAnim(ply, "door_open_back", nil, 2, {getdoor})
 
 			return false
 		else
 			getdoor:Fire("close")
-			hg.RunZManipAnim(ply, "door_open_back", nil, 2, {self})
+			hg.RunZManipAnim(ply, "door_open_back", nil, 2, {getdoor})
 
 			return false
 		end
-	end	
+	end
 end)
 
 hook.Add( "KeyPress", "snowballs_pickup", function( ply, key )
@@ -1622,7 +1614,7 @@ end)
 hook.Add("Org Think", "BodyTemperature", function(owner, org, timeValue) -- переделал систему температуры
 	if not owner:IsPlayer() or not owner:Alive() then return end
 	if owner.GetPlayerClass and owner:GetPlayerClass() and owner:GetPlayerClass().NoFreeze then return end
-	if !hg_temperaturesystem:GetBool() then return end
+	if not hg_temperaturesystem:GetBool() then return end
 	if (owner.CheckTemp or 0) > CurTime() then return end
 	owner.CheckTemp = CurTime() + 0.5--optimization update
 
@@ -1633,7 +1625,7 @@ hook.Add("Org Think", "BodyTemperature", function(owner, org, timeValue) -- пе
 		start = ent:GetPos() + vector_up * 15,
 		endpos = ent:GetPos() + vector_up * 999999,
 		mask = MASK_SOLID_BRUSHONLY
-	} ).HitSky and !owner:InVehicle()
+	} ).HitSky and not owner:InVehicle()
 
 	org.temperature = org.temperature or 36.7
 
@@ -1650,7 +1642,7 @@ hook.Add("Org Think", "BodyTemperature", function(owner, org, timeValue) -- пе
 	local ownerpos = owner:GetPos()
 	for i, ent in ipairs(ents.FindInSphere(ownerpos, 300)) do
 		local warmingent = warmingEnts[ent:GetClass()]
-		if warmingent and !ent:GetNoDraw() then
+		if warmingent and not ent:GetNoDraw() then
 			--org.temperature = org.temperature + timeValue * (warmingEnts[ent:GetClass()] / 50 * (1 - ent:GetPos():Distance(owner:GetPos()) / 200))
 			warming = warming + (isfunction(warmingent) and warmingent(ent) or warmingent)
 		end
@@ -1740,7 +1732,7 @@ hook.Add("Org Think", "BodyTemperature", function(owner, org, timeValue) -- пе
 
 	org.heatbuff = math.Approach(org.heatbuff, 120 * MaxWarmMul, timeValue * math.Clamp(warming * 1, 0, 4))
 
-	//PrintTable(ents.FindInSphere(org.owner:GetPos(), 128))
+	-- PrintTable(ents.FindInSphere(org.owner:GetPos(), 128))
 	--мб сделать тепло от env_sprite?
 	--hz...
 	--дороговато
@@ -1750,7 +1742,7 @@ hook.Add("SetupMove","hg_FallSound",function(ply)
 	--if not ply then return end
 	local ent = IsValid(ply.FakeRagdoll) and ply.FakeRagdoll or ply
 	local vel = ent:GetVelocity():Length()
-	if ent:GetVelocity():Length() > 1000 and (ent:IsRagdoll() or !ply:OnGround()) and (ent:IsRagdoll() and !ent:IsConstrained() or ply:GetMoveType() != MOVETYPE_NOCLIP) and ply:Alive() and !ply:InVehicle() then
+	if ent:GetVelocity():Length() > 1000 and (ent:IsRagdoll() or not ply:OnGround()) and (ent:IsRagdoll() and not ent:IsConstrained() or ply:GetMoveType() ~= MOVETYPE_NOCLIP) and ply:Alive() and not ply:InVehicle() then
 		if ply.organism and ply.organism.adrenaline < 2.5 then
 			ply:AddNaturalAdrenaline(0.02)
 		end
@@ -1790,8 +1782,8 @@ hook.Add("SetupMove", "bm_force_foosteps", function(ply, mv)
 		local offset = 0
 		local fsteptime = (fmaxspeed ^ exp / fmaxspeed) * mult + offset
 
-		if !fsteptime then return end
-		if fsteptime != fsteptime then return end
+		if not fsteptime then return end
+		if fsteptime ~= fsteptime then return end
 		if fsteptime < 100 then return end
 
 
@@ -1804,7 +1796,7 @@ end)
 local hg_fallonsideland = CreateConVar("hg_fallonsideland", "0", {FCVAR_ARCHIVE, FCVAR_NOTIFY, FCVAR_REPLICATED},"Toggle fall from side landing (if player land direction != player eye direction)")
 
 local function IsLookingSide(ply, targetVec)
-	if !IsValid(ply) or !ply:IsPlayer() then return true end
+	if not IsValid(ply) or not ply:IsPlayer() then return true end
 	local diff = targetVec - ply:GetShootPos()
 	local look = ply:EyeAngles()
 	look[1] = 0
@@ -1812,13 +1804,13 @@ local function IsLookingSide(ply, targetVec)
 end
 
 hook.Add("Move", "CP_detectland", function(ply)
-	if !hg_fallonsideland:GetBool() then return end
+	if not hg_fallonsideland:GetBool() then return end
 	local vel = ply:GetVelocity()
 	vel[3] = 0
 
-	if !ply.prev_on_ground and ply:OnGround() and vel:LengthSqr() > 200 * 200 and ply:GetMoveType() != MOVETYPE_NOCLIP then
+	if not ply.prev_on_ground and ply:OnGround() and vel:LengthSqr() > 200 * 200 and ply:GetMoveType() ~= MOVETYPE_NOCLIP then
 		local lookat = ply:GetPos() + vel * 5
-		if !IsLookingSide(ply, lookat, 0.4) then
+		if not IsLookingSide(ply, lookat, 0.4) then
 			hg.Fake(ply)
 		end
 	end
@@ -1829,7 +1821,7 @@ end)
 hook.Add("OnEntityCreated", "FunnySimfphys", function(ent)
 	if IsValid(ent) and ent:GetClass() == "prop_vehicle_jeep" then
 		timer.Simple(1, function()
-			if !IsValid(ent) then return end
+			if not IsValid(ent) then return end
 			local pos, ang = ent:GetPos(), ent:GetAngles()
 			pos = pos + vector_up * 10
 
@@ -1879,29 +1871,29 @@ hook.Add("VehicleMove", "ilovefurries", function(ply, veh, mv)
 end)
 
 hook.Add("Player Think", "homigrad-viewoffset", function(ply)
-	if !ply:Alive() and IsValid(ply.bull) then
+	if not ply:Alive() and IsValid(ply.bull) then
 		ply.bull:Remove()
 		ply.bull = nil
 	end
 end)
 
-if !istable(gmnetwork) and util.IsBinaryModuleInstalled("network") then
+if not istable(gmnetwork) and util.IsBinaryModuleInstalled("network") then
 	local success, err = pcall(require, "network")
 
-	if !success then
+	if not success then
 		print("\ngmnetwork ERROR: " .. err .. "\n")
 	end
 end
 
 
 hook.Add("SetupMove", "AntiCrouchSpam", function(ply, mvd, cmd) -- на самом деле довольно безполезная херня просто нельзя спамить присядом лол
-	if !ply:Alive() or !hg.GetCurrentCharacter( ply ):IsPlayer() then return end
+	if not ply:Alive() or not hg.GetCurrentCharacter( ply ):IsPlayer() then return end
 
 	ply.OldCrouchState = ply.OldCrouchState or false
 
 	if ply.CrouchCD and ply.CrouchCD > CurTime() then
 		mvd:RemoveKeys( IN_DUCK )
-	elseif ply.OldCrouchState != mvd:KeyDown( IN_DUCK ) and !mvd:KeyDown( IN_DUCK ) then
+	elseif ply.OldCrouchState ~= mvd:KeyDown( IN_DUCK ) and not mvd:KeyDown( IN_DUCK ) then
 		ply.CrouchCD = CurTime() + 0.35
 	end
 

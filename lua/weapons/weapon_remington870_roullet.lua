@@ -187,7 +187,7 @@ function SWEP:PostSetupDataTables()
 end
 
 function SWEP:OnVarChanged( name, old, new )
-	if !IsValid(self:GetWM()) then return end
+	if not IsValid(self:GetWM()) then return end
 
 	self:GetWM():SetBodyGroups(new)
 end
@@ -240,7 +240,7 @@ function SWEP:NextBullet()
 		end
 	end
 
-	self.Primary.Ammo = (self:GetChamber() != "Nothing" and self:GetChamber()) or (self.RealAmmoType or self.Primary.Ammo)
+	self.Primary.Ammo = (self:GetChamber() ~= "Nothing" and self:GetChamber()) or (self.RealAmmoType or self.Primary.Ammo)
 	if SERVER then
 		net.Start("syncAmmoChanges")
 			net.WriteEntity(self)
@@ -311,7 +311,7 @@ local vector_full = Vector(1,1,1)
 function SWEP:InsertAmmo(need)
 	local owner = self:GetOwner()
 	local primaryAmmo = self:GetPrimaryAmmoType()
-	if !owner.GetAmmoCount then self:SetClip1(self:GetMaxClip1()) return end
+	if not owner.GetAmmoCount then self:SetClip1(self:GetMaxClip1()) return end
 	local primaryAmmoCount = owner:GetAmmoCount(primaryAmmo)
 	need = need or self:GetMaxClip1() - self:Clip1()
 	need = math.min(primaryAmmoCount, need)
@@ -383,7 +383,7 @@ function SWEP:Reload(time)
 	end
 	--print("----")
 	--PrintTable(self.Tube)
-	if self.Tube[self.TubeMax] != "Nothing" or not self:CanReload() then return end
+	if self.Tube[self.TubeMax] ~= "Nothing" or not self:CanReload() then return end
 
 	if SERVER then
 		self:SetNetVar("shootgunReload",CurTime() + 1.1)
@@ -396,7 +396,7 @@ end
 --self.RealAmmoType
 
 function SWEP:PrimaryShootPre()
-	self.Primary.Ammo = (self:GetChamber() != "Nothing" and self:GetChamber()) or (self.RealAmmoType or self.Primary.Ammo)
+	self.Primary.Ammo = (self:GetChamber() ~= "Nothing" and self:GetChamber()) or (self.RealAmmoType or self.Primary.Ammo)
 	if SERVER then
 		net.Start("syncAmmoChanges")
 			net.WriteEntity(self)
@@ -404,7 +404,7 @@ function SWEP:PrimaryShootPre()
 		net.Broadcast()
 	end
 	local ply = self:GetOwner()
-	if SERVER and self:GetChamber() != "Nothing" and ply.suiciding then
+	if SERVER and self:GetChamber() ~= "Nothing" and ply.suiciding then
 		ply:AddNaturalAdrenaline(1.5)
 		ply.organism.fearadd = ply.organism.fearadd + 0.5
 	end

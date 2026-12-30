@@ -1,7 +1,7 @@
 AddCSLuaFile()
 hg.ammotypes = hg.ammotypes or {}
 
-/*
+--[=[
 BulletSettings = {
 			Damage = 8,
 			Force = 5,
@@ -14,7 +14,7 @@ BulletSettings = {
 			AirResistMul = 0.0001,
 			NumBullet = 1,
 		}
-*/
+]=]
 
 function SWEP:ApplyAmmoChanges(type_)
 	if not self.AmmoTypes or not istable(self.AmmoTypes) then

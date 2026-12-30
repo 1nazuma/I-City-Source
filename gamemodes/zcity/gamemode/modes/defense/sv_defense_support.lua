@@ -18,7 +18,7 @@ local function FindAirdropPosition()
     local validPlayers = {}
 
     for _, ply in player.Iterator() do
-        if ply:Alive() and ply:Team() != TEAM_SPECTATOR then
+        if ply:Alive() and ply:Team() ~= TEAM_SPECTATOR then
             table.insert(validPlayers, ply)
         end
     end
@@ -301,7 +301,7 @@ local function SpawnSupportTeam(requester)
 
         npc:AddEntityRelationship(requester, D_LI, 99)
         for _, player in player.Iterator() do
-            if player:IsPlayer() and player:Alive() and player:Team() != TEAM_SPECTATOR then
+            if player:IsPlayer() and player:Alive() and player:Team() ~= TEAM_SPECTATOR then
                 npc:AddEntityRelationship(player, D_LI, 99)
                 player:AddEntityRelationship(npc, D_LI, 99)
             end
@@ -321,7 +321,7 @@ local function SpawnSupportTeam(requester)
         
 
         for _, player in player.Iterator() do
-            if player:Alive() and player:Team() != TEAM_SPECTATOR and player != requester then
+            if player:Alive() and player:Team() ~= TEAM_SPECTATOR and player ~= requester then
                 player:ChatPrint("Commander " .. requester:Nick() .. " has called in a support team!")
             end
         end
@@ -344,7 +344,7 @@ local function RespawnDeadPlayers(requester)
 
     local deadPlayers = {}
     for _, ply in player.Iterator() do
-        if not ply:Alive() and ply:Team() != TEAM_SPECTATOR then
+        if not ply:Alive() and ply:Team() ~= TEAM_SPECTATOR then
             table.insert(deadPlayers, ply)
         end
     end
@@ -440,7 +440,7 @@ local function RespawnDeadPlayers(requester)
 
     local respawnedCount = 0
     for _, ply in ipairs(deadPlayers) do
-        if IsValid(ply) and not ply:Alive() and ply:Team() != TEAM_SPECTATOR then
+        if IsValid(ply) and not ply:Alive() and ply:Team() ~= TEAM_SPECTATOR then
 
             local spawnPoint = spawnPoints[math.random(#spawnPoints)]
             local spawnPos = MODE.GetGroundedPlayerSpawn and MODE:GetGroundedPlayerSpawn(spawnPoint) or spawnPoint.pos
@@ -530,7 +530,7 @@ net.Receive("RequestSupport", function(len, ply)
     if CurTime() - ply.LastSupportRequestTime < 2 then return end
     ply.LastSupportRequestTime = CurTime()
     
-    if ply:GetNWString("PlayerRole") != "Commander" then return end
+    if ply:GetNWString("PlayerRole") ~= "Commander" then return end
     local MODE = CurrentRound()
     if not MODE or MODE.name ~= "defense" then return end
 

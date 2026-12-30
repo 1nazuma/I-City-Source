@@ -51,7 +51,7 @@ local hg_coolcamera = ConVarExists("hg_coolcamera") and GetConVar("hg_coolcamera
 			local Hook = hook_Run("HG_PlayerFootstep", ply, pos, foot, sound, volume, rf)
 			if Hook then return Hook end
 
-			if !(ply:IsWalking() or ply:Crouching()) and ent == ply then
+			if not (ply:IsWalking() or ply:Crouching()) and ent == ply then
 				local snd = "zcitysnd/" .. sound -- missing footsteps fix
 				if SoundDuration(snd) <= 0 or ply.PlayerClassName == "Gordon" then
 					snd = sound

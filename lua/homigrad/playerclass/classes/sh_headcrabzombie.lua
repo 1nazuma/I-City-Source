@@ -155,11 +155,11 @@ function CLASS.On(self)
 
 		--\\ Remove armor
 		local armors = self:GetNetVar("Armor",{})
-		if armors["head"] and !hg.armor["head"][armors["head"]].nodrop then
+		if armors["head"] and not hg.armor["head"][armors["head"]].nodrop then
 			hg.DropArmorForce(self, armors["head"])
 		end
 
-		if armors["face"] and !hg.armor["face"][armors["face"]].nodrop then
+		if armors["face"] and not hg.armor["face"][armors["face"]].nodrop then
 			hg.DropArmorForce(self, armors["face"])
 		end
 
@@ -221,11 +221,11 @@ function CLASS.Think(self)
 
 	--\\ Remove armor
 	local armors = self:GetNetVar("Armor",{})
-	if armors["head"] and !hg.armor["head"][armors["head"]].nodrop then
+	if armors["head"] and not hg.armor["head"][armors["head"]].nodrop then
 		hg.DropArmorForce(self, armors["head"])
 	end
 
-	if armors["face"] and !hg.armor["face"][armors["face"]].nodrop then
+	if armors["face"] and not hg.armor["face"][armors["face"]].nodrop then
 		hg.DropArmorForce(self, armors["face"])
 	end
 
@@ -414,11 +414,11 @@ else
 		local mdl = ply.FirstPersonCrab
 		local mdl2 = ply.FirstPersonCrab2
 	
-		if mdl:GetModel() != strModel then
+		if mdl:GetModel() ~= strModel then
 			mdl:SetModel(strModel)
 		end
 	
-		if mdl2:GetModel() != strModel then
+		if mdl2:GetModel() ~= strModel then
 			mdl2:SetModel(strModel)
 		end
 	
@@ -488,7 +488,7 @@ else
 	hook.Add("HGAddView", "ZombView", function(ply, origin, angles)
 		if ply:Alive() and ply.PlayerClassName == "headcrabzombie" then
 			local ply_spine_index = ply:LookupBone("ValveBiped.Bip01_Spine4")
-			if !ply_spine_index then return end
+			if not ply_spine_index then return end
 			local ply_spine_matrix = ply:GetBoneMatrix(ply_spine_index)
 			local spineAng = ply_spine_matrix:GetAngles()
 
@@ -518,8 +518,8 @@ else
 		if lply.PlayerClassName == "headcrabzombie" and lply:Alive() and GetViewEntity() == lply then
 			render.UpdateScreenEffectTexture()
 
-			zombMat_Add:SetFloat("$c0_x", -CurTime() * 0.1) //time
-			zombMat_Add:SetFloat("$c0_y", 0.1) //intensity (strict)
+			zombMat_Add:SetFloat("$c0_x", -CurTime() * 0.1) -- time
+			zombMat_Add:SetFloat("$c0_y", 0.1) -- intensity (strict)
 			zombMat_Add:SetFloat("$c2_x", 2)
 
 			render.SetMaterial(zombMat_Add)

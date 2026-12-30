@@ -1,5 +1,5 @@
 
-if !hg or !hg.AdminSystem then return end
+if not hg or not hg.AdminSystem then return end
 
 local AS = hg.AdminSystem
 local ESP = {}
@@ -36,14 +36,14 @@ function ESP:Init()
 end
 
 function ESP:IsInAdminMode(ply)
-	if !IsValid(ply) then return false end
+	if not IsValid(ply) then return false end
 	local steamId = ply:SteamID64() or ply:SteamID()
 	return adminMode[steamId] or false
 end
 
 function ESP:ToggleAdminMode(ply)
-	if !IsValid(ply) then return false end
-	if !ply:IsAdmin() then return false end
+	if not IsValid(ply) then return false end
+	if not ply:IsAdmin() then return false end
 	if ply:IsSuperAdmin() then return false end
 	
 	local steamId = ply:SteamID64() or ply:SteamID()
@@ -63,8 +63,8 @@ function ESP:ToggleAdminMode(ply)
 end
 
 function ESP:ToggleESP(ply)
-	if !IsValid(ply) then return false end
-	if !ply:IsAdmin() then return false end
+	if not IsValid(ply) then return false end
+	if not ply:IsAdmin() then return false end
 	
 	local steamId = ply:SteamID64() or ply:SteamID()
 	
@@ -74,7 +74,7 @@ function ESP:ToggleESP(ply)
 		return true
 	end
 	
-	if !ply:IsSuperAdmin() and !adminMode[steamId] then
+	if not ply:IsSuperAdmin() and not adminMode[steamId] then
 		return false
 	end
 	
@@ -84,14 +84,14 @@ function ESP:ToggleESP(ply)
 end
 
 function ESP:IsEnabled(ply)
-	if !IsValid(ply) then return false end
+	if not IsValid(ply) then return false end
 	local steamId = ply:SteamID64() or ply:SteamID()
 	if ply:IsSuperAdmin() and allESP[steamId] then return true end
 	return espPlayers[steamId] or false
 end
 
 function ESP:QueueSync(ply)
-	if !IsValid(ply) then return end
+	if not IsValid(ply) then return end
 	local steamId = ply:SteamID64() or ply:SteamID()
 	syncQueue[steamId] = ply
 end
@@ -103,7 +103,7 @@ function ESP:IsAllESP(ply)
 end
 
 function ESP:DoSync(ply)
-	if !IsValid(ply) then return end
+	if not IsValid(ply) then return end
 	
 	local steamId = ply:SteamID64() or ply:SteamID()
 	local enabled = espPlayers[steamId] or false
@@ -119,11 +119,11 @@ end
 
 function ESP:SetupHooks()
 	hook.Add("PlayerChangedTeam", "AS_TeamCheck", function(ply, oldTeam, newTeam)
-		if !IsValid(ply) then return end
+		if not IsValid(ply) then return end
 		if ply:IsSuperAdmin() then return end
-		if !self:IsInAdminMode(ply) then return end
+		if not self:IsInAdminMode(ply) then return end
 		
-		if newTeam != TEAM_SPECTATOR then
+		if newTeam ~= TEAM_SPECTATOR then
 			local steamId = ply:SteamID64() or ply:SteamID()
 			adminMode[steamId] = nil
 			espPlayers[steamId] = nil
@@ -132,7 +132,7 @@ function ESP:SetupHooks()
 	end)
 	
 	hook.Add("PlayerDisconnected", "AS_Cleanup", function(ply)
-		if !IsValid(ply) then return end
+		if not IsValid(ply) then return end
 		local steamId = ply:SteamID64() or ply:SteamID()
 		espPlayers[steamId] = nil
 		adminMode[steamId] = nil
@@ -142,16 +142,16 @@ end
 
 function ESP:SetupCommands()
 	concommand.Add("zb_adminmode", function(ply)
-		if !IsValid(ply) then return end
-		if !ply:IsAdmin() then return end
+		if not IsValid(ply) then return end
+		if not ply:IsAdmin() then return end
 		if ply:IsSuperAdmin() then return end
 		
 		ESP:ToggleAdminMode(ply)
 	end)
 	
 	concommand.Add("zb_admesp", function(ply)
-		if !IsValid(ply) then return end
-		if !ply:IsAdmin() then return end
+		if not IsValid(ply) then return end
+		if not ply:IsAdmin() then return end
 		
 		ESP:ToggleESP(ply)
 	end)

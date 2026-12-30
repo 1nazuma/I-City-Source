@@ -535,7 +535,7 @@ function MODE:RoundThink()
         end
         
 
-        if validNPCCount != self.NPCCount then
+        if validNPCCount ~= self.NPCCount then
             print("[DEFENSE] NPC Count Updated: " .. self.NPCCount .. " -> " .. validNPCCount)
             self.NPCCount = validNPCCount
         end

@@ -168,7 +168,7 @@ if CLIENT then
 		local weps = lply:GetWeapons()
 
 		for i, wep in ipairs(ents.FindInSphere(lply:GetPos(), 64)) do
-			if !wep:IsWeapon() or IsValid(wep:GetOwner()) then continue end
+			if not wep:IsWeapon() or IsValid(wep:GetOwner()) then continue end
 
 			table.insert(weps, wep)
 		end

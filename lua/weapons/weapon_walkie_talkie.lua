@@ -70,7 +70,7 @@ end
 
 if SERVER then
     function SWEP:CanListen(output, input, isChat)
-		if !self.isOn or !input:GetWeapon("weapon_walkie_talkie").isOn then
+		if not self.isOn or not input:GetWeapon("weapon_walkie_talkie").isOn then
 			return false
 		end
 		if(not IsValid(output) or not IsValid(input))then 
@@ -179,7 +179,7 @@ if SERVER then
 end
 
 function SWEP:DrawWorldModel()
-	if !self:GetOwner():IsPlayer() then
+	if not self:GetOwner():IsPlayer() then
 		self:DrawModel()
 	end
 end
@@ -272,7 +272,7 @@ end
 local bone, name
 function SWEP:BoneSet(lookup_name, vec, ang)
 	local owner = self:GetOwner()
-    if IsValid(owner) and !owner:IsPlayer() then return end
+    if IsValid(owner) and not owner:IsPlayer() then return end
 	hg.bone.Set(owner, lookup_name, vec, ang, "walkietalkie", 0.01)
 end
 
@@ -408,9 +408,9 @@ end
 
 function SWEP:Reload()
 	local owner = self:GetOwner()
-	if SERVER and (!self.turnOnCD or self.turnOnCD < CurTime()) then
+	if SERVER and (not self.turnOnCD or self.turnOnCD < CurTime()) then
 		self.turnOnCD = CurTime() + 0.5
-		self.isOn = !self.isOn
+		self.isOn = not self.isOn
 		self:SetIsOn(self.isOn)
 		self:BippSound(owner)
 		owner:SetAnimation(PLAYER_ATTACK1)
@@ -483,7 +483,7 @@ if(SERVER)then
 		shadowControl = shadowControl or hg.ShadowControl
 		local fakeGun = ragdoll.fakeGun
 
-		//pos:Add(angles:Right() * 5)
+		-- pos:Add(angles:Right() * 5)
 		shadowControl(ragdoll, 5, 0.001, angles, 500, 30, pos, 500, 50)
 	end
 end

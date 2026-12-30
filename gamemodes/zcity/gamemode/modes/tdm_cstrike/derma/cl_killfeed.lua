@@ -26,7 +26,7 @@ end
 
 function PANEL:UpdateStack()
     for i, panel in ipairs(killfeedtbl) do
-        if !IsValid(panel) then return end
+        if not IsValid(panel) then return end
         panel:SetPos(sw * 0.78, sh * 0.02 + (i - 1) * (panel:GetTall() + 4))
     end
 end
@@ -60,16 +60,16 @@ function PANEL:Init()
     self.rightName:SetContentAlignment(6)
 
     timer.Simple(0, function()
-        if !IsValid(self) then return end
+        if not IsValid(self) then return end
 
         self.leftName:SetText(self.killer)
-        self.leftName:SetTextColor(!self.plyteam and ctcolor or tcolor)
+        self.leftName:SetTextColor(not self.plyteam and ctcolor or tcolor)
 
         self.centerSkull:SetText("☠")
         self.centerSkull:SetTextColor(color_white)
 
         self.rightName:SetText(self.victim)
-        self.rightName:SetTextColor(!self.victimteam and ctcolor or tcolor)
+        self.rightName:SetTextColor(not self.victimteam and ctcolor or tcolor)
     end)
 	sound.PlayFile("homigrad/vgui/deathnotice.wav", "", function() end)
 
@@ -89,7 +89,7 @@ end
 
 function PANEL:Close()
     self:AlphaTo(0, 0.3, 0, function()
-        if !IsValid(self) then return end
+        if not IsValid(self) then return end
 
         table.RemoveByValue(killfeedtbl, self)
         self:Remove()

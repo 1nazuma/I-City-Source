@@ -88,7 +88,7 @@ end
 
         for _,v in ipairs(Equipment) do
             local Equip = Entity(v)
-            if !IsValid(Equip) then continue end
+            if not IsValid(Equip) then continue end
             -- PrintTable(Equip.SlotOccupation)
             -- PrintTable(self.SlotOccupation)
             for slot, _ in pairs(Equip.SlotOccupation) do
@@ -106,17 +106,17 @@ end
 --\\ Use function
     function ENT:Use(entUser)
         local CanWear, Slot = self:CanWear(entUser) 
-        if !CanWear then entUser:GetEquipmentBySlot(Slot):Unwear(entUser) return end
+        if not CanWear then entUser:GetEquipmentBySlot(Slot):Unwear(entUser) return end
 
         self:Wear(entUser)
     end
 --//
 --\\ Wear Unwear functions
     function ENT:Wear(entUser, bDontChangeMaterials, noChange)
-        if !self.Respawned then -- I'M VERRY SORRY FOR THIS SILLY SHIT, BUT GMOD IS BULLSHIT I CAN'T REMOVE ENT FROM PLAYERS CLEANUP ACTUALY I CAN BUT IS MORE JANKY THAN THAT!!!
+        if not self.Respawned then -- I'M VERRY SORRY FOR THIS SILLY SHIT, BUT GMOD IS BULLSHIT I CAN'T REMOVE ENT FROM PLAYERS CLEANUP ACTUALY I CAN BUT IS MORE JANKY THAN THAT!!!
             local class = self:GetClass()
             local ent = ents.Create(class)
-            if !IsValid(ent) then return end
+            if not IsValid(ent) then return end
             ent.Respawned = true
             ent:Spawn()
             ent:Wear(entUser, bDontChangeMaterials, noChange)
@@ -125,7 +125,7 @@ end
             return
         end
 
-        if !noChange then
+        if not noChange then
             local Equipment = entUser:GetNetVar("zc_equipment", {})
             Equipment[#Equipment + 1] = self:EntIndex()
             entUser:SetNetVar("zc_equipment", Equipment)
@@ -141,10 +141,10 @@ end
 
         local fem = ThatPlyIsFemale(entUser)
         local data = fem and self.FeMale or self.Male
-        if !bDontChangeMaterials then
+        if not bDontChangeMaterials then
             for k,v in ipairs(data.HideSubMaterails) do
                 local mat = entUser:GetSubMaterialIdByName(v)
-                if !mat then continue end
+                if not mat then continue end
                 self.OldSubMaterials = self.OldSubMaterials or {}
                 self.OldSubMaterials[mat] = entUser:GetSubMaterial(mat)
 
@@ -181,7 +181,7 @@ end
 	end
 ---------------------------------------------------------------
     function ENT:Unwear(entUser, bDontChangeMaterials, noChange)
-        if !noChange then
+        if not noChange then
             local Equipment = entUser:GetNetVar("zc_equipment", {})
             table.RemoveByValue(Equipment, self:EntIndex())
             entUser:SetNetVar("zc_equipment", Equipment)
@@ -195,7 +195,7 @@ end
             self:OnUnwearNetVars(entUser)
         end
 
-        if !bDontChangeMaterials and self.OldSubMaterials then
+        if not bDontChangeMaterials and self.OldSubMaterials then
             for k,v in pairs(self.OldSubMaterials) do
                 entUser:SetSubMaterial(k,v)
                 local curchar = hg.GetCurrentCharacter(entUser)
@@ -217,10 +217,10 @@ end
         self:SetEquiped(false)
 
         timer.Simple(0,function()
-            if !IsValid(self) or !IsValid(entUser) then return end
+            if not IsValid(self) or not IsValid(entUser) then return end
             self:SetPos(entUser:IsPlayer() and hg.eyeTrace(entUser).StartPos or entUser:GetPos())
         end)
-        if !noChange then
+        if not noChange then
             local phys = self:GetPhysicsObject()
             if IsValid(phys) then
                 phys:Wake()
@@ -246,7 +246,7 @@ end
 
 --\\
     function ENT:OnRemove()
-        if !IsValid(self.WearOwner) then return end
+        if not IsValid(self.WearOwner) then return end
 
         self:Unwear(self.WearOwner)
     end
@@ -264,7 +264,7 @@ end
         if #Equipment < 1 then return end
         for i = 1, #Equipment do
             local Equip = Entity(Equipment[i])
-            if !IsValid(Equip) or !Equip.RenderOnBody then continue end
+            if not IsValid(Equip) or not Equip.RenderOnBody then continue end
             Equip:RenderOnBody(ent)
         end
     end)
@@ -278,7 +278,7 @@ end
 
         for i = 1, #Equipment do
             local Equip = Entity(Equipment[i])
-            if !IsValid(Equip) then continue end
+            if not IsValid(Equip) then continue end
             Equip:Unwear(ply, true, true)
             Equip:Wear(ragdoll, true, true)
         end
@@ -297,7 +297,7 @@ end
 
         for i = 1, #Equipment do
             local Equip = Entity(Equipment[i])
-            if !IsValid(Equip) then continue end
+            if not IsValid(Equip) then continue end
             Equip:Remove()
         end
     end)
@@ -319,13 +319,13 @@ end
 --\\ Equipment drop command
     if SERVER then
         concommand.Add("hg_drop_new_equipment", function(ply, cmd, args)
-            if !IsValid(ply) then return end
-            if !ply:Alive() or !ply.organism or ply.organism.otrub then return end
-            if !args[1] or !tonumber(args[1]) then return end
+            if not IsValid(ply) then return end
+            if not ply:Alive() or not ply.organism or ply.organism.otrub then return end
+            if not args[1] or not tonumber(args[1]) then return end
             local Equipment = ply:GetNetVar("zc_equipment", {})
             if not Equipment[tonumber(args[1])] then return end
             local Equip = Entity(Equipment[tonumber(args[1])])
-            if !IsValid(Equip) then return end
+            if not IsValid(Equip) then return end
 
             Equip:Unwear(ply)
         end)
@@ -335,9 +335,9 @@ end
         local ply = LocalPlayer()
         local organism = ply.organism or {}
 
-        if ply:Alive() and !organism.otrub then
+        if ply:Alive() and not organism.otrub then
             local Equipment = ply:GetNetVar("zc_equipment", {})
-            if !Equipment or #Equipment < 1 then return end
+            if not Equipment or #Equipment < 1 then return end
             local tbl = {function()
                 local commands = {}
                 for i = 1, #Equipment do

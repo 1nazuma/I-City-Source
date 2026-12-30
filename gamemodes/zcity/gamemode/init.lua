@@ -76,18 +76,18 @@ function zb:GetTeamSpawn(ply)
 
 	local team0spawns, team1spawns = CurrentRound():GetTeamSpawn()
 	
-	if !team0spawns or !next(team0spawns) then
+	if not team0spawns or not next(team0spawns) then
 		team0spawns = {zb:GetRandomSpawn()}
 	end
 
-	if !team1spawns or !next(team1spawns) then
+	if not team1spawns or not next(team1spawns) then
 		team1spawns = {zb:GetRandomSpawn()}
 	end
 
 	local pos
 	
 	if team_ == 0 then
-		if !zb.tspawn then
+		if not zb.tspawn then
 			zb.tspawn = table.Random(team0spawns)
 			pos = zb.tspawn
 		else
@@ -96,7 +96,7 @@ function zb:GetTeamSpawn(ply)
 
 		return pos
 	else
-		if !zb.ctspawn then
+		if not zb.ctspawn then
 			zb.ctspawn = table.Random(team1spawns)
 			pos = zb.ctspawn
 		else
@@ -112,7 +112,7 @@ function zb:GetTeamSpawn(ply)
 end
 
 local check_playerspawns = function(SpawnPos, ply, tolerance)
-	if !ply:Alive() then return true end
+	if not ply:Alive() then return true end
 	
 	local usedPos = ply:GetPos()
 
@@ -125,7 +125,7 @@ local check_playerspawns = function(SpawnPos, ply, tolerance)
 end
 
 function zb:GetRandomSpawn(target, spawns)
-	if !spawns or table.IsEmpty(spawns) then
+	if not spawns or table.IsEmpty(spawns) then
 		spawns = spawners
 	end
 	
@@ -297,14 +297,14 @@ hook.Add("SetupPlayerVisibility", "spectPVS", function(ply, viewent)
 
 	local entity = ply.chosenSpectEntity
 
-	if IsValid(entity) and !entity:TestPVS(ply) then
+	if IsValid(entity) and not entity:TestPVS(ply) then
 		AddOriginToPVS(entity:GetPos())
 	end
 end)
 
 hook.Add("PlayerDeathThink", "spectNetwork", function(ply)
 	if ply:Alive() then return end
-	//ply:Spectate(OBS_MODE_ROAMING)
+	-- ply:Spectate(OBS_MODE_ROAMING)
 
 	local ent = ply.chosenSpectEntity or player.GetAll()[1]
 	if IsValid(ply) then
@@ -381,7 +381,7 @@ hg.addbot = hg.addbot or false
 function GM:PlayerInitialSpawn(ply)
 	ply.initialspawn = true
 
-	if #player.GetAll() == 1 then
+	if player.GetCount() == 1 then
 		RunConsoleCommand("bot")
 		hg.addbot = true
 		zb:EndRound()
@@ -403,10 +403,10 @@ util.AddNetworkString("ZB_SpecMode")
 net.Receive("ZB_SpecMode",function(len,ply)
 	local bool = net.ReadBool()
 
-	local enable = !hook.Run("ZB_JoinSpectators", ply)
+	local enable = not hook.Run("ZB_JoinSpectators", ply)
 
-	if enable and bool and ply:Team() != TEAM_SPECTATOR then if ply:Alive() then ply:Kill() end ply:SetTeam(TEAM_SPECTATOR) PrintMessage(HUD_PRINTTALK,ply:Name().." joined the spectators.") 
-	elseif ply:Team() != 1 then
+	if enable and bool and ply:Team() ~= TEAM_SPECTATOR then if ply:Alive() then ply:Kill() end ply:SetTeam(TEAM_SPECTATOR) PrintMessage(HUD_PRINTTALK,ply:Name().." joined the spectators.") 
+	elseif ply:Team() ~= 1 then
 		ply:SetTeam(1) PrintMessage(HUD_PRINTTALK,ply:Name().." joined the players.")  
 	end
 end)
@@ -453,7 +453,7 @@ end
 local maps = {}
 
 hook.Add("PostCleanupMap","changelevel_generate",function()
-	if CurrentRound().name != "coop" then return end
+	if CurrentRound().name ~= "coop" then return end
 	local player_pos = getspawnpos()
     local dist = 0
     local map
@@ -495,7 +495,7 @@ end)
 
 function GM:EntityKeyValue( ent, key, value )
 
-	if ( ( ent:GetClass() == "trigger_changelevel" ) && ( key == "map" ) ) then
+	if ( ( ent:GetClass() == "trigger_changelevel" ) and ( key == "map" ) ) then
 		ent.map = value
 		ent:AddEFlags(2)
 		ent:AddFlags(2)
@@ -538,7 +538,7 @@ function GM:EntityKeyValue( ent, key, value )
 		ent:SetLagCompensated(true)
 	end
 
-	if ( ( ent:GetClass() == "npc_combine_s" ) && ( key == "additionalequipment" ) && ( value == "weapon_shotgun" ) ) then
+	if ( ( ent:GetClass() == "npc_combine_s" ) and ( key == "additionalequipment" ) and ( value == "weapon_shotgun" ) ) then
 	
 		ent:SetSkin( 1 )
 	
@@ -547,7 +547,7 @@ function GM:EntityKeyValue( ent, key, value )
 end
 
 hook.Add("CanProperty", "AntiExploit", function(ply, property, ent)
-	if(!ply:IsAdmin())then
+	if(not ply:IsAdmin())then
 		return false
 	end
 end)

@@ -20,7 +20,7 @@ end
 function ENT:Initialize()
 	self.HudHintMarkup = markup.Parse("<font=ZCity_Tiny>".. self.PrintName .."</font>\n<font=ZCity_SuperTiny><colour=125,125,125>".. self.HowToUseInstructions .."</colour></font>",450)
 	self.model = ClientsideModel(self.Model, RENDERGROUP_OPAQUE)
-	if !IsValid(self.model) then return end
+	if not IsValid(self.model) then return end
 	self.model:SetNoDraw(true)
 end
 

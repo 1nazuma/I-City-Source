@@ -133,7 +133,7 @@ end)
 
 local META = FindMetaTable("Player")
 function META:IsStimulated()
-	if !self:Alive() then return false end
+	if not self:Alive() then return false end
 
 	return hg.undernoradrenaline or false
 end

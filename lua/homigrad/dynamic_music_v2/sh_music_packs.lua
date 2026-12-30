@@ -101,12 +101,12 @@ AddTrack(
     function(ply)
         local intens = 0
         local org = ply.organism
-        if !org or !ply:Alive() then return 0 end
+        if not org or not ply:Alive() then return 0 end
         if org.adrenaline > 0.5 then
             intens = intens + 1
         end
         local vehicle = ply.GlideGetVehicle and ply:GlideGetVehicle() or ply:GetVehicle()
-        if !IsValid(vehicle) then return intens end
+        if not IsValid(vehicle) then return intens end
         if vehicle and vehicle:GetVelocity():Length() > 200 then
             intens = intens + 1
         end
@@ -219,7 +219,7 @@ AddTrack(
     function(ply)
         local intens = 0
         local org = ply.organism
-        if (!org or org.otrub) or !ply:Alive() then return -1 end
+        if (not org or org.otrub) or not ply:Alive() then return -1 end
         if org.fear > 0.1 then
             intens = intens + 1
         end
@@ -302,7 +302,7 @@ AddTrack(
     function(ply)
         local intens = 0
         local org = ply.organism
-        if (!org or org.otrub) or !ply:Alive() then return -1 end
+        if (not org or org.otrub) or not ply:Alive() then return -1 end
 
         if org.noradrenaline and org.noradrenaline > 0 then
             local timediff = SysTime() - hg.noradrenalineStartTime
@@ -390,7 +390,7 @@ AddTrack(
     function(ply)
         local intens = 0
         local org = ply.organism
-        if (!org or org.otrub) or !ply:Alive() then return -1 end
+        if (not org or org.otrub) or not ply:Alive() then return -1 end
         
         return 2
     end,
@@ -429,7 +429,7 @@ AddTrack(
     function(ply)
         local intens = 0
         local org = ply.organism
-        if (!org or org.otrub) or !ply:Alive() then return -1 end
+        if (not org or org.otrub) or not ply:Alive() then return -1 end
         if org.fear > 0 then
             intens = 4
         end
@@ -439,7 +439,7 @@ AddTrack(
                 intens = 1
             end
 
-            if IsValid(ply:GetActiveWeapon()) and ishgweapon(ply:GetActiveWeapon()) and ply:GetActiveWeapon():Clip1() < (ply:GetActiveWeapon():GetMaxClip1() / 6) or !ishgweapon(ply:GetActiveWeapon()) then
+            if IsValid(ply:GetActiveWeapon()) and ishgweapon(ply:GetActiveWeapon()) and ply:GetActiveWeapon():Clip1() < (ply:GetActiveWeapon():GetMaxClip1() / 6) or not ishgweapon(ply:GetActiveWeapon()) then
                 intens = 2
             end
         end

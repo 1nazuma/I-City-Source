@@ -44,7 +44,7 @@ function SWEP:Animation()
 		end
 	end
 
-	if (not IsValid(owner)) or !owner.GetActiveWeapon or (owner:GetActiveWeapon() ~= self) then return end
+	if (not IsValid(owner)) or not owner.GetActiveWeapon or (owner:GetActiveWeapon() ~= self) then return end
 
 	self.dtimeanim = SysTime()
 
@@ -144,7 +144,7 @@ function SWEP:AnimHold()
 	local ply = self:GetOwner()
 	
 	if not self.attachments then return end
-	//self.holdtype = self.attachments.grip and #self.attachments.grip ~= 0 and hg.attachments.grip[self.attachments.grip[1]].holdtype or self.HoldType
+	-- self.holdtype = self.attachments.grip and #self.attachments.grip ~= 0 and hg.attachments.grip[self.attachments.grip[1]].holdtype or self.HoldType
 	self.holdtype = self.HoldType
 	--self.holdtype = self.holster and (self.holster - CurTime()) / (self.CooldownHolster / self.Ergonomics) < 0.5 and "normal" or self.holdtype
 	self.holdtype = ((self.deploy and (self.deploy - CurTime()) / (self.CooldownDeploy / self.Ergonomics) > 0.5)) and "normal" or self.holdtype
@@ -199,7 +199,7 @@ function SWEP:AnimZoom()
 	angZoom1[1] = self:IsZoom() and (-angZoom1[1] * 50) or 0
 	angZoom1[1] = self:IsZoom() and math.Clamp(angZoom1[1],-20,20) or 0
 	
-	if !angZoom1:IsEqualTol(angle_zero, 0.01) then
+	if not angZoom1:IsEqualTol(angle_zero, 0.01) then
 		self:BoneSet("head", vecZero, angZoom1, "aiming", 0.1)
 	end
 end
@@ -239,24 +239,24 @@ function SWEP:CloseAnim(dtime)
 	--do return end
 	if not self.attachments then return end
 	local owner = self:GetOwner()
-	if !owner:IsPlayer() then self.lerpaddcloseanim = 0 return 0 end
+	if not owner:IsPlayer() then self.lerpaddcloseanim = 0 return 0 end
 	if owner:InVehicle() then self.lerpaddcloseanim = 0 return 0 end
 	if owner:IsNPC() then self.lerpaddcloseanim = 0 return 0 end
 	if owner.suiciding then self.lerpaddcloseanim = 0 return 0 end
 	
-	//local desiredPos, desiredAng = self:PosAngChanges(owner, nil, nil, true, true)
+	-- local desiredPos, desiredAng = self:PosAngChanges(owner, nil, nil, true, true)
 	
-	//if not desiredPos or not desiredAng then return end
+	-- if not desiredPos or not desiredAng then return end
 
-	//desiredAng = owner:EyeAngles()
+	-- desiredAng = owner:EyeAngles()
 
-	//local newPos, newAng = LocalToWorld(self.WorldPos, self.WorldAng, desiredPos, desiredAng)
-	//newAng:RotateAroundAxis(newAng:Forward(),180)
+	-- local newPos, newAng = LocalToWorld(self.WorldPos, self.WorldAng, desiredPos, desiredAng)
+	-- newAng:RotateAroundAxis(newAng:Forward(),180)
 	
 	--print(desiredAng)
 	local _, pos, ang = self:GetTrace(nil, nil, nil, true, true)
 	
-	if !ang or !pos or !self.fuckingfuckangle then return 0 end
+	if not ang or not pos or not self.fuckingfuckangle then return 0 end
 	
 	local mat = Matrix()
 	--mat:SetTranslation(self.CloseAnimAddVec)
@@ -350,9 +350,9 @@ hook.Add("Bones", "homigrad-lean-bone", function(ply, dtime)
 	
 	local mul = ply.weightmul ^ 2
 	local ragdollcombat = hg.RagdollCombatInUse(ply)
-	local isragdoll = IsValid(ply.FakeRagdoll) and !IsValid(ply:GetNWEntity("FakeRagdollOld"))
-	local left = ((isragdoll and !ragdollcombat and hg.KeyDown(ply, IN_MOVERIGHT)) or hg.KeyDown(ply, IN_ALT2)) and not hg.KeyDown(ply, IN_ALT1)
-	local right = ((isragdoll and !ragdollcombat and hg.KeyDown(ply, IN_MOVELEFT)) or hg.KeyDown(ply, IN_ALT1)) and not hg.KeyDown(ply, IN_ALT2)
+	local isragdoll = IsValid(ply.FakeRagdoll) and not IsValid(ply:GetNWEntity("FakeRagdollOld"))
+	local left = ((isragdoll and not ragdollcombat and hg.KeyDown(ply, IN_MOVERIGHT)) or hg.KeyDown(ply, IN_ALT2)) and not hg.KeyDown(ply, IN_ALT1)
+	local right = ((isragdoll and not ragdollcombat and hg.KeyDown(ply, IN_MOVELEFT)) or hg.KeyDown(ply, IN_ALT1)) and not hg.KeyDown(ply, IN_ALT2)
 
 	ply.lean = Lerp(
 		hg.lerpFrameTime( ( left or right ) and 0.045 * ply:GetNetVar("leanSpeedMul",1) or 0.075, dtime * game.GetTimeScale()), 
@@ -360,7 +360,7 @@ hook.Add("Bones", "homigrad-lean-bone", function(ply, dtime)
 		hg.IsLocal(ply) and ( (left and right and 0) or (left and 1.3) or (right and -1.3) or 0) or ply:GetNWFloat("PlayerLean", 0)
 	)
 
-	if SERVER and !IsValid(ply.FakeRagdoll) then
+	if SERVER and not IsValid(ply.FakeRagdoll) then
 		ply.takeOldLeanStamina = ply.takeOldLeanStamina or 0
 		local leanStamina = math.Round(ply.lean,2)
 
@@ -368,10 +368,10 @@ hook.Add("Bones", "homigrad-lean-bone", function(ply, dtime)
 			ply.organism.stamina.subadd = 0.85 * math.max(ply.organism.stamina[1]/ply.organism.stamina.range,0.85)
 		end
 
-		if ply.takeOldLeanStamina != leanStamina then
-			//ply:SetNetVar("leanSpeedMul", ply.organism.stamina[1]/ply.organism.stamina.range)
+		if ply.takeOldLeanStamina ~= leanStamina then
+			-- ply:SetNetVar("leanSpeedMul", ply.organism.stamina[1]/ply.organism.stamina.range)
 		end
-		if (!ply.SetPlayerLeanCD or ply.SetPlayerLeanCD < CurTime()) and ply.lean != ply:GetNWFloat("PlayerLean",0) then
+		if (not ply.SetPlayerLeanCD or ply.SetPlayerLeanCD < CurTime()) and ply.lean ~= ply:GetNWFloat("PlayerLean",0) then
 			ply:SetNWFloat("PlayerLean",ply.lean)
 			ply.SetPlayerLeanCD = CurTime() + 0.15
 		end

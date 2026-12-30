@@ -69,7 +69,7 @@ end
 --\\Common Function Overrides
 local function scrape_blood(self, trace, len, len_before)
 	if(SERVER)then
-		if(trace and !trace.HitSky)then
+		if(trace and not trace.HitSky)then
 			if(trace.Entity.organism)then
 				local hit_organism = trace.Entity.organism
 				hit_organism.pain = (hit_organism.pain or 0) + 60
@@ -159,7 +159,7 @@ end
 
 local function onstopped_silk(self, last_unsure_penetration_pos, reason, trace)
 	if(SERVER)then
-		if(!trace or !trace.HitSky)then
+		if(not trace or not trace.HitSky)then
 			local normal = self.Vel:GetNormalized()
 			local projectile = ents.Create(self.FunctionInfo.Ent)
 			projectile:SetPos(self.Pos)
@@ -176,7 +176,7 @@ end
 
 local function arrow_hit(self, last_unsure_penetration_pos, reason, trace)
 	if(SERVER)then
-		if(!trace or !trace.HitSky)then
+		if(not trace or not trace.HitSky)then
 			local normal = -self.Vel:GetNormalized()
 			local projectile = ents.Create(self.FunctionInfo.Ent)
 			projectile:SetPos(self.Pos)
@@ -222,7 +222,7 @@ APScheduledExplosions = APScheduledExplosions or {}
 hook.Add("Think", "APScheduledExplosions", function()	--; AimPoint Mr.Point
 	if next(APScheduledExplosions) == nil then return end
 	for id, coroutine_example in pairs(APScheduledExplosions) do
-		if(!coroutine.resume(coroutine_example))then
+		if(not coroutine.resume(coroutine_example))then
 			APScheduledExplosions[id] = nil
 		end
 	end
@@ -253,7 +253,7 @@ end
 
 local function onstopped_explosive(self, last_unsure_penetration_pos, reason, trace)
 	if(SERVER)then
-		if(!trace or !trace.HitSky)then
+		if(not trace or not trace.HitSky)then
 			local attacker = self.Shooter
 			local pos = self.Pos - self.Vel:GetNormalized() * 2
 			local vec_cone = Vector(0, 0, 0)
@@ -1140,7 +1140,7 @@ hg.ammotypes = {
 			ShellColor = Color(255,185,0)
 		}
 	},
-	["20/70gauge"] = { //потом другие добавлю
+	["20/70gauge"] = { -- потом другие добавлю
 		name = "20/70 gauge",
 		allowed = true,
 		--dmgtype = DMG_BUCKSHOT,
@@ -3306,7 +3306,7 @@ local function addAmmoTypes()
 	for name, tbl in pairs(ammotypes) do
 		game.AddAmmoType(tbl)
 		
-		if(!tbl.noentity)then
+		if(not tbl.noentity)then
 			if CLIENT then language.Add(tbl.name .. "_ammo", tbl.name) end
 			local ammoent = {}
 			ammoent.Base = "ammo_base"
@@ -3382,9 +3382,9 @@ if CLIENT then
 		surface.DrawTexturedRect( 0, 0, w, h )
 	end
 
-    function AmmoMenu(ply)
+    local function AmmoMenu(ply)
         local ammodrop = 0
-        if !ply:Alive() then return end
+        if not ply:Alive() then return end
         local Frame = vgui.Create( "ZFrame" )
         Frame:SetTitle( "" ) -- "Ammunition"
         Frame:SetSize( 200,300 )
@@ -3485,9 +3485,9 @@ if SERVER then
     util.AddNetworkString( "drop_ammo" )
 
     net.Receive( "drop_ammo", function( len, ply )
-        if !IsValid(ply) then return end
-        if !ply:Alive() then return end
-        if !ply.organism or ply.organism.otrub or !ply.organism.canmove then return end
+        if not IsValid(ply) then return end
+        if not ply:Alive() then return end
+        if not ply.organism or ply.organism.otrub or not ply.organism.canmove then return end
 
         if ply.nextDrop and ply.nextDrop > CurTime() then return end
         ply.nextDrop = CurTime() + 0.5

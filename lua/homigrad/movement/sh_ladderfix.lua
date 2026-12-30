@@ -12,9 +12,9 @@ local hullmult = Vector(1, 1, 0)
 local function onladder(tab, ply)
 	local tr = util.TraceHull(tab, ply)
 	tab.mask = bit.bxor(tab.mask, CONTENTS_PLAYERCLIP)
-	if bit.band(tr.Contents, CONTENTS_LADDER) != 0 then return true end
+	if bit.band(tr.Contents, CONTENTS_LADDER) ~= 0 then return true end
 	local sd = util.GetSurfaceData(tr.SurfaceProps)
-	if IsValid(sd) and sd.climbable != 0 then return true end
+	if IsValid(sd) and sd.climbable ~= 0 then return true end
 
 	return false
 end
@@ -30,7 +30,7 @@ hook.Add("Move", "hg_fixladders", function(ply, mv)
 		end
 	end
 
- 	if getMT(ply) != MOVETYPE_WALK then return end
+ 	if getMT(ply) ~= MOVETYPE_WALK then return end
 	if ply:OnGround() then return end
 	local velo = getVel(mv)
 	if velo:Length2DSqr() == 0 then return end
@@ -50,13 +50,13 @@ hook.Add("Move", "hg_fixladders", function(ply, mv)
 	trable.mins, trable.maxs = mins, maxs
 
 	local trace = util.TraceHull(trable, ply)
-	if (trace.Fraction != 1) then return end
+	if (trace.Fraction ~= 1) then return end
 
 	trable.start = origin - grabhdelta
 	trable.endpos = origin - (wishdir * grabdist)
 	trace = util.TraceHull(trable, ply)
 
-	if trace.Fraction != 1 and onladder(trable, ply) and trace.HitNormal.z != 1 then
+	if trace.Fraction ~= 1 and onladder(trable, ply) and trace.HitNormal.z ~= 1 then
 		ply:SetMoveType(MOVETYPE_LADDER)
 		ply:SetSaveValue("m_vecLadderNormal", trace.HitNormal)
 		trable.mask = MASK_PLAYERSOLID

@@ -40,7 +40,7 @@ for i, tbl in ipairs(friendlytable) do
 end
 
 function MODE.GuiltCheck(Attacker, Victim, add, harm, amt)
-    if !hg.FriendlyClasses[Attacker.PlayerClassName] or !hg.FriendlyClasses[Attacker.PlayerClassName][Victim.PlayerClassName] then return 0, false end
+    if not hg.FriendlyClasses[Attacker.PlayerClassName] or not hg.FriendlyClasses[Attacker.PlayerClassName][Victim.PlayerClassName] then return 0, false end
 	
     return 1.5, true
 end
@@ -263,7 +263,7 @@ local function getspawnpos(i)
         end
 
         for k, v in pairs(tbl) do
-            if hasMasterSpawn and !v:HasSpawnFlags(1) then continue end
+            if hasMasterSpawn and not v:HasSpawnFlags(1) then continue end
             tab[#tab + 1] = v:GetPos()
         end
     end

@@ -67,7 +67,7 @@ net.Receive("HMCD_RoundStart",function()
 	lply.Profession = net.ReadString()
 	--//
 
-	if(MODE.RoleChooseRoundTypes[MODE.Type] and !screen_time_is_default)then
+	if(MODE.RoleChooseRoundTypes[MODE.Type] and not screen_time_is_default)then
 		MODE.DynamicFadeScreenEndTime = CurTime() + MODE.RoleChooseRoundStartTime
 	else
 		MODE.DynamicFadeScreenEndTime = CurTime() + MODE.DefaultRoundStartTime
@@ -99,7 +99,7 @@ local hg_font = ConVarExists("hg_font") and GetConVar("hg_font") or CreateClient
 local font = function() -- hg_coolvetica:GetBool() and "Coolvetica" or "Bahnschrift"
     local usefont = "Bahnschrift"
 
-    if hg_font:GetString() != "" then
+    if hg_font:GetString() ~= "" then
         usefont = hg_font:GetString()
     end
 
@@ -298,13 +298,13 @@ function MODE:HUDPaint()
 
 	-- local ColorRole = ( lply.isTraitor and MODE.TypeObjectives[MODE.Type].traitor.color1 ) or ( lply.isGunner and MODE.TypeObjectives[MODE.Type].gunner.color1 ) or MODE.TypeObjectives[MODE.Type].innocent.color1
 	-- ColorRole.a = 255 * fade
-	if(lply.SubRole and lply.SubRole != "")then
+	if(lply.SubRole and lply.SubRole ~= "")then
 		cur_y = cur_y + ScreenScale(20)
 
 		draw.SimpleText("" .. ((MODE.SubRoles[lply.SubRole] and MODE.SubRoles[lply.SubRole].Name or lply.SubRole) or lply.SubRole), "ZB_HomicideMediumLarge", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
-	if(!lply.MainTraitor and lply.isTraitor)then
+	if(not lply.MainTraitor and lply.isTraitor)then
 		cur_y = cur_y + ScreenScale(20)
 
 		draw.SimpleText("Assistant", "ZB_HomicideMedium", sw * 0.5, cur_y, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -340,7 +340,7 @@ function MODE:HUDPaint()
 		end
 	end
 
-	if(lply.Profession and lply.Profession != "")then
+	if(lply.Profession and lply.Profession ~= "")then
 		cur_y = cur_y + ScreenScale(20)
 
 		draw.SimpleText("Occupation: " .. ((MODE.Professions[lply.Profession] and MODE.Professions[lply.Profession].Name or lply.Profession) or lply.Profession), "ZB_HomicideMedium", sw * 0.5, cur_y, color_role_innocent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -354,18 +354,18 @@ function MODE:HUDPaint()
 
 	local Objective = ( lply.isTraitor and MODE.TypeObjectives[MODE.Type].traitor.objective ) or ( lply.isGunner and MODE.TypeObjectives[MODE.Type].gunner.objective ) or MODE.TypeObjectives[MODE.Type].innocent.objective
 
-	if(lply.SubRole and lply.SubRole != "")then
+	if(lply.SubRole and lply.SubRole ~= "")then
 		if(MODE.SubRoles[lply.SubRole] and MODE.SubRoles[lply.SubRole].Objective)then
 			Objective = MODE.SubRoles[lply.SubRole].Objective
 		end
 	end
 
-	if(!lply.MainTraitor and lply.isTraitor)then
+	if(not lply.MainTraitor and lply.isTraitor)then
 		Objective = "You are equipped with nothing. Help other traitors win."
 	end
 
 	--; WARNING Traitor's objective is not lined up with SubRole's
-	if(!MODE.RoleEndedChosingState)then
+	if(not MODE.RoleEndedChosingState)then
 		Objective = "Round is starting..."
 	end
 
@@ -441,15 +441,14 @@ if IsValid(hmcdEndMenu) then
 end
 
 CreateEndMenu = function(traitor)
-	if IsValid(hmcdEndMenu) then
-		hmcdEndMenu:Remove()
-		hmcdEndMenu = nil
-	end
+	zb.CloseRoundEndMenu()
 
 	Dynamic = 0
 	hmcdEndMenu = vgui.Create("ZFrame")
 
-	if !IsValid(hmcdEndMenu) then return end
+	if not IsValid(hmcdEndMenu) then return end
+
+	zb.RoundEndMenu = hmcdEndMenu
 
 	local players = {}
 
@@ -457,8 +456,7 @@ CreateEndMenu = function(traitor)
 	local traitorNick = IsValid(traitor) and traitor:Nick() or "unknown"
 
 	for i, ply in player.Iterator() do
-		if ply:Team() == TEAM_SPECTATOR then continue end
-		if !IsValid(ply) then return end
+		if not IsValid(ply) or ply:Team() == TEAM_SPECTATOR then continue end
 		
 		players[#players + 1] = {
 			nick = ply:Nick(),
@@ -529,7 +527,7 @@ CreateEndMenu = function(traitor)
 
 		but.Paint = function(self,w,h)
 			local col1 = (info.isTraitor and colRed) or (info.alive and colBlue) or colGray
-			local col2 = info.isTraitor and (info.alive and colRedUp or colSpect1) or ((info.alive and !info.incapacitated) and colBlueUp) or colSpect1
+			local col2 = info.isTraitor and (info.alive and colRedUp or colSpect1) or ((info.alive and not info.incapacitated) and colBlueUp) or colSpect1
 			local name = info.nick
 			surface.SetDrawColor(col1.r, col1.g, col1.b, col1.a)
 			surface.DrawRect(0, 0, w, h)
@@ -554,7 +552,7 @@ CreateEndMenu = function(traitor)
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
 			local lengthX, lengthY = surface.GetTextSize(info.name)
 			surface.SetTextPos(15, h / 2 - lengthY / 2)
-			surface.DrawText(info.name .. ((!info.alive and " - died") or (info.incapacitated and " - incapacitated") or ""))
+			surface.DrawText(info.name .. ((not info.alive and " - died") or (info.incapacitated and " - incapacitated") or ""))
 
 			surface.SetFont("ZB_InterfaceMediumLarge")
 			surface.SetTextColor(col.r, col.g, col.b, col.a)
@@ -575,10 +573,7 @@ CreateEndMenu = function(traitor)
 end
 
 function MODE:RoundStart()
-	-- if IsValid(hmcdEndMenu) then
-	-- 	hmcdEndMenu:Remove()
-	-- 	hmcdEndMenu = nil
-	-- end
+	zb.CloseRoundEndMenu()
 end
 
 --\\
@@ -597,7 +592,7 @@ function hg.SelectPlayerRole(role, mode)
 	end
 
 	if(MODE.RoleChooseRoundTypes[mode])then
-			//VGUI_HMCD_RolePanelList:Center()
+			-- VGUI_HMCD_RolePanelList:Center()
 		VGUI_HMCD_RolePanelList = vgui.Create("HMCD_RolePanelList")
 		VGUI_HMCD_RolePanelList.RolesIDsList = MODE.RoleChooseRoundTypes[mode][role]	--; WARNING TCP Reroute
 		VGUI_HMCD_RolePanelList.Mode = mode

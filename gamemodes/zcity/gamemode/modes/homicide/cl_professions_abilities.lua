@@ -131,7 +131,7 @@ end)
 
 hook.Add("Think", "HMCD_Professions_Abilities", function()
 	if(MODE.CoroutineFootStepsArrangement)then
-		if(!coroutine.resume(MODE.CoroutineFootStepsArrangement))then
+		if(not coroutine.resume(MODE.CoroutineFootStepsArrangement))then
 			MODE.CoroutineFootStepsArrangement = nil
 			MODE.NextFootStepsArrangementTime = CurTime() + MODE.FootStepsArrangementTimeCD
 		end
@@ -191,7 +191,7 @@ hook.Add("radialOptions", "EngineerCraft", function()
 		local have_bottle = ply:HasWeapon("weapon_hg_bottle")
 		
 		for i, ent in ipairs(ents.FindInSphere(ply:GetPos(), 64)) do
-			if hg.gas_models[ent:GetModel()] and !ent:GetNWBool("EmptyBarrel", false) then
+			if hg.gas_models[ent:GetModel()] and not ent:GetNWBool("EmptyBarrel", false) then
 				have_barrel_nearby = true
 				break
 			end

@@ -470,7 +470,7 @@ end
 
 -- ДЕКА КАК ТЫ ТАК СМОГ СДЕЛАТЬ, ЧТО ОНО СРЕТ БЕЗ ОСТНАОВКИ МНЕ ПРИНТОМ, ЧТО РТВ СОСТОИТСЯ, ГДЕ ТЫ НАСРАЛ 
 function zb.CheckRTVVotes(needPrint)
-    local votesNeeded = math.ceil(#player.GetAll() / 2)
+    local votesNeeded = math.ceil(player.GetCount() / 2)
     local votes = table.Count(rtvVotes)
     
     if votes >= votesNeeded then
@@ -498,7 +498,7 @@ local function rtv(ply, args)
         rtvVotes[steamID] = nil
         ply:ChatPrint("You canceled your vote for map change.")
         
-        local votesNeeded = math.ceil(#player.GetAll() / 2)
+        local votesNeeded = math.ceil(player.GetCount() / 2)
         local votes = table.Count(rtvVotes)
         local remaining = votesNeeded - votes
         
@@ -515,7 +515,7 @@ local function rtv(ply, args)
         rtvTimeout = true
         timer.Create("RTVTimeout", 1800, 1, function()
             if table.Count(rtvVotes) > 0 then
-                for _, v in pairs(player.GetAll()) do
+                for _, v in player.Iterator() do
                     v:ChatPrint("Map change votes have been reset due to timeout (30 minutes).")
                 end
                 zb.ClearRTVVotes()
@@ -525,12 +525,12 @@ local function rtv(ply, args)
 	
     rtvVotes[steamID] = true
     
-    local votesNeeded = math.ceil(#player.GetAll() / 2)
+    local votesNeeded = math.ceil(player.GetCount() / 2)
     local votes = table.Count(rtvVotes)
     local remaining = votesNeeded - votes
     
     for _, v in player.Iterator() do
-        if remaining != 0 then
+        if remaining ~= 0 then
             v:ChatPrint(
                 ply:Nick() .. " voted for map change. " .. 
                 remaining .. " more votes needed. Type !rtv again to cancel your vote."

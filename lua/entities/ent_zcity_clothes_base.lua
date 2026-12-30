@@ -38,7 +38,7 @@ ENT.NameAng = Angle(0,-90,0)
     function ENT:RenderOnBody(entDrawOn)
         local fem = ThatPlyIsFemale(entDrawOn)
 
-        if !IsValid(self.renderModel) then
+        if not IsValid(self.renderModel) then
             local data = fem and self.FeMale or self.Male
             self.renderModel = ClientsideModel(data.Model, RENDERGROUP_BOTH)
 
@@ -52,7 +52,7 @@ ENT.NameAng = Angle(0,-90,0)
             if data.ModelSubMaterials then
                 for k,v in pairs(data.ModelSubMaterials) do
                     local id = isnumber(k) and k or model:GetSubMaterialIdByName(k)
-                    if !id then continue end
+                    if not id then continue end
                     model:SetSubMaterial(id, v)
                 end
             end
@@ -72,7 +72,7 @@ ENT.NameAng = Angle(0,-90,0)
             model:SetFlexWeight(model:GetFlexIDByName(mdl),1)
         end
 
-        if model:GetParent() != entDrawOn then model:SetParent(entDrawOn) end
+        if model:GetParent() ~= entDrawOn then model:SetParent(entDrawOn) end
 
         model:DrawModel()
     end
@@ -85,8 +85,8 @@ ENT.NameAng = Angle(0,-90,0)
 
         for i = 1, #Equipment do
             local Equip = Entity(Equipment[i])
-            if !IsValid(Equip) then continue end
-            if !Equip.WarmSave then continue end
+            if not IsValid(Equip) then continue end
+            if not Equip.WarmSave then continue end
             MaxWarmMul = MaxWarmMul + (Equip.WarmSave / 1.5)
             changeRate = changeRate * math.max(1 - Equip.WarmSave, 0.1)
             --warmLoseMul = warmLoseMul * math.max(1 - Equip.WarmSave / 2.5, 0.1)

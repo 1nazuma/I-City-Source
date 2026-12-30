@@ -20,11 +20,11 @@ if CLIENT then
 
 	local adminShow = ConVarExists("zb_admin_show_voicechat") and GetConVar("zb_admin_show_voicechat") or CreateClientConVar("zb_admin_show_voicechat","0",false,false,"Show voicechat panels for admins",0,1)
 	hook.Add("PlayerStartVoice","RemoveVoicePanles",function(ply)
-		if !IsValid(ply) then return end
+		if not IsValid(ply) then return end
 		local lply = LocalPlayer()
 		if IsValid(lply) and lply:IsAdmin() and adminShow:GetBool() then return end
 
-		local other_alive = (ply:Alive() and LocalPlayer() != ply) or (ply.organism and (ply.organism.otrub or (ply.organism.brain and ply.organism.brain > 0.05)))
+		local other_alive = (ply:Alive() and LocalPlayer() ~= ply) or (ply.organism and (ply.organism.otrub or (ply.organism.brain and ply.organism.brain > 0.05)))
 
 		return other_alive or nil
 	end)
@@ -42,7 +42,7 @@ if CLIENT then
 	end)
 
 	hook.Add("OnShowZCityPause", "ZChat", function()
-		if !hg.chat:GetActive() then return end
+		if not hg.chat:GetActive() then return end
 		hg.chat:SetActive(false)
 
 		return false
@@ -64,7 +64,7 @@ if CLIENT then
 		CHAT_SPEAKER = speaker
 
 		local supressed = hook.Run("OnPlayerChat", speaker, text, false, speaker:Alive(), bWhisper)
-		if !supressed then
+		if not supressed then
 			chat.AddText(speaker, ": ", text)
 		end
 
@@ -97,7 +97,7 @@ if CLIENT then
 			elseif (isentity(v) and v:IsPlayer()) then
 				text[#text + 1] = team.GetColor(v:Team())
 				text[#text + 1] = v:Name()
-			elseif (type(v) != "IMaterial") then
+			elseif (type(v) ~= "IMaterial") then
 				text[#text + 1] = tostring(v)
 			end
 		end
@@ -173,7 +173,7 @@ if CLIENT then
 	LoadFonts()
 
 	hook.Add("ModifyMessageBuffer", "ChatFont", function(buffer, speaker)
-		if !IsValid(speaker) or !speaker:IsPlayer() then return end
+		if not IsValid(speaker) or not speaker:IsPlayer() then return end
 
 		if speaker:IsBerserk() then
 			buffer[#buffer + 1] = "<font=BerserkChatFont>"
@@ -201,7 +201,7 @@ if CLIENT then
 	local ghost = Color(118, 159, 255)
 	local dead = Color(255, 0, 0)
 	hook.Add("OnPlayerChat", "ZChatDead", function(ply, text, bTeam, bDead, bWhisper)
-		if ( ply:IsPlayer() and !ply:Alive() ) then
+		if ( ply:IsPlayer() and not ply:Alive() ) then
 			chat.AddText( dead, "*DEAD* ", ghost, ply:Nick(), ghost, ": "..text )
 			return true
 		end
@@ -228,8 +228,8 @@ else
 
 	hook.Add("PlayerSay", "ZChat", function(ply, text)
  		local txtTbl = {text}
-		hook.Run("HG_PlayerSay", ply, txtTbl, text) // our shit gets called later
-		text = isstring(txtTbl[1]) and txtTbl[1] or text // checks to see if shit hits the ceiling
+		hook.Run("HG_PlayerSay", ply, txtTbl, text) -- our shit gets called later
+		text = isstring(txtTbl[1]) and txtTbl[1] or text -- checks to see if shit hits the ceiling
 
 		if text == "" then return end
 
@@ -241,7 +241,7 @@ else
 		-- local checkdist = ply.ChatWhisper and 128 * 128 or 1024 * 1024
 		for i, plya in player.Iterator() do
 			if plya:Alive() and plya.organism and plya.organism.otrub then continue end
-			if plya:Alive() and !ply:Alive() then continue end
+			if plya:Alive() and not ply:Alive() then continue end
 
 			if (hook.Run("PlayerCanSeePlayersChat", text, false, plya, ply)) then
 				rf:AddPlayer(plya)

@@ -62,7 +62,7 @@ net.Receive("HMCD_UpdateChemicalResistance", function(len, ply)
 		LocalPlayer().PassiveAbility_VGUI_ChemicalAccumulation = {}
 	end
 	
-	while chemical_name != "" do
+	while chemical_name ~= "" do
 		local amt = net.ReadUInt(MODE.NetSize_ChemicalResistanceBits)
 		
 		hg.Chemicals.Set(LocalPlayer(), chemical_name, amt)

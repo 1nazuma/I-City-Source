@@ -24,20 +24,20 @@ local function DrawFirstPersonHelmet(ply, strModel, vecAdjust, fFov, setMat)
 	local mdl = ply.FirstPersonHelmetModel
 	local mdl2 = ply.FirstPersonHelmetModel2
 
-	if mdl:GetModel() != strModel then
+	if mdl:GetModel() ~= strModel then
 		mdl:SetModel(strModel)
 	end
 
-	if mdl2:GetModel() != strModel then
+	if mdl2:GetModel() ~= strModel then
 		mdl2:SetModel(strModel)
 	end
 	
-	if setMat and !mdl.matseted1 then
+	if setMat and not mdl.matseted1 then
 		mdl:SetSubMaterial(0,setMat)
 		mdl.matseted = false
 		mdl.matseted1 = true
 		--print('huy')
-	elseif !setMat and !mdl.matseted then
+	elseif not setMat and not mdl.matseted then
 		--print("huy")
 		mdl:SetSubMaterial(0,nil)
 		mdl.matseted = true
@@ -837,7 +837,7 @@ local function initArmor()
 			armor.name = armorkey
 			armor.Category = "ZCity Armor"
 			armor.Spawnable = true
-			if armorData.Spawnable != nil then
+			if armorData.Spawnable ~= nil then
 				armor.Spawnable = false
 			end
 			if armorData.AdminOnly then

@@ -172,7 +172,7 @@ hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, har
     hook.Run("HarmDone", Attacker, Victim, amt)
 
     if newharm >= maxharm and oldharmdone < newharm then
-        //Attacker:AddFrags(1) -- better make it a system that counts kills and gives frags at the end of the round
+        -- Attacker:AddFrags(1) -- better make it a system that counts kills and gives frags at the end of the round
     end
 
     Victim = hg.GetCurrentCharacter(Victim) or Victim
@@ -189,18 +189,18 @@ hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, har
     
     Attacker.LastAttacked = CurTime()
 
-    if Victim.isTraitor and !Attacker.isTraitor and rnd.name == "hmcd" and !zb.IsForce(Attacker) then return end
-    if Attacker.isTraitor and !Victim.isTraitor and rnd.name == "hmcd" then return end
+    if Victim.isTraitor and not Attacker.isTraitor and rnd.name == "hmcd" and not zb.IsForce(Attacker) then return end
+    if Attacker.isTraitor and not Victim.isTraitor and rnd.name == "hmcd" then return end
     
-    if rnd.name != "hmcd" and (Attacker.Team and Victim.Team and attackerTeam ~= Victim:Team()) then return end
-    if zb.ROUND_STATE != 1 and (rnd.name != "cstrike" or !zb.RoundsLeft) then return end
-    if Victim.Guilt and Victim.Guilt > 1 and !zb.IsForce(Attacker) then return end
+    if rnd.name ~= "hmcd" and (Attacker.Team and Victim.Team and attackerTeam ~= Victim:Team()) then return end
+    if zb.ROUND_STATE ~= 1 and (rnd.name ~= "cstrike" or not zb.RoundsLeft) then return end
+    if Victim.Guilt and Victim.Guilt > 1 and not zb.IsForce(Attacker) then return end
     if Attacker:IsBerserk() then return end
 
     local victimWep = Victim:IsPlayer() and IsValid(Victim:GetActiveWeapon()) and Victim:GetActiveWeapon()
     
     if newharm >= maxharm and oldharmdone < newharm then
-        //Attacker:AddFrags(-1)
+        -- Attacker:AddFrags(-1)
     end
     
     amt = amt * 1
@@ -287,7 +287,7 @@ end -- i dont think it should matter if he looks at you or not. just drop your w
 function zb.ForcesAttackedInnocent(self, Victim)
     local victimWep = Victim:IsPlayer() and IsValid(Victim:GetActiveWeapon()) and Victim:GetActiveWeapon()
 
-    return 1 * ((!Victim.LastAttacked or (Victim.LastAttacked + 10 > CurTime())) and 0 or 1) + 1 * (Victim:IsPlayer() and ((IsLookingAt(Victim, self:EyePos()) and (victimWep and (ishgweapon(victimWep) or ((victimWep:GetClass() == "weapon_hands_sh" and victimWep:GetFists() or victimWep.ismelee2) and Victim:GetPos():DistanceSqr(self:GetPos()) <= (72 * 72))))) and 0 or 1) or 1)
+    return 1 * ((not Victim.LastAttacked or (Victim.LastAttacked + 10 > CurTime())) and 0 or 1) + 1 * (Victim:IsPlayer() and ((IsLookingAt(Victim, self:EyePos()) and (victimWep and (ishgweapon(victimWep) or ((victimWep:GetClass() == "weapon_hands_sh" and victimWep:GetFists() or victimWep.ismelee2) and Victim:GetPos():DistanceSqr(self:GetPos()) <= (72 * 72))))) and 0 or 1) or 1)
 end
 
 hook.Add("PlayerDisconnected","GuiltSaveOnDisconect",function(ply)
@@ -298,10 +298,10 @@ hook.Add("Player Spawn","SlowlyRestoreKarma",function(ply)
     if OverrideSpawn then return end
 
     ply.lastwarning = nil
-    //ply.firstwarning = nil
+    -- ply.firstwarning = nil
     ply.Karma = ply.Karma or 100
     ply:SetNetVar("Karma",ply.Karma)
-    //ply:guilt_SetValue( ply.Karma or 100 )
+    -- ply:guilt_SetValue( ply.Karma or 100 )
     
     ply.Guilt = 0
 end)
@@ -310,10 +310,10 @@ hook.Add("Player Think", "karmagain", function(ply)
     if (ply.KarmaGainThink or 0) > CurTime() then return end
     ply.KarmaGainThink = CurTime() + 120
 
-    ply.Karma = math.Clamp(ply.Karma + (ply.Karma > 100 and 0.1 or (ply.KarmaGain or 0.75)), 0, zb.MaxKarma)// * (1 + ply:HasPurchase("zpremium")), 0, zb.MaxKarma)
+    ply.Karma = math.Clamp(ply.Karma + (ply.Karma > 100 and 0.1 or (ply.KarmaGain or 0.75)), 0, zb.MaxKarma)-- * (1 + ply:HasPurchase("zpremium")), 0, zb.MaxKarma)
     
     ply:SetNetVar("Karma", ply.Karma)
-    //ply:guilt_SetValue( ply.Karma or 100 )
+    -- ply:guilt_SetValue( ply.Karma or 100 )
 end)
 
 hook.Add("Org Clear","removekarmashaking",function(org)
@@ -344,7 +344,7 @@ hook.Add("Org Think", "Its_Karma_Bro",function(owner, org, timeValue)
             local time = 15
             
             ply:Notify(seizuremsgs[math.random(#seizuremsgs)], 16, "seizure", 1, function()
-                if !IsValid(ply) then return end
+                if not IsValid(ply) then return end
                 
                 ply:ChatPrint("You are experiencing an epileptic seizure.")
             end)
@@ -384,7 +384,7 @@ hook.Add("ZB_StartRound","NO_HARM",function()
             ply.KarmaGain = 0.75
         end
 
-        //ply:guilt_SetValue( ply.Karma or 100 )
+        -- ply:guilt_SetValue( ply.Karma or 100 )
     end
     
     zb.HarmDone = {}
@@ -467,10 +467,10 @@ hook.Add("ZC_SomeoneGetFallBy","IdiotsMustBeKilled",function(Attacker,Victim)
    
     if Attacker == Victim then return end
 
-    if Victim.isTraitor and !Attacker.isTraitor and rnd.name == "hmcd" and !zb.IsForce(Attacker) then return end
-    if Attacker.isTraitor and !Victim.isTraitor and rnd.name == "hmcd" then return end
-    if rnd.name != "hmcd" and (Attacker.Team and Victim.Team and Attacker:Team() ~= Victim:Team()) then return end
-    if zb.ROUND_STATE != 1 and (rnd.name != "cstrike" or !zb.RoundsLeft) then return end
+    if Victim.isTraitor and not Attacker.isTraitor and rnd.name == "hmcd" and not zb.IsForce(Attacker) then return end
+    if Attacker.isTraitor and not Victim.isTraitor and rnd.name == "hmcd" then return end
+    if rnd.name ~= "hmcd" and (Attacker.Team and Victim.Team and Attacker:Team() ~= Victim:Team()) then return end
+    if zb.ROUND_STATE ~= 1 and (rnd.name ~= "cstrike" or not zb.RoundsLeft) then return end
     if Victim.Guilt and Victim.Guilt > 1 then return end
 
     Attacker.Guilt = Attacker.Guilt or 0

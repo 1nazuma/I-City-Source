@@ -103,7 +103,7 @@ function ENT:ActivateExplosive()
 	local index = self:EntIndex()
 
 	timer.Create("GrenadeCheck_" .. index, 0, 0, function()
-		if !IsValid(self) then
+		if not IsValid(self) then
 			timer.Remove("GrenadeCheck_" .. index)
 		end
 
@@ -136,7 +136,7 @@ function ENT:ActivateExplosive()
 	for _, ply in ipairs(ents.FindInSphere(selfPos,self.ConcussionDis)) do
 		if not ply:IsPlayer() then continue end
 		local tr = hg.ExplosionTrace(selfPos,ply:GetPos(),{self})
-		if tr.Entity != ply then continue end
+		if tr.Entity ~= ply then continue end
 		local dist = ply:GetPos():Distance(selfPos)
 		local tinnitusDuration = math.Clamp(10 * (1 - dist/self.ConcussionDis), 2, 10)
 		ply:AddTinnitus(math.max(tinnitusDuration,1.5), true)

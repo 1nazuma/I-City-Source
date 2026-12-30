@@ -8,7 +8,7 @@ local function damageBone(org, bone, dmg, dmgInfo, key, boneindex, dir, hit, ric
 	local crush = isCrush(dmgInfo)
 	
 	if dmgInfo:IsDamageType(DMG_SLASH) and dmg > 1.5 then
-		//crush = false
+		-- crush = false
 	end
 	
 	dmg = dmg * (dmgInfo:GetInflictor().BreakBoneMul or 1)
@@ -23,7 +23,7 @@ local function damageBone(org, bone, dmg, dmgInfo, key, boneindex, dir, hit, ric
 	org[key] = math.min(org[key] + dmg, 1)
 	local scale = 1 - (org[key] - val)
 	
-	if !nodmgchange then dmgInfo:ScaleDamage(1 - (crush and 1 * crush * math.max((1 - org[key]) ^ 0.1, 0.5) or (1 - org[key]) * (bone))) end
+	if not nodmgchange then dmgInfo:ScaleDamage(1 - (crush and 1 * crush * math.max((1 - org[key]) ^ 0.1, 0.5) or (1 - org[key]) * (bone))) end
 
 	return (crush and 1 * crush * math.max((1 - org[key]) ^ 0.1, 0.5) or (1 - org[key]) * (bone)), VectorRand(-0.2,0.2) / math.Clamp(dmg,0.4,0.8)
 end
@@ -73,7 +73,7 @@ local function legs(org, bone, dmg, dmgInfo, key, boneindex, dir, hit, ricochet)
 	local oldDmg = org[key]
 	local dmg = dmg * 4
 
-	if dmgInfo:IsDamageType(DMG_CRUSH) and dmg > 4 and !org[key.."amputated"] then
+	if dmgInfo:IsDamageType(DMG_CRUSH) and dmg > 4 and not org[key.."amputated"] then
 		hg.organism.AmputateLimb(org, key)
 
 		return 0
@@ -88,11 +88,11 @@ local function legs(org, bone, dmg, dmgInfo, key, boneindex, dir, hit, ricochet)
 	org[key] = org[key] * 0.5
 
 	if dmg < 0.7 then return 0 end
-	if dmg < 1 and !dmgInfo:IsDamageType(DMG_CLUB+DMG_CRUSH+DMG_FALL) then return 0 end
+	if dmg < 1 and not dmgInfo:IsDamageType(DMG_CLUB+DMG_CRUSH+DMG_FALL) then return 0 end
 
-	if org.isPly and !org[key.."amputated"] then org.just_damaged_bone = CurTime() end
+	if org.isPly and not org[key.."amputated"] then org.just_damaged_bone = CurTime() end
 	
-	if dmg >= 1 and (!dmgInfo:IsDamageType(DMG_CLUB+DMG_CRUSH+DMG_FALL) or math.random(3) != 1) then
+	if dmg >= 1 and (not dmgInfo:IsDamageType(DMG_CLUB+DMG_CRUSH+DMG_FALL) or math.random(3) ~= 1) then
 		org[key] = 1
 
 		org.painadd = org.painadd + 55
@@ -104,9 +104,9 @@ local function legs(org, bone, dmg, dmgInfo, key, boneindex, dir, hit, ricochet)
 
 		timer.Simple(0, function() hg.LightStunPlayer(org.owner,2) end)
 		org.owner:EmitSound("bones/bone"..math.random(8)..".mp3", 75, 100, 1, CHAN_AUTO)
-		//broken
+		-- broken
 	else
-		//org[key] = 0.5
+		-- org[key] = 0.5
 		org[key.."dislocation"] = true
 
 		org.painadd = org.painadd + 35
@@ -118,7 +118,7 @@ local function legs(org, bone, dmg, dmgInfo, key, boneindex, dir, hit, ricochet)
 
 		timer.Simple(0, function() hg.LightStunPlayer(org.owner,2) end)
 		org.owner:EmitSound("bones/bone"..math.random(8)..".mp3", 75, 100, 1, CHAN_AUTO)
-		//dislocated
+		-- dislocated
 	end
 
 	hg.AddHarmToAttacker(dmgInfo, (org[key] - oldDmg) * 2, "Legs bone damage harm")
@@ -130,7 +130,7 @@ local function arms(org, bone, dmg, dmgInfo, key, boneindex, dir, hit, ricochet)
 	local oldDmg = org[key]
 	local dmg = dmg * 4
 	
-	if dmgInfo:IsDamageType(DMG_CRUSH) and dmg > 4 and !org[key.."amputated"] then
+	if dmgInfo:IsDamageType(DMG_CRUSH) and dmg > 4 and not org[key.."amputated"] then
 		hg.organism.AmputateLimb(org, key)
 
 		return 0
@@ -145,11 +145,11 @@ local function arms(org, bone, dmg, dmgInfo, key, boneindex, dir, hit, ricochet)
 	org[key] = org[key] * 0.5
 
 	if dmg < 0.6 then return 0 end
-	if dmg < 1 and !dmgInfo:IsDamageType(DMG_CLUB+DMG_CRUSH+DMG_FALL) then return 0 end
+	if dmg < 1 and not dmgInfo:IsDamageType(DMG_CLUB+DMG_CRUSH+DMG_FALL) then return 0 end
 
-	if org.isPly and !org[key.."amputated"] then org.just_damaged_bone = CurTime() end
+	if org.isPly and not org[key.."amputated"] then org.just_damaged_bone = CurTime() end
 	
-	if dmg >= 1 and (!dmgInfo:IsDamageType(DMG_CLUB+DMG_CRUSH+DMG_FALL) or math.random(3) != 1) then
+	if dmg >= 1 and (not dmgInfo:IsDamageType(DMG_CLUB+DMG_CRUSH+DMG_FALL) or math.random(3) ~= 1) then
 		org[key] = 1
 
 		org.painadd = org.painadd + 55
@@ -160,10 +160,10 @@ local function arms(org, bone, dmg, dmgInfo, key, boneindex, dir, hit, ricochet)
 
 		--timer.Simple(0, function() hg.LightStunPlayer(org.owner,1) end)
 		org.owner:EmitSound("bones/bone"..math.random(8)..".mp3", 75, 100, 1, CHAN_AUTO)
-		//broken
+		-- broken
 	else
 		org[key.."dislocation"] = true
-		//org[key] = 0.5
+		-- org[key] = 0.5
 
 		org.painadd = org.painadd + 35
 		org.owner:AddNaturalAdrenaline(0.5)
@@ -173,7 +173,7 @@ local function arms(org, bone, dmg, dmgInfo, key, boneindex, dir, hit, ricochet)
 
 		--timer.Simple(0, function() hg.LightStunPlayer(org.owner,1) end)
 		org.owner:EmitSound("bones/bone"..math.random(8)..".mp3", 75, 100, 1, CHAN_AUTO)
-		//dislocated
+		-- dislocated
 	end
 
 	hg.AddHarmToAttacker(dmgInfo, (org[key] - oldDmg) * 1.5, "Arms bone damage harm")
@@ -181,14 +181,14 @@ local function arms(org, bone, dmg, dmgInfo, key, boneindex, dir, hit, ricochet)
 	if org[key] == 1 and key == "rarm" and org.isPly then
 		local wep = org.owner.GetActiveWeapon and org.owner:GetActiveWeapon()
 		
-		/*if IsValid(wep) then
+		--[=[if IsValid(wep) then
 			local inv = org.owner:GetNetVar("Inventory",{})
 			if not (inv["Weapons"] and inv["Weapons"]["hg_sling"] and ishgweapon(wep) and not wep:IsPistolHoldType()) then
 				hg.drop(org.owner)
 			else
 				org.owner:SetActiveWeapon(org.owner:GetWeapon("weapon_hands_sh"))
 			end
-		end*/
+		end]=]
 	end
 
 	return result, vecrand
@@ -206,7 +206,7 @@ local function spine(org, bone, dmg, dmgInfo, number, boneindex, dir, hit, ricoc
 	
 	hg.AddHarmToAttacker(dmgInfo, (org[name] - oldDmg) * 5, "Spine bone damage harm")
 	
-	if (name == "spine3" || name == "spine2") then
+	if (name == "spine3" or name == "spine2") then
 		hg.AddHarmToAttacker(dmgInfo, (org[name] - oldDmg) * 8, "Broken spine harm")
 	end
 
@@ -238,7 +238,7 @@ local jaw_dislocated_msg = {
 	"I CAN'T CLOSE MY JAW... IT FUCKING HURTS",
 	"MY JAW... ITS JUST STUCK THERE-- OH ITS PAINING",
 	"I CANT MOVE MY JAW AT ALL... AND ITS REALLY ACHING",
-	//"I CANT EVEN SPEAK, I NEED TO PUNCH IT BACK IN PLACE... BUT IT HURTS REAL BAD",
+	-- "I CANT EVEN SPEAK, I NEED TO PUNCH IT BACK IN PLACE... BUT IT HURTS REAL BAD",
 }
 
 local input_list = hg.organism.input_list
@@ -257,7 +257,7 @@ input_list.jaw = function(org, bone, dmg, dmgInfo, boneindex, dir, hit, ricochet
 		org.shock = org.shock + dmg * 40
 		org.avgpain = org.avgpain + dmg * 30
 
-		if oldDmg != 1 then org.owner:EmitSound("bones/bone"..math.random(8)..".mp3", 75, 100, 1, CHAN_AUTO) end
+		if oldDmg ~= 1 then org.owner:EmitSound("bones/bone"..math.random(8)..".mp3", 75, 100, 1, CHAN_AUTO) end
 	end
 
 	org.shock = org.shock + dmg * 3
@@ -266,7 +266,7 @@ input_list.jaw = function(org, bone, dmg, dmgInfo, boneindex, dir, hit, ricochet
 		org.shock = org.shock + dmg * 20
 		org.avgpain = org.avgpain + dmg * 20
 		
-		if !org.jawdislocation then
+		if not org.jawdislocation then
 			org.owner:EmitSound("bones/bone"..math.random(8)..".mp3", 75, 100, 1, CHAN_AUTO)
 		end
 
@@ -301,7 +301,7 @@ input_list.skull = function(org, bone, dmg, dmgInfo, boneindex, dir, hit, ricoch
 		org.shock = org.shock + dmg * 40
 		org.avgpain = org.avgpain + dmg * 30
 
-		if oldDmg != 1 then org.owner:EmitSound("bones/bone"..math.random(8)..".mp3", 75, 100, 1, CHAN_AUTO) end
+		if oldDmg ~= 1 then org.owner:EmitSound("bones/bone"..math.random(8)..".mp3", 75, 100, 1, CHAN_AUTO) end
 	end
 
 	org.shock = org.shock + dmg * 3
@@ -343,7 +343,7 @@ input_list.skull = function(org, bone, dmg, dmgInfo, boneindex, dir, hit, ricoch
 
 	if org.skull == 1 then
 		if org.isPly then
-			//org.owner:Notify(huyasd["skull"],true,"skull",4)
+			-- org.owner:Notify(huyasd["skull"],true,"skull",4)
 		end
 
 		--[[if dir then
@@ -384,7 +384,7 @@ input_list.chest = function(org, bone, dmg, dmgInfo, boneindex, dir, hit, ricoch
 		org.brokenribs = math.Round(org.chest * 3)
 		
 		if org.brokenribs > 0 then
-			//org.owner:Notify(ribs[math.random(#ribs)], 5, "ribs", 4)
+			-- org.owner:Notify(ribs[math.random(#ribs)], 5, "ribs", 4)
 
 			org.owner:EmitSound("bones/bone"..math.random(8)..".mp3", 75, 100, 1, CHAN_AUTO)
 
@@ -405,7 +405,7 @@ input_list.pelvis = function(org, bone, dmg, dmgInfo, boneindex, dir, hit, ricoc
 	hg.AddHarmToAttacker(dmgInfo, (org.pelvis - oldDmg) / 2, "Pelvis bone damage harm")
 
 	if org.isPly and org.pelvis == 1 then
-		//org.owner:Notify("My pelvis is agonizingly hurting.", true, "pelvis", 4)
+		-- org.owner:Notify("My pelvis is agonizingly hurting.", true, "pelvis", 4)
 	end
 
 	return result

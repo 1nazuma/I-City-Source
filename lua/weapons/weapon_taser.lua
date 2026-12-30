@@ -178,7 +178,7 @@ function SWEP:Shoot(override)
 			if not ent:IsPlayer() and not ent:IsRagdoll() then return end
             if IsValid(ent.FakeRagdoll) then return end
             
-			//if ent == hg.GetCurrentCharacter( owner ) then return end
+			-- if ent == hg.GetCurrentCharacter( owner ) then return end
 			local d = DamageInfo()
 			d:SetDamage(5)
 			d:SetAttacker(owner)
@@ -241,8 +241,8 @@ function SWEP:Shoot(override)
 						if IsValid(cons) then
 							cons:SetKeyValue("Dangling", 1)
 							cons:SetSaveValue("m_hEndPoint", game.GetWorld())
-							//cons:Remove()
-							//cons = nil
+							-- cons:Remove()
+							-- cons = nil
 						end
 					end)
 				end
@@ -255,9 +255,9 @@ function SWEP:Shoot(override)
 				i = i + 1
 				
                 local tasered = tasered
-				if !ragdoll.organism then return end
+				if not ragdoll.organism then return end
 				
-				if IsValid(self:GetWM()) and IsValid(owner) and owner:GetActiveWeapon() != self then
+				if IsValid(self:GetWM()) and IsValid(owner) and owner:GetActiveWeapon() ~= self then
 					self:GetWM():SetPos(owner:HasWeapon(self:GetClass()) and owner:EyePos() or self:GetPos())
 					self:GetWM():SetAngles(owner:HasWeapon(self:GetClass()) and owner:EyeAngles() or self:GetAngles())
 				end
@@ -304,7 +304,7 @@ function SWEP:Shoot(override)
                 end
 
 				if math.random(10000) == 1 then
-					ent.organism.heartstop = !ent.organism.heartstop
+					ent.organism.heartstop = not ent.organism.heartstop
 				end
 
                 if i == max then

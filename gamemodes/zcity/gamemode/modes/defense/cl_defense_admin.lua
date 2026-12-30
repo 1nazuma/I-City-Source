@@ -9,7 +9,6 @@ local ADMIN_MENU = {
 }
 
 local adminWaveMenu = nil
-local blurMat = Material("pp/blurscreen")
 
 
 surface.CreateFont("Defense_AdminTitle", {
@@ -35,24 +34,15 @@ surface.CreateFont("Defense_AdminInfo", {
 })
 
 local function DrawBackgroundBlur(panel)
-    local x, y = panel:LocalToScreen(0, 0)
-    local scrW, scrH = ScrW(), ScrH()
-    
-    surface.SetDrawColor(0, 0, 0, 150)
-    surface.SetMaterial(blurMat)
-    
-    for i = 1, 5 do
-        blurMat:SetFloat("$blur", (i / 3) * 4)
-        blurMat:Recompute()
-        render.UpdateScreenEffectTexture()
-        surface.DrawTexturedRect(-x, -y, scrW, scrH)
+    if hg and hg.DrawBlur and IsValid(panel) then
+        hg.DrawBlur(panel, 5)
     end
-    
+
     surface.SetDrawColor(0, 0, 0, 180)
     surface.DrawRect(0, 0, panel:GetWide(), panel:GetTall())
 end
 
-function CreateAdminWaveMenu(subMode, currentWave, totalWaves, isActive)
+local function CreateAdminWaveMenu(subMode, currentWave, totalWaves, isActive)
     if IsValid(adminWaveMenu) then 
         adminWaveMenu:Remove() 
     end

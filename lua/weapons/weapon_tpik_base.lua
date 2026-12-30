@@ -88,12 +88,6 @@ if CLIENT then
 
     local vecPochtiZero = Vector(0.0001, 0.0001, 0.0001)
 
-    function PrintBones( entity )
-        for i = 0, entity:GetBoneCount() - 1 do
-            print( i, entity:GetBoneName( i ) )
-        end
-    end
-
 	function SWEP:GetWM()
         self.worldModel = IsValid(self.worldModel) and self.worldModel or ClientsideModel(self.WorldModel)
         self.worldModel:SetNoDraw(true)
@@ -240,7 +234,7 @@ if CLIENT then
             self.worldModel2:SetRenderAngles(ang)
             self.worldModel2:SetupBones()
             --print(self.worldModel:GetManipulateBoneScale(self.basebone or 1))
-            if self.worldModel:GetManipulateBoneScale(self.basebone or 1) != vector_origin then
+            if self.worldModel:GetManipulateBoneScale(self.basebone or 1) ~= vector_origin then
                 self.worldModel2:DrawModel()
             end
         end
@@ -319,13 +313,13 @@ function SWEP:SetHandPos(noset)
 	local bones = hg.TPIKBonesLH
 
     local ply_spine_index = hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine4")
-    if !ply_spine_index then return end
+    if not ply_spine_index then return end
     local ply_spine_matrix = ent:GetBoneMatrix(ply_spine_index)
-    if !ply_spine_matrix then return end
+    if not ply_spine_matrix then return end
     local wmpos = ply_spine_matrix:GetTranslation()
 
 	local wm = self:GetWM()
-	if !IsValid(wm) then return end
+	if not IsValid(wm) then return end
 	-- ent:SetupBones()
 
 	self.rhandik = self.setrh
@@ -339,14 +333,14 @@ function SWEP:SetHandPos(noset)
 	if self.lhandik and (ent == ply or hg.KeyDown(ply,IN_USE) or (ply:GetNetVar("lastFake",0) > CurTime())) and hg.CanUseLeftHand(ply) then
 		for _, bone in ipairs(bones) do
 			local wm_boneindex = hg.LookupBoneCached(wm, bone)
-			if !wm_boneindex then continue end
+			if not wm_boneindex then continue end
 			local wm_bonematrix = wm:GetBoneMatrix(wm_boneindex)
-			if !wm_bonematrix then continue end
+			if not wm_bonematrix then continue end
 			
 			local ply_boneindex = hg.LookupBoneCached(ent, bone)
-			if !ply_boneindex then continue end
+			if not ply_boneindex then continue end
 			local ply_bonematrix = ent:GetBoneMatrix(ply_boneindex)
-			if !ply_bonematrix then continue end
+			if not ply_bonematrix then continue end
 
 			local bonepos = wm_bonematrix:GetTranslation()
 			local boneang = wm_bonematrix:GetAngles()
@@ -369,14 +363,14 @@ function SWEP:SetHandPos(noset)
 	if self.rhandik and (ent == ply or hg.KeyDown(ply,IN_USE) or (ply:GetNetVar("lastFake",0) > CurTime())) then
 		for _, bone in ipairs(bones) do
 			local wm_boneindex = hg.LookupBoneCached(wm, bone)
-			if !wm_boneindex then continue end
+			if not wm_boneindex then continue end
 			local wm_bonematrix = wm:GetBoneMatrix(wm_boneindex)
-			if !wm_bonematrix then continue end
+			if not wm_bonematrix then continue end
 			
 			local ply_boneindex = hg.LookupBoneCached(ent, bone)
-			if !ply_boneindex then continue end
+			if not ply_boneindex then continue end
 			local ply_bonematrix = ent:GetBoneMatrix(ply_boneindex)
-			if !ply_bonematrix then continue end
+			if not ply_bonematrix then continue end
 
 			local bonepos = wm_bonematrix:GetTranslation()
 			local boneang = wm_bonematrix:GetAngles()
@@ -493,7 +487,7 @@ elseif CLIENT then
         local tbl = net.ReadTable()
         local ent = net.ReadEntity()
         local sendtoclient = net.ReadBool()
-        if IsValid(ent) and ent.PlayAnim and ( sendtoclient and sendtoclient or !ent:IsLocal()) then
+        if IsValid(ent) and ent.PlayAnim and ( sendtoclient and sendtoclient or not ent:IsLocal()) then
             ent:PlayAnim(tbl.anim,tbl.time,tbl.cycling,tbl.callback,tbl.reverse,nil,tbl.curtime)
             --if tbl.anim == "attack" or tbl.anim == "attack2" and ent:GetOwner().AnimRestartGesture then
             --    ent:GetOwner():AnimRestartGesture(GESTURE_SLOT_ATTACK_AND_RELOAD, ACT_HL2MP_GESTURE_RANGE_ATTACK_SLAM, true)
@@ -539,7 +533,7 @@ function SWEP:PlayAnim(anim,time,cycling,callbackFuncName,reverse,sendtoclient,c
 
 					timer.Create(TimerName, Time * k, 1, function()
 					if not IsValid(self) then return end
-						if seq != self.seq then self:VM_RemoveAllEvents() end
+						if seq ~= self.seq then self:VM_RemoveAllEvents() end
 						v[1](self, mdl)
 						self.VM_TimerEvents[TimerID] = nil
 					end)
@@ -610,7 +604,7 @@ function SWEP:PlayAnim(anim,time,cycling,callbackFuncName,reverse,sendtoclient,c
 				k = k + (curtime - local_curtime)
 				timer.Create(TimerName, Time * k, 1, function()
 					if not IsValid(self) then return end
-					if seq != self.seq then self:VM_RemoveAllEvents() end
+					if seq ~= self.seq then self:VM_RemoveAllEvents() end
 					v[1](self, mdl)
 					self.VM_TimerEvents[TimerID] = nil
 				end)
@@ -623,7 +617,7 @@ function SWEP:PlayAnim(anim,time,cycling,callbackFuncName,reverse,sendtoclient,c
 			k = k + (curtime - local_curtime)
 			timer.Create(TimerName, Time * k, 1, function()
 				if not IsValid(self) then return end
-				if seq != self.seq then self:VM_RemoveAllEvents() end
+				if seq ~= self.seq then self:VM_RemoveAllEvents() end
 				v(self, mdl)
 				self.VM_TimerEvents[TimerID] = nil
 			end)

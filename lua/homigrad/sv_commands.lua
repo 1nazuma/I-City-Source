@@ -125,16 +125,16 @@ if SERVER then
     COMMANDS.zc_god = {function(ply)
         if not ply.organism then return end
         
-        ply.organism.godmode = !ply.organism.godmode
+        ply.organism.godmode = not ply.organism.godmode
 		ply:Notify(ply.organism.godmode and "now i'm immortal..." or "now i'm mortal")
 		return
     end,1}
 
 	COMMANDS.zc_cloak = {function(ply)
         if not ply.organism then return end
-		ply.cloak = !ply.cloak
+		ply.cloak = not ply.cloak
         ply:SetMaterial(ply.cloak and "NULL" or nil)
-		ply:DrawShadow(!ply.cloak)
+		ply:DrawShadow(not ply.cloak)
 		ply:SetCollisionGroup(ply.cloak and COLLISION_GROUP_DEBRIS or COLLISION_GROUP_PLAYER)
 		ply:RemoveAllDecals()
 		ply:Notify(ply.cloak and "now i'm invisible..." or "now i'm visible") -- walking by the wall

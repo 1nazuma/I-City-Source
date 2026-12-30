@@ -168,7 +168,7 @@ local function callbackBullet(self, tr, dmg, force, bullet, penetration)
 					end
 				end
 				
-				if !dontadd then
+				if not dontadd then
 					local dist = hitPos:Distance(hit.HitPos)
 					table.insert(hg.bulletholes, {hitPos2, dir2, dist, hitNormal2, size, ent})
 					
@@ -176,7 +176,7 @@ local function callbackBullet(self, tr, dmg, force, bullet, penetration)
 					local _, hitNormal2 = WorldToLocal(hit.HitPos, hit.HitNormal:Angle(), ent:GetPos(), ent:GetAngles())
 					table.insert(hg.bulletholes, {hitPos2, dir2, dist, hitNormal2, size, ent})
 
-					if hgIsDoor(ent) then -- open the areaportal so it can be seen through
+					if SERVER and hg.IsDoor(ent) then -- open the areaportal so it can be seen through
 						for i, enta in ipairs(ents.FindByClass("func_areaportal")) do
 							if enta:GetInternalVariable("target") == ent:GetName() then
 								enta:SetKeyValue("target", "")
@@ -306,7 +306,7 @@ local function gasInertia(pos, force, dir, self, tr)
 		if IsValid(ent) and not ent:IsNPC() and not ent:IsPlayer() then
 			local phys = ent:GetPhysicsObject()
 
-			if (ent:GetClass() == "func_breakable_surf") and !tr.HitPos then
+			if (ent:GetClass() == "func_breakable_surf") and not tr.HitPos then
 				--ent:Fire("Shatter", "0.5 0.5 100", 0, self, self)
 			end
 
@@ -457,17 +457,17 @@ local att
 local util_TraceLine = util.TraceLine
 
 function SWEP:GetTrace(bCacheTrace, desiredPos, desiredAng, NoTrace, closeanim)
-	if SERVER and !bCacheTrace and self.cache_trace and !(desiredPos or desiredAng) then return self.cache_trace[1], self.cache_trace[2], self.cache_trace[3] end
+	if SERVER and not bCacheTrace and self.cache_trace and not (desiredPos or desiredAng) then return self.cache_trace[1], self.cache_trace[2], self.cache_trace[3] end
 	local owner = self:GetOwner()
 	
 	if IsValid(owner) and owner:IsNPC() then local att = self:GetMuzzleAtt() return nil,SERVER and owner:GetShootPos() or att.Pos,SERVER and owner:GetAimVector():Angle() or att.Ang end
 	
 	local gun = self:GetWeaponEntity()
-	if !IsValid(gun) then return end
+	if not IsValid(gun) then return end
 
 	local gunpos, gunang
 
-	if CLIENT and !closeanim then
+	if CLIENT and not closeanim then
 		gunpos, gunang = self.desiredPos, self.desiredAng
 	else
 		gunpos, gunang = self:WorldModel_Transform(true)
@@ -488,7 +488,7 @@ function SWEP:GetTrace(bCacheTrace, desiredPos, desiredAng, NoTrace, closeanim)
 	local pos, ang = LocalToWorld(self.LocalMuzzlePos, self.LocalMuzzleAng, gunpos, gunang)
 	
 	if NoTrace then self.cache_trace = self.cache_trace or {} self.cache_trace[2] = pos self.cache_trace[3] = ang
-		if !bCacheTrace then
+		if not bCacheTrace then
 			return {}, pos, ang
 		else
 			return pos, ang
@@ -566,10 +566,10 @@ function SWEP:GetRealDebilAttachment(muzzle_local_pos, muzzle_local_ang)
 	return pos,angh
 end
 
-/*for i, ent in pairs(ents.FindByClass("weapon_akm")) do
+--[=[for i, ent in pairs(ents.FindByClass("weapon_akm")) do
 	if !IsValid(ent) then continue end
 	ent:PrimaryAttack()
-end*/
+end]=]
 
 function SWEP:FireBullet()
     local gun = self:GetWeaponEntity()
@@ -601,7 +601,7 @@ function SWEP:FireBullet()
     local att = self:GetMuzzleAtt(gun, true)
     if not att then return end
     local pos, ang = att.Pos, att.Ang
-    //if not isply and not owner:IsNPC() then return end
+    -- if not isply and not owner:IsNPC() then return end
     local fakeGun = self:GetNWEntity("fakeGun")
 
     local primary = self.Primary
@@ -620,7 +620,7 @@ function SWEP:FireBullet()
 	local trace
 	local dir = ang:Forward()
 	if isply then
-		//print(gun:GetAngles(), dir, owner.offsetView)
+		-- print(gun:GetAngles(), dir, owner.offsetView)
 		local dist, point = util.DistanceToLine(pos, pos - dir * 50, owner:EyePos())
 		local tr = {}
 		tr.start = point
@@ -689,7 +689,7 @@ function SWEP:FireBullet()
 		owner:LagCompensation(false)
 	end
 
-	local willsuicide = IsValid(owner) and owner:GetNWFloat("willsuicide", 0) != 0 and owner:GetNWFloat("willsuicide", 0) or ((owner.startsuicide or CurTime()) + 1) or CurTime() + 1
+	local willsuicide = IsValid(owner) and owner:GetNWFloat("willsuicide", 0) ~= 0 and owner:GetNWFloat("willsuicide", 0) or ((owner.startsuicide or CurTime()) + 1) or CurTime() + 1
 	local suiciding = owner.suiciding
 	local willsuicidereal = (suiciding and (willsuicide == 0 or willsuicide < CurTime()))
 	if isnpc then
@@ -791,7 +791,7 @@ function SWEP:FireBullet()
 			--if owner.suiciding then bullet.DisableLagComp = true end
 			self:FireLuaBullets(bullet)
 
-			if CLIENT and !GetGlobalBool("PhysBullets_ReplaceDefault") then					
+			if CLIENT and not GetGlobalBool("PhysBullets_ReplaceDefault") then					
 				if tr then
 					local effectdata1 = EffectData()
 					if tr.HitPos then effectdata1:SetOrigin(tr.HitPos) end

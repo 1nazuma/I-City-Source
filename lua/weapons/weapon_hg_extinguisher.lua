@@ -159,7 +159,7 @@ function SWEP:CanSecondaryAttack()
                 util.Decal("Splash.Large", pos + norm, pos - norm)
             end
 
-            if self:GetOwner() != GetViewEntity() then
+            if self:GetOwner() ~= GetViewEntity() then
                 local view = render.GetViewSetup(true)
 
                 local dot = view.angles:Forward():Dot(tr.Normal)
@@ -167,8 +167,8 @@ function SWEP:CanSecondaryAttack()
                 local pos = tr.StartPos:ToScreen()
                 
                 if dot < -0.99 and pos.x > 0 and pos.x < ScrW() and pos.y > 0 and pos.y < ScrH() and hg.isVisible(LocalPlayer():EyePos(), tr.StartPos, {LocalPlayer(), self}, MASK_VISIBLE) then
-                    //amtflashed2 = amtflashed2 + (FrameTime() * 2)
-                end//покачто
+                    -- amtflashed2 = amtflashed2 + (FrameTime() * 2)
+                end-- покачто
             end
         end
 
@@ -194,7 +194,7 @@ function SWEP:CanSecondaryAttack()
         self:SetNWFloat("amountspray", self.sprayamt)
         		
         for k, ent in ipairs(ents.FindInSphere(tr.HitPos,32)) do
-            if ent:IsPlayer() and ent:Alive() and ent != self:GetOwner() then
+            if ent:IsPlayer() and ent:Alive() and ent ~= self:GetOwner() then
                 local org = ent.organism
                 if org and not org.holdingbreath then
                     org.o2[1] = math.max(0,org.o2[1] - 0.5 * (0.1 / 0.25))

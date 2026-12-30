@@ -58,6 +58,53 @@ end
 		end
 	end
 
+	local doorClasses = {
+		["prop_door"] = true,
+		["prop_door_rotating"] = true,
+		["func_door"] = true,
+		["func_door_rotating"] = true,
+	}
+
+	function hg.IsDoor(ent)
+		return IsValid(ent) and doorClasses[ent:GetClass()] == true
+	end
+
+	hgIsDoor = hg.IsDoor
+
+	function hg.IsRotatingDoor(ent)
+		if not IsValid(ent) then return false end
+
+		local class = ent:GetClass()
+
+		return class == "prop_door_rotating" or class == "func_door_rotating"
+	end
+
+	ENTITY.SDOIsDoor = hg.IsRotatingDoor
+
+	function hg.DoorIsOpen(door)
+		if not IsValid(door) then return false end
+
+		return not door:GetInternalVariable("m_bLocked")
+	end
+
+	DoorIsOpen = hg.DoorIsOpen
+
+	function hg.CheckBindObjects(ent)
+		if not IsValid(ent) or not ent.Nails then return end
+
+		return (ent.Nails[0] and #ent.Nails[0]) or 0
+	end
+
+	hgCheckBindObjects = hg.CheckBindObjects
+
+	function hg.CheckDuctTapeObjects(ent)
+		if not IsValid(ent) or not ent.DuctTape then return end
+
+		return (ent.DuctTape[0] and #ent.DuctTape[0]) or 0
+	end
+
+	hgCheckDuctTapeObjects = hg.CheckDuctTapeObjects
+
 --\\ ishgweapon
 	function ishgweapon(wep)
 		if not wep or not IsValid(wep) then return false end
@@ -331,7 +378,7 @@ end
 	local cell_size = 50
 
 	function hg.tpPlayer(pos, ply, i, yaw, forced)
-		if !tpGrid[i] then
+		if not tpGrid[i] then
 			return hg.tpPlayer(pos, ply, math.random(gridsize), yaw, true)
 		end
 
@@ -348,7 +395,7 @@ end
 		t.filter = player.GetAll()
 		t.endpos = t.start + offset
 
-		if !IsValid(ply) then
+		if not IsValid(ply) then
 			t.hullmaxs = HullMaxs
 			t.hullmins = HullMins
 		end
@@ -360,7 +407,7 @@ end
 			tr = util.TraceHull(t)
 		end
 
-		if !tr.Hit or forced then
+		if not tr.Hit or forced then
 			if IsValid(ply) then ply:SetPos(tr.HitPos) end
 
 			return tr.HitPos
@@ -369,9 +416,9 @@ end
 		end
 	end
 --//
-//for i, ply in ipairs(player.GetAll()) do
-//	hg.tpPlayer(Vector(44.917309, 1.110850, -82.409622), ply, i, 0)
-//end
+-- for i, ply in ipairs(player.GetAll()) do
+--	hg.tpPlayer(Vector(44.917309, 1.110850, -82.409622), ply, i, 0)
+-- end
 
 --\\ Vector/Angle clamp function
 	function hg.clamp(vecOrAng, val)
@@ -392,33 +439,33 @@ end
 	end
 --//
 --\\ nocollide player
-	function ActivateNoCollision(target, min) // gmodwiki my beloved
-		if !IsValid(target) then return end
+	function ActivateNoCollision(target, min) -- gmodwiki my beloved
+		if not IsValid(target) then return end
 
 		local oldCollision = target:GetCollisionGroup()
 		target:SetCollisionGroup(COLLISION_GROUP_PASSABLE_DOOR)
 
 		timer.Simple(min or 0, function()
-			if !IsValid(target) then return end
+			if not IsValid(target) then return end
 			local i = 1
 			local time = 30
 			local checkdtime = 0.5
 			timer.Create(target:SteamID64().."_checkBounds_cycle", checkdtime, math.Round(time / checkdtime), function()
-				if !IsValid(target) then return end
+				if not IsValid(target) then return end
 				i = i + 1
 				local penetrating = ( IsValid(target:GetPhysicsObject()) and target:GetPhysicsObject():IsPenetrating() ) or false
 				local tooNearPlayer = false
 
 				for i, ply in player.Iterator() do
 					if ply == target then continue end
-					if !ply:Alive() or IsValid(ply.FakeRagdoll) then continue end
+					if not ply:Alive() or IsValid(ply.FakeRagdoll) then continue end
 					if target:GetPos():DistToSqr(ply:GetPos()) <= (24 * 24) then
 						tooNearPlayer = true
 					end
 				end
-				//print(target, penetrating, tooNearPlayer, target:GetCollisionGroup())
+				-- print(target, penetrating, tooNearPlayer, target:GetCollisionGroup())
 
-				if (!penetrating and !tooNearPlayer) or i >= (math.Round(time / checkdtime) - 1) then
+				if (not penetrating and not tooNearPlayer) or i >= (math.Round(time / checkdtime) - 1) then
 					if target:GetCollisionGroup() == COLLISION_GROUP_PASSABLE_DOOR then -- if it somehow changed, we shouldn't touch it
 						target:SetCollisionGroup(oldCollision)
 					end
@@ -672,10 +719,10 @@ local IsValid = IsValid
 --//
 --\\ Render Override
 	hg.renderOverride = function(self, ent, flags)
-		if bit.band(flags, STUDIO_RENDER) != STUDIO_RENDER then return end
+		if bit.band(flags, STUDIO_RENDER) ~= STUDIO_RENDER then return end
 		--if self == lply and !selfdraw then return end
 		--debug.Trace()
-		if !self.shouldTransmit then return end
+		if not self.shouldTransmit then return end
 
 		ent = IsValid(ent) and ent or self
 		if ent:GetMaterial() == "NULL" then ent:DrawShadow( false ) return end
@@ -687,7 +734,7 @@ local IsValid = IsValid
 		DrawPlayerRagdoll(ent, self)
 		RenderAccessoriesCool(ent, self)
 		hook_Run("CoolPostDrawAppearance", ent, self)
-		//hg.HomigradBones(self, CurTime(), FrameTime())
+		-- hg.HomigradBones(self, CurTime(), FrameTime())
 
 		if IsValid(self.OldRagdoll) then DrawAppearance(ent, self, true) end
 		ent:DrawModel()
@@ -768,8 +815,8 @@ local IsValid = IsValid
 	local util_TraceHull = util.TraceHull
 
 	function hg.hullCheck(startpos, endpos, ply)
-		//if ply.lasthulltrace == CurTime() and ply.cachedhulltrace then return ply.cachedhulltrace end
-		//ply.lasthulltrace = CurTime()
+		-- if ply.lasthulltrace == CurTime() and ply.cachedhulltrace then return ply.cachedhulltrace end
+		-- ply.lasthulltrace = CurTime()
 		if ply:InVehicle() then return {HitPos = endpos} end
 		traceBuilder.start = IsValid(ply.FakeRagdoll) and endpos or startpos
 		traceBuilder.endpos = endpos
@@ -794,14 +841,14 @@ local IsValid = IsValid
 
 		local aim_vector = aim_vector or ply:GetAimVector()
 
-		local pos, ang = LocalToWorld(lpos, lang, mat:GetTranslation(), mat:GetAngles())// aim_vector:Angle())
+		local pos, ang = LocalToWorld(lpos, lang, mat:GetTranslation(), mat:GetAngles())-- aim_vector:Angle())
 
 		return hg.eyeTrace(ply, dist, ent, aim_vector, pos)
 	end
 
 	function hg.eye(ply, dist, ent, aimvec, startpos)
-		if !ply:IsPlayer() then return false end
-		local fakeCam = false//IsValid(ent) and ent != ply
+		if not ply:IsPlayer() then return false end
+		local fakeCam = false-- IsValid(ent) and ent != ply
 		local ent = (IsValid(ent) and ent) or (IsValid(ply.FakeRagdoll) and ply.FakeRagdoll) or ply
 		local bon = ent:LookupBone("ValveBiped.Bip01_Neck1")
 		if not bon then return end
@@ -816,10 +863,10 @@ local IsValid = IsValid
 				endpos = ply:EyePos() + aim_vector * (dist or 60),
 				filter = ply
 			}
-			return ply:EyePos(), aim_vector * (dist or 60), ply//util.TraceLine(tr)
+			return ply:EyePos(), aim_vector * (dist or 60), ply-- util.TraceLine(tr)
 		end
 
-		/*if (ply.InVehicle and ply:InVehicle() and IsValid(ply:GetVehicle())) then
+		--[=[if (ply.InVehicle and ply:InVehicle() and IsValid(ply:GetVehicle())) then
 			local veh = ply:GetVehicle()
 			local vehang = veh:GetAngles()
 			local tr = {
@@ -828,14 +875,14 @@ local IsValid = IsValid
 				filter = ply
 			}
 			return util.TraceLine(tr), nil, headm
-		end*/
+		end]=]
 
 		local headm = ent:GetBoneMatrix(bon)
 
-		//if CLIENT and IsValid(ply.OldRagdoll) then
-		//	headm = ply.headm or headm
-		//end
-		//ply.headm = nil
+		-- if CLIENT and IsValid(ply.OldRagdoll) then
+		--	headm = ply.headm or headm
+		-- end
+		-- ply.headm = nil
 		--local att_ang = ply:GetAttachment(ply:LookupAttachment("eyes")).Ang
 		--ply.lerp_angle = LerpFT(0.1, ply.lerp_angle or Angle(0,0,0), ply:GetNWBool("TauntStopMoving", false) and att_ang or aim_vector:Angle())
 		--aim_vector = ply.lerp_angle:Forward()
@@ -847,7 +894,7 @@ local IsValid = IsValid
 		--eyeang2.p = 0
 		eyeang2.r = isangle(aimvec) and aimvec.r or ply:EyeAngles().r
 
-		//local pos = startpos or headm:GetTranslation() + (fakeCam and (headm:GetAngles():Forward() * 5 + headm:GetAngles():Up() * 0 + headm:GetAngles():Right() * 6) or (eyeAng:Up() * 1 + eyeang2:Forward() * 4))
+		-- local pos = startpos or headm:GetTranslation() + (fakeCam and (headm:GetAngles():Forward() * 5 + headm:GetAngles():Up() * 0 + headm:GetAngles():Right() * 6) or (eyeAng:Up() * 1 + eyeang2:Forward() * 4))
 		local pos = startpos or headm:GetTranslation() + (fakeCam and (headm:GetAngles():Forward() * 2 + headm:GetAngles():Up() * -2 + headm:GetAngles():Right() * 3) or (eyeAng:Up() * 2 + headm:GetAngles():Right() * 4 + headm:GetAngles():Up() * 0  + headm:GetAngles():Forward() * (4 + (ply.PlayerClassName == "Combine" and 4 or 0))))
 
 		local trace = hg.hullCheck(ply:EyePos() - vector_up * 10, pos, ply)
@@ -858,12 +905,12 @@ local IsValid = IsValid
 			cam.End3D()
 		end--]]
 
-		//local tr = {}
-		//tr.start = trace.HitPos
-		//tr.endpos = tr.start + aim_vector * (dist or 60)
-		//tr.filter = {ply,ent}
+		-- local tr = {}
+		-- tr.start = trace.HitPos
+		-- tr.endpos = tr.start + aim_vector * (dist or 60)
+		-- tr.filter = {ply,ent}
 
-		return trace.HitPos, aim_vector * (dist or 60), {ply, ent, ply.OldRagdoll}, trace, headm//util.TraceLine(tr), trace, headm
+		return trace.HitPos, aim_vector * (dist or 60), {ply, ent, ply.OldRagdoll}, trace, headm-- util.TraceLine(tr), trace, headm
 	end
 
 	function hg.eyeTrace(ply, dist, ent, aim_vector, startpos, fFilter)
@@ -909,7 +956,7 @@ local IsValid = IsValid
 				return
 			end
 
-			ply.suiciding = !ply.suiciding
+			ply.suiciding = not ply.suiciding
 		end)
 	end
 
@@ -1114,7 +1161,7 @@ local IsValid = IsValid
 --//
 --\\ AddForceRag
 	function hg.AddForceRag(ply, physbone, force, time)
-		if !IsValid(ply) or !ply:IsPlayer() then return end
+		if not IsValid(ply) or not ply:IsPlayer() then return end
 		if ply:IsRagdoll() then
 			local phys = ply:GetPhysicsObjectNum(physbone)
 
@@ -1369,9 +1416,9 @@ local IsValid = IsValid
 
 		return (not ((((ply:GetTable().ChatGestureWeight or 0) > 0.1 or
 			(ply:GetNWBool("TauntLeftHand", false) and ply:GetNWFloat("StartTaunt", 0) + 0.1 < CurTime()) or
-			IsValid(ply.flashlight)) and !ply:GetNetVar("handcuffed") and (wep and not wep.reload)) or
+			IsValid(ply.flashlight)) and not ply:GetNetVar("handcuffed") and (wep and not wep.reload)) or
 			(deploying) or
-			(ent != ply and ent:LookupBone("ValveBiped.Bip01_L_Finger11") and math.abs(ent:GetManipulateBoneAngles(ent:LookupBone("ValveBiped.Bip01_L_Finger11"))[2]) > 5 and !ply:InVehicle()) or
+			(ent ~= ply and ent:LookupBone("ValveBiped.Bip01_L_Finger11") and math.abs(ent:GetManipulateBoneAngles(ent:LookupBone("ValveBiped.Bip01_L_Finger11"))[2]) > 5 and not ply:InVehicle()) or
 			( ply:InVehicle() and (wep and not IsValid(wep)) and not wep.reload) and hg.isdriveablevehicle(ply:GetVehicle()) )) or ply.zmanipstart
 	end
 
@@ -1389,13 +1436,13 @@ local IsValid = IsValid
 	function hg.earanim(ply)
 		local plyTable = ply:GetTable()
 
-		plyTable.ChatGestureWeight = plyTable.ChatGestureWeight || 0
+		plyTable.ChatGestureWeight = plyTable.ChatGestureWeight or 0
 
 		if ( ply:IsPlayingTaunt() ) then return end
 
 		local wep = ply:GetActiveWeapon()
 		
-		if ( ply:IsTyping() ) or ( ply:GetNetVar("flashlight", false) and ( !wep.IsPistolHoldType or wep:IsPistolHoldType() or ply.PlayerClassName == "Gordon") ) then
+		if ( ply:IsTyping() ) or ( ply:GetNetVar("flashlight", false) and ( not wep.IsPistolHoldType or wep:IsPistolHoldType() or ply.PlayerClassName == "Gordon") ) then
 			plyTable.ChatGestureWeight = math.Approach( plyTable.ChatGestureWeight, 1, FrameTime() * 3.0 )
 		else
 			plyTable.ChatGestureWeight = math.Approach( plyTable.ChatGestureWeight, 0, FrameTime() * 3.0 )
@@ -1429,7 +1476,7 @@ local IsValid = IsValid
 			end
 			bullet.AmmoType = tbl.AmmoType or bullet.AmmoType
 			if bullet.AmmoType then 
-				bullet.Damage = (hg.ammotypeshuy[bullet.AmmoType] and hg.ammotypeshuy[bullet.AmmoType].BulletSettings.Damage or game.GetAmmoPlayerDamage(game.GetAmmoID(bullet.AmmoType)))// * npcs[ent:GetClass()].multi
+				bullet.Damage = (hg.ammotypeshuy[bullet.AmmoType] and hg.ammotypeshuy[bullet.AmmoType].BulletSettings.Damage or game.GetAmmoPlayerDamage(game.GetAmmoID(bullet.AmmoType)))-- * npcs[ent:GetClass()].multi
 				bullet.Force = (hg.ammotypeshuy[bullet.AmmoType] and hg.ammotypeshuy[bullet.AmmoType].BulletSettings.Force or game.GetAmmoPlayerDamage(game.GetAmmoID(bullet.AmmoType))) * (npcs[ent:GetClass()].force or 1)
 				bullet.Penetration = (hg.ammotypeshuy[bullet.AmmoType] and hg.ammotypeshuy[bullet.AmmoType].BulletSettings.Penetration or game.GetAmmoPlayerDamage(game.GetAmmoID(bullet.AmmoType))) * (npcs[ent:GetClass()].PenetrationMul or 1)
 			end
@@ -1444,7 +1491,7 @@ local IsValid = IsValid
 			bullet.Filter = {ent}
 			bullet.Inflictor = ent
 
-			if(!GetGlobalBool("PhysBullets_ReplaceDefault", false)) and not bullet.NpcShoot then
+			if(not GetGlobalBool("PhysBullets_ReplaceDefault", false)) and not bullet.NpcShoot then
 				local oldcallback = bullet.Callback
 				function bullet.Callback(i1,i2,i3)
 					hg.bulletHit(i1,i2,i3,bullet,ent)
@@ -1548,7 +1595,7 @@ local IsValid = IsValid
 
 		local ent = eyetr.Entity
 
-		if !IsValid(ent) then
+		if not IsValid(ent) then
 			local tr = {}
 			tr.start = eyetr.HitPos
 			tr.endpos = eyetr.HitPos
@@ -1562,7 +1609,7 @@ local IsValid = IsValid
 			ent = tr.Entity
 		end
 
-		if !IsValid(ent) then
+		if not IsValid(ent) then
 			ent = heldent
 		end
 
@@ -1919,7 +1966,7 @@ if CLIENT then
 		for i = #ScreenShakers, 1, -1 do
 			local shake = ScreenShakers[i]
 			if shake then
-				if !ply:IsOnGround() and !shake.bAirshake then continue end
+				if not ply:IsOnGround() and not shake.bAirshake then continue end
 				local distance = shake.vPos:DistToSqr(ply:GetPos())
 				local mul = 1 - (distance / (shake.nRadius * shake.nRadius) / 2)
 				mul = math.max(mul, 0)
@@ -1930,7 +1977,7 @@ if CLIENT then
 				shake.vShake =  shake.vNormal * (math.Rand(0,2) * timeMul)
 				local vNoise = VectorRand(-0.2,0.2)
 				shake.vShake = shake.vShake + vNoise
-				if !shake.gFrequency or shake.gFrequency < CurTime() then
+				if not shake.gFrequency or shake.gFrequency < CurTime() then
 					shake.gFrequency = CurTime() + (100 - shake.nFrequency) / 100
 					shake.vNormal = VectorRand(-1,1)
 				end
@@ -2066,7 +2113,7 @@ if SERVER then
         end)
     end)
 
-    for _, ply in ipairs(player.GetAll()) do
+    for _, ply in player.Iterator() do
         Access:CheckPlayer(ply)
     end
 end

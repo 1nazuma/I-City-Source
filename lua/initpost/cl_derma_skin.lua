@@ -23,7 +23,7 @@ local hg_font = ConVarExists("hg_font") and GetConVar("hg_font") or CreateClient
 local font = function() -- hg_coolvetica:GetBool() and "Coolvetica" or "Bahnschrift"
     local usefont = "Bahnschrift"
 
-    if hg_font:GetString() != "" then
+    if hg_font:GetString() ~= "" then
         usefont = hg_font:GetString()
     end
 
@@ -163,14 +163,14 @@ function SKIN.tex.Menu_Strip(x, y, width, height, color)
 end
 
 function SKIN:PaintFrame(panel)
-	if (!panel.bNoBackgroundBlur) then
+	if (not panel.bNoBackgroundBlur) then
 		hg.DrawBlur(panel, 10)
 	end
 
 	surface.SetDrawColor(30, 30, 30, 150)
 	surface.DrawRect(0, 0, panel:GetWide(), panel:GetTall())
 
-	if (panel:GetTitle() != "" or panel.btnClose:IsVisible()) then
+	if (panel:GetTitle() ~= "" or panel.btnClose:IsVisible()) then
 		surface.SetDrawColor(hg.VGUI.MainColor)
 		surface.DrawRect(0, 0, panel:GetWide(), 24)
 
@@ -184,7 +184,7 @@ function SKIN:PaintFrame(panel)
 end
 
 function SKIN:PaintBaseFrame(panel, width, height)
-	if (!panel.bNoBackgroundBlur) then
+	if (not panel.bNoBackgroundBlur) then
 		hg.DrawBlur(panel, 10)
 	end
 
@@ -205,7 +205,7 @@ end
 
 function SKIN:PaintPanel(panel)
 	if(panel.m_bBackground)then
-		if(!panel.NoBlur)then
+		if(not panel.NoBlur)then
 			hg.DrawBlur(panel, 2, 0.2, 200)
 		end
 		
@@ -351,14 +351,14 @@ function SKIN:PaintTextEntry( panel, w, h )
 		local amt = utf8.len(panel:GetValue())
 		local color = color_white
 		
-		if(!panel:TextEntryConditionsMet(amt))then
+		if(not panel:TextEntryConditionsMet(amt))then
 			color = color_red
 		end
 		
 		draw.DrawText(amt .. "/" .. panel.CharactersMin .. add_text, "ZCity_Tiny", w * 1.0, h * 0, color, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 	end
 
-	if ( panel.GetPlaceholderText && panel.GetPlaceholderColor && panel:GetPlaceholderText() && panel:GetPlaceholderText():Trim() != "" && panel:GetPlaceholderColor() && ( !panel:GetText() || panel:GetText() == "" ) ) then
+	if ( panel.GetPlaceholderText and panel.GetPlaceholderColor and panel:GetPlaceholderText() and panel:GetPlaceholderText():Trim() ~= "" and panel:GetPlaceholderColor() and ( not panel:GetText() or panel:GetText() == "" ) ) then
 		local oldText = panel:GetText()
 
 		local str = panel:GetPlaceholderText()

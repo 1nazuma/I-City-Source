@@ -66,7 +66,7 @@ end
 
 local showstuff = CurTime() + 5
 hook.Add("Player_Death","karmacheck",function(ply)
-    if ply != LocalPlayer() then return end
+    if ply ~= LocalPlayer() then return end
     
     showstuff = CurTime() + 5
 end)

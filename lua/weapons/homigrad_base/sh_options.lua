@@ -176,7 +176,7 @@ if CLIENT then
 		local wep = lply:GetActiveWeapon()
 		local organism = lply.organism or {}
 		
-		if !lply:Alive() or !organism or organism.otrub or !organism.canmove then return end
+		if not lply:Alive() or not organism or organism.otrub or not organism.canmove then return end
 		
 		local attmenu = {
 			[1] = function()
@@ -187,7 +187,7 @@ if CLIENT then
 			[2] = "Attachments Menu"
 		}
 
-        if !IsValid(wep) or !ishgweapon(wep) then
+        if not IsValid(wep) or not ishgweapon(wep) then
 			if #hg.GetAttachmentsInv() > 0 then
 				hg.radialOptions[#hg.radialOptions + 1] = attmenu
 			end
@@ -205,7 +205,7 @@ if CLIENT then
 
                         for i, str in pairs(hg.postures) do -- DO. NOT. CHANGE. TO. IPAIRS. kthxbye
 							if istable(str) then
-								if str.isPistolOnly and !wep:IsPistolHoldType() then continue end
+								if str.isPistolOnly and not wep:IsPistolHoldType() then continue end
 							end
                             tbl2[#tbl2 + 1] = {
                                 [1] = function()

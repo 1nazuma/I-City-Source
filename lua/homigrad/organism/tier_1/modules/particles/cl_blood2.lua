@@ -86,7 +86,7 @@ bloodparticles_hook[4] = function(mul)
 
         part[3] = LerpVector(0.5 * mul,part[3],vecZero)
 
-        if bit.band(util.PointContents(pos + vector_up * 7), CONTENTS_WATER) != CONTENTS_WATER then
+        if bit.band(util.PointContents(pos + vector_up * 7), CONTENTS_WATER) ~= CONTENTS_WATER then
             part[3][3] = -5
             --pos:Add(-vector_up * up)
             --posSet:Add(-vector_up * up)

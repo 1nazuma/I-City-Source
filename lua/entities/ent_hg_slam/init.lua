@@ -93,7 +93,7 @@ function ENT:ActivateExplosive()
 	coroutine.resume(co)
 	local index = self:EntIndex()
 	timer.Create("GrenadeCheck_" .. index, 0, 0, function()
-		if !IsValid(self) then
+		if not IsValid(self) then
 			timer.Remove("GrenadeCheck_" .. index)
 		end
 

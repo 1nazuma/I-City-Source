@@ -121,7 +121,7 @@ end
 local bone, name
 function SWEP:BoneSet(lookup_name, vec, ang)
 	local owner = self:GetOwner()
-    if IsValid(owner) and !owner:IsPlayer() then return end
+    if IsValid(owner) and not owner:IsPlayer() then return end
 	hg.bone.Set(owner, lookup_name, vec, ang, "bandage", 0.01)
 end
 
@@ -214,12 +214,12 @@ if CLIENT then
 	local vector_one = Vector(1,1,1)
 	function SWEP:DrawHUD()
 		local owner = self:GetOwner()
-		if !owner:IsPlayer() then return end
+		if not owner:IsPlayer() then return end
 		if GetViewEntity() ~= owner then return end
 		if owner:InVehicle() then return end
 		if not IsValid(modelshuy[self.Model or self.WorldModel]) then return end
 		local Tr = hg.eyeTrace(owner)
-		if !Tr then return end
+		if not Tr then return end
 		local Size = math.max(math.min(1 - Tr.Fraction, 0.5), 0.1)
 		local x, y = Tr.HitPos:ToScreen().x, Tr.HitPos:ToScreen().y
 		if Tr.Hit then
@@ -242,8 +242,8 @@ if CLIENT then
 		local p,a = mdl:GetPos(), mdl:GetAngles()
 		local pos,ang = LocalToWorld(self.ofsV,self.ofsA,p,a)
 		if self.showstats and self.modeValues and istable(self.modeValues) then
-			//cam.Start3D()
-				//cam.Start3D2D(pos,ang,0.01)
+			-- cam.Start3D()
+				-- cam.Start3D2D(pos,ang,0.01)
 				render.PushFilterMag( TEXFILTER.LINEAR )
 				render.PushFilterMin( TEXFILTER.LINEAR )
 				local m = Matrix()
@@ -255,7 +255,7 @@ if CLIENT then
 						if not isnumber(i) or not val or not self.modeValuesdef or not self.modeValuesdef[i][1] then continue end
 						local val = math.Round(val / self.modeValuesdef[i][1] * 100)
 						local x,y = 0, i * ScrH() / 20
-						local reveal = 1//math.Clamp(lply:EyeAngles()[1] / 90 - 0.25, 0, 1) * 4 / 3
+						local reveal = 1-- math.Clamp(lply:EyeAngles()[1] / 90 - 0.25, 0, 1) * 4 / 3
 						colBrown.a = reveal * 185
 						draw.RoundedBox(2,x,y,x + ScreenScale(210) + ScrW() / 10,ScrH() / 25 + (#self.modeValues > 0 and 0 or 0),colBrown)
 						surface.SetFont("ZCity_Small")
@@ -276,8 +276,8 @@ if CLIENT then
 
 				render.PopFilterMag()
 				render.PopFilterMin()
-				//cam.End3D2D()
-			//cam.End3D()
+				-- cam.End3D2D()
+			-- cam.End3D()
 		end
 	end
 end
@@ -351,7 +351,7 @@ function SWEP:SecondaryAttack()
 		if IsValid(self:GetNWEntity("fakeGun")) then return end
 		local ent = hg.eyeTrace(self:GetOwner()).Entity
 		self.healbuddy = ent
-		if !IsValid(self.healbuddy) then return end
+		if not IsValid(self.healbuddy) then return end
 		if hg.GetCurrentCharacter(self.healbuddy) == hg.GetCurrentCharacter(self:GetOwner()) then return end
 		local done = self:Heal(self.healbuddy, self.mode)
 		if(done and self.PostHeal)then
@@ -574,28 +574,28 @@ if SERVER then
 			done = true
 		end
 
-		if org.lleg == 1 and self.modeValues[1] >= amt and !org.llegamputated then
+		if org.lleg == 1 and self.modeValues[1] >= amt and not org.llegamputated then
 			org.lleg = org.lleg - 0.05
 			self.modeValues[1] = self.modeValues[1] - amt
 			org.avgpain = math.max(org.avgpain - 7, 0)
 			done = true
 		end
 
-		if org.rleg == 1 and self.modeValues[1] >= amt and !org.rlegamputated then
+		if org.rleg == 1 and self.modeValues[1] >= amt and not org.rlegamputated then
 			org.rleg = org.rleg - 0.05
 			self.modeValues[1] = self.modeValues[1] - amt
 			org.avgpain = math.max(org.avgpain - 7, 0)
 			done = true
 		end
 
-		if org.rarm == 1 and self.modeValues[1] >= amt and !org.rarmamputated then
+		if org.rarm == 1 and self.modeValues[1] >= amt and not org.rarmamputated then
 			org.rarm = org.rarm - 0.05
 			self.modeValues[1] = self.modeValues[1] - amt
 			org.avgpain = math.max(org.avgpain - 7, 0)
 			done = true
 		end
 
-		if org.larm == 1 and self.modeValues[1] >= amt and !org.larmamputated then
+		if org.larm == 1 and self.modeValues[1] >= amt and not org.larmamputated then
 			org.larm = org.larm - 0.05
 			self.modeValues[1] = self.modeValues[1] - amt
 			org.avgpain = math.max(org.avgpain - 7, 0)
@@ -792,10 +792,10 @@ if SERVER then
 			local bonewounds = {}
 			if not bone then
 				for i,wound in pairs(org.arterialwounds) do
-					if wound[7] != "arteria" then 
+					if wound[7] ~= "arteria" then 
 						pw = i 
 						for i1,tbl in pairs(org.wounds) do
-							if !tbl or !tbl[4] or !ent:LookupBone(tbl[4]) then continue end
+							if not tbl or not tbl[4] or not ent:LookupBone(tbl[4]) then continue end
 							local bonename = ent:GetBoneName(ent:LookupBone(tbl[4]))
 							local sec_bonename = ent:GetBoneName(ent:LookupBone(wound[4]))
 							--print(1,bonename,sec_bonename)
@@ -979,7 +979,7 @@ else
 
 	--hook.Add("PostDrawPlayerRagdoll", "draw_tourniquets", function(ent,ply)
 	function hg.RenderTourniquets(ent, ply)
-		if !ply.tourniquets or !next(ply.tourniquets) then return end
+		if not ply.tourniquets or not next(ply.tourniquets) then return end
 		for i, wound in ipairs(ply.tourniquets) do
 			ply.tourniquetsM = ply.tourniquetsM or {}
 			ply.tourniquetsM[i] = IsValid(ply.tourniquetsM[i]) and ply.tourniquetsM[i] or ClientsideModel("models/tourniquet/tourniquet_put.mdl")
@@ -1017,7 +1017,7 @@ else
 
 	
 
-	function remove_bandages(ent)
+	local function remove_bandages(ent)
 		if IsValid(ent.bandagesModel) then
 			ent.bandagesModel:Remove()
 		end
@@ -1081,7 +1081,7 @@ else
 	function hg.RenderBandages(ent, ply)
 		--PrintTable(ent.bandaged_limbs)
 		if not ent.bandaged_limbs then return end
-		if !next(ent.bandaged_limbs) then return end
+		if not next(ent.bandaged_limbs) then return end
 		if not IsValid( ent.bandagesModel ) then
 			ent.bandagesModel = (ThatPlyIsFemale(ent) and ClientsideModel(BadagesModelFemale) or ClientsideModel(BadagesModelMale))
 			local model = ent.bandagesModel
@@ -1099,7 +1099,7 @@ else
 		model:SetParent(ent)
 		model:AddEffects(EF_BONEMERGE)
 		local dontmakehands = false
-		if !hg.Appearance.FuckYouModels[1][ent:GetModel()] and !hg.Appearance.FuckYouModels[2][ent:GetModel()] then dontmakehands = true end
+		if not hg.Appearance.FuckYouModels[1][ent:GetModel()] and not hg.Appearance.FuckYouModels[2][ent:GetModel()] then dontmakehands = true end
 		
 		if not model.BodygroupsApplied then 
 			for k, v in pairs(ent.bandaged_limbs) do

@@ -126,7 +126,7 @@ function SWEP:Shoot(override)
 	if self:GetOwner():IsNPC() then self.drawBullet = true end
 	if not self:CanPrimaryAttack() then return false end
 	if not self:CanUse() then return false end
-	if CLIENT and self:GetOwner() != LocalPlayer() and not override then return false end
+	if CLIENT and self:GetOwner() ~= LocalPlayer() and not override then return false end
 	local primary = self.Primary
 	if override then self.drawBullet = override end
 

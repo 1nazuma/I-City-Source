@@ -80,7 +80,7 @@ end
 
 function SWEP:PickupFunc(ply)
     local wep = ply:GetWeapon(self:GetClass())
-    if IsValid(wep) and wep.count < 3 and wep != self then
+    if IsValid(wep) and wep.count < 3 and wep ~= self then
         
         wep.count = wep.count + self.count
 		self.count = 0

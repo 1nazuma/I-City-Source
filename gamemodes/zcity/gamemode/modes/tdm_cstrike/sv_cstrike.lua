@@ -31,7 +31,7 @@ util.AddNetworkString("CS_Killfeed")
 util.AddNetworkString("CS_Roundover")
 
 function MODE:DontKillPlayer(ply)
-    return zb.RoundsLeft and (zb.RoundsLeft != self.Rounds)
+    return zb.RoundsLeft and (zb.RoundsLeft ~= self.Rounds)
 end
 
 function MODE:CanLaunch()
@@ -46,7 +46,7 @@ function MODE:CanLaunch()
 end
 
 function MODE:OverrideBalance()--return true to keep alive players
-    return zb.RoundsLeft and (zb.RoundsLeft != self.Rounds)
+    return zb.RoundsLeft and (zb.RoundsLeft ~= self.Rounds)
 end
 
 function MODE:RoundStartPost()
@@ -77,7 +77,7 @@ function MODE:Intermission()
         zb.nextcsround = nil
     end
 
-    if !zb.rtype then
+    if not zb.rtype then
         zb.rtype = (
             (#zb.GetMapPoints( "BOMB_ZONE_A" ) > 0 or #zb.GetMapPoints( "BOMB_ZONE_B" ) > 0) and  "bomb") or 
             (zb.hostagepoints and #zb.hostagepoints > 0 and "hostage")
@@ -187,6 +187,32 @@ COMMANDS.nextcsround = {
 	end,
 	0
 }
+
+local function HostageInZone(pos)
+	local pts = zb.hostagepoints
+	if not pts then return false end
+
+	local vec1
+	local vec2
+	local vec3
+	local vec4
+
+	if #pts >= 2 then
+		vec1 = -(-pts[1].pos)
+		vec1[3] = vec1[3] - 256
+		vec2 = -(-pts[2].pos)
+		vec2[3] = vec2[3] + 256
+	end
+
+	if #pts >= 4 then
+		vec3 = -(-pts[3].pos)
+		vec3[3] = vec3[3] - 256
+		vec4 = -(-pts[4].pos)
+		vec4[3] = vec4[3] + 256
+	end
+
+	return (#pts >= 2 and pos:WithinAABox(vec1, vec2)) or (#pts >= 4 and pos:WithinAABox(vec3, vec4))
+end
 
 function MODE:EndRound()
     zb.RoundsLeft = zb.RoundsLeft or self.Rounds
@@ -308,7 +334,7 @@ function MODE:EndRound()
 	end
 
     
-    if zb.nextround != self.name then
+    if zb.nextround ~= self.name then
         zb.Winners = {}
         zb.bombexploded = nil
         zb.bomb = nil
@@ -341,31 +367,6 @@ function MODE:EndRound()
 
         zb.RoundsLeft = nil
     end
-end
-
-function HostageInZone(pos)
-	local pts = zb.hostagepoints
-
-	local vec1
-	local vec2
-	local vec3
-	local vec4
-
-	if #pts >= 2 then
-		vec1 = -(-pts[1].pos)
-		vec1[3] = vec1[3] - 256
-		vec2 = -(-pts[2].pos)
-		vec2[3] = vec2[3] + 256
-	end
-
-    if #pts >= 4 then
-        vec3 = -(-pts[3].pos)
-		vec3[3] = vec3[3] - 256
-		vec4 = -(-pts[4].pos)
-		vec4[3] = vec4[3] + 256
-    end
-    
-	return (#pts >= 2 and pos:WithinAABox(vec1,vec2)) or (#pts >= 4 and pos:WithinAABox(vec3,vec4))
 end
 
 function MODE:ShouldRoundEnd()

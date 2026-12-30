@@ -18,19 +18,19 @@ local matRepl = Material("decals/decalsplash")
 local curmat
 local curmat2
 function AddDecalToEnt(ent, id, --[[optional]] entIndex, tex, clear, x, y, rot, size, alpha)
-	local subm = ent:GetSubMaterial(id - 1) != "" and ent:GetSubMaterial(id - 1) or ent:GetMaterials()[id]
-	if !subm then
+	local subm = ent:GetSubMaterial(id - 1) ~= "" and ent:GetSubMaterial(id - 1) or ent:GetMaterials()[id]
+	if not subm then
 		print("Invalid submaterial entered for weapon "..tostring(Entity(entIndex)).."; change SWEP.bloodID to something else or remove it completely if you don't wanna bother.")
 			
 		return
 	end
 
 	local mata = Material(subm)
-	if !IsValid(ent) then return end
-	if !mata then return end
+	if not IsValid(ent) then return end
+	if not mata then return end
 	
 	ent.decalshuy = ent.decalshuy or {}
-	local firstime = !ent.decalshuy[id]
+	local firstime = not ent.decalshuy[id]
 
 	local tabla = mata:GetKeyValues()
 	
@@ -44,7 +44,7 @@ function AddDecalToEnt(ent, id, --[[optional]] entIndex, tex, clear, x, y, rot, 
 	end--]]
 	
 	local basetexture = mata:GetTexture("$basetexture")
-	if !basetexture then return end
+	if not basetexture then return end
 
 	local oldbasetex = basetexture:GetName()
 	
@@ -122,9 +122,9 @@ net.Receive("bloody_decal_1", function()
 		mdl = IsValid(mdl) and mdl or self
 		
 		if self.bloodID then
-			AddDecalToEnt(mdl, self.bloodID, self:EntIndex(), matBlood, false, nil, nil, nil, nil, self.DamageType != DMG_SLASH and 100)
+			AddDecalToEnt(mdl, self.bloodID, self:EntIndex(), matBlood, false, nil, nil, nil, nil, self.DamageType ~= DMG_SLASH and 100)
 		else
-			AddDecalToEnt2(mdl, self:EntIndex(), matBlood, false, nil, nil, nil, nil, self.DamageType != DMG_SLASH and 100)
+			AddDecalToEnt2(mdl, self:EntIndex(), matBlood, false, nil, nil, nil, nil, self.DamageType ~= DMG_SLASH and 100)
 		end
 	end
 end)

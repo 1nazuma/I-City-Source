@@ -142,7 +142,7 @@ local VirtualItems = {
         if wep.sling then
             wep.sling = nil
 
-            if !inv.Weapons["hg_sling"] then
+            if not inv.Weapons["hg_sling"] then
                 inv.Weapons["hg_sling"] = true
                 ply:ChatPrint("You took the sling the weapon was attached to.")
             else
@@ -161,30 +161,30 @@ local VirtualItems = {
         if ply:IsNPC() then return end
 
         local inv = ply.inventory
-        if !inv or !inv.Weapons or !inv.Weapons[wep:GetClass()] then return end
+        if not inv or not inv.Weapons or not inv.Weapons[wep:GetClass()] then return end
 
         inv.Weapons[wep:GetClass()] = nil
         ply:SetNetVar("Inventory", inv)
     end)
 
     hook.Add("PlayerAmmoChanged", "homigrad-inventory", function(ply, ammoID, oldCount, newCount)
-        if !ply.inventory then return end
+        if not ply.inventory then return end
 
         ply.inventory.Ammo = ply:GetAmmo()
         ply:SetNetVar("Inventory", ply.inventory)
 
         -- hl2 grenade ammo turns into grenade weapon
-        if game.GetAmmoName(ammoID) != "Grenade" then return end
+        if game.GetAmmoName(ammoID) ~= "Grenade" then return end
 
         local wep = ply:Give("weapon_hg_hl2nade_tpik")
-        if !IsValid(wep) then return end
+        if not IsValid(wep) then return end
 
         wep.DontEquipInstantly = true
         wep.count = newCount - oldCount
         ply:SetAmmo(0, ammoID)
 
         timer.Simple(0.1, function()
-            if !IsValid(wep) then return end
+            if not IsValid(wep) then return end
             wep.DontEquipInstantly = nil
         end)
     end)
@@ -196,7 +196,7 @@ local VirtualItems = {
 
     hook.Add("PlayerDropWeapon", "homigrad-inventory", function(ply)
         local wep = ply:GetActiveWeapon()
-        if !IsValid(wep) or wep.NoDrop then return end
+        if not IsValid(wep) or wep.NoDrop then return end
 
         if wep.RemoveFake then wep:RemoveFake() end
         wep:SetCollisionGroup(COLLISION_GROUP_WORLD)
@@ -205,10 +205,10 @@ local VirtualItems = {
         ply:SetActiveWeapon(NULL)
 
         timer.Simple(0.1, function()
-            if !IsValid(wep) or !IsValid(ply) then return end
+            if not IsValid(wep) or not IsValid(ply) then return end
 
             local ent = IsValid(ply:GetNWEntity("RagdollDeath")) and ply:GetNWEntity("RagdollDeath") or ply.FakeRagdoll
-            if !IsValid(ent) then return end
+            if not IsValid(ent) then return end
 
             local bon = ent:LookupBone("ValveBiped.Bip01_R_Hand")
             local handpos, handang = ent:GetPos(), ent:GetAngles()
@@ -245,10 +245,10 @@ local VirtualItems = {
             end
 
             --\\ Sling, rifle hangs on the body
-                local owner = ply:Alive() and (ply.organism and !ply.organism.otrub) and ply or ent
+                local owner = ply:Alive() and (ply.organism and not ply.organism.otrub) and ply or ent
                 local inv = owner:GetNetVar("Inventory", {})
-                if !inv.Weapons or !inv.Weapons["hg_sling"] then return end
-                if !ishgweapon(wep) or wep:IsPistolHoldType() then return end
+                if not inv.Weapons or not inv.Weapons["hg_sling"] then return end
+                if not ishgweapon(wep) or wep:IsPistolHoldType() then return end
 
                 constraint.Rope(wep, ent, 0, physbonetorso, vector_origin, vector_origin, 10, 5, 0, 0, "null", true, color_white)
                 wep.sling = true
@@ -263,7 +263,7 @@ local VirtualItems = {
 
 --\\ Death, items go to death ragdoll
     function hg.TransferItems(ply, ragdoll)
-        if !IsValid(ragdoll) then
+        if not IsValid(ragdoll) then
             hook.Run("ItemsRemoved", ply)
             return
         end
@@ -307,16 +307,16 @@ local VirtualItems = {
     TakeItem["Weapons"] = function(ply, ent, class)
         local Weapons = ent.inventory and ent.inventory.Weapons
         local item = Weapons and Weapons[class]
-        if !item then return end
+        if not item then return end
 
         local activeWep = ent:IsPlayer() and ent:GetActiveWeapon()
         if IsValid(activeWep) and activeWep:GetClass() == class then return end
 
         local isEnt = isentity(item) and IsValid(item) and item:IsWeapon()
         local weapon = isEnt and item or ents.Create(class)
-        if !IsValid(weapon) then return end
+        if not IsValid(weapon) then return end
 
-        weapon.DontEquipInstantly = !weapon.NoHolster and weapon.weaponInvCategory != 1
+        weapon.DontEquipInstantly = not weapon.NoHolster and weapon.weaponInvCategory ~= 1
 
         if isEnt then
             weapon:SetParent(NULL)
@@ -349,12 +349,12 @@ local VirtualItems = {
         ply:DropObject()
 
         -- virtual items (hg_sling etc.) are entities, they give themselves on use
-        if !weapon:IsWeapon() then weapon:Use(ply) return end
+        if not weapon:IsWeapon() then weapon:Use(ply) return end
 
         weapon.IsSpawned = false
         weapon.init = false
 
-        if !hook.Run("PlayerCanPickupWeapon", ply, weapon) then
+        if not hook.Run("PlayerCanPickupWeapon", ply, weapon) then
             weapon.IsSpawned = true
             weapon.init = true
             weapon:SetPos(ply:EyePos())
@@ -366,7 +366,7 @@ local VirtualItems = {
         if weapon.DontEquipInstantly then return end
 
         timer.Simple(0, function()
-            if !IsValid(ply) or !IsValid(weapon) then return end
+            if not IsValid(ply) or not IsValid(weapon) then return end
             ply:SelectWeapon(weapon:GetClass())
         end)
     end
@@ -376,7 +376,7 @@ local VirtualItems = {
 
         local Ammo = ent.inventory and ent.inventory.Ammo
         local count = ammoID and Ammo and Ammo[ammoID]
-        if !count then return end
+        if not count then return end
 
         local name = game.GetAmmoName(ammoID)
         ply:GiveAmmo(count, name, true)
@@ -391,13 +391,13 @@ local VirtualItems = {
     TakeItem["Armor"] = function(ply, ent, placement)
         local armor = ent.armors and ent.armors[placement]
         local armorData = armor and hg.armor[placement] and hg.armor[placement][armor]
-        if !armorData or armorData.nodrop then return end
+        if not armorData or armorData.nodrop then return end
         if ply.armors and ply.armors[placement] then return end
-        if !hg.AddArmor(ply, armor) then return end
+        if not hg.AddArmor(ply, armor) then return end
 
         ent.armors[placement] = nil
 
-        if placement == "face" and ent:GetNetVar("zableval_masku", false) and armor != "nightvision1" then
+        if placement == "face" and ent:GetNetVar("zableval_masku", false) and armor ~= "nightvision1" then
             ply:SetNetVar("zableval_masku", true)
             ent:SetNetVar("zableval_masku", false)
         end
@@ -410,7 +410,7 @@ local VirtualItems = {
 
         local Attachments = ent.inventory and ent.inventory.Attachments
         local att = index and Attachments and Attachments[index]
-        if !att then return end
+        if not att then return end
 
         ply.inventory.Attachments = ply.inventory.Attachments or {}
         ply.inventory.Attachments[#ply.inventory.Attachments + 1] = att
@@ -420,7 +420,7 @@ local VirtualItems = {
     TakeItem["Equipment"] = function(ply, ent, index)
         local equipIndex = ent:GetEquipments()[tonumber(index) or 0]
         local Equip = equipIndex and Entity(equipIndex)
-        if !IsValid(Equip) then return end
+        if not IsValid(Equip) then return end
 
         Equip:Unwear(ent)
         Equip:Use(ply)
@@ -436,9 +436,9 @@ local VirtualItems = {
         local ent = net.ReadEntity()
 
         local Take = TakeItem[tab]
-        if !Take or !IsValid(ent) then return end
-        if !ply:Alive() or (ply.organism and ply.organism.otrub) then return end
-        if ent:IsPlayer() and !IsValid(ent.FakeRagdoll) then return end
+        if not Take or not IsValid(ent) then return end
+        if not ply:Alive() or (ply.organism and ply.organism.otrub) then return end
+        if ent:IsPlayer() and not IsValid(ent.FakeRagdoll) then return end
         if ent:GetPos():Distance(ply:GetPos()) > 125 then return end
 
         Take(ply, ent, key)
@@ -457,8 +457,8 @@ local VirtualItems = {
 
     function playerMeta:OpenInventory(ent)
         hook.Run("ZB_InventoryOpened", self, ent)
-        if !IsValid(ent) then return end
-        if ent:IsPlayer() and !IsValid(ent.FakeRagdoll) then return end
+        if not IsValid(ent) then return end
+        if ent:IsPlayer() and not IsValid(ent.FakeRagdoll) then return end
 
         if ent:IsPlayer() then hg.RenewInv(ent) end
         hg.RenewInv(self)
@@ -470,11 +470,11 @@ local VirtualItems = {
     end
 
     function playerMeta:GetLookTrace()
-        if !IsValid(self) or !self:Alive() then return end
+        if not IsValid(self) or not self:Alive() then return end
 
         local ent = IsValid(self.FakeRagdoll) and self.FakeRagdoll or self
         local att = ent:GetAttachment(ent:LookupAttachment("eyes"))
-        if !att then return false end
+        if not att then return false end
 
         return util.TraceLine({
             start = att.Pos,
@@ -485,20 +485,20 @@ local VirtualItems = {
 
     -- standing: RMB + E, in fake: ALT + SHIFT
     hook.Add("Player Think", "loot-fellows", function(ply)
-        if !ply:Alive() then return end
+        if not ply:Alive() then return end
 
         local use
         if IsValid(ply.FakeRagdoll) then
-            use = ply:KeyDown(IN_WALK) and ply:KeyDown(IN_SPEED) and !ply:KeyDown(IN_ATTACK) and !ply:KeyDown(IN_ATTACK2)
+            use = ply:KeyDown(IN_WALK) and ply:KeyDown(IN_SPEED) and not ply:KeyDown(IN_ATTACK) and not ply:KeyDown(IN_ATTACK2)
         else
             use = ply:KeyDown(IN_ATTACK2) and ply:KeyDown(IN_USE)
         end
 
-        if !use then ply.keypressed = false return end
+        if not use then ply.keypressed = false return end
         if ply.keypressed then return end
 
         local trace = hg.eyeTrace(ply, 60)
-        if !trace then return end
+        if not trace then return end
 
         local ent = trace.Entity
         ent = IsValid(hg.RagdollOwner(ent)) and hg.RagdollOwner(ent) or ent
@@ -511,7 +511,7 @@ local VirtualItems = {
 
         hook.Run("ZB_InventoryChecked", ply, ent)
 
-        if !IsValid(ent) or !ent:GetNetVar("Inventory") then return end
+        if not IsValid(ent) or not ent:GetNetVar("Inventory") then return end
 
         ply:OpenInventory(ent)
         ply.keypressed = true

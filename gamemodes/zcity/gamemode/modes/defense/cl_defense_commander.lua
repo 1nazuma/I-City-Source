@@ -191,25 +191,13 @@ local currentCart = {}
 local availableItems = {}
 
 
-local blurMat = Material("pp/blurscreen")
-
-local function DrawBackgroundBlur()
-    local x, y = 0, 0
-    local scrW, scrH = ScrW(), ScrH()
-    
-    surface.SetDrawColor(0, 0, 0, 150)
-    surface.SetMaterial(blurMat)
-    
-    for i = 1, 5 do
-        blurMat:SetFloat("$blur", (i / 3) * 4)
-        blurMat:Recompute()
-        render.UpdateScreenEffectTexture()
-        surface.DrawTexturedRect(x * -1, y * -1, scrW, scrH)
+local function DrawBackgroundBlur(panel)
+    if hg and hg.DrawBlur and IsValid(panel) then
+        hg.DrawBlur(panel, 5)
     end
-    
 
     surface.SetDrawColor(0, 0, 0, 180)
-    surface.DrawRect(0, 0, scrW, scrH)
+    surface.DrawRect(0, 0, ScrW(), ScrH())
 end
 
 
@@ -249,7 +237,7 @@ local function CreateCloseButton(parent)
 end
 
 
-function CreateCommanderMenu()
+local function CreateCommanderMenu()
     if IsValid(commanderMenu) then commanderMenu:Remove() end
     
     local ply = LocalPlayer()
@@ -743,7 +731,7 @@ else
 end
 
 
-function CheckAndShowCommanderHint()
+local function CheckAndShowCommanderHint()
     local ply = LocalPlayer()
     if not IsValid(ply) then return end
     

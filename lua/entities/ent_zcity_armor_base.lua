@@ -192,8 +192,8 @@ end
     function ENT:RenderOnBody(entDrawOn)
         local fem = ThatPlyIsFemale(entDrawOn)
         local ply = hg.RagdollOwner(entDrawOn) or entDrawOn:IsPlayer() and entDrawOn or nil
-        if !self.ShouldRenderLocaly and IsValid(ply) and !ply:IsLocal() then return end
-        if !IsValid(self.renderModel) then
+        if not self.ShouldRenderLocaly and IsValid(ply) and not ply:IsLocal() then return end
+        if not IsValid(self.renderModel) then
             local data = fem and self.FeMale or self.Male
             self.renderModel = ClientsideModel(data.Model, RENDERGROUP_BOTH)
 
@@ -216,7 +216,7 @@ end
             if data.ModelSubMaterials then
                 for k,v in pairs(data.ModelSubMaterials) do
                     local id = isnumber(k) and k or model:GetSubMaterialIdByName(k)
-                    if !id then continue end
+                    if not id then continue end
                     model:SetSubMaterial(id, v)
                 end
             end
@@ -236,7 +236,7 @@ end
             model:SetFlexWeight(model:GetFlexIDByName(mdl),1)
         end
 
-        if model:GetParent() != entDrawOn then model:SetParent(entDrawOn) end
+        if model:GetParent() ~= entDrawOn then model:SetParent(entDrawOn) end
 
         if model.ParentBone then
             if developer:GetBool() then

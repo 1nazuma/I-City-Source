@@ -26,7 +26,7 @@ hg = hg or {}
 -- Called when an entity touches me :D
 function ENT:StartTouch( ent )
 	local ent = ent:IsRagdoll() and hg.RagdollOwner(ent) or ent
-	if ( IsValid( ent ) && ent:IsPlayer() && ent:Alive() ) then
+	if ( IsValid( ent ) and ent:IsPlayer() and ent:Alive() ) then
 		--if hg.CheckMapCompleted(self.map) then return end
 
 		--ent.CompletedMap = true

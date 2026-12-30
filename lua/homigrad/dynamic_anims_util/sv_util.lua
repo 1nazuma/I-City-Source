@@ -38,7 +38,7 @@ hook.Add("CalcMainActivity", "CustomAnim_Activity", function(ply, vel)
 		ply:SetCycle((CurTime() - st) / num)
 		local timing = math.Truncate(math.Round( (CurTime() - st) / num, 3),2)
 		ply.OldCustomAnimCallbackTime = ply.OldCustomAnimCallbackTime or timing
-		if ply.CustomAnimCallbacks and ply.CustomAnimCallbacks[ timing ] and ply.OldCustomAnimCallbackTime != timing then
+		if ply.CustomAnimCallbacks and ply.CustomAnimCallbacks[ timing ] and ply.OldCustomAnimCallbackTime ~= timing then
 			ply.CustomAnimCallbacks[ timing ]( ply )
 			ply.OldCustomAnimCallbackTime = timing
 		end
@@ -58,7 +58,7 @@ function PLAYER:PlayCustomAnimAsGesture(anim, weight, anim_time, start_time, aut
 	local AnimID, AnimDuration = self:LookupSequence(anim)
 	anim_time = anim_time or AnimDuration
 
-	if !AnimID then ErrorNoHalt("[Dynamic Anim] No sequence!\n") return end
+	if not AnimID then ErrorNoHalt("[Dynamic Anim] No sequence!\n") return end
 
 	self:AnimResetGestureSlot(GESTURE_SLOT_CUSTOM)
 	self:AddVCDSequenceToGestureSlot(GESTURE_SLOT_CUSTOM, AnimID, start_time or 0, autokill)

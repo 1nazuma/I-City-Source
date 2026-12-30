@@ -192,11 +192,6 @@ local function BindObjects(ent1, pos1, ent2, pos2, power, bone1, bone2)
 	return ent1:IsWorld() and ent2.DuctTape[bone2][2] or ent1.DuctTape[bone1][2]
 end
 
-function hgCheckDuctTapeObjects(ent1)
-	if not ent1.DuctTape then return end
-	return (ent1.DuctTape and ent1.DuctTape[0] and #ent1.DuctTape[0]) or 0
-end
-
 if SERVER then
 	hook.Add("Should Fake Up", "DuctTaped", function(ply)
 		if ply and IsValid(ply.FakeRagdoll) then

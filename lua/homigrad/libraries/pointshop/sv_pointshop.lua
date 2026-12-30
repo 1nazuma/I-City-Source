@@ -211,7 +211,7 @@ end
 function plyMeta:PS_HasItem( uid )
     local pointshopVars = self:GetPointshopVars()
     --PrintTable(pointshopVars)
-    if !pointshopVars then return false end
+    if not pointshopVars then return false end
     return pointshopVars.items[ uid ] or false
 end
 

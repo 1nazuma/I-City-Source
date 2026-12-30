@@ -50,7 +50,7 @@ if SERVER then return end
         local function GetIcon(tab, key, thing)
             if tab == "Weapons" then
                 local stored = weapons.Get(key)
-                if !stored then return end
+                if not stored then return end
 
                 return stored.WepSelectIcon2 or stored.WepSelectIcon, stored.WepSelectIcon2 == nil, stored.WepSelectIcon2box
             end
@@ -58,7 +58,7 @@ if SERVER then return end
             if tab == "Equipment" then
                 local Equip = Entity(thing)
                 local Icon = IsValid(Equip) and Equip.IconOverride
-                if !isstring(Icon) or Icon == "" then return end
+                if not isstring(Icon) or Icon == "" then return end
 
                 return Icon, false, true
             end
@@ -70,19 +70,19 @@ if SERVER then return end
         local function CanSee(ent, tab, key, thing)
             if tab == "Armor" then
                 local armorData = hg.armor[key] and hg.armor[key][thing]
-                return !(armorData and armorData.nodrop)
+                return not (armorData and armorData.nodrop)
             end
 
             if tab == "Weapons" and ent:IsPlayer() then
                 local wep = ent:GetActiveWeapon()
-                return !(IsValid(wep) and wep:GetClass() == key)
+                return not (IsValid(wep) and wep:GetClass() == key)
             end
 
             return true
         end
 
         local function CanTake(tab, key)
-            if tab == "Armor" then return !LocalPlayer():GetNetVar("Armor", {})[key] end
+            if tab == "Armor" then return not LocalPlayer():GetNetVar("Armor", {})[key] end
 
             return true
         end
@@ -98,10 +98,10 @@ if SERVER then return end
 
     local function OpenInv(ent)
         if IsValid(plyMenu) then plyMenu:Remove() end
-        if !IsValid(ent) then return end
+        if not IsValid(ent) then return end
 
         local inv = ent:GetNetVar("Inventory")
-        if !inv then return end
+        if not inv then return end
 
         -- don't write in inv, it's a netvar table
         local Items = {
@@ -120,7 +120,7 @@ if SERVER then return end
         --\\ Search time, not found items take time
             local searchTime = 0
             for _, tab in ipairs(Tabs) do
-                if !istable(Items[tab]) then continue end
+                if not istable(Items[tab]) then continue end
 
                 for key in pairs(Items[tab]) do
                     if ent.foundloot[key] then continue end
@@ -154,10 +154,10 @@ if SERVER then return end
                 local lply = LocalPlayer()
                 local ent = self.ent
 
-                if !IsValid(ent) then self:Close() return end
-                if !lply:Alive() or (lply.organism and lply.organism.otrub) then self:Remove() return end
+                if not IsValid(ent) then self:Close() return end
+                if not lply:Alive() or (lply.organism and lply.organism.otrub) then self:Remove() return end
                 if (ent:GetPos() - lply:GetPos()):LengthSqr() > 125 ^ 2 then self:Remove() return end
-                if ent:IsPlayer() and !IsValid(ent.FakeRagdoll) then self:Remove() return end
+                if ent:IsPlayer() and not IsValid(ent.FakeRagdoll) then self:Remove() return end
                 if input.IsKeyDown(KEY_R) then self:Close() end
             end
 
@@ -185,7 +185,7 @@ if SERVER then return end
             if cooldown > CurTime() then return false end
             cooldown = CurTime() + 0.5
 
-            if !CanTake(tab, key) then
+            if not CanTake(tab, key) then
                 local OptionsMenu = DermaMenu()
                 OptionsMenu:AddOption("You have item like this", function() end)
                 OptionsMenu:Open()
@@ -202,7 +202,7 @@ if SERVER then return end
             local delay = 0
             for _, tab in ipairs(Tabs) do
                 local things = Items[tab]
-                if !istable(things) then continue end
+                if not istable(things) then continue end
 
                 local keys = table.GetKeys(things)
                 table.sort(keys, function(a, b)
@@ -211,10 +211,10 @@ if SERVER then return end
 
                 for _, key in ipairs(keys) do
                     local thing = things[key]
-                    if !CanSee(ent, tab, key, thing) then continue end
+                    if not CanSee(ent, tab, key, thing) then continue end
 
                     local found = ent.foundloot[key]
-                    if !found then delay = delay + 1 end
+                    if not found then delay = delay + 1 end
 
                     local Icon, Override, Quad = GetIcon(tab, key, thing)
                     if isstring(Icon) then Icon = Material(Icon) end
@@ -231,7 +231,7 @@ if SERVER then return end
                     button.col1 = 100
 
                     function button:Think()
-                        if !self.Created or self.Created > CurTime() then return end
+                        if not self.Created or self.Created > CurTime() then return end
                         self.Created = nil
 
                         self:SetSize(sizeX / 5.8, sizeY / 5.8)
@@ -243,14 +243,14 @@ if SERVER then return end
                     end
 
                     function button:DoClick()
-                        if !TryTake(tab, key) then return end
+                        if not TryTake(tab, key) then return end
 
                         self:Remove()
                         TakeItem(tab, key, ent)
                     end
 
                     function button:DoRightClick()
-                        if !TryTake(tab, key) then return end
+                        if not TryTake(tab, key) then return end
 
                         local OptionsMenu = DermaMenu()
                         OptionsMenu:AddOption("Take", function()

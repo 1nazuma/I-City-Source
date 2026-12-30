@@ -84,7 +84,7 @@ SWEP.FakeEmptyReloadSounds = {
 local vecfull = Vector(1,1,1)
 
 local function HideMag(model, unhide)
-	if !IsValid(model) then return end
+	if not IsValid(model) then return end
 	local vec = unhide and vecfull or vector_origin
 	model:ManipulateBoneScale(56, vec)
 	model:ManipulateBoneScale(57, vec)
@@ -96,7 +96,7 @@ local function HideMag(model, unhide)
 end
 
 local function HideMag2(model, unhide)
-	if !IsValid(model) then return end
+	if not IsValid(model) then return end
 	local vec = unhide and vecfull or vector_origin
 	model:ManipulateBoneScale(54, vec)
 	model:ManipulateBoneScale(55, vec)
@@ -213,7 +213,7 @@ function SWEP:PostSetupDataTables()
 end
 
 function SWEP:OnVarChanged( name, old, new )
-	if !IsValid(self:GetWM()) then return end
+	if not IsValid(self:GetWM()) then return end
 
 	self:GetWM():SetBodyGroups(new)
 end

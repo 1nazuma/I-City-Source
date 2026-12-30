@@ -92,8 +92,8 @@ if SERVER then
 
 		local org = ent.organism
 		if not org then return end
-		if ent ~= self:GetOwner() and !IsValid(org.owner.FakeRagdoll) then return end
-		if !org.analgesiaAdd or !self.modeValues or !self.modeValues[1] then return end
+		if ent ~= self:GetOwner() and not IsValid(org.owner.FakeRagdoll) then return end
+		if not org.analgesiaAdd or not self.modeValues or not self.modeValues[1] then return end
 
 		local owner = self:GetOwner()
 		if ent == hg.GetCurrentCharacter(owner) and hg_healanims:GetBool() then

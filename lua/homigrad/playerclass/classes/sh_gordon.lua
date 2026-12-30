@@ -106,7 +106,7 @@ function CLASS.On(self, data)
         end
     end
 
-    if equipment != "citizen" and not bRestored then
+    if equipment ~= "citizen" and not bRestored then
         timer.Simple(1,function()
             for i,ent in pairs(ents.FindByClass("item_suit")) do
                 ent:Remove()
@@ -558,10 +558,10 @@ if CLIENT then
     local inPlaying = 0
     hook.Add("Think","HEV_Notify",function()
         local armors = lply.armors
-        if !lply:Alive() and #queen > 0 then queen = {} return end
+        if not lply:Alive() and #queen > 0 then queen = {} return end
         if not armors then return end
         if armors["head"] ~= "gordon_helmet" then return end
-        if inPlaying < CurTime() - 0.1 and queen[#queen] and !lply.organism.otrub then
+        if inPlaying < CurTime() - 0.1 and queen[#queen] and not lply.organism.otrub then
             inPlaying = CurTime() + SoundDuration(queen[#queen])
             surface.PlaySound(queen[#queen])
             queen[#queen] = nil
@@ -787,7 +787,7 @@ elseif SERVER then
 
                 timer.Create("HEV_CheckHP",10,1,function()
                     if not IsValid(ply) or not ply:Alive() or ply.PlayerClassName ~= "Gordon" or ply.HEV.Medicine <= 0 then return end
-                    if !entharm or entharm < 1 then return end
+                    if not entharm or entharm < 1 then return end
                     
                     local org = ply.organism
 
@@ -801,7 +801,7 @@ elseif SERVER then
                         local ammoutNeeds = 0
 
                         for _,v in ipairs(CheckBones) do
-                            if !istable(org[v]) and org[v] > 0 then
+                            if not istable(org[v]) and org[v] > 0 then
                                 local needed = ( 1 - org[v] ) * 10
                                 org[v] = math.max(org[v] - ply.HEV.Medicine, 0) 
                                 ply.HEV.Medicine = math.max( ply.HEV.Medicine - needed, 0 ) 
@@ -825,7 +825,7 @@ elseif SERVER then
                 end)
 
                 if #ply.organism.wounds > 0 or #ply.organism.arterialwounds > 0 or ply.organism.internalBleed > 0 then
-                    if ply.organism.bleed > 0.025 and (!ply.HEV.BloodLossDetect or ply.HEV.BloodLossDetect < CurTime()) then
+                    if ply.organism.bleed > 0.025 and (not ply.HEV.BloodLossDetect or ply.HEV.BloodLossDetect < CurTime()) then
                         snd = "hl1/fvox/blood_loss.wav"
                         if ply.organism.internalBleed > 0.02 then
                             snd = "hl1/fvox/internal_bleeding.wav"

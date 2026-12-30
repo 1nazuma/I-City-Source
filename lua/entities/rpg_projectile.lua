@@ -189,7 +189,7 @@ function ENT:PhysicsCollide2(data, physobj)
                     newPhys:Sleep()
                 end
 
-                if IsValid(hitEntity) and !hitEntity:IsWorld() then
+                if IsValid(hitEntity) and not hitEntity:IsWorld() then
                     constraint.Weld(ent, hitEntity, 0, data.PhysicsBone or 0, 50000, true, false)
                 end
                 self:Remove()

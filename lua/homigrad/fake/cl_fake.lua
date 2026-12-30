@@ -16,13 +16,13 @@ local angle
 
 local hg_coolcamera = ConVarExists("hg_coolcamera") and GetConVar("hg_coolcamera") or CreateConVar("hg_coolcamera", 0, FCVAR_ARCHIVE + FCVAR_REPLICATED, "Cool camera movement", 0, 1)
 local hg_coolcameralerpmult = ConVarExists("hg_coolcameralerpmult") and GetConVar("hg_coolcameralerpmult") or CreateConVar("hg_coolcameralerpmult", 1, FCVAR_ARCHIVE + FCVAR_REPLICATED, "Cool camera movement lerp multiplier", 0, 5)
-function GetCoolCameraBool()
-	return hg_coolcamera:GetBool() and !lply:InVehicle() and lply:Alive()
+function hg.GetCoolCameraBool()
+	return hg_coolcamera:GetBool() and not lply:InVehicle() and lply:Alive()
 end
 local vpangs
 
 hook.Add("CreateMove", "asdasdas22", function(cmd)
-	if hg.InGame() or !GetCoolCameraBool() then return end
+	if hg.InGame() or not hg.GetCoolCameraBool() then return end
 
 	hook.Run("InputMouseApply", cmd, 0, 0, (realanglelerp or Angle()) + (vpangs or Angle()))
 end)
@@ -30,7 +30,7 @@ end)
 local diff = Angle()
 hook.Add("InputMouseApply", "fakeCameraAngles", function(cmd, x, y, angle)
 	local tbl = {}
-	local cc = GetCoolCameraBool()
+	local cc = hg.GetCoolCameraBool()
 	if cc then
 		realanglelerp = realanglelerp or angle
 		vpangs = GetViewPunchAngles2() * 1 + GetViewPunchAngles() * 1 + GetViewPunchAngles3() * 1 + GetViewPunchAngles4() * 1
@@ -52,7 +52,7 @@ hook.Add("InputMouseApply", "fakeCameraAngles", function(cmd, x, y, angle)
 
 	hook.Run("HG.InputMouseApply", tbl)
 
-	if !lply:Alive() then
+	if not lply:Alive() then
 		tbl.angle.r = 0
 	end
 
@@ -73,7 +73,7 @@ hook.Add("InputMouseApply", "fakeCameraAngles", function(cmd, x, y, angle)
 	if cc then
 		realanglelerp = LerpAngleFT(0.09 * (hg_coolcameralerpmult:GetFloat() or 1), realanglelerp, realangle)
 		angle = realanglelerp + vpangs
-		if !IsValid(lply.FakeRagdoll) then angle[1] = math.Clamp(angle[1], -89, 89) end
+		if not IsValid(lply.FakeRagdoll) then angle[1] = math.Clamp(angle[1], -89, 89) end
 		realangle = realangle + diff
 		diff = LerpAngleFT(0.02 / game.GetTimeScale(), diff, angle_zero)
 		cmd:SetViewAngles(angle)
@@ -95,7 +95,7 @@ local rollang = 0
 local ctime
 local vecUpX, vecUpY, vecUpZ = Vector(1, 0, 0), Vector(0, 1, 0), Vector(0, 0, 1)
 hook.Add("HG.InputMouseApply", "fakeCameraAngles2", function(tbl)
-	if IsValid(follow) and ctime != CurTime() then
+	if IsValid(follow) and ctime ~= CurTime() then
 		ctime = CurTime()
 
 		hook.Run("ViewpunchThink", tbl)
@@ -116,7 +116,7 @@ hook.Add("HG.InputMouseApply", "fakeCameraAngles2", function(tbl)
 
 	ViewPunch4(Angle(y / 50 / 16, -x / 50 / 16, -x / 50 / 1) * 0.1)
 
-	if !IsValid(lply) or !lply:Alive() then return end
+	if not IsValid(lply) or not lply:Alive() then return end
 
 	if lply.lean and math.abs(lply.lean) < 0.01 then
 		oldlean = 0
@@ -128,13 +128,13 @@ hook.Add("HG.InputMouseApply", "fakeCameraAngles2", function(tbl)
 		follow = follow or lply
 	end]]
 
-	if lply:InVehicle() and not IsValid(follow) and !(hg.NoCameraInCar(lply:GetVehicle()) or hg.NoFakeInCar(lply:GetVehicle())) then
+	if lply:InVehicle() and not IsValid(follow) and not (hg.NoCameraInCar(lply:GetVehicle()) or hg.NoFakeInCar(lply:GetVehicle())) then
 		tbl.override_angle = true
 		tbl.angle = angle_zero
 		return true
 	end
 
-	if !IsValid(follow) then
+	if not IsValid(follow) then
 		tbl.angle.roll = lean_lerp * 10
 		
 		return
@@ -296,7 +296,7 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 		angEye = att_Ang
 	end
 
-	local cshs_fake = hg_cshs_fake:GetBool() or (ply.organism and ply.organism.otrub) or (!hg.KeyDown(ply, IN_USE) and !ply:InVehicle()) or (follow:GetVelocity():Length() > 350 and !ply:InVehicle())
+	local cshs_fake = hg_cshs_fake:GetBool() or (ply.organism and ply.organism.otrub) or (not hg.KeyDown(ply, IN_USE) and not ply:InVehicle()) or (follow:GetVelocity():Length() > 350 and not ply:InVehicle())
 	
 	if IsValid(ply.OldRagdoll) then DrawPlayerRagdoll(follow, ply) end
 
@@ -339,11 +339,11 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 				follow:ManipulateBoneScale(follow:LookupBone("ValveBiped.Bip01_Head1"),lerpasad > 0.9 and vecFull or vecPochtiZero)
 			end
 
-			lerpasad = Lerp(0.1, lerpasad, (IsAimingNoScope(ply) and 0 or 1))
+			lerpasad = Lerp(0.1, lerpasad, hg.IsAimingNoScope(ply) and 0 or 1)
 
 			local ang = ply:EyeAngles()
 			
-			if !hg_firstperson_ragdoll:GetBool() then
+			if not hg_firstperson_ragdoll:GetBool() then
 				local tr = {}
 				tr.start = pos
 				tr.endpos = pos - ang:Forward() * 60 * lerpasad + ang:Right() * 15 * lerpasad
@@ -362,7 +362,7 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 	end
 	
 	view.angles:Add(ply:GetViewPunchAngles())
-	//view.origin, view.angles = HGAddView(lply, view.origin, view.angles, 0)
+	-- view.origin, view.angles = HGAddView(lply, view.origin, view.angles, 0)
 
 	view.angles:Add(-vpang)
 	view.angles[3] = view.angles[3] + GetViewPunchAngles4()[3]
@@ -374,14 +374,14 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 	if ply.gettingup and (ply.gettingup + 1 - CurTime()) > 0 then
 		local k = 1 - (ply.gettingup + 1 - CurTime())
 		local k2 = math.max(k - 0.5, 0) * 2
-		//view.origin = LerpVector(k2, view.origin, oldorigin)
+		-- view.origin = LerpVector(k2, view.origin, oldorigin)
 		view.angles = LerpAngle(k2, view.angles, oldangles)
 	end
-	//view.angles = angles
+	-- view.angles = angles
 
 	view = hook.Run("Camera", ply, view.origin, view.angles, view, vector_origin) or view
 	
-	if GetCoolCameraBool() and !hg_cshs_fake:GetBool() and ply:Alive() then
+	if hg.GetCoolCameraBool() and not hg_cshs_fake:GetBool() and ply:Alive() then
 		local angcool = realangle + GetViewPunchAngles() * 0.2 - vpang
 		view.angles = LerpAngle(deathlerp,angcool,deathLocalAng)
 		view.angles:RotateAroundAxis(view.angles:Up(),-LookX)
@@ -422,7 +422,7 @@ local MAX_EDICT_BITS = 13
 function net.ReadEntity2()
 
 	local i = net.ReadUInt( MAX_EDICT_BITS )
-	if ( !i ) then return end
+	if ( not i ) then return end
 
 	return Entity( i ), i
 
@@ -446,7 +446,7 @@ end)
 
 hook.Add("NetworkEntityCreated", "HG_GiveRenderOverride", function(ragdoll)
 	if ragdoll:GetClass() == "prop_ragdoll" then
-		if !IsValid(ragdoll:GetNWEntity("ply")) then
+		if not IsValid(ragdoll:GetNWEntity("ply")) then
 			ragdoll.RenderOverride = function(self, flags)
 				if not IsValid(self) or self:IsDormant() then return end
 				if not self:GetBonePosition(1) or self:GetBonePosition(1):IsEqualTol(self:GetPos(), 0.01) then return end
@@ -512,9 +512,9 @@ hook.Add("RagdollEntityCreated", "RagdollFinder", function(ply, ent, key)
 
 		if follow and hg.IsChanged(follow,1,tblfollow) then
 			if IsValid(tblfollow[1]) then
-				//tblfollow[1]:ManipulateBoneScale(tblfollow[1]:LookupBone("ValveBiped.Bip01_Head1"),vecFull)
+				-- tblfollow[1]:ManipulateBoneScale(tblfollow[1]:LookupBone("ValveBiped.Bip01_Head1"),vecFull)
 			elseif IsValid(follow) and not follow:GetManipulateBoneScale(follow:LookupBone("ValveBiped.Bip01_Head1")):IsEqualTol(vecZero,0.001) then
-				//follow:ManipulateBoneScale(follow:LookupBone("ValveBiped.Bip01_Head1"),vecPochtiZero)
+				-- follow:ManipulateBoneScale(follow:LookupBone("ValveBiped.Bip01_Head1"),vecPochtiZero)
 			end
 
 			tblfollow[1] = follow
@@ -532,7 +532,7 @@ hook.Add("RagdollEntityCreated", "RagdollFinder", function(ply, ent, key)
 			hook.Run("RagdollRemove",ply,ragdoll)
 		end)
 
-		//ply.FakeRagdollOld = nil
+		-- ply.FakeRagdollOld = nil
 
 		ply.FakeRagdoll = ragdoll
 		hook_Run("Fake", ply, ragdoll)
@@ -545,7 +545,7 @@ hook.Add("RagdollEntityCreated", "RagdollFinder", function(ply, ent, key)
 		ply:SetRenderMode(RENDERMODE_NORMAL)
 		
 		oldrag.ply = nil
-		//ply.FakeRagdollOld = oldrag
+		-- ply.FakeRagdollOld = oldrag
 
 		ply.FakeRagdoll = nil
 
@@ -655,7 +655,7 @@ function hg.RagdollOwner(ragdoll)
 end
 
 hook.Add("Player_Death", "Fake", function(ply)		
-	if ply != lply then return end
+	if ply ~= lply then return end
 	
 	fakeTimer = CurTime() + 5
 
@@ -720,7 +720,7 @@ hook.Add("EntityRemoved", "ragdollmodelsnatchinstance", function(ent)
 end)
 
 hook.Add("ServerRagdollTransferDecals","raghuy", function(ent, rag)
-    if IsValid(ent) && IsValid(rag) && !rag.DecalTransferDone then
+    if IsValid(ent) and IsValid(rag) and not rag.DecalTransferDone then
         rag:SnatchModelInstance( ent )
         rag.DecalTransferDone = true
     end

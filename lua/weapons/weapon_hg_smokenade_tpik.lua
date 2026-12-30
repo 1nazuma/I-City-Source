@@ -251,7 +251,7 @@ SWEP.throwsound = "weapons/molotov/handling/molotov_throw_burning.wav"
 SWEP.CoolDown = 0
 
 function SWEP:DrawPostPostModel()
-	if IsValid(self:GetWM()) and self.Burn and (!self.sparkThink or self.sparkThink < CurTime()) then
+	if IsValid(self:GetWM()) and self.Burn and (not self.sparkThink or self.sparkThink < CurTime()) then
 		local Spark = EffectData()
 		local att = self:GetWM():GetAttachment(2)
 

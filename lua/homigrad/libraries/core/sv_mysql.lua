@@ -190,7 +190,7 @@ function QUERY_CLASS:Offset(value)
 end
 
 local function ApplyQueryReplacements(mode, query)
-	if (!Replacements[mysql.module]) then
+	if (not Replacements[mysql.module]) then
 		return query
 	end
 
@@ -207,7 +207,7 @@ end
 local function BuildSelectQuery(queryObj)
 	local queryString = {"SELECT"}
 
-	if (!istable(queryObj.selectList) or #queryObj.selectList == 0) then
+	if (not istable(queryObj.selectList) or #queryObj.selectList == 0) then
 		queryString[#queryString + 1] = " *"
 	else
 		queryString[#queryString + 1] = " "..table.concat(queryObj.selectList, ", ")
@@ -435,7 +435,7 @@ function QUERY_CLASS:Execute(bQueueQuery)
 	end
 
 	if (isstring(queryString)) then
-		if (!bQueueQuery) then
+		if (not bQueueQuery) then
 			return mysql:RawQuery(queryString, self.callback)
 		else
 			return mysql:Queue(queryString, self.callback)
@@ -490,7 +490,7 @@ function mysql:Connect(host, username, password, database, port, socket, flags)
 	port = port or 3306
 
 	if (self.module == "mysqloo") then
-		if (!istable(mysqloo)) then
+		if (not istable(mysqloo)) then
 			require("mysqloo")
 		end
 		--self.connection = nil
@@ -502,7 +502,7 @@ function mysql:Connect(host, username, password, database, port, socket, flags)
 			--print
 			local clientFlag = flags or 0
 
-			if (!isstring(socket)) then
+			if (not isstring(socket)) then
 				self.connection = mysqloo.connect(host, username, password, database, port)
 			else
 				self.connection = mysqloo.connect(host, username, password, database, port, socket, clientFlag)
@@ -511,7 +511,7 @@ function mysql:Connect(host, username, password, database, port, socket, flags)
 			self.connection.onConnected = function(connection)
 		        local success, error_message = connection:setCharacterSet("utf8mb4")
 
-		        if (!success) then
+		        if (not success) then
 					ErrorNoHalt("Failed to set MySQL encoding!\n")
 					ErrorNoHalt(error_message .. "\n")
 				else
@@ -551,7 +551,7 @@ function mysql:RawQuery(query, callback, flags, ...)
 			if (callback) then
 				local bStatus, value = pcall(callback, result, true, tonumber(queryObj:lastInsert()))
 
-				if (!bStatus) then
+				if (not bStatus) then
 					error(string.format("[mysql] MySQL Callback Error!\n%s\n", value))
 				end
 			end
@@ -571,7 +571,7 @@ function mysql:RawQuery(query, callback, flags, ...)
 			if (callback) then
 				local bStatus, value = pcall(callback, result, true, tonumber(sql.QueryValue("SELECT last_insert_rowid()")))
 
-				if (!bStatus) then
+				if (not bStatus) then
 					error(string.format("[mysql] SQL Callback Error!\n%s\n", value))
 				end
 			end

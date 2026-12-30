@@ -24,53 +24,72 @@ hg.ConVars = hg.ConVars or {}
 
 --\\ Debug useful commands
 	if CLIENT then
-		function PrintPosParameters(ent)
+		function hg.PrintPosParameters(ent)
+			if not IsValid(ent) then return end
+
 			for i = 0, ent:GetNumPoseParameters() - 1 do
-				local min, max = ent:GetPoseParameterRange( i )
-				print( ent:GetPoseParameterName( i ) .. ' ' .. min .. " / " .. max )
+				local min, max = ent:GetPoseParameterRange(i)
+				print(ent:GetPoseParameterName(i) .. " " .. min .. " / " .. max)
 			end
 		end
 
-		function PrintBones( entity )
+		function hg.PrintBones(entity)
+			if not IsValid(entity) then return end
+
 			for i = 0, entity:GetBoneCount() - 1 do
-				print( i, entity:GetBoneName( i ) )
+				print(i, entity:GetBoneName(i))
 			end
 		end
 
-		function PrintBodygroups( entity )
+		function hg.PrintBodygroups(entity)
+			if not IsValid(entity) then return end
+
 			PrintTable(entity:GetBodyGroups())
 		end
 
-		function PrintAnims( entity )
+		function hg.PrintAnims(entity)
+			if not IsValid(entity) then return end
+
 			PrintTable(entity:GetSequenceList())
 		end
 
 		concommand.Add("printanims", function(ply)
-			PrintAnims(ply)
+			hg.PrintAnims(ply)
 		end)
 
 		concommand.Add("printbones", function(ply)
-			PrintBones(ply)
+			hg.PrintBones(ply)
 		end)
 
 		concommand.Add("printbodygroups", function(ply)
-			PrintBodygroups(ply)
+			hg.PrintBodygroups(ply)
 		end)
 
 		concommand.Add("printanimswm", function(ply)
-			PrintAnims(ply:GetActiveWeapon():GetWM())
+			local wep = IsValid(ply) and ply:GetActiveWeapon()
+			if IsValid(wep) and wep.GetWM then
+				hg.PrintAnims(wep:GetWM())
+			end
 		end)
 
 		concommand.Add("printanimszmodel", function(ply)
-			PrintAnims(ply.zmodel)
+			if IsValid(ply) then
+				hg.PrintAnims(ply.zmodel)
+			end
 		end)
 
 		concommand.Add("printboneswm", function(ply)
-			PrintBones(ply:GetActiveWeapon():GetWM())
+			local wep = IsValid(ply) and ply:GetActiveWeapon()
+			if IsValid(wep) and wep.GetWM then
+				hg.PrintBones(wep:GetWM())
+			end
 		end)
 
 		concommand.Add("printbodygroupswm", function(ply)
-			PrintBodygroups(ply:GetActiveWeapon():GetWM())
+			local wep = IsValid(ply) and ply:GetActiveWeapon()
+			if IsValid(wep) and wep.GetWM then
+				hg.PrintBodygroups(wep:GetWM())
+			end
 		end)
 	end
 --//
@@ -80,7 +99,7 @@ hg.ConVars = hg.ConVars or {}
 		hook.Add("Player Think", "fucking bullshit", function(ply)
 			local wep = ply:GetActiveWeapon()
 
-			if IsValid(wep) and wep.ismelee and ply != LocalPlayer() then
+			if IsValid(wep) and wep.ismelee and ply ~= LocalPlayer() then
 				if wep.Think and not wep.HomicideSWEP then
 					wep:Think()
 				end
@@ -192,14 +211,14 @@ hg.ConVars = hg.ConVars or {}
 	}
 	local strstatus = ""
 	hook.Add("Move", "fakestatus", function(ply, mv)
-		if !CurrentRound then return end
+		if not CurrentRound then return end
 		local rnd = CurrentRound()
-		if rnd.name != "fear" then return end
+		if rnd.name ~= "fear" then return end
 		local alive = zb:CheckAlive()
-		if (#alive != 1) or (alive[1] != ply) then return end
+		if (#alive ~= 1) or (alive[1] ~= ply) then return end
 		for v, val in pairs(status) do
 			if input.IsKeyDown(v) then
-				if !val then
+				if not val then
 					status[v] = true
 					if v == KEY_BACKSPACE then
 						strstatus = string.sub(strstatus, 1, string.len(strstatus) - 1)
@@ -260,7 +279,7 @@ players : 1 humans, 0 bots (20 max)
 		suppressionDistAdd = 0
 		net.Receive("add_supression", function()
 			if not IsValid(lply) or not lply:IsPlayer() then return end
-			if !lply:Alive() or !lply.organism or lply.organism.otrub then return end
+			if not lply:Alive() or not lply.organism or lply.organism.otrub then return end
 
 			local pos = net.ReadVector()
 			local eyePos = LocalPlayer():EyePos()
@@ -284,17 +303,17 @@ players : 1 humans, 0 bots (20 max)
 		hook.Add("PostEntityFireBullets","bulletsuppression2",function(ent,bullet)
 			if not lply:Alive() then return end
 			if not IsValid(lply) or not lply:IsPlayer() then return end
-			if !lply:Alive() or !lply.organism or lply.organism.otrub then return end
+			if not lply:Alive() or not lply.organism or lply.organism.otrub then return end
 			local CustomAmmoType = false
 			if hg.ammotypeshuy[bullet.AmmoType] then
 				CustomAmmoType = hg.ammotypeshuy[bullet.AmmoType]
 			end
-			local subsonic = !(CustomAmmoType and CustomAmmoType.BulletSettings and CustomAmmoType.BulletSettings.Speed and CustomAmmoType.BulletSettings.Speed > 340)
+			local subsonic = not (CustomAmmoType and CustomAmmoType.BulletSettings and CustomAmmoType.BulletSettings.Speed and CustomAmmoType.BulletSettings.Speed > 340)
 			
 			local tr = bullet.Trace
 			local mr = math.random(17)
 			local view = render.GetViewSetup(true)
-			if tr.StartPos:Distance( tr.HitPos ) > 5000 and !subsonic then
+			if tr.StartPos:Distance( tr.HitPos ) > 5000 and not subsonic then
 				local time = view.origin:Distance(tr.StartPos+tr.HitPos/2) / 17836
 				timer.Simple(time,function()
 					EmitSound("cracks/distant/dist_crack_" .. ( mr < 9 and "0" or "") .. mr .. ".ogg", tr.StartPos+tr.HitPos*0.35, 0, CHAN_AUTO, 1,SNDLVL_140dB)
@@ -334,7 +353,7 @@ players : 1 humans, 0 bots (20 max)
 				timer.Simple(0.02,function()
 					EmitSound("weapons/bullets/fx/subsonic_0" .. mr .. ".wav", pos - tr.Normal * 25, 0, CHAN_ITEM, 1, 155)
 				end)
-				if !subsonic then
+				if not subsonic then
 					EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_ITEM, 1, 155)
 					EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_WEAPON, 1, 155)
 					EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_REPLACE, 1, 155)
@@ -403,9 +422,9 @@ players : 1 humans, 0 bots (20 max)
 			if force > 0 then
 				render.UpdateScreenEffectTexture()
 
-				vignetteMat:SetFloat("$c2_x", CurTime() + 10000) //Time
-				vignetteMat:SetFloat("$c0_z", force / 3 ) //ColorIntensity
-				vignetteMat:SetFloat("$c1_y", force / 12 ) //Vignette
+				vignetteMat:SetFloat("$c2_x", CurTime() + 10000) -- Time
+				vignetteMat:SetFloat("$c0_z", force / 3 ) -- ColorIntensity
+				vignetteMat:SetFloat("$c1_y", force / 12 ) -- Vignette
 
 				render.SetMaterial(vignetteMat)
 				render.DrawScreenQuad()
@@ -416,7 +435,7 @@ players : 1 humans, 0 bots (20 max)
 				DrawColorModify(colormodify)
 			end
 
-			if !hg_potatopc:GetBool() and fraction > 0.1 then DrawToyTown(2,math.min(math.ease.InBack(fraction),0.85) * ScrH() * force / 10) end
+			if not hg_potatopc:GetBool() and fraction > 0.1 then DrawToyTown(2,math.min(math.ease.InBack(fraction),0.85) * ScrH() * force / 10) end
 
 		end)
 
@@ -462,8 +481,8 @@ players : 1 humans, 0 bots (20 max)
 				--print(ent, CurTime())
 				local ply = ent:IsPlayer() and ent or IsValid(ent.ply) and ent.ply
 				-- limiter
-				//if (ent.lasttimethink or 0) > CurTime() then continue end
-				//ent.lasttimethink = CurTime() + (ply and ply == lply and 0 or 0.1)
+				-- if (ent.lasttimethink or 0) > CurTime() then continue end
+				-- ent.lasttimethink = CurTime() + (ply and ply == lply and 0 or 0.1)
 
 				if ply and ply:IsPlayer() and ply:Alive() then
 					hook_Run("Player Think", ply, time, dtime)
@@ -478,58 +497,63 @@ players : 1 humans, 0 bots (20 max)
 	net.Receive("DoPlayerFlinch", function(len)
 		local gest = net.ReadInt(32)
 		local ply = net.ReadEntity()
-		if !IsValid( ply ) or not gest then return end
+		if not IsValid( ply ) or not gest then return end
 		ply:AnimRestartGesture( GESTURE_SLOT_FLINCH, gest, true )
 	end)
 --//
 --\\ Custom emitsound
-	local vectorZero = Vector(0,0,0)
-	oldEmitSound = oldEmitSound or EmitSound
+	local vectorZero = Vector(0, 0, 0)
+	hg._oldClEmitSound = hg._oldClEmitSound or EmitSound
 	local entMeta = FindMetaTable("Entity")
 
-	function EmitSound( soundName, position, entity, channel, volume, soundLevel, soundFlags, pitch, dsp, filter )
+	function EmitSound(soundName, position, entity, channel, volume, soundLevel, soundFlags, pitch, dsp, filter)
 		soundName = soundName or ""
 		position = position or vectorZero
 		entity = entity or 0
 		volume = volume or 1
 		soundLevel = soundLevel or 75
 		soundFlags = soundFlags or 0
-		pitch = pitch or 100
-		pitch = changePitch(pitch)
+		pitch = changePitch(pitch or 100)
 		dsp = dsp or 0
 		filter = filter or nil
+
 		local sndparms
 		local sndBool = false
-		if IsValid(lply) then
-			local Ears = lply:GetNetVar("Armor",{})["ears"]
-			sndparms = hg.armor.ears[Ears] or false
+
+		if IsValid(lply) and hg.armor and hg.armor.ears then
+			local ears = lply:GetNetVar("Armor", {})["ears"]
+			sndparms = hg.armor.ears[ears] or false
 			sndBool = sndparms and true or false
 		end
-		oldEmitSound(soundName, position, entity, channel, sndBool and volume > sndparms.NormalizeSnd[1] and sndparms.NormalizeSnd[2] or volume + (sndBool and sndparms.VolumeAdd or 0) , soundLevel + (sndBool and sndparms.SoundlevelAdd or 0), soundFlags, pitch, dsp, filter)
+
+		hg._oldClEmitSound(soundName, position, entity, channel, sndBool and volume > sndparms.NormalizeSnd[1] and sndparms.NormalizeSnd[2] or volume + (sndBool and sndparms.VolumeAdd or 0), soundLevel + (sndBool and sndparms.SoundlevelAdd or 0), soundFlags, pitch, dsp, filter)
 	end
 
 	hg.EmitSound = EmitSound
 
-	oldEntEmitSound = oldEntEmitSound or entMeta.EmitSound
+	hg._oldClEntEmitSound = hg._oldClEntEmitSound or entMeta.EmitSound
 
-	function entMeta.EmitSound(self,soundName,soundLevel,pitch,volume,channel,soundFlags,dsp,filter)
+	function entMeta.EmitSound(self, soundName, soundLevel, pitch, volume, channel, soundFlags, dsp, filter)
+		if not IsValid(self) then return end
+
 		soundName = soundName or ""
-		position = position or vectorZero
-		entity = entity or 0
 		volume = volume or 1
 		soundLevel = soundLevel or 75
 		soundFlags = soundFlags or 0
 		pitch = pitch or 100
-		--pitch = changePitch(pitch) or 1
 		dsp = dsp or 0
 		filter = filter or nil
+
 		local sndparms
-		if IsValid(lply) then
-			local Ears = lply:GetNetVar("Armor",{})["ears"]
-			sndparms = hg.armor.ears[Ears] or false
+		local sndBool = false
+
+		if IsValid(lply) and hg.armor and hg.armor.ears then
+			local ears = lply:GetNetVar("Armor", {})["ears"]
+			sndparms = hg.armor.ears[ears] or false
 			sndBool = sndparms and true or false
 		end
-		oldEntEmitSound(self, soundName, soundLevel + (sndBool and sndparms.SoundlevelAdd or 0), pitch, sndparms and volume > sndparms.NormalizeSnd[1] and sndparms.NormalizeSnd[2] or volume + (sndBool and sndparms.VolumeAdd or 0), channel, soundFlags, dsp, filter)
+
+		hg._oldClEntEmitSound(self, soundName, soundLevel + (sndBool and sndparms.SoundlevelAdd or 0), pitch, sndBool and volume > sndparms.NormalizeSnd[1] and sndparms.NormalizeSnd[2] or volume + (sndBool and sndparms.VolumeAdd or 0), channel, soundFlags, dsp, filter)
 	end
 --//
 
@@ -671,7 +695,7 @@ players : 1 humans, 0 bots (20 max)
 			entities[#entities + 1] = ply
 		end
 		for ent in pairs(hg.organism_ents) do
-			if !IsValid(ent) then hg.organism_ents[ent] = nil continue end
+			if not IsValid(ent) then hg.organism_ents[ent] = nil continue end
 			entities[#entities + 1] = ent
 		end
 
@@ -788,19 +812,19 @@ players : 1 humans, 0 bots (20 max)
 
 			local volume = (talker:WaterLevel() == 3) and 0.25 or (trace.Hit and 0.5 or 1)
 
-			talker:SetVoiceVolumeScale(!hg.muteall and math.min(hg.playerInfo[talker:SteamID()] and hg.playerInfo[talker:SteamID()][2] or 1, volume) or 0)
+			talker:SetVoiceVolumeScale(not hg.muteall and math.min(hg.playerInfo[talker:SteamID()] and hg.playerInfo[talker:SteamID()][2] or 1, volume) or 0)
 		end
 
 		local cachedLerp = Lerp
 
 		local function mouthmove(ply)
-			ply:SetVoiceVolumeScale(!hg.muteall and (!hg.mutespect or ply:Alive()) and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
+			ply:SetVoiceVolumeScale(not hg.muteall and (not hg.mutespect or ply:Alive()) and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
 
 			if not ply:Alive() then return end
 			
 			local ent = IsValid(ply.FakeRagdoll) and ply.FakeRagdoll or ply
 			
-			if ply:VoiceVolume() != 0 then
+			if ply:VoiceVolume() ~= 0 then
 				if (ply.timedupdate or 0) < CurTime() then
 					UpdateVoiceDSP(lply, ply)
 					
@@ -932,7 +956,7 @@ players : 1 humans, 0 bots (20 max)
 			return 
 		end
 		local vel = ent:GetVelocity():Length()
-		if -ent:GetVelocity().z > 700 and (ent:IsRagdoll() or !ply:OnGround()) and (ent:IsRagdoll() and !ent:IsConstrained() or ply:GetMoveType() == MOVETYPE_WALK) and ply:Alive() then
+		if -ent:GetVelocity().z > 700 and (ent:IsRagdoll() or not ply:OnGround()) and (ent:IsRagdoll() and not ent:IsConstrained() or ply:GetMoveType() == MOVETYPE_WALK) and ply:Alive() then
 			if not fallsnd then
 				fallsnd = true
 			end
@@ -989,7 +1013,7 @@ players : 1 humans, 0 bots (20 max)
 
 		fallSndIdle = false
 		-- Fall
-		if fallSndStation:GetState() != GMOD_CHANNEL_PLAYING and fallSnd_Volume > 0.01 then
+		if fallSndStation:GetState() ~= GMOD_CHANNEL_PLAYING and fallSnd_Volume > 0.01 then
 			fallSndStation:Play()
 		end
 
@@ -1001,7 +1025,7 @@ players : 1 humans, 0 bots (20 max)
 			fallSndStation:SetTime(0)
 		end
 		-- Wind
-		if windSndStation:GetState() != GMOD_CHANNEL_PLAYING and windSnd_Volume > 0.01 then
+		if windSndStation:GetState() ~= GMOD_CHANNEL_PLAYING and windSnd_Volume > 0.01 then
 			windSndStation:Play()
 		end
 
@@ -1051,7 +1075,7 @@ players : 1 humans, 0 bots (20 max)
 
 --\\ Remove CLIENT side hit particles
 	hook.Add("ScalePlayerDamage","remove_cl_hit_particles",function()
-		return !game.SinglePlayer() -- i hate singleplayer in gmod. WHY I SHOULD DO THIS STUPID IDIOTIC SHIT, i hate it.
+		return not game.SinglePlayer() -- i hate singleplayer in gmod. WHY I SHOULD DO THIS STUPID IDIOTIC SHIT, i hate it.
 	end)
 --//
 
@@ -1112,8 +1136,8 @@ players : 1 humans, 0 bots (20 max)
 	end)
 
 	hook.Add("Post Post Pre Post Processing","flasheseffect",function()
-		if !lply:Alive() then
-			if !next(hg.flashes) then
+		if not lply:Alive() then
+			if not next(hg.flashes) then
 				hg.flashes = {}
 			end
 
@@ -1145,7 +1169,7 @@ players : 1 humans, 0 bots (20 max)
 			DrawColorModify(tab)
 		end
 
-		//amtflashed = math.max(amtflashed - math.ease.InOutCubic(math.max(0, math.sin(CurTime() * 1) - 0.6) / 0.4),0)
+		-- amtflashed = math.max(amtflashed - math.ease.InOutCubic(math.max(0, math.sin(CurTime() * 1) - 0.6) / 0.4),0)
 
 		for i = 1, #hg.flashes do
 			flash = hg.flashes[i]

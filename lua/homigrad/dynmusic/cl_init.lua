@@ -106,13 +106,13 @@ hook.Add( "Think", "DMusic.Think", function()
                 song[1]:SetTime(1)
                 --song[1]:Play()
             end
-            if song[1]:GetState() != GMOD_CHANNEL_PLAYING then
+            if song[1]:GetState() ~= GMOD_CHANNEL_PLAYING then
                 --song[1]:SetTime(0)
                 song[1]:Play()
             end
             song[1]:SetVolume( math.min( song[1]:GetVolume() + math.max(DMusic.threaded/1000,0.001), (song[2] or 1) * musicVolume ) )
         else
-            if song[1]:GetState() != GMOD_CHANNEL_PAUSED and song[1]:GetVolume() <= 0.01 then
+            if song[1]:GetState() ~= GMOD_CHANNEL_PAUSED and song[1]:GetVolume() <= 0.01 then
                 song[1]:Pause()
                 if ( not song[3] ) then
                     DMusic:Start( DMusic.CurrentPack )

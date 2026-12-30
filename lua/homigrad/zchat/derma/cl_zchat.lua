@@ -47,7 +47,7 @@ function PANEL:SetMarkup(text)
 	self:SetTall(self.markup:GetHeight())
 
 	timer.Simple(self.fadeDelay, function()
-		if (!IsValid(self)) then
+		if (not IsValid(self)) then
 			return
 		end
 
@@ -173,7 +173,7 @@ function PANEL:Paint(w, h)
 		end
 	end
 
-	if ShowTextBoxInactive:GetBool() and !hg.chat:GetActive() and self.prevText != "" then
+	if ShowTextBoxInactive:GetBool() and not hg.chat:GetActive() and self.prevText ~= "" then
 		DisableClipping(true)
 		surface.SetAlphaMultiplier(1)
 			surface.SetTextColor(150, 150, 150, 55)
@@ -353,7 +353,7 @@ function PANEL:OnMessageSent()
 		local lastEntry = hg.chat.messageHistory[#hg.chat.messageHistory]
 
 		-- only add line to textentry history if it isn't the same message
-		if (lastEntry != text) then
+		if (lastEntry ~= text) then
 			if (#hg.chat.messageHistory >= 20) then
 				table.remove(hg.chat.messageHistory, 1)
 			end
@@ -409,7 +409,7 @@ function PANEL:AddLine(elements)
 	end
 
 	local bar = self.history:GetVBar()
-	local bScroll = !self:GetActive() or bar.Scroll == bar.CanvasSize -- only scroll when we're not at the bottom/inactive
+	local bScroll = not self:GetActive() or bar.Scroll == bar.CanvasSize -- only scroll when we're not at the bottom/inactive
 
 	if bScroll then
 		bar:SetScroll(bar.CanvasSize)

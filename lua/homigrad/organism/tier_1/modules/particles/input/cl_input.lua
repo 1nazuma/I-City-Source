@@ -90,7 +90,7 @@ net.Receive("hg_bloodimpact", function()
 	local mul = net.ReadFloat()
 	local amt = net.ReadInt(8)
 	amt = math.Clamp(amt,0,32)
-	//debugoverlay.Line(pos, vel, 5, color_white)
+	-- debugoverlay.Line(pos, vel, 5, color_white)
 	for i = 1, amt do impact(pos,vel,mul) end
 end)
 
@@ -123,7 +123,7 @@ hook.Add("HG_OrganismChanged", "explodelegs", function(oldorg, org)
 	local ent = hg.GetCurrentCharacter(ply)
 	
 	for ind, nam in pairs(limbs) do
-		if !oldorg[ind.."amputated"] and org[ind.."amputated"] then
+		if not oldorg[ind.."amputated"] and org[ind.."amputated"] then
 			local bone = ent:LookupBone(nam)
 
 			timer.Simple(0, function()
@@ -178,7 +178,7 @@ net.Receive("bloodsquirt", function()
 
 	local ent = hg.RagdollOwner(ent) or ent
 
-	//local mat = ent:GetBoneMatrix(bone)
+	-- local mat = ent:GetBoneMatrix(bone)
 	local localPos, localDir = WorldToLocal(pos, dir:Angle(), mat:GetTranslation(), mat:GetAngles())
 
 	local name = "squirtblood"..ent:EntIndex()..dir[1]
@@ -223,14 +223,14 @@ net.Receive("bloodsquirt2", function()
 	local ent = hg.RagdollOwner(ent) or ent
 	local ply = ent
 
-	//local mat = ent:GetBoneMatrix(bone)
+	-- local mat = ent:GetBoneMatrix(bone)
 	local localPos, localDir = WorldToLocal(pos, dir:Angle(), mat:GetTranslation(), mat:GetAngles())
 
 	if ply == lply then
 		localPos:Add(-Vector(2,-2,0))
 	end
 
-	local name = "squirtblood2"..ent:EntIndex()//..dir[1]
+	local name = "squirtblood2"..ent:EntIndex()-- ..dir[1]
 	local i = 50
 	local maxI = i
 	local vechuy = Vector(0,0,0)

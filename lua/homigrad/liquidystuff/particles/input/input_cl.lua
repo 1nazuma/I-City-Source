@@ -5,7 +5,7 @@ end
 
 gasparticles = gasparticles or {}
 local vecZero = Vector(0, 0, 0)
-function addGasPart(pos, vel, mat, w, h, ent)
+local function addGasPart(pos, vel, mat, w, h, ent)
 	local mat = mats[math.random(#mats)]
 	pos = pos + vecZero
 	vel = vel + vecZero

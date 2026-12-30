@@ -109,7 +109,7 @@ SWEP.availableAttachments = {
 }
 
 function SWEP:ModelCreated(model)
-	/*if SERVER then
+	--[=[if SERVER then
 		if math.random(100) <= 5 then
 			net.Start("gdraco")
 			net.WriteEntity(self)
@@ -117,7 +117,7 @@ function SWEP:ModelCreated(model)
 			self.WorldModel = "models/draco/w_gdraco.mdl"
 			self.ViewModel = "models/draco/w_gdraco.mdl"
 		end
-	end*/
+	end]=]
 
 	model:SetBodyGroups("01")
 end

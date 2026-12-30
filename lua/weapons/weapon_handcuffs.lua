@@ -209,7 +209,7 @@ if SERVER then
 	end)
 
 	hook.Add("PlayerCanPickupWeapon","handcuffDisallowpickup",function(ply,ent)
-		if ply.organism.handcuffed and ent:GetClass() != "weapon_handcuffs_key" then
+		if ply.organism.handcuffed and ent:GetClass() ~= "weapon_handcuffs_key" then
 			return false
 		end
 	end)

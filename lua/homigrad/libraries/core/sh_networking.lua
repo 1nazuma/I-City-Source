@@ -21,7 +21,7 @@ zb = zb or {}
     -- key == nil - whole category, value == nil - remove it
     local function ApplyDelta(tbl, category, key, value)
         if key == nil then tbl[category] = value return end
-        if !istable(tbl[category]) then tbl[category] = {} end
+        if not istable(tbl[category]) then tbl[category] = {} end
 
         tbl[category][key] = value
     end
@@ -65,7 +65,7 @@ if (CLIENT) then
         local key = net.ReadString()
 
         zb.net[index] = zb.net[index] or {}
-        if !istable(zb.net[index][key]) then zb.net[index][key] = {} end
+        if not istable(zb.net[index][key]) then zb.net[index][key] = {} end
 
         local var = zb.net[index][key]
         for i = 1, net.ReadUInt(16) do
@@ -97,13 +97,13 @@ if (CLIENT) then
     function GetNetVar(key, default) -- luacheck: globals GetNetVar
     	local value = zb.net.globals[key]
 
-    	return value != nil and value or default
+    	return value ~= nil and value or default
     end
 
     function entityMeta:GetNetVar(key, default)
     	local index = self:EntIndex()
 
-    	if (zb.net[index] and zb.net[index][key] != nil) then
+    	if (zb.net[index] and zb.net[index][key] ~= nil) then
     		return zb.net[index][key]
     	end
 
@@ -165,10 +165,10 @@ else
 
         local function IsEqual(a, b)
             if a == b then return true end
-            if !istable(a) or !istable(b) then return false end
+            if not istable(a) or not istable(b) then return false end
 
             for k, v in pairs(a) do
-                if !IsEqual(v, b[k]) then return false end
+                if not IsEqual(v, b[k]) then return false end
             end
 
             for k in pairs(b) do
@@ -191,13 +191,13 @@ else
 
                 if istable(items) and istable(oldItems) then
                     for k, v in pairs(items) do
-                        if !IsEqual(oldItems[k], v) then delta[#delta + 1] = {category, k, v} end
+                        if not IsEqual(oldItems[k], v) then delta[#delta + 1] = {category, k, v} end
                     end
 
                     for k in pairs(oldItems) do
                         if items[k] == nil then delta[#delta + 1] = {category, k} end
                     end
-                elseif !IsEqual(oldItems, items) then
+                elseif not IsEqual(oldItems, items) then
                     delta[#delta + 1] = {category, nil, items}
                 end
             end
@@ -214,7 +214,7 @@ else
             local old, new = sent and sent[key], zb.net.list[self][key]
 
             -- first send (or not a table), send it fully
-            if !istable(old) or !istable(new) then
+            if not istable(old) or not istable(new) then
                 if IsEqual(old, new) then return end
 
                 zb.net.sent[self] = sent or {}
@@ -261,7 +261,7 @@ else
     function GetNetVar(key, default)
     	local value = zb.net.globals[key]
 
-    	return value != nil and value or default
+    	return value ~= nil and value or default
     end
 
     function SetNetVar(key, value, receiver, unreliable)
@@ -303,7 +303,7 @@ else
 
     			for k, v in pairs(data) do
     				-- delta vars: send what other clients have, next deltas are made from it
-    				if DeltaVars[k] and sent and sent[k] != nil then v = sent[k] end
+    				if DeltaVars[k] and sent and sent[k] ~= nil then v = sent[k] end
 
     				net.Start("zbNetVarSet")
     					net.WriteUInt(index, 16)
@@ -319,7 +319,7 @@ else
     end
 	
     function playerMeta:GetLocalVar(key, default)
-    	if (zb.net.locals[self] and zb.net.locals[self][key] != nil) then
+    	if (zb.net.locals[self] and zb.net.locals[self][key] ~= nil) then
     		return zb.net.locals[self][key]
     	end
 
@@ -339,7 +339,7 @@ else
     end
 
     function entityMeta:GetNetVar(key, default)
-    	if (zb.net.list[self] and zb.net.list[self][key] != nil) then
+    	if (zb.net.list[self] and zb.net.list[self][key] ~= nil) then
     		return zb.net.list[self][key]
     	end
 
@@ -353,7 +353,7 @@ else
 
 		--if not hg.IsChanged(value, key, zb.net.list[self]) then return end
 
-    	if (zb.net.list[self][key] != value) then
+    	if (zb.net.list[self][key] ~= value) then
     		zb.net.list[self][key] = value
     	end
 
@@ -379,7 +379,7 @@ else
     end
 
     function entityMeta:ClearNetVars(receiver)
-    	if !zb.net.list[self] and !zb.net.locals[self] then return end
+    	if not zb.net.list[self] and not zb.net.locals[self] then return end
 
     	zb.net.list[self] = nil
     	zb.net.sent[self] = nil

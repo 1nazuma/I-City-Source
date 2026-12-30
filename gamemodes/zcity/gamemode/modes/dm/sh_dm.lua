@@ -5,7 +5,7 @@ MODE.MapSize = 7500
 MODE.ZoneTimeToShrink = 120
 
 function MODE.GetZoneRadius()
-	if !zonedistance or !isnumber(zonedistance) then return 0xFFFFFFFF /*UUUUUUUUUUUUUUUUUCK*/ end
+	if not zonedistance or not isnumber(zonedistance) then return 0xFFFFFFFF --[=[UUUUUUUUUUUUUUUUUCK]=] end
 	local dist = zonedistance + 2048
 	
 	return (dist * math.max(((zb.ROUND_START + MODE.ZoneTimeToShrink) - CurTime()) / MODE.ZoneTimeToShrink, 0.025))

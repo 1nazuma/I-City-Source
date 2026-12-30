@@ -5,7 +5,7 @@ util.AddNetworkString("HGNotificateBerserk")
 local hev_color = Color(255,125,0)
 local function CreateNotification(ply, msg, delay, msgKey, showTime, func, clr)
     if ply.organism and ply.organism.otrub then return end
-    if ply.PlayerClassName and ply.PlayerClassName == "Gordon" and clr != hev_color then return end
+    if ply.PlayerClassName and ply.PlayerClassName == "Gordon" and clr ~= hev_color then return end
     if msg == "" then return end
     if not IsValid(ply) or not ply:IsPlayer() then error("player is not valid!") return false end
     if not msg or not isstring(msg) then error("no message or message is invalid!") return false end
@@ -29,7 +29,7 @@ local function CreateNotification(ply, msg, delay, msgKey, showTime, func, clr)
 
     if ply.organism and ply.organism.brain > 0.1 then
         for i = 1, utf8.len(msg) do
-            if math.random(3) == 1 and msg[i] != "?" and msg[i] != "." then
+            if math.random(3) == 1 and msg[i] ~= "?" and msg[i] ~= "." then
                 msg = hg.replace_by_index(msg, i, (math.random(1,2) > 1 and "m" or "b") )
             end
         end
@@ -41,14 +41,14 @@ local function CreateNotification(ply, msg, delay, msgKey, showTime, func, clr)
     local clr2 = Color(clr.r, clr.g, clr.b, 255)
 
     timer.Simple(showTime, function()
-        if !IsValid(ply) then return end
-        if !ply.msgs[msgKey] then return end
+        if not IsValid(ply) then return end
+        if not ply.msgs[msgKey] then return end
 
-        if (ply.organism and ply.organism.otrub) or !ply:Alive() then
+        if (ply.organism and ply.organism.otrub) or not ply:Alive() then
             return
         end
 
-        if ply.organism and ply.organism.pain > 60 and (!clr or clr.g > 250) then
+        if ply.organism and ply.organism.pain > 60 and (not clr or clr.g > 250) then
             return
         end
 
@@ -58,7 +58,7 @@ local function CreateNotification(ply, msg, delay, msgKey, showTime, func, clr)
 
         net.Start("HGNotificate")
         net.WriteString(msg)
-        //net.WriteFloat(showTime or 3)
+        -- net.WriteFloat(showTime or 3)
         net.WriteColor(clr2)
         net.Send(ply)
     end)
@@ -66,10 +66,10 @@ local function CreateNotification(ply, msg, delay, msgKey, showTime, func, clr)
     return true
 end
 
-//erm it's ass but i don't care enough
+-- erm it's ass but i don't care enough
 local function CreateNotificationBerserk(ply, msg, delay, msgKey, showTime, func, clr)
     if ply.organism and ply.organism.otrub then return end
-    if ply.PlayerClassName and ply.PlayerClassName == "Gordon" and clr != hev_color then return end
+    if ply.PlayerClassName and ply.PlayerClassName == "Gordon" and clr ~= hev_color then return end
     if msg == "" then return end
     if not IsValid(ply) or not ply:IsPlayer() then error("player is not valid!") return false end
     if not msg or not isstring(msg) then error("no message or message is invalid!") return false end
@@ -96,7 +96,7 @@ local function CreateNotificationBerserk(ply, msg, delay, msgKey, showTime, func
 
     if ply.organism and ply.organism.brain > 0.1 then
         for i = 1, utf8.len(msg) do
-            if math.random(3) == 1 and msg[i] != "?" and msg[i] != "." then
+            if math.random(3) == 1 and msg[i] ~= "?" and msg[i] ~= "." then
                 msg = hg.replace_by_index(msg, i, (math.random(1,2) > 1 and "m" or "b") )
             end
         end
@@ -108,20 +108,20 @@ local function CreateNotificationBerserk(ply, msg, delay, msgKey, showTime, func
     local clr2 = Color(clr.r, clr.g, clr.b, 255)
 
     timer.Simple(showTime, function()
-        if !IsValid(ply) then return end
-        if !ply.msgs[msgKey] then return end
+        if not IsValid(ply) then return end
+        if not ply.msgs[msgKey] then return end
 
-        if (ply.organism and ply.organism.otrub) or !ply:Alive() then
+        if (ply.organism and ply.organism.otrub) or not ply:Alive() then
             return
         end
 
-        if ply.organism and ply.organism.pain > 60 and (!clr or clr.g > 250) then
+        if ply.organism and ply.organism.pain > 60 and (not clr or clr.g > 250) then
             return
         end
 
         net.Start("HGNotificateBerserk")
         net.WriteString(msg)
-        //net.WriteFloat(showTime or 3)
+        -- net.WriteFloat(showTime or 3)
         net.WriteColor(clr2)
         net.Send(ply)
     end)

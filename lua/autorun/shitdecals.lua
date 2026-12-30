@@ -128,7 +128,7 @@ if CLIENT then
 			end
 		end
 
-        /*
+        --[=[
             "DecalModulate"
             {
             "$basetexture" "effects/droplets/drop13"
@@ -143,7 +143,7 @@ if CLIENT then
             "$vertexcolor" "1"
             "$vertexalpha" "1"
             }
-        */
+        ]=]
     end
     
     hook.Add("InitPostEntity", "decalFunc", function()

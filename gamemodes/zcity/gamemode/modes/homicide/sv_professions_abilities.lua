@@ -29,7 +29,7 @@ hook.Add("HG_PlayerFootstep_Notify", "HMCD_Professions_Abilities", function(ply,
 			
 			local character_color = ply:GetNWVector("PlayerColor")
 			
-			if(!IsColor(character_color))then
+			if(not IsColor(character_color))then
 				character_color = Color(character_color[1] * 255, character_color[2] * 255, character_color[3] * 255)
 			end
 			
@@ -38,7 +38,7 @@ hook.Add("HG_PlayerFootstep_Notify", "HMCD_Professions_Abilities", function(ply,
 			local recepients = {}
 			
 			for _, recepient_ply in player.Iterator() do
-				if(recepient_ply.Profession == "huntsman" and recepient_ply != ply)then
+				if(recepient_ply.Profession == "huntsman" and recepient_ply ~= ply)then
 					recepients[#recepients+1] = recepient_ply
 				end
 			end
@@ -107,7 +107,7 @@ concommand.Add("hg_create_molotov", function(ply)
 		local have_bottle = ply:HasWeapon("weapon_hg_bottle")
 
 		for i, ent in ipairs(ents.FindInSphere(ply:GetPos(), 64)) do
-			if hg.gas_models[ent:GetModel()] and !ent:GetNWBool("EmptyBarrel", false) then
+			if hg.gas_models[ent:GetModel()] and not ent:GetNWBool("EmptyBarrel", false) then
 				have_barrel_nearby = true
 				break
 			end

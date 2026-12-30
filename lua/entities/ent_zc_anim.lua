@@ -28,7 +28,7 @@ end
 
 
 function ENT:Draw( flags )
-	if self:GetWhiteListToSee() and !self:GetNetVar("CanSeeUserID",{})[lply:UserID()] and lply:Alive() then return end
+	if self:GetWhiteListToSee() and not self:GetNetVar("CanSeeUserID",{})[lply:UserID()] and lply:Alive() then return end
 	self:SetRenderBounds( self:GetModelBounds() )
 
 	self:DrawModel( flags )

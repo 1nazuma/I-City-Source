@@ -93,7 +93,7 @@ function plyMeta:GiveExp( ammout )
 
     local steamID64 = self:SteamID64()
 
-    if !zb.Experience or !zb.Experience.PlayerInstances or !zb.Experience.PlayerInstances[steamID64] then return end
+    if not zb.Experience or not zb.Experience.PlayerInstances or not zb.Experience.PlayerInstances[steamID64] then return end
 
     zb.Experience.PlayerInstances[steamID64].experience =  math.max( (zb.Experience.PlayerInstances[steamID64].experience or 0) + ammout, 0 )
 

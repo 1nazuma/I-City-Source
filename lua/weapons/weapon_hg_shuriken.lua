@@ -191,7 +191,7 @@ end
 function SWEP:Deploy()
 	self.BaseClass.Deploy(self)
 
-	if !IsFirstTimePredicted() then return end
+	if not IsFirstTimePredicted() then return end
 
 	self.cooldowndeploy = CurTime() + 1
 end

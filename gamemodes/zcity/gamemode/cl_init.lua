@@ -59,7 +59,7 @@ function hg.DrawBlur(panel, amount, passes, alpha)
 	amount = amount or 5
 	hg_potatopc = hg_potatopc or hg.ConVars.potatopc
 
-	// old blur
+	-- old blur
 	if(hg_potatopc:GetBool())then
 		surface.SetDrawColor(0, 0, 0, alpha or (amount * 20))
 		surface.DrawRect(0, 0, panel:GetWide(), panel:GetTall())
@@ -170,7 +170,7 @@ hook.Add("HG_CalcView", "zzzzzzzUwU", function(ply, pos, angles, fov)
 		local viewmode = lply:GetNWInt("viewmode",viewmode)
 		
 		if viewmode == 3 then
-			if lply:GetMoveType()!=MOVETYPE_NOCLIP then
+			if lply:GetMoveType()~=MOVETYPE_NOCLIP then
 				lply:SetMoveType(MOVETYPE_NOCLIP)
 			end
 			lply:SetObserverMode(OBS_MODE_ROAMING)
@@ -326,7 +326,7 @@ local hg_font = ConVarExists("hg_font") and GetConVar("hg_font") or CreateClient
 local font = function() -- hg_coolvetica:GetBool() and "Coolvetica" or "Bahnschrift"
     local usefont = "Bahnschrift"
 
-    if hg_font:GetString() != "" then
+    if hg_font:GetString() ~= "" then
         usefont = hg_font:GetString()
     end
 
@@ -391,7 +391,7 @@ local function addToPlayerInfo(ply, muted, volume)
 		end
 	end
 
-	//PrintTable(hg.playerInfo)
+	-- PrintTable(hg.playerInfo)
 end
 
 gameevent.Listen("player_connect")
@@ -418,7 +418,7 @@ hook.Add("InitPostEntity", "furryhuy", function()
 					hg.playerInfo[ply:SteamID()] = {}
 					hg.playerInfo[ply:SteamID()][1] = muted
 					hg.playerInfo[ply:SteamID()][2] = 1
-				end//compatibility with old json
+				end-- compatibility with old json
 
 				if hg.playerInfo[ply:SteamID()] then
 					ply:SetMuted(hg.playerInfo[ply:SteamID()][1])
@@ -449,11 +449,11 @@ local function OpenPlayerSoundSettings(selfa, ply)
 	if not hg.playerInfo[ply:SteamID()] or not istable(hg.playerInfo[ply:SteamID()]) then addToPlayerInfo(ply, false, 1) end
 
 	local mute = Menu:AddOption( "Mute", function(self)
-		if hg.muteall || hg.mutespect then return end
+		if hg.muteall or hg.mutespect then return end
 		
 		self:SetChecked(not ply:IsMuted())
 		ply:SetMuted( not ply:IsMuted() )
-		selfa:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+		selfa:SetImage(not ply:IsMuted() and "icon16/sound.png" or "icon16/sound_mute.png")
 		addToPlayerInfo(ply, ply:IsMuted(), hg.playerInfo[ply:SteamID()][2])
 	end ) -- get your stupid one line ass outta here
 
@@ -465,7 +465,7 @@ local function OpenPlayerSoundSettings(selfa, ply)
 	volumeSlider:SetSlideX(hg.playerInfo[ply:SteamID()][2]) 
 	volumeSlider.OnValueChanged = function(self, x, y)
 		if not IsValid(ply) then return end
-		if hg.muteall or (hg.mutespect && !ply:Alive()) then return end
+		if hg.muteall or (hg.mutespect and not ply:Alive()) then return end
 		hg.playerInfo[ply:SteamID()][2] = x
 		ply:SetVoiceVolumeScale(hg.playerInfo[ply:SteamID()][2])
 		addToPlayerInfo(ply, ply:IsMuted(), hg.playerInfo[ply:SteamID()][2])
@@ -487,24 +487,24 @@ end
 hook.Add("Player Getup", "nomorespect", function(ply)
 	if not hg.mutespect then return end
 
-	//ply:SetMuted(ply.oldmutedspect)
-	ply:SetVoiceVolumeScale(!hg.muteall and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
-	//ply.oldmutedspect = nil
+	-- ply:SetMuted(ply.oldmutedspect)
+	ply:SetVoiceVolumeScale(not hg.muteall and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
+	-- ply.oldmutedspect = nil
 
-	//if IsValid(ply.soundButton) then
-		//ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
-	//end
+	-- if IsValid(ply.soundButton) then
+		-- ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+	-- end
 end)
 
 hook.Add("Player_Death", "fixSpectatorVoiceMute", function(ply)
 	if not hg.mutespect then return end
 
-	//ply.oldmutedspect = ply:IsMuted()
-	//ply:SetMuted(hg.mutespect)
+	-- ply.oldmutedspect = ply:IsMuted()
+	-- ply:SetMuted(hg.mutespect)
 	ply:SetVoiceVolumeScale(0)
-	//if IsValid(ply.soundButton) then
-		//ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
-	//end
+	-- if IsValid(ply.soundButton) then
+		-- ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+	-- end
 end)
 
 hook.Add("Player_Death", "fixSpectatorVoiceEffect", function(ply)
@@ -546,19 +546,19 @@ function GM:ScoreboardShow()
 		
 		for i,ply in player.Iterator() do
 			if hg.muteall then
-				//ply.oldmutedspect = ply:IsMuted()
+				-- ply.oldmutedspect = ply:IsMuted()
 
 				ply:SetVoiceVolumeScale(0)
-				//if IsValid(ply.soundButton) then
-					//ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
-				//end
+				-- if IsValid(ply.soundButton) then
+					-- ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+				-- end
 			else
-				ply:SetVoiceVolumeScale((!hg.mutespect or ply:Alive()) and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
-				//ply:SetMuted(ply.oldmuted)
-				//if IsValid(ply.soundButton) then
-					//ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
-				//end
-				//ply.oldmuted = nil
+				ply:SetVoiceVolumeScale((not hg.mutespect or ply:Alive()) and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
+				-- ply:SetMuted(ply.oldmuted)
+				-- if IsValid(ply.soundButton) then
+					-- ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+				-- end
+				-- ply.oldmuted = nil
 			end
 		end 
 	end
@@ -582,19 +582,19 @@ function GM:ScoreboardShow()
 
 			if hg.mutespect then
 				ply:SetVoiceVolumeScale(0)
-				//ply.oldmutedspect = ply:IsMuted()
+				-- ply.oldmutedspect = ply:IsMuted()
 
-				//ply:SetMuted(true)
-				//if IsValid(ply.soundButton) then
-					//ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
-				//end
+				-- ply:SetMuted(true)
+				-- if IsValid(ply.soundButton) then
+					-- ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+				-- end
 			else
-				ply:SetVoiceVolumeScale(!hg.muteall and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
-				//ply:SetMuted(ply.oldmutedspect)
-				//if IsValid(ply.soundButton) then
-					//ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
-				//end
-				//ply.oldmutedspect = nil
+				ply:SetVoiceVolumeScale(not hg.muteall and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
+				-- ply:SetMuted(ply.oldmutedspect)
+				-- if IsValid(ply.soundButton) then
+					-- ply.soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png")
+				-- end
+				-- ply.oldmutedspect = nil
 			end
 		end 
 	end
@@ -704,8 +704,8 @@ function GM:ScoreboardShow()
 	local disappearance = lply:GetNetVar("disappearance", nil)
 	for i, ply in player.Iterator() do -- надо это говно переделать.
 		if ply:Team() == TEAM_SPECTATOR then continue end
-		if CurrentRound().name == "fear" and !ply:Alive() then continue end
-		if disappearance and ply != lply then continue end
+		if CurrentRound().name == "fear" and not ply:Alive() then continue end
+		if disappearance and ply ~= lply then continue end
 
 		local but = vgui.Create("DButton", DScrollPanel)
 		but:SetSize(100, ScreenScaleH(22))
@@ -718,7 +718,7 @@ function GM:ScoreboardShow()
 		soundButton:SetSize( 30, 0 )
 		soundButton:DockMargin(5,10,45,10)
 		
-		soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png") 
+		soundButton:SetImage(not ply:IsMuted() and "icon16/sound.png" or "icon16/sound_mute.png") 
 		soundButton.DoClick = function(self)
 			OpenPlayerSoundSettings(self, ply) 
 		end
@@ -780,8 +780,8 @@ function GM:ScoreboardShow()
 
 	for i, ply in player.Iterator() do
 		if ply:Team() ~= TEAM_SPECTATOR then continue end
-		if CurrentRound().name == "fear" and !ply:Alive() then continue end
-		if disappearance and ply != lply then continue end
+		if CurrentRound().name == "fear" and not ply:Alive() then continue end
+		if disappearance and ply ~= lply then continue end
 
 		local but = vgui.Create("DButton", DScrollPanel)
 		but:SetSize(100, ScreenScaleH(22))
@@ -794,7 +794,7 @@ function GM:ScoreboardShow()
 		soundButton:SetSize( 30, 0 )
 		soundButton:DockMargin(5,10,45,10)
 		
-		soundButton:SetImage(not ply:IsMuted() && "icon16/sound.png" || "icon16/sound_mute.png") 
+		soundButton:SetImage(not ply:IsMuted() and "icon16/sound.png" or "icon16/sound_mute.png") 
 		soundButton.DoClick = function(self)
 			OpenPlayerSoundSettings(self, ply)
 		end

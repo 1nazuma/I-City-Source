@@ -47,7 +47,7 @@ SWEP.AnimsEvents = {
 			self:EmitSound("weapons/tfa_ins2/k98/m40a1_boltback.wav", 45, math_random(110, 115))
 		end,
 		[0.3] = function(self)
-			if !self.noeject then
+			if not self.noeject then
 				self:RejectShell(self.ShellEject)
 			else
 				self.noeject = false
@@ -342,7 +342,7 @@ function SWEP:PostSetupDataTables()
 end
 
 function SWEP:OnVarChanged( name, old, new )
-	if !IsValid(self:GetWM()) then return end
+	if not IsValid(self:GetWM()) then return end
 
 	self:GetWM():SetBodyGroups(new)
 end

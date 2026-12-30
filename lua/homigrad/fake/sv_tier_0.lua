@@ -88,7 +88,7 @@ local fixbones = {
 	["ValveBiped.Bip01_R_Thigh"] = true,
 	["ValveBiped.Bip01_R_Calf"] = true,
 	["ValveBiped.Bip01_L_Calf"] = true,
-	//["ValveBiped.Bip01_L_Hand"] = true,
+	-- ["ValveBiped.Bip01_L_Hand"] = true,
 }
 
 function hg.Ragdoll_Create(ply)
@@ -119,7 +119,7 @@ function hg.Ragdoll_Create(ply)
 	bull.rag = ragdoll
 	local eyeatt = ragdoll:GetAttachment(ragdoll:LookupAttachment("eyes"))
 	local bodyphy = ragdoll:GetPhysicsObjectNum(10)
-	if !bodyphy then return end
+	if not bodyphy then return end
 	bull:SetPos(bodyphy:GetPos()+bodyphy:GetAngles():Right()*7)
 	--bull:SetPos( eyeatt.Pos + eyeatt.Ang:Up() * 3.5 )
 	bull:SetAngles( ragdoll:GetAngles() )
@@ -204,11 +204,11 @@ function hg.Ragdoll_Create(ply)
 		
 		ply.AddForceRag[physNum][2] = vecZero
 		
-		/*local ent = Entity(1)
+		--[=[local ent = Entity(1)
 		for i=0, ent:GetNumPoseParameters() - 1 do
 			local min, max = ent:GetPoseParameterRange( i )
 			print( ent:GetPoseParameterName( i ) .. ' ' .. min .. " / " .. max )
-		end*/
+		end]=]
 
 		local bonename = ragdoll:GetBoneName(bone)
 		local hitgroup = hg.bonetohitgroup[bonename]--( ent:IsPlayer() and tr.HitGroup or hg.bonetohitgroup[bonename])
@@ -223,12 +223,12 @@ function hg.Ragdoll_Create(ply)
 			local veh = ply:GetVehicle()
 			local veh2 = ply.GetSimfphys and IsValid(ply:GetSimfphys()) and ply:GetSimfphys() or ply:GetVehicle()
 
-			//ply.nocollide1 = constraint.NoCollide(ragdoll, veh, physNum, 0)
-			//ply.nocollide2 = constraint.NoCollide(ragdoll, IsValid(veh:GetParent()) and veh:GetParent() or veh, physNum, 0)
+			-- ply.nocollide1 = constraint.NoCollide(ragdoll, veh, physNum, 0)
+			-- ply.nocollide2 = constraint.NoCollide(ragdoll, IsValid(veh:GetParent()) and veh:GetParent() or veh, physNum, 0)
 
 			ragdoll:SetParent(IsValid(veh:GetParent()) and veh:GetParent() or veh)
 
-			//ragdoll:SetCollisionGroup(COLLISION_GROUP_DEBRIS)
+			-- ragdoll:SetCollisionGroup(COLLISION_GROUP_DEBRIS)
 
 			ply:SetEyeAngles(angle_zero)
 
@@ -242,20 +242,20 @@ function hg.Ragdoll_Create(ply)
 
 			local matrix = ply:GetBoneMatrix(bone)
 
-			local pos = matrix:GetTranslation() + veh:GetAngles():Up() * 5// + (OwOcar and veh:GetAngles():Right() * 3 + veh:GetAngles():Forward() * 2 or vector_origin)
+			local pos = matrix:GetTranslation() + veh:GetAngles():Up() * 5-- + (OwOcar and veh:GetAngles():Right() * 3 + veh:GetAngles():Forward() * 2 or vector_origin)
 			if veh:GetClass() == "prop_vehicle_airboat" and veh:GetInternalVariable("EnableGun") then
 				--pos:Add(veh:GetAngles():Right() * 10 + veh:GetAngles():Forward() * -10 + veh:GetAngles():Up() * -15)
 				pos:Add(veh:GetAngles():Right() * 10)
 			end
 			
-			local ang = matrix:GetAngles()// + (OwOcar and Angle(0, -90, 0) or Angle(0, 0, 0))
+			local ang = matrix:GetAngles()-- + (OwOcar and Angle(0, -90, 0) or Angle(0, 0, 0))
 
-			//ply:GetBoneMatrix(0):GetTranslation()
-			//local pos, ang = hg.RotateAroundPoint2(pos, ang, vector_origin, vector_origin, Angle(-90,0,0))
+			-- ply:GetBoneMatrix(0):GetTranslation()
+			-- local pos, ang = hg.RotateAroundPoint2(pos, ang, vector_origin, vector_origin, Angle(-90,0,0))
 			phys:SetPos(pos)
 			phys:SetAngles(ang)
 
-			//ragdoll:SetCollisionGroup(COLLISION_GROUP_WORLD)
+			-- ragdoll:SetCollisionGroup(COLLISION_GROUP_WORLD)
 
 			if fixbones[ragdoll:GetBoneName(bone)] then
 				local weld = constraint.Weld(ragdoll, IsValid(veh:GetParent()) and veh:GetParent() or veh, physNum, 0, 10000, false, false)
@@ -265,8 +265,8 @@ function hg.Ragdoll_Create(ply)
 				if IsValid(weld) then
 					weld:CallOnRemove("removeOwO", function()
 						if ragdoll.removingwelds then return end
-						//hook.Run("CanExitVehicle", ply, veh)
-						if !hg.leaveveh then hg.fallfromveh = true end
+						-- hook.Run("CanExitVehicle", ply, veh)
+						if not hg.leaveveh then hg.fallfromveh = true end
 						hg.leaveveh = true
 						if IsValid(ply) then ply:ExitVehicle() end
 
@@ -499,7 +499,7 @@ end)
 hook.Add("SetupPlayerVisibility", "ragdollview", function( ply )
 	local ent = IsValid(hg.ragdollFake[ply]) and hg.ragdollFake[ply] or ply:GetNWEntity("FakeRagdoll")
 	
-	if IsValid(ent) and !ent:TestPVS(ply) then
+	if IsValid(ent) and not ent:TestPVS(ply) then
 		AddOriginToPVS(ent:GetPos())
 	end
 end)
@@ -548,9 +548,9 @@ function hg.Fake(ply, huyragdoll, no_freemove, force)
 		ragdoll:SetNWEntity("ply", ply)
 		hook_Run("Ragdoll_Create", ply, ragdoll)
 	end
-	if !IsValid(ragdoll) then return end
+	if not IsValid(ragdoll) then return end
 	ragdoll:CallOnRemove("Fake", RemoveRag, ply)
-	ply.fakecd = CurTime() + 1// + ply.organism.shock / 10
+	ply.fakecd = CurTime() + 1-- + ply.organism.shock / 10
 	NET_Fake(ragdoll, ply)
 	
 	ply.FakeRagdoll = ragdoll
@@ -566,7 +566,7 @@ function hg.Fake(ply, huyragdoll, no_freemove, force)
 		timer.Remove("faking_up"..ply:EntIndex(), 0)
 	end
 
-	//if ragdoll:GetVelocity():LengthSqr() < (200 * 200) or ply:InVehicle() then hg.SetFreemove(ply,not no_freemove) end
+	-- if ragdoll:GetVelocity():LengthSqr() < (200 * 200) or ply:InVehicle() then hg.SetFreemove(ply,not no_freemove) end
 
 	hg.ragdollFake[ply] = ragdoll
 	ply.ActiveWeapon = ply:GetActiveWeapon()
@@ -576,14 +576,14 @@ function hg.Fake(ply, huyragdoll, no_freemove, force)
 		ply:DrawWorldModel(false)
 		ply:DrawShadow(false)
 		local pos = ply:GetPos()
-		//ply:Spectate(OBS_MODE_FREEZECAM)
-		//ply:UnSpectate()
+		-- ply:Spectate(OBS_MODE_FREEZECAM)
+		-- ply:UnSpectate()
 		--ply:SetSolidFlags(bit.bor(ply:GetSolidFlags(), FSOLID_NOT_SOLID, FSOLID_TRIGGER, FSOLID_USE_TRIGGER_BOUNDS))
 		ply:SetCollisionGroup(COLLISION_GROUP_IN_VEHICLE)
 		ply:SetPos(pos)
 		ply:SetNoDraw(false)
 		ply:SetRenderMode(RENDERMODE_NONE)
-		//ply:ExitVehicle()
+		-- ply:ExitVehicle()
 	--end)
 
 	timer.Simple(0, function() -- bandaid shitfix for now
@@ -616,7 +616,7 @@ function hg.SetFreemove(ply, set)
 	if set then
 		ply.lastFakeTime = hg_ragdollcombat:GetBool() and 9999 or 1
 		ply.lastFake = CurTime() + ply.lastFakeTime
-		//ply:SetNetVar("lastFake", ply.lastFake)
+		-- ply:SetNetVar("lastFake", ply.lastFake)
 		ply:SetMoveType(MOVETYPE_WALK)
 		local hull = Vector(5,5,5)
 		ply:SetHull(-Vector(hull,hull,0),Vector(hull,hull,72))
@@ -626,10 +626,10 @@ function hg.SetFreemove(ply, set)
 	else
 		ply.lastFake = 0
 		ply.lastFakeTime = 0
-		//ply:SetNetVar("lastFake",0)
-		//if ply:GetMoveType() != (ply:InVehicle() and MOVETYPE_NOCLIP or MOVETYPE_NONE) then
-			//ply:SetMoveType(ply:InVehicle() and MOVETYPE_NOCLIP or MOVETYPE_NONE)
-		//end
+		-- ply:SetNetVar("lastFake",0)
+		-- if ply:GetMoveType() != (ply:InVehicle() and MOVETYPE_NOCLIP or MOVETYPE_NONE) then
+			-- ply:SetMoveType(ply:InVehicle() and MOVETYPE_NOCLIP or MOVETYPE_NONE)
+		-- end
 		ply:SetMoveType(MOVETYPE_NOCLIP)
 		local hull = Vector(1, 1, 1)
 		local hull2 = Vector(1, 1, 0)
@@ -693,7 +693,7 @@ local util_TraceLine = util.TraceLine
 function hg.FakeUp(ply, forced, instant)
 	local ragdoll = ply.FakeRagdoll
 	
-	if !IsValid(ragdoll) then return end
+	if not IsValid(ragdoll) then return end
 
 	if ragdoll.welds then
 		if ply:InVehicle() then
@@ -702,20 +702,20 @@ function hg.FakeUp(ply, forced, instant)
 			ply:ExitVehicle()
 		end
 
-		//ragdoll.removingwelds = true
-		//for i, weld in pairs(ragdoll.welds) do
-		//	if IsValid(weld) then weld:Remove() end
-		//end
-		//
-		//ragdoll.welds = nil
-		//ragdoll.removingwelds = nil
-		//ragdoll:SetParent()
+		-- ragdoll.removingwelds = true
+		-- for i, weld in pairs(ragdoll.welds) do
+		--	if IsValid(weld) then weld:Remove() end
+		-- end
+		--
+		-- ragdoll.welds = nil
+		-- ragdoll.removingwelds = nil
+		-- ragdoll:SetParent()
 		
 		--table.RemoveByValue(veh.rags, ragdoll)
 	end
 
 	if ply:InVehicle() then forced = true end
-	//if ply:InVehicle() and ply:GetVehicle():WaterLevel() >= 3 then return end
+	-- if ply:InVehicle() and ply:GetVehicle():WaterLevel() >= 3 then return end
 	if not forced and (not IsValid(ply.FakeRagdoll) or not ply:Alive() or hook_Run("Should Fake Up", ply) ~= nil) then return false end
 	ply.fakecd = CurTime() + 2
 
@@ -769,9 +769,9 @@ function hg.FakeUp(ply, forced, instant)
 	local hp, armor = ply:Health(), ply:Armor()
 	local ang, wep = ply:EyeAngles(), ply:GetActiveWeapon()
 	hg.OverrideSpawn(ply)
-	//local pos = ply:GetPos()
+	-- local pos = ply:GetPos()
 	ply:Spawn()
-	//ply:SetPos(pos)
+	-- ply:SetPos(pos)
 	ply:SetRenderMode(RENDERMODE_NORMAL)
 	ply.LastFakeUp = CurTime()
 	ply:DrawWorldModel(true)
@@ -809,7 +809,7 @@ function hg.FakeUp(ply, forced, instant)
 			timer.Create("faking_up"..ply:EntIndex(), 1, 1, function()
 				if IsValid(ragdoll) then
 					local posit = ragdoll:GetBoneMatrix(ragdoll:LookupBone("ValveBiped.Bip01_Spine4")):GetTranslation()
-					//pos = hg.GetUpPos(ply, posit, 50, 50) or oldpos
+					-- pos = hg.GetUpPos(ply, posit, 50, 50) or oldpos
 				end
 
 				if IsValid(ragdoll) then
@@ -921,16 +921,16 @@ hook.Add("CanPlayerEnterVehicle","fake_enterveh",function(ply, veh)
 	if hg.RemoveDeadBodies(veh) then return false end
 	
 	local parent = veh:GetParent()
-	if IsValid(parent) and parent:GetVelocity():LengthSqr() > 256 * 256 and !ply.switchingseat then return false end
+	if IsValid(parent) and parent:GetVelocity():LengthSqr() > 256 * 256 and not ply.switchingseat then return false end
 	
-	return true//not IsValid(ply.FakeRagdoll)// or IsValid(ply.wasveh)
+	return true-- not IsValid(ply.FakeRagdoll)// or IsValid(ply.wasveh)
 end)
 
 hook.Add("PlayerEnteredVehicle","allowweapons",function(ply,veh,role)
 	ply:SetAllowWeaponsInVehicle(true)
 	if hg.NoFakeInCar(veh) then return end
 	ply:SetEyeAngles(angle_zero)
-	//local veh2 = veh:GetParent()
+	-- local veh2 = veh:GetParent()
 
 	timer.Create("EnterVehicleRag"..ply:EntIndex(), (veh:GetVehicleClass() == "Pod") and 0.5 or 1, 1, function()
 		ply:SetEyeAngles(angle_zero)
@@ -940,7 +940,7 @@ hook.Add("PlayerEnteredVehicle","allowweapons",function(ply,veh,role)
 		--ply:SetSolidFlags(bit.band(ply:GetSolidFlags(), bit.bnot(FSOLID_NOT_SOLID), bit.bnot(FSOLID_TRIGGER), bit.bnot(FSOLID_USE_TRIGGER_BOUNDS)))
 	end)
 
-	if (role != 0) or (veh:GetClass() == "prop_vehicle_prisoner_pod") then
+	if (role ~= 0) or (veh:GetClass() == "prop_vehicle_prisoner_pod") then
 		ply:SetAllowWeaponsInVehicle(true)
 	else
 		ply:SetAllowWeaponsInVehicle(true)
@@ -948,28 +948,28 @@ hook.Add("PlayerEnteredVehicle","allowweapons",function(ply,veh,role)
 end)
 
 hook.Add("HG_OnWakeOtrub", "enterveh", function(ply)
-	//if Glide and IsValid(ply.glideveh) then
-	//	Glide.ActivateInput(ply, ply.glideveh, ply.seat)
-	//	
-	//end
-	//if IsValid(ply.wasveh) then
-	//	ply:EnterVehicle(ply.wasveh)
-	//	ply.wasveh = nil
-	//end
+	-- if Glide and IsValid(ply.glideveh) then
+	--	Glide.ActivateInput(ply, ply.glideveh, ply.seat)
+	--	
+	-- end
+	-- if IsValid(ply.wasveh) then
+	--	ply:EnterVehicle(ply.wasveh)
+	--	ply.wasveh = nil
+	-- end
 end)
 
 hook.Add("HG_OnOtrub", "leaveveh", function(ply)
 	if ply:InVehicle() then
 		local veh = ply:GetVehicle()
 		
-		//if Glide and veh.IsGlideVehicle then
-		//	Glide.DeactivateInput(ply)
-		//	ply.glideveh = veh
-		//	ply.seat = ply:GlideGetSeatIndex()
-		//end
-		//ply.wasveh = veh
-		//hg.leaveveh = true
-		//ply:ExitVehicle()
+		-- if Glide and veh.IsGlideVehicle then
+		--	Glide.DeactivateInput(ply)
+		--	ply.glideveh = veh
+		--	ply.seat = ply:GlideGetSeatIndex()
+		-- end
+		-- ply.wasveh = veh
+		-- hg.leaveveh = true
+		-- ply:ExitVehicle()
 	end
 end)
 
@@ -980,13 +980,13 @@ hook.Add("PlayerLeaveVehicle","allowweapons",function(ply,veh)
 		timer.Remove("EnterVehicleRag"..ply:EntIndex())
 	end
 
-	//if !hg.fallfromveh then
-	//	hg.FakeUp(ply, true)
-	//end
+	-- if !hg.fallfromveh then
+	--	hg.FakeUp(ply, true)
+	-- end
 	local ragdoll = ply.FakeRagdoll
 	local fast = IsValid(ragdoll) and ragdoll:GetVelocity():Length() > 200
 	
-	if (!fast or ply.switchingseat) and ply:Alive() then
+	if (not fast or ply.switchingseat) and ply:Alive() then
 		hg.FakeUp(ply, true, ply.switchingseat)
 	else
 		if ragdoll then
@@ -1019,7 +1019,7 @@ hook.Add("PlayerLeaveVehicle","allowweapons",function(ply,veh)
 	hg.fallfromveh = nil
 end)
 
-/*
+--[=[
 local PLAYER = FindMetaTable("Player")
 
 hg.ExitVehicle = hg.ExitVehicle or PLAYER.ExitVehicle
@@ -1028,10 +1028,10 @@ function PLAYER:ExitVehicle()
 	//if hg.leaveveh then hg.ExitVehicle(self) hg.leaveveh = nil end
 	hg.ExitVehicle(self)
 end
-*/
+]=]
 
 hook.Add("CanExitVehicle","huyhuy",function(ply, veh)
-	//return false
+	-- return false
 end)
 
 local poses = {}
@@ -1098,7 +1098,7 @@ function hg.GetUpPos(target,pos,tries,starttries)
 
 	return hg.GetUpPos(target,pos,tries,starttries)
 end
-/*
+--[=[
 local ent = Entity(1)
 local ragdoll = ents.Create("prop_ragdoll")
 ragdoll.Appearance = ent.Appearance
@@ -1143,7 +1143,7 @@ hook.Add("Think","ragdollShittt",function()
 		end
 	end
 end)
-*/
+]=]
 --[[local ents_FindInSphere = ents.FindInSphere
 local sphereRadius = 25
 hook.Add("Move","PushAwayRagdolls",function(ply, mv)

@@ -360,7 +360,7 @@ MODE.Types.wildwest = {
 		inv["Weapons"]["hg_sling"] = true
 		ply:SetNetVar("Inventory",inv)
 	end,
-    /*local tMdl = APmodule.PlayerModels[1][tbl.AModel] or APmodule.PlayerModels[2][tbl.AModel] or tbl.AModel
+    --[=[local tMdl = APmodule.PlayerModels[1][tbl.AModel] or APmodule.PlayerModels[2][tbl.AModel] or tbl.AModel
     ply:SetModel(istable(tMdl) and tMdl.mdl or tMdl)
 
     local clr = tbl.AColor
@@ -378,7 +378,7 @@ MODE.Types.wildwest = {
             for i = 1, #mats do
                 if mats[i] == v then slot = i-1 break end
             end
-            ply:SetSubMaterial(slot, hg.Appearance.Clothes[tMdl.sex and 2 or 1][tbl.AClothes[k]] )*/
+            ply:SetSubMaterial(slot, hg.Appearance.Clothes[tMdl.sex and 2 or 1][tbl.AClothes[k]] )]=]
 
 	GunManLoot = function(ply)
 		for k,v in player.Iterator() do
@@ -718,10 +718,10 @@ function MODE:Intermission()
 		end
 	end
 
-	//MODE.NextRoundMainTraitors = MODE.NextRoundMainTraitors or {}
+	-- MODE.NextRoundMainTraitors = MODE.NextRoundMainTraitors or {}
 	for i, ply in RandomPairs(player.GetAll()) do
 		if ply.isTraitor or ply:Team() == TEAM_SPECTATOR then continue end
-		//if not MODE.NextRoundMainTraitors[ply:SteamID()] then continue end
+		-- if not MODE.NextRoundMainTraitors[ply:SteamID()] then continue end
 
 		if traitors_needed > 0 then
 			ply.isTraitor = true
@@ -752,7 +752,7 @@ function MODE:Intermission()
 		end
 	end
 
-	self.saved.PoliceTime = CurTime() + math.min(self.Types[self.Type].PoliceTime * (#player.GetAll() / 4),self.Types[self.Type].PoliceTime * 2.2)
+	self.saved.PoliceTime = CurTime() + math.min(self.Types[self.Type].PoliceTime * (player.GetCount() / 4), self.Types[self.Type].PoliceTime * 2.2)
 	self.PoliceSpawned = false
 	self.PoliceAllowed = self.Types[self.Type].PoliceAllowed
 
@@ -1144,7 +1144,7 @@ net.Receive("HMCD(StartPlayersRoleSelection)", function(len, ply)
 		end
 	end
 end)
-// ...
+-- ...
 
 
 util.AddNetworkString("HMCD_TraitorDeathState")
@@ -1208,7 +1208,7 @@ net.Receive("HMCD_RequestTraitorStatuses", function(len, ply)
         end
     end
 end)
-// ...
+-- ...
 
 function MODE.ShouldStartRoleRound()
 	do return false end
@@ -1300,7 +1300,7 @@ function MODE:EndRound()
 			gunners[#gunners + 1] = ply
 		end
 		
-		if(ply:Alive() and ply.organism and !ply.organism.incapacitated)then
+		if(ply:Alive() and ply.organism and not ply.organism.incapacitated)then
 			players_alive = players_alive + 1
 		end
 
@@ -1539,7 +1539,7 @@ function MODE.SpawnPlayers(spawn_with_subroles)
 
     local player_count = 0
     for i, ply in player.Iterator() do
-        if(ply:Team() != TEAM_SPECTATOR)then
+        if(ply:Team() ~= TEAM_SPECTATOR)then
             player_count = player_count + 1
         end
     end
@@ -1558,8 +1558,8 @@ function MODE.SpawnPlayers(spawn_with_subroles)
             end
 
             for _, ply in RandomPairs(player.GetAll()) do
-                if(ply:Team() != TEAM_SPECTATOR)then
-                    if((math.random(100) <= (ply.Karma or 100)) and (math.random(1, 3) == 1 or (!ply.isTraitor and !ply.isGunner)))then
+                if(ply:Team() ~= TEAM_SPECTATOR)then
+                    if((math.random(100) <= (ply.Karma or 100)) and (math.random(1, 3) == 1 or (not ply.isTraitor and not ply.isGunner)))then
                         local profession_key, profession = hg.WeightedRandomSelect(professions_possible)
                         professions_possible[profession_key][1] = professions_possible[profession_key][1] / 2
                         ply.Profession = profession
@@ -1575,7 +1575,7 @@ function MODE.SpawnPlayers(spawn_with_subroles)
 
             if(professions_count_to_satisfy > 0)then
                 for _, ply in RandomPairs(player.GetAll()) do
-                    if(ply:Team() != TEAM_SPECTATOR and !ply.Profession)then
+                    if(ply:Team() ~= TEAM_SPECTATOR and not ply.Profession)then
                         local profession_key, profession = hg.WeightedRandomSelect(professions_possible)
                         professions_possible[profession_key][1] = professions_possible[profession_key][1] / 2
                         ply.Profession = profession
@@ -1593,14 +1593,14 @@ function MODE.SpawnPlayers(spawn_with_subroles)
 
     local all_players = player.GetAll()
     for idx, current_ply in player.Iterator() do
-        if(current_ply:Team() != TEAM_SPECTATOR)then
+        if(current_ply:Team() ~= TEAM_SPECTATOR)then
             current_ply.SubRole = nil
 
             ApplyAppearance(current_ply,nil,nil,nil,true)
             current_ply:Spawn()
             current_ply:GetRandomSpawn()
 
-            if(!current_ply:Alive())then
+            if(not current_ply:Alive())then
                 continue
             end
 
@@ -1623,7 +1623,7 @@ function MODE.SpawnPlayers(spawn_with_subroles)
 
                     elseif(current_ply.isTraitor)then
                         local role_info = MODE.SubRoles[sub_role]
-                        if(!role_info or !MODE.RoleChooseRoundTypes[MODE.Type].Traitor[sub_role])then
+                        if(not role_info or not MODE.RoleChooseRoundTypes[MODE.Type].Traitor[sub_role])then
                             sub_role = MODE.RoleChooseRoundTypes[MODE.Type].TraitorDefaultRole or "traitor_default"
                             role_info = MODE.SubRoles[sub_role]
                         end

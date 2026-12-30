@@ -345,7 +345,7 @@ function hg.likely_to_phrase(ply)
 		or -0.1
 end
 
-function IsAimedAt(ply)
+local function IsAimedAt(ply)
     return ply.aimed_at or 0
 end
 
@@ -464,7 +464,7 @@ function hg.get_phraselist(ply, type)
 		end
 	end
 	
-	local nomessage = ply.PlayerClassName == "Gordon" || ply.PlayerClassName == "Combine"
+	local nomessage = ply.PlayerClassName == "Gordon" or ply.PlayerClassName == "Combine"
 
 	if nomessage then return "" end
     if ply:GetInfoNum("hg_showthoughts", 1) == 0 then return "" end

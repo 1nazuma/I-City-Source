@@ -57,7 +57,7 @@ function SWEP:DrawWorldModel2()
 		local offsetAng = self.offsetAng
 		local boneid = owner:LookupBone(((owner.organism and owner.organism.rarmamputated) or (owner.zmanipstart ~= nil and owner.zmanipseq == "interact" and not owner.organism.larmamputated)) and "ValveBiped.Bip01_L_Hand" or "ValveBiped.Bip01_R_Hand")
 		if not boneid then return end
-		//self:SetHandPos()
+		-- self:SetHandPos()
 		local matrix = owner:GetBoneMatrix(boneid)
 		if not matrix then return end
 		local newPos, newAng = LocalToWorld(offsetVec, offsetAng, matrix:GetTranslation(), matrix:GetAngles())
@@ -84,7 +84,7 @@ end
 
 local bone, name
 function SWEP:BoneSet(lookup_name, vec, ang)
-	if IsValid(self:GetOwner()) and !self:GetOwner():IsPlayer() then return end
+	if IsValid(self:GetOwner()) and not self:GetOwner():IsPlayer() then return end
 	hg.bone.Set(self:GetOwner(), lookup_name, vec, ang)
 end
 

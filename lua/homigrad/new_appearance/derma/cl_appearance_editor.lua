@@ -373,7 +373,7 @@ function PANEL:PostInit()
         Entity:SetSequence(Entity:LookupSequence("idle_suitcase"))
         Entity:SetSubMaterial()
         self:SetCamPos( Vector( 100, 0, 55 * (self.OffsetY or 1) ) )
-        if Entity:GetModel() != tMdl.mdl then
+        if Entity:GetModel() ~= tMdl.mdl then
             Entity:SetModel(tMdl.mdl)
             self:SetModel(tMdl.mdl)
             tbl.AFacemap = "Default"
@@ -397,11 +397,11 @@ function PANEL:PostInit()
         local bodygroups = Entity:GetBodyGroups()
         tbl.ABodygroups = tbl.ABodygroups or {}
         for k, v in SortedPairs(bodygroups) do
-            if !tbl.ABodygroups[v.name] then continue end
+            if not tbl.ABodygroups[v.name] then continue end
             for i = 0, #v.submodels do
                 local b = v.submodels[i]
                 if not hg.Appearance.Bodygroups[v.name][tMdl.sex and 2 or 1][tbl.ABodygroups[v.name]] then continue end
-                if hg.Appearance.Bodygroups[v.name][tMdl.sex and 2 or 1][tbl.ABodygroups[v.name]][1] != b then continue end
+                if hg.Appearance.Bodygroups[v.name][tMdl.sex and 2 or 1][tbl.ABodygroups[v.name]][1] ~= b then continue end
                 Entity:SetBodygroup(k-1,i)
             end
         end
@@ -722,8 +722,8 @@ function PANEL:PostInit()
         table.insert(accessoryMenus, hatSelectMenu)
         
         for k, v in SortedPairs(hg.Accessories) do
-            if v.placement != "head" and v.placement != "ears" then continue end
-            if not lply:PS_HasItem(k) and v.bPointShop and !hg.Appearance.GetAccessToAll(lply) then continue end
+            if v.placement ~= "head" and v.placement ~= "ears" then continue end
+            if not lply:PS_HasItem(k) and v.bPointShop and not hg.Appearance.GetAccessToAll(lply) then continue end
             
             hatSelectMenu:AddAccessoryIcon(v.model, k, v, 
                 function(accessorKey)
@@ -756,7 +756,7 @@ function PANEL:PostInit()
         end
 
         function hatSelectMenu:OnFocusChanged(gained)
-            if !gained then self:Close() end
+            if not gained then self:Close() end
         end
     end
 
@@ -785,8 +785,8 @@ function PANEL:PostInit()
         table.insert(accessoryMenus, faceSelectorMenu)
         
         for k, v in SortedPairs(hg.Accessories) do
-            if v.placement != "face" then continue end
-            if not lply:PS_HasItem(k) and v.bPointShop and !hg.Appearance.GetAccessToAll(lply) then continue end
+            if v.placement ~= "face" then continue end
+            if not lply:PS_HasItem(k) and v.bPointShop and not hg.Appearance.GetAccessToAll(lply) then continue end
             
             faceSelectorMenu:AddAccessoryIcon(v.model, k, v,
                 function(accessorKey)
@@ -819,7 +819,7 @@ function PANEL:PostInit()
         end
 
         function faceSelectorMenu:OnFocusChanged(gained)
-            if !gained then self:Close() end
+            if not gained then self:Close() end
         end
     end
 
@@ -849,8 +849,8 @@ function PANEL:PostInit()
         table.insert(accessoryMenus, bodySelectorMenu)
         
         for k, v in SortedPairs(hg.Accessories) do
-            if v.placement != "torso" and v.placement != "spine" then continue end
-            if not lply:PS_HasItem(k) and v.bPointShop and !hg.Appearance.GetAccessToAll(lply) then continue end
+            if v.placement ~= "torso" and v.placement ~= "spine" then continue end
+            if not lply:PS_HasItem(k) and v.bPointShop and not hg.Appearance.GetAccessToAll(lply) then continue end
             
             bodySelectorMenu:AddAccessoryIcon(v.model, k, v,
                 function(accessorKey)
@@ -884,7 +884,7 @@ function PANEL:PostInit()
         end
 
         function bodySelectorMenu:OnFocusChanged(gained)
-            if !gained then self:Close() end
+            if not gained then self:Close() end
         end
     end
 
@@ -949,7 +949,7 @@ function PANEL:PostInit()
     legsMatSelector:SetPos(sizeX * 0.5, sizeY * 0.5)
     function legsMatSelector:DoClick()
         main.modelPosID = "Legs"
-        legsMatSelectorMenu = DermaMenu()
+        local legsMatSelectorMenu = DermaMenu()
         for k, v in SortedPairs(hg.Appearance.Clothes[tMdl.sex and 2 or 1]) do
             local mater = legsMatSelectorMenu:AddOption(k,function()
 				surface.PlaySound("player/weapon_draw_0"..math.random(2, 5)..".wav")
@@ -987,7 +987,7 @@ function PANEL:PostInit()
     bootsMatSelector:SetPos(sizeX * 0.5, sizeY * 0.5)
     function bootsMatSelector:DoClick()
         main.modelPosID = "Boots"
-        bootsMatSelectorMenu = DermaMenu()
+        local bootsMatSelectorMenu = DermaMenu()
         for k, v in SortedPairs(hg.Appearance.Clothes[tMdl.sex and 2 or 1]) do
             local mater = bootsMatSelectorMenu:AddOption(k,function()
 				surface.PlaySound("player/weapon_draw_0"..math.random(2, 5)..".wav")
@@ -1025,9 +1025,9 @@ function PANEL:PostInit()
     glovesSelector:SetPos(sizeX * 0.5, sizeY * 0.5)
     function glovesSelector:DoClick()
         main.modelPosID = "Hands"
-        glovesSelectorMenu = DermaMenu()
+        local glovesSelectorMenu = DermaMenu()
         for k, v in SortedPairs(hg.Appearance.Bodygroups["HANDS"][tMdl.sex and 2 or 1]) do
-            if not lply:PS_HasItem(v["ID"]) and v[2] and !hg.Appearance.GetAccessToAll(lply) then continue end
+            if not lply:PS_HasItem(v["ID"]) and v[2] and not hg.Appearance.GetAccessToAll(lply) then continue end
             glovesSelectorMenu:AddOption(k,function()
 				surface.PlaySound("player/weapon_draw_0"..math.random(2, 5)..".wav")
                 main.AppearanceTable.ABodygroups = main.AppearanceTable.ABodygroups or {}
@@ -1057,7 +1057,7 @@ function PANEL:PostInit()
     faceMatSelector:SetPos(sizeX * 0.5, sizeY * 0.5)
     function faceMatSelector:DoClick()
         main.modelPosID = "Face"
-        faceMatSelectorMenu = DermaMenu()
+        local faceMatSelectorMenu = DermaMenu()
         for k, v in SortedPairs(hg.Appearance.FacemapsSlots[hg.Appearance.FacemapsModels[tMdl.mdl]]) do
             local mater = faceMatSelectorMenu:AddOption(k,function()
 				surface.PlaySound("player/weapon_draw_0"..math.random(2, 5)..".wav")

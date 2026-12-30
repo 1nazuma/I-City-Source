@@ -167,7 +167,7 @@ if SERVER then
 else
 	function SWEP:Reload(time)
 		if not time then return end
-		if !self:CanReload() then return end
+		if not self:CanReload() then return end
 		self.LastReload = time
 		self:ReloadStart()
 		self:ReloadStartPost()

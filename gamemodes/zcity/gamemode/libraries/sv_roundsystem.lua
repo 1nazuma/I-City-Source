@@ -24,7 +24,7 @@ function CurrentRound()
 	end
 
 	zb.CROUND = zb.CROUND or "hmcd"
-	if not zb.CROUND_MAIN or (zb.LASTCROUND != zb.CROUND) then
+	if not zb.CROUND_MAIN or (zb.LASTCROUND ~= zb.CROUND) then
 		zb.CROUND_MAIN = zb:GetMode(zb.CROUND)
 		zb.LASTCROUND = zb.CROUND
 	end
@@ -43,7 +43,7 @@ function NextRound(round)
 end
 
 function zb:PreRound()
-	if ((((zb.Roundscount or 0) > 15) and !GetConVar("zb_dev"):GetBool()) or ( (player.GetCount() > 1) and zb.ROUND_STATE == 0 and zb.CheckRTVVotes() )) and !(zb.RoundsLeft and zb.CROUND == "cstrike") then
+	if ((((zb.Roundscount or 0) > 15) and not GetConVar("zb_dev"):GetBool()) or ( (player.GetCount() > 1) and zb.ROUND_STATE == 0 and zb.CheckRTVVotes() )) and not (zb.RoundsLeft and zb.CROUND == "cstrike") then
 		zb.StartRTV(20)
 		zb.ROUND_STATE = 0
 		return
@@ -125,7 +125,7 @@ end
 function zb:EndRoundThink()
 	if zb.ROUND_STATE == 1 and zb:ShouldRoundEnd() then zb:EndRound() end
 	if zb.ROUND_STATE == 3 then
-		if !zb.END_TIME then
+		if not zb.END_TIME then
 			zb.END_TIME = (CurTime() + (CurrentRound().end_time or 5))
 			if zb.nextround == "coop" and GetGlobalVar("coop_first_round_timer", 0) == 0 then
 
@@ -134,7 +134,7 @@ function zb:EndRoundThink()
 			end
 		end
 		
-		zb.SHOULD_FADE = zb.SHOULD_FADE != nil and zb.SHOULD_FADE or true
+		zb.SHOULD_FADE = zb.SHOULD_FADE ~= nil and zb.SHOULD_FADE or true
 
 		if zb.SHOULD_FADE and (zb.END_TIME < CurTime() + 1.5) then
 			zb.SHOULD_FADE = false
@@ -572,7 +572,7 @@ function zb:RoundStart()
 		net.WriteInt(zb.ROUND_STATE, 4)
 	net.Broadcast()
 
-	if forcemodeconvar:GetString() != "" then
+	if forcemodeconvar:GetString() ~= "" then
 		forcemode = forcemodeconvar:GetString()
 	end
 
@@ -600,7 +600,7 @@ function zb:RoundStart()
 
 	hook.Run("ZB_StartRound")
 
-	//zb.GetAllPoints(true)
+	-- zb.GetAllPoints(true)
 
 	for _, admin in ipairs(zb.GetAllAdmins()) do
 		zb.SendRoundListToClient(admin)

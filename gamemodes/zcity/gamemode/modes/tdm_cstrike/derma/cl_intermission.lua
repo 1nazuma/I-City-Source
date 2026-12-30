@@ -60,9 +60,9 @@ function PANEL:PaintOver(w, h)
 end
 
 function PANEL:Paint(w, h)
-	surface.SetDrawColor(!plyteam and ctcolor or tcolor)
+	surface.SetDrawColor(not plyteam and ctcolor or tcolor)
 	surface.DrawRect(0, 0, w, h)
-	surface.SetDrawColor(!plyteam and Color(0,137,191) or Color(184,132,0))
+	surface.SetDrawColor(not plyteam and Color(0,137,191) or Color(184,132,0))
 	surface.DrawOutlinedRect(0, 0, w, h, ScreenScale(1))
 	surface.SetDrawColor(255, 255, 255, self.appearAlpha * 4)
 	surface.DrawRect(0, 0, w, h)

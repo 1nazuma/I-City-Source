@@ -139,7 +139,7 @@ function ENT:PoopBomb()
 end
 
 function ENT:Explode()
-	if self:PoopBomb() or (!self.shouldBoom and !IsValid(self.owner)) then
+	if self:PoopBomb() or (not self.shouldBoom and not IsValid(self.owner)) then
 		self:EmitSound("weapons/p99/slideback.wav", 75)
 		self.Exploded = true
 		return
@@ -288,7 +288,7 @@ function ENT:Explode()
 		local forceadd = force * physics_frac * 50000  
 
 		if enta.organism then
-			local behindwall = tr.Entity != enta and tr.MatType != MAT_GLASS
+			local behindwall = tr.Entity ~= enta and tr.MatType ~= MAT_GLASS
 			if IsValid(enta.organism.owner) and enta.organism.owner:IsPlayer() and not behindwall then
 				hg.ExplosionDisorientation(enta, 5 * frac, 6 * frac)
 				hg.RunZManipAnim(enta.organism.owner, "shieldexplosion")
@@ -296,7 +296,7 @@ function ENT:Explode()
 		end
 
 		if len > dis then continue end
-		if tr.Entity != enta then continue end
+		if tr.Entity ~= enta then continue end
 
 
 		if enta:IsPlayer() then
@@ -347,7 +347,7 @@ function ENT:Explode()
 
 					local Tr = util.QuickTrace(selfPos, dir * 10000, self)
 
-					if Tr.Hit and !Tr.HitSky and !Tr.HitWorld then
+					if Tr.Hit and not Tr.HitSky and not Tr.HitWorld then
 						local bullet = {}
 
 						bullet.Speed = ammotype.Speed
@@ -388,7 +388,7 @@ function ENT:Explode()
 		local index = self:EntIndex()
 
 		timer.Create("GrenadeCheck_" .. index, 0, 0, function()
-			if !IsValid(self) then
+			if not IsValid(self) then
 				timer.Remove("GrenadeCheck_" .. index)
 			end
 

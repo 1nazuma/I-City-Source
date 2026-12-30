@@ -129,7 +129,7 @@ if CLIENT then
 
 		[1.2] = function( self ) 
 			if self:Clip1() >= 1 then
-				//self:PlayAnim("idle",1,false)
+				-- self:PlayAnim("idle",1,false)
 			end
 		end,
 	}
@@ -288,7 +288,7 @@ if SERVER then
 		if not wep.Drum then return end
 
 		wep:AttachAnim()
-		if wep.Drum[val] != 0 then
+		if wep.Drum[val] ~= 0 then
 			local value = -(-wep.Drum[val])
 			wep.Drum[val] = 0
 			wep:SendDrum()
@@ -392,9 +392,9 @@ function SWEP:Shoot(override)
 	--self:GetWeaponEntity():ResetSequenceInfo()
 	--self:GetWeaponEntity():SetSequence(1)
 	if not self:CanPrimaryAttack() then return false end
-	if self:KeyDown(IN_USE) and !IsValid(self:GetOwner().FakeRagdoll) then return false end
+	if self:KeyDown(IN_USE) and not IsValid(self:GetOwner().FakeRagdoll) then return false end
 	if not self:CanUse() then return false end
-	if CLIENT and self:GetOwner() != LocalPlayer() and not override then return false end
+	if CLIENT and self:GetOwner() ~= LocalPlayer() and not override then return false end
 	local primary = self.Primary
 
 	if primary.Next > CurTime() then return false end
@@ -402,7 +402,7 @@ function SWEP:Shoot(override)
 
 	self.Drum = SERVER and self.Drum or CLIENT and self:GetDrum()
 	
-	if self.Drum[1] != 1 then
+	if self.Drum[1] ~= 1 then
 		self.LastPrimaryDryFire = CurTime()
 		self:PrimaryShootEmpty()
 		primary.Automatic = false
@@ -433,7 +433,7 @@ end
 function SWEP:InsertAmmo(need)
 	local owner = self:GetOwner()
 	local primaryAmmo = self:GetPrimaryAmmoType()
-	if !owner.GetAmmoCount then self:SetClip1(self:GetMaxClip1()) return end
+	if not owner.GetAmmoCount then self:SetClip1(self:GetMaxClip1()) return end
 	
 	if SERVER then
 		owner:GiveAmmo(self:Clip1(), primaryAmmo, true)

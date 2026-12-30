@@ -89,7 +89,7 @@ function RenderAccessories(ply, accessories, setup)
 	islply = ((ply:IsRagdoll() and hg.RagdollOwner(ply)) or ply) == (LocalPlayer():Alive() and LocalPlayer() or LocalPlayer():GetNWEntity("spect",LocalPlayer())) and GetViewEntity() == (LocalPlayer():Alive() and LocalPlayer() or LocalPlayer():GetNWEntity("spect",LocalPlayer()))
 	
 	local fountains = GetNetVar("fountains") or {}
-	if ent == follow and hg_firstperson_death:GetBool() and !fountains[ent] then islply = true end
+	if ent == follow and hg_firstperson_death:GetBool() and not fountains[ent] then islply = true end
 
 	if islply and IsValid(wep) and whitelist[wep:GetClass()] then
 		if not ent.modelAccess then return end
@@ -236,7 +236,7 @@ function DrawAccesories(ply, ent, accessories,accessData, islply, force, setup, 
 
 	if ply.organism and hg.amputatedlimbs2[accessData["bone"]] and ent.organism and ent.organism[hg.amputatedlimbs2[accessData["bone"]].."amputated"] then return end
 
-	if setup != false then
+	if setup ~= false then
 		local bone = hg.LookupBoneCached(ent, accessData["bone"])
 		if not bone then return end
 		if ent:GetManipulateBoneScale(bone):LengthSqr() < 0.1 then return end
@@ -255,8 +255,8 @@ function DrawAccesories(ply, ent, accessories,accessData, islply, force, setup, 
 		model:SetRenderAngles(ang)
 	end
 
-	if model:GetParent() != ent then model:SetParent(ent, bone) end
-	if !(islply and accessData.norender) and (!setup or accessData.bonemerge) then
+	if model:GetParent() ~= ent then model:SetParent(ent, bone) end
+	if not (islply and accessData.norender) and (not setup or accessData.bonemerge) then
 		if accessData["bSetColor"] then
 			local colorDraw = accessData["vecColorOveride"] or ( ply.GetPlayerColor and ply:GetPlayerColor() or ply:GetNWVector("PlayerColor",Vector(1,1,1)) )
 			render.SetColorModulation( colorDraw[1],colorDraw[2],colorDraw[3] )
@@ -308,8 +308,8 @@ function DrawAppearance(ent, ply, setup)
 	if IsValid(wep) then
 		local laser = wep.attachments and wep.attachments.underbarrel
 		local attachmentData
-		if ( laser and !table.IsEmpty(laser) ) or wep.laser then
-			if laser and !table.IsEmpty(laser) then
+		if ( laser and not table.IsEmpty(laser) ) or wep.laser then
+			if laser and not table.IsEmpty(laser) then
 				attachmentData = hg.attachments.underbarrel[laser[1]]
 			else
 				attachmentData = wep.laserData
@@ -320,10 +320,10 @@ function DrawAppearance(ent, ply, setup)
 	end
 
 	if IsValid(ply.flmodel) then
-		ply.flmodel:SetNoDraw(!(ply:GetNetVar("flashlight") and (!wep.IsPistolHoldType or wep:IsPistolHoldType())) or wep.reload or flashlightwep)
+		ply.flmodel:SetNoDraw(not (ply:GetNetVar("flashlight") and (not wep.IsPistolHoldType or wep:IsPistolHoldType())) or wep.reload or flashlightwep)
 	end
 
-	if ply:GetNetVar("flashlight") and not flashlightwep and (!wep.IsPistolHoldType or wep:IsPistolHoldType() or ply.PlayerClassName == "Gordon") and not wep.reload then
+	if ply:GetNetVar("flashlight") and not flashlightwep and (not wep.IsPistolHoldType or wep:IsPistolHoldType() or ply.PlayerClassName == "Gordon") and not wep.reload then
 		local hand = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand")
 		if not hand then return end
 

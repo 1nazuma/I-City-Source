@@ -47,7 +47,7 @@ function ENT:Think()
     local b2 = point2 + hull
 
     for i, ent in pairs(ents.FindInBox(b1, b2)) do
-        if !ent:IsPlayer() or IsValid(ent:GetNWEntity("Ladder")) then continue end
+        if not ent:IsPlayer() or IsValid(ent:GetNWEntity("Ladder")) then continue end
 
         if ent:KeyDown(IN_USE) then
             local dist, point, dist_line = util.DistanceToLine(point1, point2, ent:GetPos())

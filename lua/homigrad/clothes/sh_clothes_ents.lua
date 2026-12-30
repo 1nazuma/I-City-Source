@@ -360,7 +360,7 @@ local function register()
     end
 end
 
-if CLIENT and !steamworks.ShouldMountAddon("3670069780") then return end -- anyway client not abile to see it when no
+if CLIENT and not steamworks.ShouldMountAddon("3670069780") then return end -- anyway client not abile to see it when no
 
 hook.Add("Think","remove-me-clothes",function()
     register()

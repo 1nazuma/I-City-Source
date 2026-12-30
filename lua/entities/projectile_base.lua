@@ -161,7 +161,7 @@ if SERVER then
 			local forceadd = force * physics_frac * 50000  
 
 			if enta.organism then
-				local behindwall = tr.Entity != enta and tr.MatType != MAT_GLASS
+				local behindwall = tr.Entity ~= enta and tr.MatType ~= MAT_GLASS
 				if IsValid(enta.organism.owner) and enta.organism.owner:IsPlayer() and not behindwall then
 					hg.ExplosionDisorientation(enta, 5 * frac, 6 * frac)
 					hg.RunZManipAnim(enta.organism.owner, "shieldexplosion")
@@ -169,7 +169,7 @@ if SERVER then
 			end
 
 			if len > dis then continue end
-			if tr.Entity != enta then continue end
+			if tr.Entity ~= enta then continue end
 		end
 
 		--[[local boom = DamageInfo()
@@ -227,7 +227,7 @@ if SERVER then
 						dir:Normalize()
 
 						local Tr = util.QuickTrace(SelfPos, dir * 10000, self)
-						if Tr.Hit and !Tr.HitSky and !Tr.HitWorld then
+						if Tr.Hit and not Tr.HitSky and not Tr.HitWorld then
 							local world = game.GetWorld()
 							local shooter = IsValid(self) and self or world
 							local bullet = {}

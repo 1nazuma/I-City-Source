@@ -6,7 +6,7 @@ local IsValid = IsValid
 	hg.SetEyeAngles = hg.SetEyeAngles or PLAYER.SetEyeAngles
 
 	function PLAYER:SetEyeAngles(ang)
-		if !self.lockcamera then
+		if not self.lockcamera then
 			hg.SetEyeAngles(self, ang)
 		end
 	end
@@ -41,7 +41,7 @@ local IsValid = IsValid
 				consciousness = consciousness * math_Clamp(org.o2[1] / 20, 0.5, 1)
 				--consciousness = consciousness * (org.larmamputated and 0.8 or 1) * (org.rarmamputated and 0.8 or 1)
 				consciousness = consciousness * (1 - org.disorientation / 10)
-				//consciousness = consciousness * math.min(1, org.stamina[1] / (org.stamina.max * 0.3))
+				-- consciousness = consciousness * math.min(1, org.stamina[1] / (org.stamina.max * 0.3))
 			end
 
 			return math_Clamp(((consciousness - 1) * 3 + 1), 0.4, 1)
@@ -50,7 +50,7 @@ local IsValid = IsValid
 		function hg.InGame()
 			local x, y = input.GetCursorPos()
 
-			return !(vgui.CursorVisible() or (x == 0 and y == 0))
+			return not (vgui.CursorVisible() or (x == 0 and y == 0))
 		end
 
 		hook.Add("Think", "vp_think", function()
@@ -277,7 +277,7 @@ local IsValid = IsValid
 			speedPrevious = speed
 			speed = -lply:GetVelocity().z
 
-			if prev_on_ground != current_on_ground and current_on_ground and lply:GetMoveType() != MOVETYPE_NOCLIP then
+			if prev_on_ground ~= current_on_ground and current_on_ground and lply:GetMoveType() ~= MOVETYPE_NOCLIP then
 				angle_hitground.p = math_Clamp(speedPrevious / 100, 0, 20)
 
 				ViewPunch(angle_hitground * 0.8)

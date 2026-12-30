@@ -10,7 +10,7 @@ function MODE:AddHudPaint()
     self.LastMoney = self.LastMoney or 0
     self.MoneyAnims = self.MoneyAnims or {}
     
-    if !ply:Alive() then return end
+    if not ply:Alive() then return end
     if zb.rtype == "bomb" then
 
         local pts = zb.ClPoints["BOMB_ZONE_A"]
