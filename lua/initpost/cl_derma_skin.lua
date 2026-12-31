@@ -31,84 +31,89 @@ local font = function() -- hg_coolvetica:GetBool() and "Coolvetica" or "Bahnschr
     return usefont
 end
 
-surface.CreateFont("ZCity_VerySuperTiny", {
-	font = font(),
-	size = ScreenScale(5),
-	weight = 200
-})
+local function CreateZCitySkinFonts()
+	surface.CreateFont("ZCity_VerySuperTiny", {
+		font = font(),
+		size = ScreenScale(5),
+		weight = 200
+	})
 
-surface.CreateFont("ZCity_SuperTiny", {
-	font = font(),
-	size = ScreenScale(6),
-	weight = 200
-})
+	surface.CreateFont("ZCity_SuperTiny", {
+		font = font(),
+		size = ScreenScale(6),
+		weight = 200
+	})
 
-surface.CreateFont("ZCity_Fixed_SuperTiny", {
-	font = font(),
-	size = 18,
-	weight = 200
-})
+	surface.CreateFont("ZCity_Fixed_SuperTiny", {
+		font = font(),
+		size = 18,
+		weight = 200
+	})
 
-surface.CreateFont("ZCity_Tiny", {
-	font = font(),
-	size = ScreenScale(8),
-	weight = 200
-})
+	surface.CreateFont("ZCity_Tiny", {
+		font = font(),
+		size = ScreenScale(8),
+		weight = 200
+	})
 
-surface.CreateFont("ZCity_Fixed_Tiny", {
-	font = font(),
-	size = 25,
-	weight = 200
-})
+	surface.CreateFont("ZCity_Fixed_Tiny", {
+		font = font(),
+		size = 25,
+		weight = 200
+	})
 
-surface.CreateFont("ZCity_Small", {
-	font = font(),
-	size = ScreenScale(15),
-	weight = 200
-})
+	surface.CreateFont("ZCity_Small", {
+		font = font(),
+		size = ScreenScale(15),
+		weight = 200
+	})
 
-surface.CreateFont("ZCity_Medium", {
-	font = font(),
-	size = ScreenScale(25),
-	weight = 200
-})
+	surface.CreateFont("ZCity_Medium", {
+		font = font(),
+		size = ScreenScale(25),
+		weight = 200
+	})
 
-surface.CreateFont("ZCity_Fixed_Medium", {
-	font = font(),
-	size = 55,
-	weight = 200
-})
+	surface.CreateFont("ZCity_Fixed_Medium", {
+		font = font(),
+		size = 55,
+		weight = 200
+	})
 
-surface.CreateFont("ZCity_Big", {
-	font = font(),
-	size = ScreenScale(35),
-	weight = 200
-})
+	surface.CreateFont("ZCity_Big", {
+		font = font(),
+		size = ScreenScale(35),
+		weight = 200
+	})
 
-surface.CreateFont("ZCity_Fixed_Big", {
-	font = font(),
-	size = 300,
-	weight = 200
-})
+	surface.CreateFont("ZCity_Fixed_Big", {
+		font = font(),
+		size = 300,
+		weight = 200
+	})
 
-surface.CreateFont("ZCity_Fixed_Medium_Light", {
-	font = font(),
-	size = 25,
-	weight = 200
-})
+	surface.CreateFont("ZCity_Fixed_Medium_Light", {
+		font = font(),
+		size = 25,
+		weight = 200
+	})
 
-surface.CreateFont("ZCity_Fixed_Medium_Light_Blur", {
-	font = font(),
-	size = 25,
-	weight = 200,
-	blursize = 4
-})
+	surface.CreateFont("ZCity_Fixed_Medium_Light_Blur", {
+		font = font(),
+		size = 25,
+		weight = 200,
+		blursize = 4
+	})
 
-surface.CreateFont("ZCity_Fixed_Icons_Small", {
-	font = "fontello",
-	size = 22,
-	weight = 500
-})
+	surface.CreateFont("ZCity_Fixed_Icons_Small", {
+		font = "fontello",
+		size = 22,
+		weight = 500
+	})
+end
+
+CreateZCitySkinFonts()
+hook.Add("OnScreenSizeChanged", "!AA_ZCity_SkinFonts", CreateZCitySkinFonts)
 --//
 
 local gradient = surface.GetTextureID("vgui/gradient-d")

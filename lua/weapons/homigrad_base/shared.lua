@@ -169,7 +169,18 @@ PrecacheParticleSystem("smoke_trail_wild")
 local vector_full = Vector(1, 1, 1)
 
 if CLIENT then
-	SWEP.HowToUseInstructions = "<font=ZCity_Tiny>"..string.upper( (input.LookupBinding("+use") or "BIND YOUR +USE KEY PLEASE. WRITE \"bind e +use\" IN CONSOLE FOR THE LOVE OF GOD") ).." to pickup</font>"
+	SWEP.HowToUseInstructions = nil
+
+	function SWEP:UpdateHudHintMarkup()
+		local useKey = (hg and hg.GetUseBindDisplay and hg.GetUseBindDisplay()) or string.upper(input.LookupBinding("+use") or "E")
+		local sub = rawget(self:GetTable(), "HowToUseInstructions") or (useKey .. " to pickup")
+
+		if hg and hg.FormatHudHintMarkup then
+			self.HudHintMarkup = hg.FormatHudHintMarkup(self.PrintName, sub, 520)
+		else
+			self.HudHintMarkup = markup.Parse("<font=ZCity_Tiny>" .. tostring(self.PrintName or "") .. "</font>\n<font=ZCity_SuperTiny><colour=185,185,185>" .. tostring(sub) .. "</colour></font>", 520)
+		end
+	end
 end
 SWEP.StartAtt = {}
 function SWEP:Initialize()
@@ -190,7 +201,7 @@ function SWEP:Initialize()
 	self.anglefinger = Angle(0, 0, 0)
 
 	if CLIENT then
-		self.HudHintMarkup = markup.Parse("<font=ZCity_Tiny>".. self.PrintName .."</font>\n<font=ZCity_SuperTiny><colour=125,125,125>".. self.HowToUseInstructions .."</colour></font>",450)
+		self:UpdateHudHintMarkup()
 	end
 
 	self:MapEvents()

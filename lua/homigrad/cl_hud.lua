@@ -86,63 +86,117 @@ local font = function() -- hg_coolvetica:GetBool() and "Coolvetica" or "Bahnschr
 end
 
 --atlaschat.coolvetica
-surface.CreateFont("HomigradFont", {
-	font = font(),
-	size = ScreenScale(10),
-	weight = 1100,
-	outline = false
-})
+local function CreateHomigradHudFonts()
+	surface.CreateFont("HomigradFont", {
+		font = font(),
+		size = ScreenScale(10),
+		weight = 1100,
+		outline = false
+	})
 
-surface.CreateFont("ScoreboardPlayer", {
-	font = font(),
-	size = ScreenScale(7),
-	weight = 1100,
-	outline = false
-})
+	surface.CreateFont("ScoreboardPlayer", {
+		font = font(),
+		size = ScreenScale(7),
+		weight = 1100,
+		outline = false
+	})
 
-surface.CreateFont("HomigradFontBig", {
-	font = font(),
-	size = ScreenScale(12),
-	weight = 1100,
-	outline = false,
-	shadow = true
-})
+	surface.CreateFont("HomigradFontBig", {
+		font = font(),
+		size = ScreenScale(12),
+		weight = 1100,
+		outline = false,
+		shadow = true
+	})
 
-surface.CreateFont("HomigradFontMedium", {
-	font = font(),
-	size = ScreenScale(8),
-	weight = 1100,
-	outline = false,
-})
+	surface.CreateFont("HomigradFontMedium", {
+		font = font(),
+		size = ScreenScale(8),
+		weight = 1100,
+		outline = false,
+	})
 
-surface.CreateFont("HomigradFontLarge", {
-	font = font(),
-	size = ScreenScale(15),
-	weight = 1100,
-	outline = false
-})
+	surface.CreateFont("HomigradFontLarge", {
+		font = font(),
+		size = ScreenScale(15),
+		weight = 1100,
+		outline = false
+	})
 
-surface.CreateFont("HomigradFontGigantoNormous", {
-	font = font(),
-	size = ScreenScale(25),
-	weight = 1100,
-	outline = false,
-	shadow = false
-})
+	surface.CreateFont("HomigradFontGigantoNormous", {
+		font = font(),
+		size = ScreenScale(25),
+		weight = 1100,
+		outline = false,
+		shadow = false
+	})
 
-surface.CreateFont("HomigradFontSmall", {
-	font = font(),
-	size = 17,
-	weight = 1100,
-	outline = false
-})
+	surface.CreateFont("HomigradFontSmall", {
+		font = font(),
+		size = 17,
+		weight = 1100,
+		outline = false
+	})
 
-surface.CreateFont("HomigradFontVSmall", {
-	font = font(),
-	size = 12,
-	weight = 400,
-	outline = false
-})
+	surface.CreateFont("HomigradFontVSmall", {
+		font = font(),
+		size = 12,
+		weight = 400,
+		outline = false
+	})
+
+	surface.CreateFont("ZCity_HudHintTitle", {
+		font = font(),
+		size = ScreenScale(11.5),
+		weight = 600,
+		outline = false
+	})
+
+	surface.CreateFont("ZCity_HudHintSub", {
+		font = font(),
+		size = ScreenScale(8.5),
+		weight = 400,
+		outline = false
+	})
+end
+
+CreateHomigradHudFonts()
+
+hg._hudHintRev = hg._hudHintRev or 1
+
+local function BumpHudHintRev()
+	hg._hudHintRev = (hg._hudHintRev or 1) + 1
+end
+
+hook.Add("OnScreenSizeChanged", "HG_RebuildHudFonts", function()
+	CreateHomigradHudFonts()
+	BumpHudHintRev()
+end)
+
+hook.Add("HG_KeybindsChanged", "HG_RebuildHudHints", BumpHudHintRev)
+hook.Add("HG_LanguageChanged", "HG_RebuildHudHints", BumpHudHintRev)
+
+function hg.GetUseBindDisplay()
+	local key = (hg.Keybinds and hg.Keybinds.GetUseKeyDisplay and hg.Keybinds.GetUseKeyDisplay()) or input.LookupBinding("+use")
+
+	if isstring(key) and key ~= "" then
+		return string.upper(key)
+	end
+
+	return "E"
+end
+
+function hg.FormatHudHintMarkup(title, subText, maxWidth)
+	local safeTitle = tostring(title or "")
+	local safeSub = tostring(subText or "")
+	safeSub = string.gsub(safeSub, "<font=ZCity_Tiny>", "<font=ZCity_HudHintSub>")
+	safeSub = string.gsub(safeSub, "<font=ZCity_SuperTiny>", "<font=ZCity_HudHintSub>")
+
+	return markup.Parse(
+		"<font=ZCity_HudHintTitle>" .. safeTitle .. "</font>\n<font=ZCity_HudHintSub><colour=185,185,185>" .. safeSub .. "</colour></font>",
+		maxWidth or 520
+	)
+end
 
 local w, h
 
@@ -727,26 +781,46 @@ hook.Add("HUDPaint","EntHints",function()
 	hg.BasicHudHint(trace.Entity, trace, hint)
 end)
 
+local HintBorderColor = Color(155, 0, 0, 0)
+
 function hg.BasicHudHint(ent, trace)
+	if IsValid(ent) and isfunction(ent.UpdateHudHintMarkup) and (not ent.HudHintMarkup or ent._hudHintRev ~= hg._hudHintRev) then
+		ent:UpdateHudHintMarkup()
+		ent._hudHintRev = hg._hudHintRev
+	end
+
 	hint = (IsValid(ent) and ent.HudHintMarkup) or hint
 
 	if not hint then return end
 
-	local x, y = trace.HitPos:ToScreen().x, trace.HitPos:ToScreen().y
-	y = y + 145 + -45
+	local screenPos = trace.HitPos:ToScreen()
+	local x, y = screenPos.x, screenPos.y + 100
+	local padX = math.max(ScreenScale(5), 10)
+	local padY = math.max(ScreenScale(3), 6)
+	local boxW = hint:GetWidth() + padX * 2
+	local boxH = hint:GetHeight() + padY * 2
+	local boxX = x - boxW * 0.5
+	local boxY = y - padY
 
-	draw.RoundedBox(2, x - hint:GetWidth() / 2 - 2.5, y - 2.5, hint:GetWidth() + 5, hint:GetHeight() + 5, HintBackgroundColor)
-	
-	hint:Draw(x, y, TEXT_ALIGN_CENTER, nil, 175 * (HintBackgroundColor.a / 200), TEXT_ALIGN_CENTER)
+	surface.SetDrawColor(12, 12, 15, HintBackgroundColor.a)
+	surface.DrawRect(boxX, boxY, boxW, boxH)
 
-	if ent.AdditionalInfoFunc then
+	HintBorderColor.a = math.floor(HintBackgroundColor.a * 0.65)
+	surface.SetDrawColor(HintBorderColor)
+	surface.DrawOutlinedRect(boxX, boxY, boxW, boxH, 1)
+
+	hint:Draw(x, y, TEXT_ALIGN_CENTER, nil, 240 * (HintBackgroundColor.a / 200), TEXT_ALIGN_CENTER)
+
+	if IsValid(ent) and ent.AdditionalInfoFunc then
 		local str = ent.AdditionalInfoFunc()
 
-		surface.SetFont("ZCity_Tiny")
-		local w, h = surface.GetTextSize(str)
-		surface.SetTextColor(color_white)
-		surface.SetTextPos(x - w * 0.5, y + hint:GetHeight() + h)
-		surface.DrawText(str)
+		if isstring(str) and str ~= "" then
+			surface.SetFont("ZCity_HudHintSub")
+			local w, h = surface.GetTextSize(str)
+			surface.SetTextColor(255, 255, 255, math.floor(240 * (HintBackgroundColor.a / 200)))
+			surface.SetTextPos(x - w * 0.5, boxY + boxH + math.max(ScreenScale(2), 4))
+			surface.DrawText(str)
+		end
 	end
 end
 

@@ -3,12 +3,25 @@ hg = hg or {}
 hg.WeaponSelector = hg.WeaponSelector or {}
 local WS = hg.WeaponSelector
 
-function WS.GetPrintName( self )
+function WS.GetPrintName(self)
 	local class = self:GetClass()
 	if hg and hg.Lang and hg.Lang.Exists("wep." .. class .. ".name") then
 		return hg.L("wep." .. class .. ".name")
 	end
+
+	if isfunction(self.UpdateLang) then
+		local owner = IsValid(self:GetOwner()) and self:GetOwner() or LocalPlayer()
+		if IsValid(owner) then
+			self:UpdateLang(owner)
+		end
+
+		if isstring(self.PrintName) and self.PrintName ~= "" then
+			return self.PrintName
+		end
+	end
+
 	local phrase = language.GetPhrase(class)
+
 	return phrase ~= class and phrase or self:GetPrintName()
 end
 

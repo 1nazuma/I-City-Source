@@ -36,6 +36,14 @@ if CLIENT then
             return
         end
 
+        if isfunction(wep.UpdateLang) then
+            local owner = IsValid(wep:GetOwner()) and wep:GetOwner() or LocalPlayer()
+
+            if IsValid(owner) then
+                wep:UpdateLang(owner)
+            end
+        end
+
         local curLang = (hg.Lang and hg.Lang.GetActive()) or "en"
         local cls = wep:GetClass()
         local usesLeft = (cls == "weapon_traitor_poison_consumable" and wep.GetUsesLeft) and wep:GetUsesLeft() or nil
@@ -163,4 +171,28 @@ if CLIENT then
     function SWEP:PrintWeaponInfo(x, y, alpha)
         hg.PrintZCityWeaponInfo(self, x, y, alpha)
     end
+
+    local nextHolsteredLangSync = 0
+
+    hook.Add("Think", "ZCity_SyncExternalWeaponLang", function()
+        local now = CurTime()
+
+        if now < nextHolsteredLangSync then
+            return
+        end
+
+        nextHolsteredLangSync = now + 0.5
+
+        local ply = LocalPlayer()
+
+        if not IsValid(ply) or not ply.GetWeapons then
+            return
+        end
+
+        for _, wep in ipairs(ply:GetWeapons()) do
+            if IsValid(wep) and isfunction(wep.UpdateLang) then
+                wep:UpdateLang(ply)
+            end
+        end
+    end)
 end
