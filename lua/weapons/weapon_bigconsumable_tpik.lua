@@ -5,7 +5,7 @@ end
 SWEP.Base = "weapon_tpik_base"
 SWEP.PrintName = "Big Consumable"
 SWEP.Instructions = "A snack is always useful, regardless of the situation. Having a snack and waiting and regaining your well-being."
-SWEP.Category = "ZCity Anims items"
+SWEP.Category = "ZCity Other"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false
 SWEP.Primary.Wait = 1

@@ -5,11 +5,17 @@ end
 SWEP.Base = "weapon_bigconsumable_tpik"
 SWEP.PrintName = "Small Consumable"
 SWEP.Instructions = "A snack is always useful, regardless of the situation. Having a snack and waiting and regaining your well-being."
-SWEP.Category = "ZCity Anims items"
+SWEP.Category = "ZCity Other"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false
 
 SWEP.SatietyGain = 10
+
+if CLIENT then
+    SWEP.WepSelectIcon = Material("vgui/wep_jack_hmcd_fooddrink")
+    SWEP.IconOverride = "vgui/wep_jack_hmcd_fooddrink.png"
+    SWEP.BounceWeaponIcon = false
+end
 
 SWEP.FoodModelsKCNNeutralizers = {
     ["models/jorddrink/7upcan01a.mdl"] = 10,
