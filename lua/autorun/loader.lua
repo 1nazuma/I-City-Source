@@ -153,7 +153,14 @@ local function Run()
     hook.Run("HomigradRun")
 end
 
-local function RunInitPost()
+local function RunInitPost(force)
+    if hg._initpost_ran and not force then
+        return
+    end
+
+    hg._initpost_ran = true
+    hg._initpost_loaded = true
+    print("Loading initpost...")
     AddFile("sh_initpost.lua", "initpost/")
     AddFile("sv_initpost.lua", "initpost/")
 end
@@ -162,16 +169,25 @@ end
 PreRegisterCSFiles("homigrad/lang")
 PreRegisterCSFiles("initpost")
 
-hook.Add("InitPostEntity", "zcity", function()
-    hg._initpost_loaded = true
-    print("Loading initpost...")
-    RunInitPost()
+hook.Add("InitPostEntity", "!AA_ICity_InitPost", function()
+    RunInitPost(false)
 end)
 
 Run()
 
+if CLIENT then
+    hook.Add("Think", "!AA_ICity_InitPostFallback", function()
+        if not IsValid(LocalPlayer()) then
+            return
+        end
+
+        hook.Remove("Think", "!AA_ICity_InitPostFallback")
+        RunInitPost(false)
+    end)
+end
+
 if hg._initpost_loaded then
-    RunInitPost()
+    RunInitPost(true)
 end
 
 if SERVER and engine.ActiveGamemode() == "zcity" then

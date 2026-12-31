@@ -112,8 +112,11 @@ if (CLIENT) then
 
     playerMeta.GetLocalVar = entityMeta.GetNetVar
 
-	hook.Add("InitPostEntity", "OnRequestFullUpdate_zb", function()
-		LocalPlayer():SyncVars()
+	hook.Add("InitPostEntity", "!AA_OnRequestFullUpdate_zb", function()
+		local ply = LocalPlayer()
+		if IsValid(ply) then
+			ply:SyncVars()
+		end
 	end)
 
 	function playerMeta:SyncVars()

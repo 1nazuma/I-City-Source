@@ -116,6 +116,10 @@ local gradientLeft = surface.GetTextureID("vgui/gradient-l")
 -- local gradientRadial = Material("helix/gui/radial-gradient.png")
 local defaultBackgroundColor = Color(30, 30, 30, 200)
 
+if not (derma.SkinList and derma.SkinList.Default) then
+	include("skins/default.lua")
+end
+
 local SKIN = {}
 derma.DefineSkin("ZCity", "ZCity skin.", SKIN)
 

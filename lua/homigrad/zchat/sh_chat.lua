@@ -14,9 +14,21 @@ if CLIENT then
 		hg.chat = vgui.Create("zChatbox")
 	end
 
-	hook.Add("InitPostEntity", "ZChat", function()
-		CreateChat()
-	end)
+	local function EnsureChat()
+		if IsValid(hg.chat) then
+			return hg.chat
+		end
+
+		if not vgui.GetControlTable("zChatbox") then
+			return nil
+		end
+
+		hg.chat = vgui.Create("zChatbox")
+		return hg.chat
+	end
+
+	hook.Add("HomigradRun", "ZChat_Init", EnsureChat)
+	hook.Add("InitPostEntity", "!AA_ZChat", EnsureChat)
 
 	local adminShow = ConVarExists("zb_admin_show_voicechat") and GetConVar("zb_admin_show_voicechat") or CreateClientConVar("zb_admin_show_voicechat","0",false,false,"Show voicechat panels for admins",0,1)
 	hook.Add("PlayerStartVoice","RemoveVoicePanles",function(ply)
@@ -39,14 +51,16 @@ if CLIENT then
 		bind = bind:lower()
 
 		if (bind:find("messagemode") and pressed) then
-			hg.chat:SetActive(true)
-
-			return true
+			local chatBox = EnsureChat()
+			if IsValid(chatBox) then
+				chatBox:SetActive(true)
+				return true
+			end
 		end
 	end)
 
 	hook.Add("OnShowZCityPause", "ZChat", function()
-		if not hg.chat:GetActive() then return end
+		if not IsValid(hg.chat) or not hg.chat:GetActive() then return end
 		hg.chat:SetActive(false)
 
 		return false
@@ -82,14 +96,16 @@ if CLIENT then
 	end)
 
 	hook.Add("ChatText", "ZChat", function(index, name, text, messageType)
-		if (IsValid(hg.chat)) then
-			hg.chat:AddMessage(text)
+		local chatBox = EnsureChat()
+		if IsValid(chatBox) then
+			chatBox:AddMessage(text)
 		end
 	end)
 
 	function chat.AddText(...)
-		if (IsValid(hg.chat)) then
-			hg.chat:AddMessage(...)
+		local chatBox = EnsureChat()
+		if IsValid(chatBox) then
+			chatBox:AddMessage(...)
 		end
 
 		-- log chat message to console
