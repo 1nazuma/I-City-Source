@@ -138,11 +138,24 @@ local function Run()
     AddFile("monologues_zh_cn.lua", "homigrad/lang/")
     AddFile("monologues_ru.lua", "homigrad/lang/")
 
+    -- Load core Derma skin, atlases, and ZFrame base panel before homigrad & early net handlers
+    AddFile("cl_derma_skin.lua", "initpost/")
+    AddFile("cl_atlases.lua", "initpost/")
+    AddFile("cl_frame.lua", "initpost/menu-n-derma/derma/")
+
     IncludeDir("homigrad")
+
+    AddFile("cl_menu_options.lua", "initpost/menu-n-derma/derma/")
+    AddFile("cl_menu_panel.lua", "initpost/menu-n-derma/derma/")
 
     hg.loaded = true
     print("Loaded zcity, " .. tostring(math.Round(SysTime() - time, 5)) .. " seconds needed")
     hook.Run("HomigradRun")
+end
+
+local function RunInitPost()
+    AddFile("sh_initpost.lua", "initpost/")
+    AddFile("sv_initpost.lua", "initpost/")
 end
 
 -- Register client initpost & lang files before clients connect instead of waiting
@@ -152,13 +165,13 @@ PreRegisterCSFiles("initpost")
 hook.Add("InitPostEntity", "zcity", function()
     hg._initpost_loaded = true
     print("Loading initpost...")
-    IncludeDir("initpost")
+    RunInitPost()
 end)
 
 Run()
 
 if hg._initpost_loaded then
-    IncludeDir("initpost")
+    RunInitPost()
 end
 
 if SERVER and engine.ActiveGamemode() == "zcity" then
