@@ -424,31 +424,24 @@ if SERVER then
 		[3] = 2,
 	}
 
-	local flashlightThingies = {
-		[0] = 2,
-		[2] = 0,
-		[1] = 3,
-		[3] = 1,
-	}
-
 	concommand.Add("hmcd_togglelaser", function(ply, cmd, args)
 		local wep = ply:GetActiveWeapon()
 		if not IsValid(wep) or not wep.attachments then return end
-		if not wep:HasAttachment("underbarrel") and not wep.laser then return end
-
-		local underbarrel = wep.attachments.underbarrel
-		local attachmentData = (underbarrel and not table.IsEmpty(underbarrel)) and hg.attachments.underbarrel[underbarrel[1]] or wep.laserData
-		local hasFlashlight = attachmentData and attachmentData.supportFlashlight
-		local hasLaser = attachmentData and attachmentData.color ~= nil
-		local toggleMap = (hasFlashlight and not hasLaser) and flashlightThingies or laserThingies
-
-		wep.lasertoggle = toggleMap[wep.lasertoggle or 0]
+		if not wep:HasAttachment("underbarrel") then return end
+		wep.lasertoggle = laserThingies[wep.lasertoggle or 0]
 		ply:EmitSound("weapons/ump45/ump45_fireselect.wav", 65)
 		net.Start("hmcd_togglelaser")
 		net.WriteEntity(wep)
 		net.WriteInt(wep.lasertoggle, 5)
 		net.Broadcast()
 	end)
+
+	local flashlightThingies = {
+		[0] = 2,
+		[2] = 0,
+		[1] = 3,
+		[3] = 1,
+	}
 
 	hook.Add("PlayerSwitchFlashlight", "flashlightHuy", function(ply)
 		local wep = ply:GetActiveWeapon()

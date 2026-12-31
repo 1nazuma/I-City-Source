@@ -11,32 +11,10 @@ if CLIENT then
 	end)
 
 	concommand.Add("hg_change_ammotype", function(ply, cmd, args)
+		if not args or not tonumber(args[1]) then return end
 		local wep = ply:GetActiveWeapon()
-
-		if not IsValid(wep) or not ishgweapon(wep) or not wep.AmmoTypes or #wep.AmmoTypes == 0 then
-			return
-		end
-
-		local rawArg = args and tonumber(args[1])
-		local type_
-
-		if rawArg then
-			type_ = math.Round(rawArg)
-		else
-			local curIdx = 0
-			local curAmmo = wep.Primary and wep.Primary.Ammo or ""
-
-			for idx, entry in ipairs(wep.AmmoTypes) do
-				if entry[1] == curAmmo then
-					curIdx = idx
-					break
-				end
-			end
-
-			type_ = (curIdx % #wep.AmmoTypes) + 1
-		end
-
-		if (wep:Clip1() == 0 or wep.AllwaysChangeAmmo) and wep:CanUse() and wep.AmmoTypes[type_] then
+		local type_ = math.Round(args[1])
+		if wep and ishgweapon(wep) and (wep:Clip1() == 0 or wep.AllwaysChangeAmmo) and wep:CanUse() and wep.AmmoTypes and wep.AmmoTypes[type_] then
 			local rawAmmo = wep.AmmoTypes[type_][1]
 			local dispAmmo = (hg and hg.Lang and hg.Lang.GetItemName(rawAmmo)) or rawAmmo
 			ply:ChatPrint(hg.L("radial.changed_ammotype", dispAmmo))
@@ -44,8 +22,6 @@ if CLIENT then
 			net.WriteEntity(wep)
 			net.WriteInt(type_, 4)
 			net.SendToServer()
-		elseif wep:Clip1() > 0 and not wep.AllwaysChangeAmmo then
-			ply:ChatPrint((hg.Lang and hg.Lang.Exists("keybinds.hint.unload_first") and hg.L("keybinds.hint.unload_first")) or "Unload the magazine before switching ammo type.")
 		end
 	end)
 

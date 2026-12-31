@@ -1152,12 +1152,19 @@ hg.Accessories = {
         price = 850,
         vpos = Vector(0,0,69),
         name = "Hood",
-        modelPreRenderCallback = function(ply,ent,model,accessories) -- я не знаю почему, но почему-то флексы начинают уходить в минус бесконечность, поэтому приходится менять флекс каждый кадр... изивините
+        modelPreRenderCallback = function(ply, ent, model, accessories)
             local accessories1 = accessories or ent.PredictedAccessories
-            model.mfdoom = ((accessories1 and accessories1[2] == "mfdoom mask") and true or false)
-            --print(model.mfdoom)
-            model.flex = model.flex or model:GetFlexIDByName("M")
-            model:SetFlexWeight(model.flex, model.mfdoom and 1 or 0)
+            model.mfdoom = (accessories1 and accessories1[2] == "mfdoom mask") and true or false
+
+            local curMdl = model:GetModel()
+            if model._hoodFlexMdl ~= curMdl then
+                model._hoodFlexMdl = curMdl
+                model.flex = model:GetFlexIDByName("M") or false
+            end
+
+            if isnumber(model.flex) then
+                model:SetFlexWeight(model.flex, model.mfdoom and 1 or 0)
+            end
         end,
     },
 
@@ -1543,7 +1550,9 @@ hg.Accessories = {
         vpos = Vector(0,0,50),
         name = "Vest Opened",
         modelPreRenderCallback = function(ply,ent,model,accessories)
-            model:SetFlexWeight(0, 1)
+            if model:GetFlexNum() > 0 then
+                model:SetFlexWeight(0, 1)
+            end
         end,
     },
     ["vest_neck_open"] = {
@@ -1562,7 +1571,9 @@ hg.Accessories = {
         vpos = Vector(0,0,50),
         name = "Vest Neck Open",
         modelPreRenderCallback = function(ply,ent,model,accessories)
-            model:SetFlexWeight(1, 1)
+            if model:GetFlexNum() > 1 then
+                model:SetFlexWeight(1, 1)
+            end
         end,
     },
 }

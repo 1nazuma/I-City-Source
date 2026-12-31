@@ -808,31 +808,21 @@ concommand.Add("hg_fixdislocation", function(ply, cmd, args)
 	if not fixer.organism.canmove or not fixer.organism.canmovehead or fixer.organism.pain > 60 then return end
 	fixer.tried_fixing_limb = CurTime() + fixer.organism.pain / 30
 
-	local part = args and tonumber(args[1]) and math.Round(tonumber(args[1])) or nil
+	if not args or not tonumber(args[1]) then return end
 
-	if not part then
-		if org.llegdislocation or org.rlegdislocation then
-			part = 1
-		elseif org.larmdislocation or org.rarmdislocation then
-			part = 2
-		elseif org.jawdislocation then
-			part = 3
-		end
-	end
-
-	if part == 1 then
+	if math.Round(tonumber(args[1])) == 1 then
 		if org.llegdislocation then
 			fixlimb(org, "lleg", fixer)
 		elseif org.rlegdislocation then
 			fixlimb(org, "rleg", fixer)
 		end
-	elseif part == 2 then
+	elseif math.Round(tonumber(args[1])) == 2 then
 		if org.larmdislocation then
 			fixlimb(org, "larm", fixer)
 		elseif org.rarmdislocation then
 			fixlimb(org, "rarm", fixer)
 		end
-	elseif part == 3 then
+	elseif math.Round(tonumber(args[1])) == 3 then
 		if org.jawdislocation then
 			fixlimb(org, "jaw", fixer)
 		end

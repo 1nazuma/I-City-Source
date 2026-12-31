@@ -845,9 +845,12 @@ players : 1 humans, 0 bots (20 max)
 
 			local weight = (ply:IsSpeaking() and math.Clamp( ply:VoiceVolume() * 5, 0, 2 )) or 0
 
-			for k = 1, #flexes do
-				v = flexes[ k ]
-				ent:SetFlexWeight( v, weight )
+			for k = 1, 6 do
+				local v = flexes[k]
+
+				if isnumber(v) then
+					ent:SetFlexWeight(v, weight)
+				end
 			end
 
 			local org = ent.organism

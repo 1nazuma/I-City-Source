@@ -78,11 +78,6 @@ local Selects = {
             hg.DrawMonologuesMenu(pp)
         end
     end},
-    {Id = "keybinds", TitleKey = "menu.keybinds", Title = "Keybinds", Func = function(luaMenu, pp)
-        if hg.DrawKeybindsMenu then
-            hg.DrawKeybindsMenu(pp)
-        end
-    end},
     {Id = "settings", TitleKey = "menu.settings", Title = "Settings", Func = function(luaMenu,pp) 
         hg.DrawSettings(pp) 
     end},
@@ -267,9 +262,9 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
     btn:SetMouseInputEnabled( true )
     btn:SizeToContents()
     btn:SetFont( "ZCity_Small" )
-    btn:SetTall( ScreenScale( 13 ) )
+    btn:SetTall( ScreenScale( 14 ) )
     btn:Dock(BOTTOM)
-    btn:DockMargin(ScreenScale(15),ScreenScale(1),0,0)
+    btn:DockMargin(ScreenScale(15),ScreenScale(1.2),0,0)
     btn.Func = tbl.Func
     btn.HoveredFunc = tbl.HoveredFunc
     local luaMenu = self 

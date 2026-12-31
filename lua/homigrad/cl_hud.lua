@@ -436,13 +436,6 @@ end)
 
 hook.Add( "PlayerBindPress", "PlayerBindPressExample2huy", function( ply, bind, pressed )
 	if string.find(bind, "+menu") then
-		if hg.Keybinds and hg.Keybinds.ShouldInterceptMenuBind then
-			local decision = hg.Keybinds.ShouldInterceptMenuBind(bind, pressed)
-
-			if decision ~= nil then
-				return decision
-			end
-		end
 
 		if (lply.organism and lply.organism.otrub) then
 			return (bind == "+menu") or nil
