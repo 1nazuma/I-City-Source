@@ -415,6 +415,18 @@ end
 hg.CreateRadialMenu = CreateRadialMenu
 hg.PressRadialMenu = PressRadialMenu
 
+function hg.ToggleRadialMenu()
+	if lply.organism and lply.organism.otrub then
+		return
+	end
+
+	if not IsValid(MENUPANELHUYHUY) then
+		CreateRadialMenu()
+	else
+		PressRadialMenu(1)
+	end
+end
+
 local firstTime = true
 local firstTime2 = true
 local firstTime3 = true
@@ -434,7 +446,11 @@ hook.Add("HG_OnOtrub", "resetshit", function(ply)
 	end
 end)
 
-hook.Add( "PlayerBindPress", "PlayerBindPressExample2huy", function( ply, bind, pressed )
+hook.Add( "PlayerBindPress", "PlayerBindPressExample2huy", function( ply, bind, pressed, code )
+	if bind == "+menu" and hg.Keybinds and hg.Keybinds.ShouldSuppressEngineBind and hg.Keybinds.ShouldSuppressEngineBind(bind, code) then
+		return true
+	end
+
 	if string.find(bind, "+menu") then
 
 		if (lply.organism and lply.organism.otrub) then

@@ -920,7 +920,10 @@ if CLIENT then
     hook.Add("Think","PNV_Think",function()
         local ply = LocalPlayer()
         if ply:Alive() and ply.PlayerClassName == "Combine" then
-            if input.IsKeyDown(KEY_F) and not gui.IsGameUIVisible() and not IsValid(vgui.GetKeyboardFocus()) and (CurTime() > next_toggle_time) then
+            local kbActive = hg.Keybinds and hg.Keybinds.IsActive and hg.Keybinds.IsActive()
+            local pnvKeyPressed = kbActive and hg.Keybinds.IsActionDown("flashlight") or (not kbActive and input.IsKeyDown(KEY_F))
+
+            if pnvKeyPressed and not gui.IsGameUIVisible() and not IsValid(vgui.GetKeyboardFocus()) and (CurTime() > next_toggle_time) then
                 togglePNV()
                 next_toggle_time = CurTime() + toggle_cooldown
             end

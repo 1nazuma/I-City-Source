@@ -78,6 +78,11 @@ local Selects = {
             hg.DrawMonologuesMenu(pp)
         end
     end},
+    {Id = "keybinds", TitleKey = "menu.keybinds", Title = "Keybinds", Func = function(luaMenu, pp)
+        if hg.DrawKeybindsMenu then
+            hg.DrawKeybindsMenu(pp)
+        end
+    end},
     {Id = "settings", TitleKey = "menu.settings", Title = "Settings", Func = function(luaMenu,pp) 
         hg.DrawSettings(pp) 
     end},

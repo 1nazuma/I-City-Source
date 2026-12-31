@@ -263,7 +263,11 @@ local function canUseSelector(ply)
     return hg.IsAiming(ply) or (IsValid(wep) and wep:GetClass() == "weapon_physgun" and ply:KeyDown(IN_ATTACK)) or (lply.organism and lply.organism.pain and lply.organism.pain > 100) or GetGlobalBool("RadialInventory", false)
 end
 
-function WS.ChangeSelectionWep( ply, key )
+function WS.ChangeSelectionWep( ply, key, pressed, code )
+    if hg.Keybinds and hg.Keybinds.ShouldSuppressEngineBind and hg.Keybinds.ShouldSuppressEngineBind(key, code) then
+        return true
+    end
+
     if not IsValid( ply ) or not ply:Alive() or GetGlobalBool("RadialInventory", false) then return end
     if ply.organism and ply.organism.otrub then return end
     if canUseSelector( ply ) then return end

@@ -31,7 +31,11 @@ if CLIENT then
 
 	-- CreateChat()
 
-	hook.Add("PlayerBindPress", "ZChat", function(client, bind, pressed)
+	hook.Add("PlayerBindPress", "ZChat", function(client, bind, pressed, code)
+		if hg.Keybinds and hg.Keybinds.ShouldSuppressEngineBind and hg.Keybinds.ShouldSuppressEngineBind(bind, code) then
+			return true
+		end
+
 		bind = bind:lower()
 
 		if (bind:find("messagemode") and pressed) then

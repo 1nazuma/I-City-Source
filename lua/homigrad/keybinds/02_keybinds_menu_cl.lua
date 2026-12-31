@@ -1,0 +1,962 @@
+if not CLIENT then
+    return
+end
+
+hg = hg or {}
+hg.Keybinds = hg.Keybinds or {}
+
+local K = hg.Keybinds
+
+local matGradL = Material("vgui/gradient-l")
+
+local GRID_X_BARS = 17
+local GRID_Y_BARS = 30
+
+local clrBgBase = Color(28, 28, 28, 255)
+local clrGridLine = Color(107, 107, 107, 20)
+local clrHeader = Color(56, 56, 56, 155)
+local clrHeaderBevel = Color(36, 36, 36, 210)
+local clrCatBg = Color(60, 60, 60, 145)
+local clrCatBevel = Color(42, 42, 42, 184)
+local clrRow = Color(43, 43, 43, 175)
+local clrRowHover = Color(54, 54, 54, 205)
+local clrRowBevel = Color(24, 24, 24, 225)
+local clrPanelBase = Color(30, 28, 28, 195)
+local clrPanelBorder = Color(72, 72, 72, 140)
+local clrInset = Color(20, 20, 20, 235)
+local clrInsetBorder = Color(58, 58, 58, 185)
+local clrCrimson = Color(155, 0, 0, 255)
+local clrCrimsonBright = Color(185, 28, 28, 235)
+local clrCrimsonBorder = Color(165, 25, 25, 195)
+local clrSubText = Color(175, 175, 175, 255)
+local clrDimText = Color(128, 128, 128, 255)
+local clrOk = Color(140, 220, 145, 255)
+local clrWarn = Color(235, 185, 80, 255)
+local clrDanger = Color(220, 72, 72, 255)
+local clrSelBg = Color(155, 0, 0, 180)
+local clrOverlayDim = Color(0, 0, 0, 85)
+
+local function L(key, fallback)
+    if hg.Lang and hg.Lang.Exists(key) then
+        return hg.Lang.Get(key)
+    end
+
+    return fallback or key
+end
+
+local function FormatL(key, fallback, arg1, arg2, arg3)
+    local text = L(key, fallback)
+
+    if arg1 ~= nil then
+        text = string.Replace(text, "{1}", tostring(arg1))
+    end
+
+    if arg2 ~= nil then
+        text = string.Replace(text, "{2}", tostring(arg2))
+    end
+
+    if arg3 ~= nil then
+        text = string.Replace(text, "{3}", tostring(arg3))
+    end
+
+    return text
+end
+
+local function PaintZCityGridBackground(panel, w, h, drawLeftShadow)
+    local sw, sh = ScrW(), ScrH()
+    local curTime = CurTime()
+
+    surface.SetDrawColor(clrBgBase)
+    surface.DrawRect(0, 0, w, h)
+
+    surface.SetDrawColor(clrGridLine)
+    local stepX = sw / GRID_Y_BARS
+    local stepY = sh / GRID_X_BARS
+    local offsetX = (curTime * 30) % stepX
+    local offsetY = (curTime * 30) % stepY
+    local lineThick = math.max(1, ScreenScale(1))
+
+    for i = 1, GRID_Y_BARS + 1 do
+        surface.DrawRect(stepX * i - offsetX, 0, lineThick, h)
+    end
+
+    for i = 1, GRID_X_BARS + 1 do
+        surface.DrawRect(0, stepY * (i - 1) + offsetY, w, lineThick)
+    end
+
+    if drawLeftShadow then
+        surface.SetDrawColor(0, 0, 0, 255)
+        surface.SetMaterial(matGradL)
+        surface.DrawTexturedRect(0, 0, ScreenScale(2), h)
+    end
+end
+
+local function StyleZScrollBar(scroll)
+    if not IsValid(scroll) then
+        return
+    end
+
+    local sbar = scroll:GetVBar()
+    if not IsValid(sbar) then
+        return
+    end
+
+    sbar:SetWide(4)
+    sbar:SetHideButtons(true)
+
+    function sbar:Paint(w, h)
+        surface.SetDrawColor(0, 0, 0, 115)
+        surface.DrawRect(0, 0, w, h)
+    end
+
+    function sbar.btnGrip:Paint(w, h)
+        self._gripLerp = LerpFT(0.2, self._gripLerp or 0.55, self:IsHovered() and 1.0 or 0.6)
+        local g = self._gripLerp
+        surface.SetDrawColor(math.floor(145 * g), 12, 12, 235)
+        surface.DrawRect(0, 0, w, h)
+    end
+end
+
+local function PaintZFlatButton(btn, w, h, label, isActive, accentMode)
+    local hovered = btn:IsHovered()
+    btn._hoverLerp = LerpFT(0.22, btn._hoverLerp or 0, (hovered or isActive) and 1 or 0)
+    local t = btn._hoverLerp
+
+    surface.SetDrawColor(clrRow)
+    surface.DrawRect(0, 0, w, h)
+
+    if t > 0.01 then
+        local washAlpha = isActive and math.floor(145 * t) or math.floor((accentMode and 125 or 95) * t)
+        surface.SetDrawColor(155, 0, 0, washAlpha)
+        surface.SetMaterial(matGradL)
+        surface.DrawTexturedRect(0, 0, w, h)
+    end
+
+    local bevelH = 2
+    surface.SetDrawColor(isActive and clrCrimsonBright or clrRowBevel)
+    surface.DrawRect(0, h - bevelH, w, bevelH)
+
+    if isActive or hovered then
+        surface.SetDrawColor(isActive and clrCrimsonBorder or Color(145, 30, 30, 145))
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    else
+        surface.SetDrawColor(clrInsetBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    end
+
+    draw.SimpleText(label, "ZCity_Tiny", w * 0.5, (h - bevelH) * 0.5, (isActive or hovered) and color_white or clrSubText, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+end
+
+local function PaintZTextEntry(entry, w, h, placeholderText, isMultiline)
+    local focused = entry:HasFocus()
+
+    surface.SetDrawColor(24, 24, 24, 245)
+    surface.DrawRect(0, 0, w, h)
+
+    surface.SetDrawColor(focused and clrCrimsonBorder or Color(68, 68, 68, 230))
+    surface.DrawOutlinedRect(0, 0, w, h, 1)
+
+    if focused then
+        surface.SetDrawColor(clrCrimsonBright)
+        surface.DrawRect(0, h - 2, w, 2)
+    end
+
+    entry:DrawTextEntryText(color_white, clrSelBg, color_white)
+
+    if entry:GetText() == "" and not focused and isstring(placeholderText) and placeholderText ~= "" then
+        if isMultiline then
+            draw.SimpleText(placeholderText, "ZCity_Tiny", 8, 8, clrDimText, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+        else
+            draw.SimpleText(placeholderText, "ZCity_Tiny", 8, h * 0.5, clrDimText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        end
+    end
+end
+
+local BINDABLE_MOUSE_BUTTONS = {
+    [MOUSE_MIDDLE or 109] = true,
+    [MOUSE_4 or 110] = true,
+    [MOUSE_5 or 111] = true
+}
+
+function hg.DrawKeybindsMenu(parentPanel, isStandalone)
+    if not IsValid(parentPanel) then
+        return
+    end
+
+    local statusMsg = ""
+    local statusColor = clrOk
+    local statusUntil = 0
+    local capturingActionId = nil
+    local captureOverlay = nil
+    local showImportDrawer = false
+    local deleteConfirmId = nil
+    local deleteConfirmUntil = 0
+
+    local function SetStatus(msg, col)
+        statusMsg = msg or ""
+        statusColor = col or clrOk
+        statusUntil = RealTime() + 4.5
+    end
+
+    parentPanel:SetAlpha(0)
+    parentPanel:AlphaTo(255, 0.15, 0)
+    parentPanel.Paint = function(self, w, h)
+        PaintZCityGridBackground(self, w, h, not isStandalone)
+
+        if isStandalone then
+            surface.SetDrawColor(155, 0, 0, 220)
+            surface.DrawOutlinedRect(0, 0, w, h, 2)
+        end
+    end
+
+    local container = vgui.Create("DPanel", parentPanel)
+    container:Dock(FILL)
+    container:DockMargin(14, 14, 14, 14)
+    container.Paint = function() end
+
+    -- Top header strip
+    local header = vgui.Create("DPanel", container)
+    header:Dock(TOP)
+    header:SetTall(math.max(54, ScreenScaleH(28)))
+    header:DockMargin(0, 0, isStandalone and 36 or 0, 10)
+    header.Paint = function(self, w, h)
+        surface.SetDrawColor(clrHeader)
+        surface.DrawRect(0, 0, w, h)
+
+        surface.SetDrawColor(155, 0, 0, 95)
+        surface.SetMaterial(matGradL)
+        surface.DrawTexturedRect(0, 0, w * 0.55, h)
+
+        surface.SetDrawColor(clrCrimsonBright)
+        surface.DrawRect(0, 0, 3, h)
+        surface.DrawRect(0, h - 2, w, 2)
+
+        draw.SimpleText(L("keybinds.title", "Keybind Presets"), "ZCity_Small", 14, h * 0.34, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(L("keybinds.subtitle", "Customize bindings without overwriting Garry's Mod config.cfg"), "ZCity_Tiny", 14, h * 0.72, clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+
+        if statusMsg ~= "" and RealTime() < statusUntil then
+            local alpha = math.Clamp((statusUntil - RealTime()) * 255, 0, 255)
+            local drawCol = Color(statusColor.r, statusColor.g, statusColor.b, alpha)
+            draw.SimpleText(statusMsg, "ZCity_Tiny", w - 14, h * 0.5, drawCol, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+        end
+    end
+
+    local body = vgui.Create("DPanel", container)
+    body:Dock(FILL)
+    body.Paint = function() end
+
+    -- Left column: Preset Manager
+    local leftCol = vgui.Create("DPanel", body)
+    leftCol:Dock(LEFT)
+    local leftWidth = math.Clamp(math.floor(ScrW() * 0.22), 240, 360)
+    leftCol:SetWide(leftWidth)
+    leftCol:DockMargin(0, 0, 10, 0)
+    leftCol.Paint = function(self, w, h)
+        surface.SetDrawColor(clrPanelBase)
+        surface.DrawRect(0, 0, w, h)
+        surface.SetDrawColor(clrPanelBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    end
+
+    -- Right column: Categorized Keybind Rows
+    local rightCol = vgui.Create("DPanel", body)
+    rightCol:Dock(FILL)
+    rightCol.Paint = function(self, w, h)
+        surface.SetDrawColor(clrPanelBase)
+        surface.DrawRect(0, 0, w, h)
+        surface.SetDrawColor(clrPanelBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    end
+
+    local captureBanner = vgui.Create("DPanel", rightCol)
+    captureBanner:Dock(TOP)
+    captureBanner:SetTall(0)
+    captureBanner:DockMargin(8, 8, 8, 0)
+    captureBanner.Paint = function(self, w, h)
+        if h <= 2 then
+            return
+        end
+
+        local pulse = 0.65 + math.sin(SysTime() * 8) * 0.35
+        surface.SetDrawColor(95, 0, 0, 210)
+        surface.DrawRect(0, 0, w, h)
+        surface.SetDrawColor(185, 28, 28, math.floor(200 * pulse))
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+        surface.DrawRect(0, h - 2, w, 2)
+
+        local act = capturingActionId and K.ActionById[capturingActionId] or nil
+        local actTitle = act and L(act.TitleKey, act.Id) or ""
+        local bannerText = FormatL("keybinds.capture.banner", "Binding [{1}] — Press key or side mouse button | ESC Cancel | Backspace / RMB Clear", actTitle)
+        draw.SimpleText(bannerText, "ZCity_Tiny", w * 0.5, (h - 2) * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    end
+
+    local leftHeader = vgui.Create("DPanel", leftCol)
+    leftHeader:Dock(TOP)
+    leftHeader:SetTall(30)
+    leftHeader:DockMargin(8, 8, 8, 6)
+    leftHeader.Paint = function(self, w, h)
+        surface.SetDrawColor(clrCatBg)
+        surface.DrawRect(0, 0, w, h)
+        surface.SetDrawColor(clrCatBevel)
+        surface.DrawRect(0, h - 3, w, 3)
+        draw.SimpleText(L("keybinds.presets_header", "Presets"), "ZCity_Tiny", 10, (h - 3) * 0.5, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+    end
+
+    local toolRow1 = vgui.Create("DPanel", leftCol)
+    toolRow1:Dock(TOP)
+    toolRow1:SetTall(28)
+    toolRow1:DockMargin(8, 0, 8, 4)
+    toolRow1.Paint = function() end
+
+    local toolRow2 = vgui.Create("DPanel", leftCol)
+    toolRow2:Dock(TOP)
+    toolRow2:SetTall(28)
+    toolRow2:DockMargin(8, 0, 8, 8)
+    toolRow2.Paint = function() end
+
+    local presetFooter = vgui.Create("DPanel", leftCol)
+    presetFooter:Dock(BOTTOM)
+    presetFooter:SetTall(112)
+    presetFooter:DockMargin(8, 6, 8, 8)
+    presetFooter.Paint = function(self, w, h)
+        surface.SetDrawColor(clrRow)
+        surface.DrawRect(0, 0, w, h)
+        surface.SetDrawColor(clrRowBevel)
+        surface.DrawRect(0, h - 3, w, 3)
+        surface.SetDrawColor(clrInsetBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    end
+
+    local importDrawer = vgui.Create("DPanel", leftCol)
+    importDrawer:Dock(BOTTOM)
+    importDrawer:SetTall(0)
+    importDrawer:DockMargin(8, 0, 8, 6)
+    importDrawer.Paint = function(self, w, h)
+        if h <= 2 then
+            return
+        end
+
+        surface.SetDrawColor(26, 26, 26, 240)
+        surface.DrawRect(0, 0, w, h)
+        surface.SetDrawColor(clrCrimsonBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    end
+
+    local presetScroll = vgui.Create("DScrollPanel", leftCol)
+    presetScroll:Dock(FILL)
+    presetScroll:DockMargin(8, 0, 4, 0)
+    StyleZScrollBar(presetScroll)
+
+    local bindsScroll = vgui.Create("DScrollPanel", rightCol)
+    bindsScroll:Dock(FILL)
+    bindsScroll:DockMargin(8, 8, 4, 8)
+    StyleZScrollBar(bindsScroll)
+
+    local RebuildLeft
+    local RebuildRight
+    local StopCapture
+
+    local function ApplyBindResult(actionId, buttonCode)
+        local ok, forkedNew, replacedActionId = K.SetActionKey(actionId, buttonCode)
+        if not ok then
+            surface.PlaySound("shitty/tap_release.wav")
+            return
+        end
+
+        local act = K.ActionById[actionId]
+        local actTitle = act and L(act.TitleKey, act.Id) or actionId
+
+        if buttonCode == 0 then
+            surface.PlaySound("shitty/tap_release.wav")
+            if forkedNew then
+                SetStatus(FormatL("keybinds.status.forked_cleared", "Created custom preset and cleared {1}.", actTitle), clrWarn)
+            else
+                SetStatus(FormatL("keybinds.status.cleared", "Cleared binding for {1}.", actTitle), clrSubText)
+            end
+        else
+            surface.PlaySound("shitty/tap_depress.wav")
+            local keyLabel = K.GetButtonDisplayName(buttonCode)
+
+            if replacedActionId then
+                local oldAct = K.ActionById[replacedActionId]
+                local oldTitle = oldAct and L(oldAct.TitleKey, replacedActionId) or replacedActionId
+                if forkedNew then
+                    SetStatus(FormatL("keybinds.status.forked_replaced", "Created custom preset. {1} -> {2} (unbound {3})", actTitle, keyLabel, oldTitle), clrWarn)
+                else
+                    SetStatus(FormatL("keybinds.status.replaced", "{1} -> {2} (unbound {3})", actTitle, keyLabel, oldTitle), clrWarn)
+                end
+            elseif forkedNew then
+                SetStatus(FormatL("keybinds.status.forked_bound", "Created custom preset. {1} -> {2}", actTitle, keyLabel), clrWarn)
+            else
+                SetStatus(FormatL("keybinds.status.bound", "Bound {1} -> {2}", actTitle, keyLabel), clrOk)
+            end
+        end
+
+        RebuildLeft()
+        RebuildRight()
+    end
+
+    StopCapture = function()
+        capturingActionId = nil
+        K.IsCapturingKey = false
+
+        if IsValid(captureBanner) then
+            captureBanner:SetTall(0)
+            captureBanner:GetParent():InvalidateLayout(true)
+        end
+
+        if IsValid(captureOverlay) then
+            local ov = captureOverlay
+            captureOverlay = nil
+            ov:Remove()
+        end
+    end
+
+    local function StartCapture(actionId)
+        StopCapture()
+
+        capturingActionId = actionId
+        K.IsCapturingKey = true
+
+        if IsValid(captureBanner) then
+            captureBanner:SetTall(30)
+            captureBanner:GetParent():InvalidateLayout(true)
+        end
+
+        local ov = vgui.Create("DPanel", parentPanel)
+        ov:SetSize(parentPanel:GetWide(), parentPanel:GetTall())
+        ov:SetPos(0, 0)
+        ov:SetZPos(200)
+        ov:SetKeyboardInputEnabled(true)
+        ov:SetMouseInputEnabled(true)
+        ov:RequestFocus()
+        captureOverlay = ov
+
+        ov.Paint = function(self, w, h)
+            surface.SetDrawColor(clrOverlayDim)
+            surface.DrawRect(0, 0, w, h)
+        end
+
+        ov.PerformLayout = function(self)
+            if IsValid(parentPanel) then
+                self:SetSize(parentPanel:GetWide(), parentPanel:GetTall())
+            end
+        end
+
+        ov.Think = function(self)
+            if not IsValid(parentPanel) then
+                StopCapture()
+                return
+            end
+
+            self:SetSize(parentPanel:GetWide(), parentPanel:GetTall())
+
+            if not self:HasFocus() then
+                self:RequestFocus()
+            end
+        end
+
+        ov.OnKeyCodePressed = function(self, code)
+            local targetId = capturingActionId
+            if not targetId then
+                StopCapture()
+                return true
+            end
+
+            if code == KEY_ESCAPE then
+                surface.PlaySound("shitty/tap_release.wav")
+                SetStatus(L("keybinds.status.capture_cancelled", "Key capture cancelled."), clrSubText)
+                StopCapture()
+                return true
+            end
+
+            if code == KEY_BACKSPACE or code == KEY_DELETE then
+                StopCapture()
+                ApplyBindResult(targetId, 0)
+                return true
+            end
+
+            if K.IsValidButtonCode(code) then
+                StopCapture()
+                ApplyBindResult(targetId, code)
+                return true
+            end
+
+            return true
+        end
+
+        ov.OnMousePressed = function(self, mcode)
+            local targetId = capturingActionId
+            if not targetId then
+                StopCapture()
+                return true
+            end
+
+            if mcode == MOUSE_LEFT then
+                surface.PlaySound("shitty/tap_release.wav")
+                SetStatus(L("keybinds.status.capture_cancelled", "Key capture cancelled."), clrSubText)
+                StopCapture()
+                return true
+            end
+
+            if mcode == MOUSE_RIGHT then
+                StopCapture()
+                ApplyBindResult(targetId, 0)
+                return true
+            end
+
+            if BINDABLE_MOUSE_BUTTONS[mcode] and K.IsValidButtonCode(mcode) then
+                StopCapture()
+                ApplyBindResult(targetId, mcode)
+                return true
+            end
+
+            return true
+        end
+
+        ov.OnRemove = function()
+            if captureOverlay == ov then
+                captureOverlay = nil
+                capturingActionId = nil
+                K.IsCapturingKey = false
+
+                if IsValid(captureBanner) then
+                    captureBanner:SetTall(0)
+                    captureBanner:GetParent():InvalidateLayout(true)
+                end
+            end
+        end
+
+        surface.PlaySound("shitty/tap-resonant.wav")
+    end
+
+    parentPanel.OnRemove = function()
+        StopCapture()
+    end
+
+    -- Toolbar buttons
+    local newBtn = vgui.Create("DButton", toolRow1)
+    newBtn:Dock(LEFT)
+    newBtn:SetWide(math.floor((leftWidth - 20) * 0.52))
+    newBtn:DockMargin(0, 0, 4, 0)
+    newBtn:SetText("")
+    newBtn.Paint = function(self, w, h)
+        PaintZFlatButton(self, w, h, L("keybinds.btn.new_clone", "+ Clone Current"), false, true)
+    end
+    newBtn.DoClick = function()
+        StopCapture()
+        local _, created = K.CreateCustomPreset(K.GetActivePresetId())
+        surface.PlaySound("shitty/tap_depress.wav")
+        SetStatus(FormatL("keybinds.status.created", "Created preset: {1}", created and created.Name or ""), clrOk)
+        RebuildLeft()
+        RebuildRight()
+    end
+
+    local importBtn = vgui.Create("DButton", toolRow1)
+    importBtn:Dock(FILL)
+    importBtn:SetText("")
+    importBtn.Paint = function(self, w, h)
+        PaintZFlatButton(self, w, h, L("keybinds.btn.import", "Import JSON"), showImportDrawer, false)
+    end
+    importBtn.DoClick = function()
+        StopCapture()
+        showImportDrawer = not showImportDrawer
+        importDrawer:SetTall(showImportDrawer and 126 or 0)
+        surface.PlaySound("shitty/tap-resonant.wav")
+        leftCol:InvalidateLayout(true)
+    end
+
+    local exportBtn = vgui.Create("DButton", toolRow2)
+    exportBtn:Dock(FILL)
+    exportBtn:SetText("")
+    exportBtn.Paint = function(self, w, h)
+        PaintZFlatButton(self, w, h, L("keybinds.btn.export", "Export Active Preset JSON"), false, false)
+    end
+    exportBtn.DoClick = function()
+        local json = K.ExportPresetJSON(K.GetActivePresetId())
+        SetClipboardText(json)
+        surface.PlaySound("shitty/tap_depress.wav")
+        SetStatus(L("keybinds.status.exported", "Preset JSON copied to clipboard!"), clrOk)
+    end
+
+    -- Import drawer controls
+    local importEntry = vgui.Create("DTextEntry", importDrawer)
+    importEntry:Dock(FILL)
+    importEntry:DockMargin(6, 6, 6, 4)
+    importEntry:SetMultiline(true)
+    importEntry:SetFont("ZCity_Tiny")
+    importEntry:SetTextColor(color_white)
+    importEntry:SetCursorColor(color_white)
+    importEntry:SetHighlightColor(clrSelBg)
+    importEntry:SetDrawBackground(false)
+    importEntry.Paint = function(self, w, h)
+        PaintZTextEntry(self, w, h, L("keybinds.import_placeholder", "Paste exported preset JSON here..."), true)
+    end
+
+    local importBtns = vgui.Create("DPanel", importDrawer)
+    importBtns:Dock(BOTTOM)
+    importBtns:SetTall(26)
+    importBtns:DockMargin(6, 0, 6, 6)
+    importBtns.Paint = function() end
+
+    local importCancel = vgui.Create("DButton", importBtns)
+    importCancel:Dock(RIGHT)
+    importCancel:SetWide(68)
+    importCancel:DockMargin(4, 0, 0, 0)
+    importCancel:SetText("")
+    importCancel.Paint = function(self, w, h)
+        PaintZFlatButton(self, w, h, L("keybinds.btn.cancel", "Cancel"), false, false)
+    end
+    importCancel.DoClick = function()
+        showImportDrawer = false
+        importDrawer:SetTall(0)
+        importEntry:SetText("")
+        surface.PlaySound("shitty/tap_release.wav")
+        leftCol:InvalidateLayout(true)
+    end
+
+    local importConfirm = vgui.Create("DButton", importBtns)
+    importConfirm:Dock(FILL)
+    importConfirm:SetText("")
+    importConfirm.Paint = function(self, w, h)
+        PaintZFlatButton(self, w, h, L("keybinds.btn.confirm_import", "Import Preset"), true, true)
+    end
+    importConfirm.DoClick = function()
+        local ok, res = K.ImportPresetJSON(importEntry:GetValue())
+        if ok then
+            showImportDrawer = false
+            importDrawer:SetTall(0)
+            importEntry:SetText("")
+            surface.PlaySound("shitty/tap_depress.wav")
+            SetStatus(L("keybinds.status.imported", "Preset imported and activated!"), clrOk)
+            leftCol:InvalidateLayout(true)
+            RebuildLeft()
+            RebuildRight()
+        else
+            surface.PlaySound("shitty/tap_release.wav")
+            SetStatus(L(res, "Invalid preset JSON."), clrDanger)
+        end
+    end
+
+    RebuildLeft = function()
+        if not IsValid(presetScroll) or not IsValid(presetFooter) then
+            return
+        end
+
+        presetScroll:Clear()
+        presetFooter:Clear()
+
+        local activeId = K.GetActivePresetId()
+        local presets = K.GetPresetList()
+
+        for _, preset in ipairs(presets) do
+            local isActive = preset.Id == activeId
+            local card = vgui.Create("DButton", presetScroll)
+            card:Dock(TOP)
+            card:SetTall(math.max(46, ScreenScaleH(21)))
+            card:DockMargin(0, 0, 4, 4)
+            card:SetText("")
+
+            local tagText = L("keybinds.tag.custom", "CUSTOM")
+            local tagCol = clrSubText
+            if preset.Id == "zcity_default" then
+                tagText = L("keybinds.tag.native", "NATIVE")
+                tagCol = clrOk
+            elseif preset.Id == "1nazuma" then
+                tagText = L("keybinds.tag.recommended", "RECOMMENDED")
+                tagCol = clrWarn
+            end
+
+            card.Paint = function(self, w, h)
+                local hovered = self:IsHovered()
+                self._hoverLerp = LerpFT(0.22, self._hoverLerp or 0, (hovered or isActive) and 1 or 0)
+                local t = self._hoverLerp
+
+                surface.SetDrawColor(hovered and clrRowHover or clrRow)
+                surface.DrawRect(0, 0, w, h)
+
+                if t > 0.01 then
+                    surface.SetDrawColor(155, 0, 0, isActive and math.floor(135 * t) or math.floor(70 * t))
+                    surface.SetMaterial(matGradL)
+                    surface.DrawTexturedRect(0, 0, w, h)
+                end
+
+                surface.SetDrawColor(isActive and clrCrimsonBright or clrRowBevel)
+                surface.DrawRect(0, h - 3, w, 3)
+
+                if isActive then
+                    surface.SetDrawColor(clrCrimsonBright)
+                    surface.DrawRect(0, 0, 3, h)
+                end
+
+                local displayName = K.GetPresetDisplayName(preset)
+                draw.SimpleText(displayName, "ZCity_Tiny", 10, (h - 3) * 0.36, isActive and color_white or clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                draw.SimpleText(tagText, "ZCity_SuperTiny", 10, (h - 3) * 0.72, tagCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            end
+
+            card.DoClick = function()
+                StopCapture()
+                deleteConfirmId = nil
+                K.SelectPreset(preset.Id)
+                surface.PlaySound("UI/buttonclick.wav")
+                RebuildLeft()
+                RebuildRight()
+            end
+        end
+
+        local activePreset = K.GetActivePreset()
+        if not activePreset then
+            return
+        end
+
+        if activePreset.IsBuiltin then
+            presetFooter:SetTall(96)
+            local descLbl = vgui.Create("DLabel", presetFooter)
+            descLbl:Dock(TOP)
+            descLbl:DockMargin(8, 8, 8, 4)
+            descLbl:SetWrap(true)
+            descLbl:SetAutoStretchVertical(true)
+            descLbl:SetFont("ZCity_SuperTiny")
+            descLbl:SetTextColor(clrSubText)
+            descLbl:SetText(L(activePreset.DescKey or "", ""))
+
+            local hintLbl = vgui.Create("DLabel", presetFooter)
+            hintLbl:Dock(BOTTOM)
+            hintLbl:DockMargin(8, 0, 8, 8)
+            hintLbl:SetWrap(true)
+            hintLbl:SetAutoStretchVertical(true)
+            hintLbl:SetFont("ZCity_SuperTiny")
+            hintLbl:SetTextColor(clrWarn)
+            hintLbl:SetText(L("keybinds.readonly_hint", "Built-in presets are read-only. Editing any key auto-creates a custom preset."))
+        else
+            presetFooter:SetTall(106)
+            local nameTitle = vgui.Create("DLabel", presetFooter)
+            nameTitle:Dock(TOP)
+            nameTitle:SetTall(18)
+            nameTitle:DockMargin(8, 6, 8, 2)
+            nameTitle:SetFont("ZCity_SuperTiny")
+            nameTitle:SetTextColor(clrSubText)
+            nameTitle:SetText(L("keybinds.rename_label", "Preset Name"))
+
+            local renameRow = vgui.Create("DPanel", presetFooter)
+            renameRow:Dock(TOP)
+            renameRow:SetTall(28)
+            renameRow:DockMargin(8, 0, 8, 6)
+            renameRow.Paint = function() end
+
+            local renameEntry = vgui.Create("DTextEntry", renameRow)
+            renameEntry:Dock(FILL)
+            renameEntry:DockMargin(0, 0, 4, 0)
+            renameEntry:SetFont("ZCity_Tiny")
+            renameEntry:SetTextColor(color_white)
+            renameEntry:SetCursorColor(color_white)
+            renameEntry:SetHighlightColor(clrSelBg)
+            renameEntry:SetDrawBackground(false)
+            renameEntry:SetText(activePreset.Name or "")
+            renameEntry.Paint = function(self, w, h)
+                PaintZTextEntry(self, w, h, L("keybinds.rename_label", "Preset Name"), false)
+            end
+
+            local function DoRename()
+                local ok, errKey = K.RenameCustomPreset(activePreset.Id, renameEntry:GetValue())
+                if ok then
+                    surface.PlaySound("shitty/tap_depress.wav")
+                    SetStatus(L("keybinds.status.renamed", "Preset renamed."), clrOk)
+                    RebuildLeft()
+                else
+                    surface.PlaySound("shitty/tap_release.wav")
+                    SetStatus(L(errKey, "Cannot rename preset."), clrDanger)
+                end
+            end
+
+            renameEntry.OnEnter = DoRename
+
+            local renameBtn = vgui.Create("DButton", renameRow)
+            renameBtn:Dock(RIGHT)
+            renameBtn:SetWide(68)
+            renameBtn:SetText("")
+            renameBtn.Paint = function(self, w, h)
+                PaintZFlatButton(self, w, h, L("keybinds.btn.rename", "Save"), false, false)
+            end
+            renameBtn.DoClick = DoRename
+
+            local delBtn = vgui.Create("DButton", presetFooter)
+            delBtn:Dock(BOTTOM)
+            delBtn:SetTall(26)
+            delBtn:DockMargin(8, 0, 8, 8)
+            delBtn:SetText("")
+            delBtn.Paint = function(self, w, h)
+                local confirming = deleteConfirmId == activePreset.Id and RealTime() < deleteConfirmUntil
+                local label = confirming and L("keybinds.btn.confirm_delete", "Click again to confirm") or L("keybinds.btn.delete", "Delete Preset")
+                PaintZFlatButton(self, w, h, label, confirming, true)
+            end
+            delBtn.DoClick = function()
+                if deleteConfirmId == activePreset.Id and RealTime() < deleteConfirmUntil then
+                    deleteConfirmId = nil
+                    K.DeleteCustomPreset(activePreset.Id)
+                    surface.PlaySound("shitty/tap_release.wav")
+                    SetStatus(L("keybinds.status.deleted", "Custom preset deleted."), clrSubText)
+                    RebuildLeft()
+                    RebuildRight()
+                else
+                    deleteConfirmId = activePreset.Id
+                    deleteConfirmUntil = RealTime() + 4
+                    surface.PlaySound("shitty/tap-resonant.wav")
+                end
+            end
+        end
+
+        leftCol:InvalidateLayout(true)
+    end
+
+    RebuildRight = function()
+        if not IsValid(bindsScroll) then
+            return
+        end
+
+        bindsScroll:Clear()
+
+        local activeId = K.GetActivePresetId()
+        local activePreset = K.GetActivePreset()
+        local isNativeView = activePreset and activePreset.IsPassive == true
+
+        for _, cat in ipairs(K.Categories) do
+            local catBanner = vgui.Create("DPanel", bindsScroll)
+            catBanner:Dock(TOP)
+            catBanner:SetTall(math.max(36, ScreenScaleH(18)))
+            catBanner:DockMargin(0, 6, 6, 6)
+            catBanner.Paint = function(self, w, h)
+                surface.SetDrawColor(clrCatBg)
+                surface.DrawRect(0, 0, w, h)
+                surface.SetDrawColor(clrCatBevel)
+                surface.DrawRect(0, h - 5, w, 5)
+                draw.SimpleText(L(cat.TitleKey, cat.Id), "ZCity_Small", w * 0.5, (h - 5) * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            end
+
+            for _, act in ipairs(K.Actions) do
+                if act.Category ~= cat.Id then continue end
+
+                local row = vgui.Create("DButton", bindsScroll)
+                row:Dock(TOP)
+                row:SetTall(math.max(46, ScreenScaleH(21)))
+                row:DockMargin(0, 0, 6, 4)
+                row:SetText("")
+
+                local badgeW = math.max(122, ScreenScale(48))
+
+                row.Paint = function(self, w, h)
+                    local isCapturing = capturingActionId == act.Id
+                    local hovered = self:IsHovered()
+                    self._hoverLerp = LerpFT(0.22, self._hoverLerp or 0, (hovered or isCapturing) and 1 or 0)
+                    local t = self._hoverLerp
+
+                    surface.SetDrawColor(hovered and clrRowHover or clrRow)
+                    surface.DrawRect(0, 0, w, h)
+
+                    if t > 0.01 then
+                        surface.SetDrawColor(155, 0, 0, isCapturing and math.floor(125 * t) or math.floor(65 * t))
+                        surface.SetMaterial(matGradL)
+                        surface.DrawTexturedRect(0, 0, w, h)
+                    end
+
+                    surface.SetDrawColor(isCapturing and clrCrimsonBright or clrRowBevel)
+                    surface.DrawRect(0, h - 3, w, 3)
+
+                    local title = L(act.TitleKey, act.Id)
+                    local desc = L(act.DescKey, "")
+                    local metaLine = act.EngineBind and (desc .. "  •  " .. act.EngineBind) or desc
+
+                    draw.SimpleText(title, "ZCity_Tiny", 14, (h - 3) * 0.34, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                    draw.SimpleText(metaLine, "ZCity_SuperTiny", 14, (h - 3) * 0.72, clrDimText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+
+                    -- Key badge
+                    local bx = w - badgeW - 12
+                    local by = 7
+                    local bh = h - 17
+                    local keyLabel, isNativeTag = K.GetActionDisplayText(act.Id, activeId)
+                    local rawCode = K.GetActionKeyCode(act.Id, activeId)
+                    local isUnbound = (not isNativeView and rawCode <= 0) or (isNativeView and not isNativeTag)
+
+                    surface.SetDrawColor(clrInset)
+                    surface.DrawRect(bx, by, badgeW, bh)
+
+                    if isCapturing then
+                        local pulse = 0.55 + math.sin(SysTime() * 8) * 0.45
+                        surface.SetDrawColor(185, 28, 28, math.floor(220 * pulse))
+                        surface.DrawOutlinedRect(bx, by, badgeW, bh, 1)
+                        surface.DrawRect(bx, by + bh - 2, badgeW, 2)
+                        draw.SimpleText(L("keybinds.press_key", "Press Key..."), "ZCity_Tiny", bx + badgeW * 0.5, by + (bh - 2) * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                    else
+                        surface.SetDrawColor(hovered and clrCrimsonBorder or clrInsetBorder)
+                        surface.DrawOutlinedRect(bx, by, badgeW, bh, 1)
+                        surface.SetDrawColor(clrRowBevel)
+                        surface.DrawRect(bx, by + bh - 2, badgeW, 2)
+
+                        local display = keyLabel
+                        local textCol = isUnbound and clrDimText or color_white
+                        if isNativeTag then
+                            display = "[" .. L("keybinds.tag.native", "NATIVE") .. "] " .. keyLabel
+                            textCol = clrOk
+                        end
+
+                        draw.SimpleText(display, "ZCity_Tiny", bx + badgeW * 0.5, by + (bh - 2) * 0.5, textCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                    end
+                end
+
+                row.DoClick = function()
+                    StartCapture(act.Id)
+                end
+
+                row.DoRightClick = function()
+                    if capturingActionId then
+                        return
+                    end
+
+                    ApplyBindResult(act.Id, 0)
+                end
+            end
+        end
+
+        local bottomSpacer = vgui.Create("DPanel", bindsScroll)
+        bottomSpacer:Dock(TOP)
+        bottomSpacer:SetTall(10)
+        bottomSpacer.Paint = function() end
+    end
+
+    hook.Add("HG_LanguageChanged", parentPanel, function(pnl)
+        if not IsValid(pnl) then
+            return
+        end
+
+        RebuildLeft()
+        RebuildRight()
+    end)
+
+    RebuildLeft()
+    RebuildRight()
+end
+
+concommand.Add("hg_keybinds_menu", function()
+    local frame = vgui.Create("ZFrame")
+    frame:SetSize(math.min(ScrW() * 0.84, 1140), math.min(ScrH() * 0.84, 760))
+    frame:Center()
+    frame:SetTitle("")
+    frame:SetColorBG(clrBgBase)
+    frame:SetColorBR(Color(155, 0, 0, 220))
+    frame:MakePopup()
+
+    local closeBtn = vgui.Create("DButton", frame)
+    closeBtn:SetSize(28, 22)
+    closeBtn:SetPos(frame:GetWide() - 36, 10)
+    closeBtn:SetZPos(150)
+    closeBtn:SetText("")
+    closeBtn.Paint = function(self, w, h)
+        PaintZFlatButton(self, w, h, "×", false, true)
+    end
+    closeBtn.DoClick = function()
+        surface.PlaySound("shitty/tap_release.wav")
+        frame:Close()
+    end
+
+    hg.DrawKeybindsMenu(frame, true)
+end)
