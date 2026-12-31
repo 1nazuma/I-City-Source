@@ -475,28 +475,41 @@ function hg._DeprecatedDoTPIK(ply, ent, rhmat, lhmat)
                 else
                     lerp = math.ease.InOutSine(1 - math.abs(((ply.pullingTowardsStart + ply.pullingTowardsTime - CurTime()) / ply.pullingTowardsTime) * 2 - 1))
                     
-                    local ang = ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine2")):GetAngles()
-                    ang:RotateAroundAxis(ang:Right(), -90)
-                    ang:RotateAroundAxis(ang:Up(), 90)
-                    ang:RotateAroundAxis(ang:Right(), -30)
+                    local spineBone = hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine2")
+                    local spineMat = spineBone and ent:GetBoneMatrix(spineBone)
+                    local pullBone = ply.pullingTowards and hg.LookupBoneCached(ent, ply.pullingTowards)
+                    local pullMat = pullBone and ent:GetBoneMatrix(pullBone)
 
-                    ply_l_hand_matrix:SetTranslation(LerpVector(lerp, ply_l_hand_matrix:GetTranslation(), (ent:GetBoneMatrix(hg.LookupBoneCached(ent, ply.pullingTowards)):GetTranslation() + ent:GetBoneMatrix(hg.LookupBoneCached(ent, ply.pullingTowards)):GetAngles():Right() * -4 + ent:GetBoneMatrix(hg.LookupBoneCached(ent, ply.pullingTowards)):GetAngles():Up() * 5) or pos))
-                    ply_l_hand_matrix:SetAngles(LerpAngle(math.min(lerp * 2,1), ply_l_hand_matrix:GetAngles(), ang))
+                    if spineMat and pullMat then
+                        local ang = spineMat:GetAngles()
+                        ang:RotateAroundAxis(ang:Right(), -90)
+                        ang:RotateAroundAxis(ang:Up(), 90)
+                        ang:RotateAroundAxis(ang:Right(), -30)
+
+                        local pullAng = pullMat:GetAngles()
+                        ply_l_hand_matrix:SetTranslation(LerpVector(lerp, ply_l_hand_matrix:GetTranslation(), (pullMat:GetTranslation() + pullAng:Right() * -4 + pullAng:Up() * 5) or pos))
+                        ply_l_hand_matrix:SetAngles(LerpAngle(math.min(lerp * 2, 1), ply_l_hand_matrix:GetAngles(), ang))
+                    end
 
                     if ((((ply.pullingTowardsStart + ply.pullingTowardsTime - CurTime()) / ply.pullingTowardsTime) * 2 - 1) < 0) then-- || ply.pullingMagNow then
                         if IsValid(ply.pullingTowardsModel) and ply.pullingTowardsOffsets then
-                            local pos2, ang2 = LocalToWorld(ply.pullingTowardsOffsets[1], ply.pullingTowardsOffsets[2], ply_l_hand_matrix:GetTranslation(), ply_l_hand_matrix:GetAngles())
-                            local lerp = math.max(((((1 - (ply.pullingTowardsStart + ply.pullingTowardsTime - CurTime()) / ply.pullingTowardsTime)) - 0.5) * 2 - 0.6) / 0.4,0)
-                            
-                            local pos1, ang1 = LocalToWorld(ply.pullingTowardsOffsets[4], ply.pullingTowardsOffsets[5], self:GetWM():GetBoneMatrix(ply.pullingTowardsOffsets[3]):GetTranslation(), self:GetWM():GetBoneMatrix(ply.pullingTowardsOffsets[3]):GetAngles())
-                            ang1:RotateAroundAxis(ang1:Up(),-90)
-                            
-                            local pos = LerpVector(lerp, pos2, pos1)
-                            local ang = LerpAngle(lerp, ang2, ang1)
-                            
-                            ply.pullingTowardsModel:SetPos(pos)
-                            ply.pullingTowardsModel:SetAngles(ang)
-                            ply.pullingTowardsModel:DrawModel()
+                            local wm = self:GetWM()
+                            local wmBoneMat = (IsValid(wm) and ply.pullingTowardsOffsets[3]) and wm:GetBoneMatrix(ply.pullingTowardsOffsets[3]) or nil
+
+                            if wmBoneMat then
+                                local pos2, ang2 = LocalToWorld(ply.pullingTowardsOffsets[1], ply.pullingTowardsOffsets[2], ply_l_hand_matrix:GetTranslation(), ply_l_hand_matrix:GetAngles())
+                                local lerp = math.max(((((1 - (ply.pullingTowardsStart + ply.pullingTowardsTime - CurTime()) / ply.pullingTowardsTime)) - 0.5) * 2 - 0.6) / 0.4, 0)
+
+                                local pos1, ang1 = LocalToWorld(ply.pullingTowardsOffsets[4], ply.pullingTowardsOffsets[5], wmBoneMat:GetTranslation(), wmBoneMat:GetAngles())
+                                ang1:RotateAroundAxis(ang1:Up(), -90)
+
+                                local pos = LerpVector(lerp, pos2, pos1)
+                                local ang = LerpAngle(lerp, ang2, ang1)
+
+                                ply.pullingTowardsModel:SetPos(pos)
+                                ply.pullingTowardsModel:SetAngles(ang)
+                                ply.pullingTowardsModel:DrawModel()
+                            end
                         end
                     end
                 end

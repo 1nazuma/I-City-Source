@@ -65,17 +65,20 @@ function SWEP:GetZoomPos(recoilZoomPos, view, eyePos)
 
 	if LocalPlayer():IsAdmin() and hg_gun_cam:GetBool() then
 		local att = self:GetWM():GetAttachment(1)
-		local mat = Matrix()
-		mat:SetTranslation(self.FakePos)
-		mat:SetAngles(self.FakeAng)
-		mat = mat:GetInverse()
-		pos, ang = LocalToWorld(mat:GetTranslation(), mat:GetAngles(),att.Pos 
-			+ att.Ang:Up() * (self.GunCamPos and self.GunCamPos["x"] or 5) 
-			+ att.Ang:Forward() * (self.GunCamPos and self.GunCamPos["y"] or -10) 
-			+ att.Ang:Right() * ( self.GunCamPos and self.GunCamPos["z"] or -4.2), 
-		att.Ang)
 
-		return pos, ang
+		if att then
+			local mat = Matrix()
+			mat:SetTranslation(self.FakePos)
+			mat:SetAngles(self.FakeAng)
+			mat = mat:GetInverse()
+			pos, ang = LocalToWorld(mat:GetTranslation(), mat:GetAngles(), att.Pos
+				+ att.Ang:Up() * (self.GunCamPos and self.GunCamPos["x"] or 5)
+				+ att.Ang:Forward() * (self.GunCamPos and self.GunCamPos["y"] or -10)
+				+ att.Ang:Right() * (self.GunCamPos and self.GunCamPos["z"] or -4.2),
+			att.Ang)
+
+			return pos, ang
+		end
 	end
 
 	local zoomPos = -(-self.ZoomPos)

@@ -61,16 +61,18 @@ SWEP.FakeEmptyReloadSounds = {
 }
 SWEP.MagModel = "models/weapons/zcity/w_glockmag.mdl"
 
-local function UpdateVisualBullets(mdl,count)
+local function UpdateVisualBullets(mdl, count)
+	if not IsValid(mdl) then return end
+
 	for i = 1, 16 do
 		local boneid = 118 + i
-		mdl:ManipulateBoneScale(boneid,i <= count and Vector(1,1,1) or Vector(0,0,0))
+		mdl:ManipulateBoneScale(boneid, i <= count and Vector(1, 1, 1) or Vector(0, 0, 0))
 	end
 end
 SWEP.FakeReloadEvents = {
-	[0.73] = function( self )
+	[0.73] = function(self)
 		if CLIENT then
-			UpdateVisualBullets(self:GetWM(),20)
+			UpdateVisualBullets(self:GetWM(), 20)
 		end
 	end,
 }
@@ -79,14 +81,13 @@ SWEP.RestPosition = Vector(10, -1, 4)
 
 function SWEP:PostFireBullet(bullet)
 	if CLIENT then
-		self:PlayAnim("base_fire_3",1.5,nil,false)
-		UpdateVisualBullets(self:GetWM(),self:Clip1())
+		self:PlayAnim("base_fire_3", 1.5, nil, false)
+		UpdateVisualBullets(self:GetWM(), self:Clip1())
 	end
+
 	local owner = self:GetOwner()
-	if ( SERVER or self:IsLocal2() ) and owner:OnGround() then
-		if IsValid(owner) and owner:IsPlayer() then
-			owner:SetVelocity(owner:GetVelocity() - owner:GetVelocity()/0.45)
-		end
+	if (SERVER or self:IsLocal2()) and IsValid(owner) and owner:IsPlayer() and owner:OnGround() then
+		owner:SetVelocity(owner:GetVelocity() - owner:GetVelocity() / 0.45)
 	end
 	hg.SlipWeapon(self, bullet)
 end

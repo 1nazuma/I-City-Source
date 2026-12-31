@@ -35,20 +35,21 @@ SWEP.ReloadSoundes = {
 	"none"
 }
 
-local function UpdateVisualBullets(mdl,count)
+local function UpdateVisualBullets(mdl, count)
+	if not IsValid(mdl) then return end
+
 	for i = 1, 8 do
 		local boneid = 112 - i
-		mdl:ManipulateBoneScale(boneid,i <= count and Vector(1,1,1) or Vector(0,0,0))
+		mdl:ManipulateBoneScale(boneid, i <= count and Vector(1, 1, 1) or Vector(0, 0, 0))
 	end
 end
 
 function SWEP:PostFireBullet(bullet)
-	UpdateVisualBullets(self:GetWM(),self:Clip1())
+	UpdateVisualBullets(self:GetWM(), self:Clip1())
+
 	local owner = self:GetOwner()
-	if ( SERVER or self:IsLocal2() ) and owner:OnGround() then
-		if IsValid(owner) and owner:IsPlayer() then
-			owner:SetVelocity(owner:GetVelocity() - owner:GetVelocity()/0.45)
-		end
+	if (SERVER or self:IsLocal2()) and IsValid(owner) and owner:IsPlayer() and owner:OnGround() then
+		owner:SetVelocity(owner:GetVelocity() - owner:GetVelocity() / 0.45)
 	end
 end
 

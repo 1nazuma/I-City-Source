@@ -2466,7 +2466,21 @@ elseif CLIENT then
 end
 
 function SWEP:GetWM()
-	return IsValid(self.worldModel) and self.worldModel-- self:GetWeaponEntity()
+	if IsValid(self.worldModel) then
+		return self.worldModel
+	end
+
+	if CLIENT and not self._creatingWM and self.CreateWorldModel and self.shouldTransmit ~= false then
+		self._creatingWM = true
+		local wm = self:CreateWorldModel()
+		self._creatingWM = false
+
+		if IsValid(wm) then
+			return wm
+		end
+	end
+
+	return self
 end
 
 SWEP.AnimList = {

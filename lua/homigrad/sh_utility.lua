@@ -939,23 +939,16 @@ local IsValid = IsValid
 	end
 
 	function hg.eye(ply, dist, ent, aimvec, startpos)
-		if not ply:IsPlayer() then return false end
-		local fakeCam = false-- IsValid(ent) and ent != ply
+		if not IsValid(ply) or not ply:IsPlayer() or not ply.GetAimVector then return end
+		local fakeCam = false -- IsValid(ent) and ent ~= ply
 		local ent = (IsValid(ent) and ent) or (IsValid(ply.FakeRagdoll) and ply.FakeRagdoll) or ply
-		local bon = ent:LookupBone("ValveBiped.Bip01_Neck1")
-		if not bon then return end
-		if not IsValid(ply) then return end
-		if not ply.GetAimVector then return end
+		local bon = ent:LookupBone("ValveBiped.Bip01_Neck1") or ent:LookupBone("ValveBiped.Bip01_Head1")
 
 		local aim_vector = isvector(aimvec) and aimvec or isangle(aimvec) and aimvec:Forward() or ply:GetAimVector()
+		local headm = bon and ent:GetBoneMatrix(bon) or nil
 
-		if not bon or not ent:GetBoneMatrix(bon) then
-			local tr = {
-				start = ply:EyePos(),
-				endpos = ply:EyePos() + aim_vector * (dist or 60),
-				filter = ply
-			}
-			return ply:EyePos(), aim_vector * (dist or 60), ply-- util.TraceLine(tr)
+		if not headm then
+			return startpos or ply:EyePos(), aim_vector * (dist or 60), {ply, ent, ply.OldRagdoll}
 		end
 
 		--[=[if (ply.InVehicle and ply:InVehicle() and IsValid(ply:GetVehicle())) then
@@ -968,8 +961,6 @@ local IsValid = IsValid
 			}
 			return util.TraceLine(tr), nil, headm
 		end]=]
-
-		local headm = ent:GetBoneMatrix(bon)
 
 		-- if CLIENT and IsValid(ply.OldRagdoll) then
 		--	headm = ply.headm or headm

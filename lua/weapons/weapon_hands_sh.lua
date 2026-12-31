@@ -101,17 +101,19 @@ if CLIENT then
 
 		self.blockinganim = qerp(0.05 * FrameTime() / engine.TickInterval(),self.blockinganim,self:GetBlocking() and 1 or 0)
 
-		if (IsValid(owner)) then
+		if IsValid(owner) then
 			local ang = owner:EyeAngles()
-			local posa, aimvec = hg.eye(owner)--hg.eyeTrace(owner)
+			local posa = hg.eye(owner) or owner:EyePos()
 
 			local pos = posa + ang:Forward() * (-14) + ang:Up() * -9 * self.blockinganim
 
-			local ang = owner:EyeAngles()
+			local _, ang = LocalToWorld(vector_origin, blocking_ang * self.blockinganim, vector_origin, owner:EyeAngles())
 
-			local _,ang = LocalToWorld(vector_origin,blocking_ang * self.blockinganim,vector_origin,ang)
+			local animPos, animAng = self:ModelAnim(WorldModel, pos, ang)
 
-			local pos, ang = self:ModelAnim(WorldModel, pos, ang)
+			if animPos and animAng then
+				pos, ang = animPos, animAng
+			end
 
 			if clawClasses[owner.PlayerClassName] then
 				pos = pos + ang:Forward() * 10
