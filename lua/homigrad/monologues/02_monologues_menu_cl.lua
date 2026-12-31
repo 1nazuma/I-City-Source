@@ -7,15 +7,33 @@ hg.Monologues = hg.Monologues or {}
 
 local M = hg.Monologues
 
-local clrPanel = Color(24, 24, 30, 210)
-local clrRow = Color(38, 38, 46, 195)
-local clrRowHover = Color(52, 52, 62, 220)
-local clrAccent = Color(165, 80, 32, 255)
-local clrAccentSoft = Color(139, 69, 19, 115)
-local clrBorder = Color(90, 90, 105, 110)
-local clrSubText = Color(180, 180, 190, 255)
-local clrDanger = Color(190, 65, 65, 255)
-local clrOk = Color(120, 210, 130, 255)
+local matGradL = Material("vgui/gradient-l")
+local matGradD = Material("vgui/gradient-d")
+
+local GRID_X_BARS = 17
+local GRID_Y_BARS = 30
+
+local clrBgBase = Color(28, 28, 28, 255)
+local clrGridLine = Color(107, 107, 107, 20)
+local clrHeader = Color(56, 56, 56, 155)
+local clrHeaderBevel = Color(36, 36, 36, 210)
+local clrRow = Color(43, 43, 43, 180)
+local clrRowHover = Color(54, 54, 54, 205)
+local clrRowBevel = Color(24, 24, 24, 225)
+local clrEditorBase = Color(30, 28, 28, 195)
+local clrEditorWash = Color(92, 0, 0, 72)
+local clrEditorBottom = Color(20, 19, 19, 255)
+local clrEditorBorder = Color(120, 20, 20, 110)
+local clrInset = Color(20, 20, 20, 205)
+local clrInsetBorder = Color(58, 58, 58, 185)
+local clrCrimson = Color(155, 0, 0, 255)
+local clrCrimsonBright = Color(185, 28, 28, 235)
+local clrCrimsonBorder = Color(165, 25, 25, 195)
+local clrSubText = Color(175, 175, 175, 255)
+local clrDimText = Color(128, 128, 128, 255)
+local clrOk = Color(140, 220, 145, 255)
+local clrDanger = Color(220, 72, 72, 255)
+local clrSelBg = Color(155, 0, 0, 180)
 
 local function L(key, fallback)
     if hg.Lang and hg.Lang.Exists(key) then
@@ -25,32 +43,164 @@ local function L(key, fallback)
     return fallback or key
 end
 
+local function PaintZCityGridBackground(panel, w, h, drawLeftShadow)
+    local sw, sh = ScrW(), ScrH()
+    local curTime = CurTime()
+
+    surface.SetDrawColor(clrBgBase)
+    surface.DrawRect(0, 0, w, h)
+
+    surface.SetDrawColor(clrGridLine)
+    local stepX = sw / GRID_Y_BARS
+    local stepY = sh / GRID_X_BARS
+    local offsetX = (curTime * 30) % stepX
+    local offsetY = (curTime * 30) % stepY
+    local lineThick = math.max(1, ScreenScale(1))
+
+    for i = 1, GRID_Y_BARS + 1 do
+        surface.DrawRect(stepX * i - offsetX, 0, lineThick, h)
+    end
+
+    for i = 1, GRID_X_BARS + 1 do
+        surface.DrawRect(0, stepY * (i - 1) + offsetY, w, lineThick)
+    end
+
+    if drawLeftShadow then
+        surface.SetDrawColor(0, 0, 0, 255)
+        surface.SetMaterial(matGradL)
+        surface.DrawTexturedRect(0, 0, ScreenScale(2), h)
+    end
+end
+
+local function StyleZScrollBar(scroll)
+    if not IsValid(scroll) then
+        return
+    end
+
+    local sbar = scroll:GetVBar()
+
+    if not IsValid(sbar) then
+        return
+    end
+
+    sbar:SetWide(4)
+    sbar:SetHideButtons(true)
+
+    function sbar:Paint(w, h)
+        surface.SetDrawColor(0, 0, 0, 115)
+        surface.DrawRect(0, 0, w, h)
+    end
+
+    function sbar.btnGrip:Paint(w, h)
+        self._gripLerp = LerpFT(0.2, self._gripLerp or 0.55, self:IsHovered() and 1.0 or 0.6)
+        local g = self._gripLerp
+        surface.SetDrawColor(math.floor(145 * g), 12, 12, 235)
+        surface.DrawRect(0, 0, w, h)
+    end
+end
+
+local function PaintZFlatButton(btn, w, h, label, isActive, accentMode)
+    local hovered = btn:IsHovered()
+    btn._hoverLerp = LerpFT(0.22, btn._hoverLerp or 0, (hovered or isActive) and 1 or 0)
+    local t = btn._hoverLerp
+
+    surface.SetDrawColor(clrRow)
+    surface.DrawRect(0, 0, w, h)
+
+    if t > 0.01 then
+        local washAlpha = isActive and math.floor(145 * t) or math.floor((accentMode and 125 or 95) * t)
+        surface.SetDrawColor(155, 0, 0, washAlpha)
+        surface.SetMaterial(matGradL)
+        surface.DrawTexturedRect(0, 0, w, h)
+    end
+
+    local bevelH = 2
+    surface.SetDrawColor(isActive and clrCrimsonBright or clrRowBevel)
+    surface.DrawRect(0, h - bevelH, w, bevelH)
+
+    if isActive or hovered then
+        surface.SetDrawColor(isActive and clrCrimsonBorder or Color(145, 30, 30, 145))
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    else
+        surface.SetDrawColor(clrInsetBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    end
+
+    draw.SimpleText(label, "ZCity_Tiny", w * 0.5, (h - bevelH) * 0.5, (isActive or hovered) and color_white or clrSubText, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+end
+
+local function PaintZTextEntry(entry, w, h, placeholderText, isMultiline)
+    local focused = entry:HasFocus()
+
+    surface.SetDrawColor(24, 24, 24, 245)
+    surface.DrawRect(0, 0, w, h)
+
+    surface.SetDrawColor(focused and clrCrimsonBorder or Color(68, 68, 68, 230))
+    surface.DrawOutlinedRect(0, 0, w, h, 1)
+
+    if focused then
+        surface.SetDrawColor(clrCrimsonBright)
+        surface.DrawRect(0, h - 2, w, 2)
+    end
+
+    entry:DrawTextEntryText(color_white, clrSelBg, color_white)
+
+    if entry:GetText() == "" and not focused and isstring(placeholderText) and placeholderText ~= "" then
+        if isMultiline then
+            draw.SimpleText(placeholderText, "ZCity_Tiny", 8, 8, clrDimText, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+        else
+            draw.SimpleText(placeholderText, "ZCity_Tiny", 8, h * 0.5, clrDimText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        end
+    end
+end
+
 local function OpenImportDialog(onImported)
     local frame = vgui.Create("ZFrame")
-    frame:SetSize(math.min(ScrW() * 0.48, 560), math.min(ScrH() * 0.56, 440))
+    frame:SetSize(math.min(ScrW() * 0.5, 580), math.min(ScrH() * 0.58, 450))
     frame:Center()
     frame:SetTitle("")
+    frame:SetColorBG(clrBgBase)
+    frame:SetColorBR(Color(155, 0, 0, 220))
     frame:MakePopup()
 
-    local title = vgui.Create("DLabel", frame)
-    title:Dock(TOP)
-    title:SetTall(28)
-    title:DockMargin(12, 8, 12, 4)
-    title:SetFont("ZCity_setiings_fine")
-    title:SetTextColor(color_white)
-    title:SetText(L("monologues.import.title", "Import Monologue Pack (JSON)"))
+    frame.Paint = function(self, w, h)
+        PaintZCityGridBackground(self, w, h, false)
+        surface.SetDrawColor(155, 0, 0, 220)
+        surface.DrawOutlinedRect(0, 0, w, h, 2)
+    end
 
+    local titleBar = vgui.Create("DPanel", frame)
+    titleBar:Dock(TOP)
+    titleBar:SetTall(34)
+    titleBar:DockMargin(12, 10, 42, 6)
+    titleBar.Paint = function(self, w, h)
+        surface.SetDrawColor(clrHeader)
+        surface.DrawRect(0, 0, w, h)
+        surface.SetDrawColor(clrHeaderBevel)
+        surface.DrawRect(0, h - 3, w, 3)
+        surface.SetDrawColor(clrCrimsonBright)
+        surface.DrawRect(0, 0, 3, h)
+        draw.SimpleText(L("monologues.import.title", "Import Monologue Pack (JSON)"), "ZCity_setiings_fine", 12, (h - 3) * 0.5, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+    end
+
+    local placeholder = L("monologues.import.placeholder", "Paste exported JSON here...")
     local entry = vgui.Create("DTextEntry", frame)
     entry:Dock(FILL)
-    entry:DockMargin(12, 4, 12, 8)
+    entry:DockMargin(12, 2, 12, 8)
     entry:SetMultiline(true)
     entry:SetFont("ZCity_Tiny")
-    entry:SetPlaceholderText(L("monologues.import.placeholder", "Paste exported JSON here..."))
+    entry:SetTextColor(color_white)
+    entry:SetCursorColor(color_white)
+    entry:SetHighlightColor(clrSelBg)
+    entry:SetDrawBackground(false)
+    entry.Paint = function(self, w, h)
+        PaintZTextEntry(self, w, h, placeholder, true)
+    end
 
     local footer = vgui.Create("DPanel", frame)
     footer:Dock(BOTTOM)
-    footer:SetTall(36)
-    footer:DockMargin(12, 0, 12, 10)
+    footer:SetTall(34)
+    footer:DockMargin(12, 0, 12, 12)
     footer.Paint = function() end
 
     local statusLbl = vgui.Create("DLabel", footer)
@@ -63,12 +213,15 @@ local function OpenImportDialog(onImported)
         local ok, res = M.ImportJSON(entry:GetValue(), mergeMode)
 
         if ok then
+            surface.PlaySound("shitty/tap_depress.wav")
+
             if onImported then
                 onImported(res)
             end
 
             frame:Close()
         else
+            surface.PlaySound("shitty/tap_release.wav")
             statusLbl:SetTextColor(clrDanger)
             statusLbl:SetText(L(res, "Invalid JSON."))
         end
@@ -76,33 +229,43 @@ local function OpenImportDialog(onImported)
 
     local cancelBtn = vgui.Create("DButton", footer)
     cancelBtn:Dock(RIGHT)
-    cancelBtn:SetWide(72)
+    cancelBtn:SetWide(76)
     cancelBtn:DockMargin(6, 2, 0, 2)
-    cancelBtn:SetText(L("common.close", "Close"))
+    cancelBtn:SetText("")
+    cancelBtn.Paint = function(self, w, h)
+        PaintZFlatButton(self, w, h, L("common.close", "Close"), false, false)
+    end
     cancelBtn.DoClick = function()
+        surface.PlaySound("shitty/tap_release.wav")
         frame:Close()
     end
 
     local overwriteBtn = vgui.Create("DButton", footer)
     overwriteBtn:Dock(RIGHT)
-    overwriteBtn:SetWide(96)
+    overwriteBtn:SetWide(98)
     overwriteBtn:DockMargin(6, 2, 0, 2)
-    overwriteBtn:SetText(L("monologues.import.overwrite", "Overwrite"))
+    overwriteBtn:SetText("")
+    overwriteBtn.Paint = function(self, w, h)
+        PaintZFlatButton(self, w, h, L("monologues.import.overwrite", "Overwrite"), false, true)
+    end
     overwriteBtn.DoClick = function()
         DoImport(false)
     end
 
     local mergeBtn = vgui.Create("DButton", footer)
     mergeBtn:Dock(RIGHT)
-    mergeBtn:SetWide(96)
+    mergeBtn:SetWide(98)
     mergeBtn:DockMargin(6, 2, 0, 2)
-    mergeBtn:SetText(L("monologues.import.merge", "Merge"))
+    mergeBtn:SetText("")
+    mergeBtn.Paint = function(self, w, h)
+        PaintZFlatButton(self, w, h, L("monologues.import.merge", "Merge"), true, true)
+    end
     mergeBtn.DoClick = function()
         DoImport(true)
     end
 end
 
-function hg.DrawMonologuesMenu(parentPanel)
+function hg.DrawMonologuesMenu(parentPanel, isStandalone)
     if not IsValid(parentPanel) then
         return
     end
@@ -118,33 +281,56 @@ function hg.DrawMonologuesMenu(parentPanel)
         statusExpire = CurTime() + 4
     end
 
-    local root = vgui.Create("DPanel", parentPanel)
-    root:Dock(FILL)
-    root:DockMargin(ScreenScale(12), ScreenScaleH(18), ScreenScale(18), ScreenScaleH(24))
-    root.Paint = function(self, w, h)
-        draw.RoundedBox(4, 0, 0, w, h, clrPanel)
-        surface.SetDrawColor(clrBorder)
-        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    if not isStandalone then
+        parentPanel:SetAlpha(0)
+        parentPanel.Paint = function(self, w, h)
+            PaintZCityGridBackground(self, w, h, true)
+        end
+
+        if hg.DrawBlur then
+            hg.DrawBlur(parentPanel, 5)
+        end
+
+        parentPanel:AlphaTo(255, 0.15, 0)
     end
 
-    local header = vgui.Create("DPanel", root)
-    header:Dock(TOP)
-    header:SetTall(ScreenScaleH(34))
-    header:DockMargin(ScreenScale(8), ScreenScaleH(6), ScreenScale(8), ScreenScaleH(4))
-    header.Paint = function(self, w, h)
-        draw.SimpleText(L("monologues.title", "Organism Monologue Workshop"), "ZCity_setiings_category", 0, h * 0.35, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText(L("monologues.subtitle", "Customize character thoughts per state with live preview & JSON packs"), "ZCity_Tiny", 0, h * 0.78, clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-
-        if statusMsg ~= "" and CurTime() < statusExpire then
-            draw.SimpleText(statusMsg, "ZCity_Tiny", w - 4, h * 0.78, statusClr, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+    local root = vgui.Create("DPanel", parentPanel)
+    root:Dock(FILL)
+    root:DockMargin(ScreenScale(14), ScreenScaleH(isStandalone and 24 or 14), ScreenScale(14), ScreenScaleH(14))
+    root.Paint = function(self, w, h)
+        if isStandalone then
+            PaintZCityGridBackground(self, w, h, false)
         end
     end
 
-    -- Top toolbar: mode buttons + preview/import/export
+    -- Top Settings-style category header bar
+    local header = vgui.Create("DPanel", root)
+    header:Dock(TOP)
+    header:SetTall(ScreenScaleH(34))
+    header:DockMargin(0, 0, 0, ScreenScaleH(6))
+    header.Paint = function(self, w, h)
+        surface.SetDrawColor(clrHeader)
+        surface.DrawRect(0, 0, w, h)
+
+        surface.SetDrawColor(clrHeaderBevel)
+        surface.DrawRect(0, h - 5, w, 5)
+
+        surface.SetDrawColor(clrCrimsonBright)
+        surface.DrawRect(0, 0, 3, h)
+
+        draw.SimpleText(L("monologues.title", "Organism Monologue Workshop"), "ZCity_setiings_category", 14, (h - 5) * 0.36, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(L("monologues.subtitle", "Customize character thoughts per state with live preview & JSON pack sharing"), "ZCity_Tiny", 14, (h - 5) * 0.78, clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+
+        if statusMsg ~= "" and CurTime() < statusExpire then
+            draw.SimpleText(statusMsg, "ZCity_Tiny", w - 14, (h - 5) * 0.78, statusClr, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+        end
+    end
+
+    -- Flat Z-City mode & action toolbar
     local toolbar = vgui.Create("DPanel", root)
     toolbar:Dock(TOP)
-    toolbar:SetTall(ScreenScaleH(24))
-    toolbar:DockMargin(ScreenScale(8), 0, ScreenScale(8), ScreenScaleH(6))
+    toolbar:SetTall(ScreenScaleH(22))
+    toolbar:DockMargin(0, 0, 0, ScreenScaleH(6))
     toolbar.Paint = function() end
 
     local modeDefs = {
@@ -156,15 +342,11 @@ function hg.DrawMonologuesMenu(parentPanel)
     for _, def in ipairs(modeDefs) do
         local mBtn = vgui.Create("DButton", toolbar)
         mBtn:Dock(LEFT)
-        mBtn:SetWide(ScreenScale(68))
+        mBtn:SetWide(ScreenScale(72))
         mBtn:DockMargin(0, 0, 6, 0)
         mBtn:SetText("")
         mBtn.Paint = function(self, w, h)
-            local active = M.GetMode() == def.Id
-            draw.RoundedBox(3, 0, 0, w, h, active and clrAccentSoft or (self:IsHovered() and clrRowHover or clrRow))
-            surface.SetDrawColor(active and clrAccent or clrBorder)
-            surface.DrawOutlinedRect(0, 0, w, h, active and 2 or 1)
-            draw.SimpleText(L(def.LabelKey, def.Id), "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            PaintZFlatButton(self, w, h, L(def.LabelKey, def.Id), M.GetMode() == def.Id, true)
         end
         mBtn.DoClick = function()
             M.SetMode(def.Id)
@@ -172,17 +354,14 @@ function hg.DrawMonologuesMenu(parentPanel)
         end
     end
 
-    local function MakeToolButton(labelKey, onClick)
+    local function MakeToolButton(labelKey, accentMode, onClick)
         local btn = vgui.Create("DButton", toolbar)
         btn:Dock(RIGHT)
-        btn:SetWide(ScreenScale(64))
+        btn:SetWide(ScreenScale(66))
         btn:DockMargin(6, 0, 0, 0)
         btn:SetText("")
         btn.Paint = function(self, w, h)
-            draw.RoundedBox(3, 0, 0, w, h, self:IsHovered() and clrAccent or clrRow)
-            surface.SetDrawColor(clrBorder)
-            surface.DrawOutlinedRect(0, 0, w, h, 1)
-            draw.SimpleText(L(labelKey, labelKey), "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            PaintZFlatButton(self, w, h, L(labelKey, labelKey), false, accentMode)
         end
         btn.DoClick = onClick
 
@@ -190,22 +369,25 @@ function hg.DrawMonologuesMenu(parentPanel)
     end
 
     local RebuildEditor
+    local RebuildSidebar
 
-    MakeToolButton("monologues.btn.export", function()
+    MakeToolButton("monologues.btn.export", false, function()
         local json = M.ExportJSON()
         SetClipboardText(json)
         surface.PlaySound("shitty/tap_depress.wav")
         SetStatus(L("monologues.status.exported", "Copied JSON to clipboard!"), clrOk)
     end)
 
-    MakeToolButton("monologues.btn.import", function()
+    MakeToolButton("monologues.btn.import", false, function()
+        surface.PlaySound("shitty/tap_depress.wav")
         OpenImportDialog(function(count)
             SetStatus(hg.Lang.Format(L("monologues.status.imported", "Imported {1} phrases."), count), clrOk)
+            RebuildSidebar()
             RebuildEditor()
         end)
     end)
 
-    MakeToolButton("monologues.btn.preview", function()
+    MakeToolButton("monologues.btn.preview", true, function()
         local sample = M.PickPhrase(selectedCatId)
 
         if sample == "" then
@@ -222,36 +404,48 @@ function hg.DrawMonologuesMenu(parentPanel)
         SetStatus(L("monologues.status.previewed", "Preview sent to thought HUD."), color_white)
     end)
 
-    -- Body split: left category list + right editor
+    -- Two-column Z-City body
     local body = vgui.Create("DPanel", root)
     body:Dock(FILL)
-    body:DockMargin(ScreenScale(8), 0, ScreenScale(8), ScreenScaleH(8))
     body.Paint = function() end
 
     local sidebar = vgui.Create("DScrollPanel", body)
     sidebar:Dock(LEFT)
-    sidebar:SetWide(ScreenScale(116))
+    sidebar:SetWide(ScreenScale(122))
     sidebar:DockMargin(0, 0, ScreenScale(8), 0)
+    StyleZScrollBar(sidebar)
 
     local editor = vgui.Create("DPanel", body)
     editor:Dock(FILL)
     editor.Paint = function(self, w, h)
-        draw.RoundedBox(3, 0, 0, w, h, Color(28, 28, 35, 200))
-        surface.SetDrawColor(clrBorder)
+        surface.SetDrawColor(clrEditorBase)
+        surface.DrawRect(0, 0, w, h)
+
+        surface.SetDrawColor(clrEditorWash)
+        surface.SetMaterial(matGradD)
+        surface.DrawTexturedRect(0, 0, w, h)
+
+        surface.SetDrawColor(clrEditorBottom)
+        surface.DrawRect(0, h - 3, w, 3)
+
+        surface.SetDrawColor(clrEditorBorder)
         surface.DrawOutlinedRect(0, 0, w, h, 1)
     end
 
-    local function RebuildSidebar()
+    RebuildSidebar = function()
         sidebar:Clear()
 
         for _, grp in ipairs(M.Groups) do
             local grpLbl = vgui.Create("DPanel", sidebar)
             grpLbl:Dock(TOP)
-            grpLbl:SetTall(ScreenScaleH(16))
-            grpLbl:DockMargin(0, ScreenScaleH(4), 0, 2)
+            grpLbl:SetTall(ScreenScaleH(17))
+            grpLbl:DockMargin(0, ScreenScaleH(4), 6, 2)
             grpLbl.Paint = function(self, w, h)
-                draw.RoundedBox(2, 0, 0, w, h, Color(55, 42, 34, 165))
-                draw.SimpleText(L(grp.TitleKey, grp.Id), "ZCity_Tiny", 8, h * 0.5, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                surface.SetDrawColor(60, 60, 60, 165)
+                surface.DrawRect(0, 0, w, h)
+                surface.SetDrawColor(clrHeaderBevel)
+                surface.DrawRect(0, h - 4, w, 4)
+                draw.SimpleText(L(grp.TitleKey, grp.Id), "ZCity_Tiny", 8, (h - 4) * 0.5, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             end
 
             for _, cat in ipairs(M.Categories) do
@@ -260,18 +454,36 @@ function hg.DrawMonologuesMenu(parentPanel)
                 local btn = vgui.Create("DButton", sidebar)
                 btn:Dock(TOP)
                 btn:SetTall(ScreenScaleH(19))
-                btn:DockMargin(0, 0, 4, 2)
+                btn:DockMargin(0, 0, 6, 2)
                 btn:SetText("")
                 btn.Paint = function(self, w, h)
                     local active = selectedCatId == cat.Id
+                    local hovered = self:IsHovered()
+                    self._hoverLerp = LerpFT(0.22, self._hoverLerp or 0, (active or hovered) and 1 or 0)
+                    local t = self._hoverLerp
                     local customCount = #M.GetCustomList(cat.Id)
-                    draw.RoundedBox(2, 0, 0, w, h, active and clrAccentSoft or (self:IsHovered() and clrRowHover or clrRow))
-                    surface.SetDrawColor(active and clrAccent or clrBorder)
-                    surface.DrawOutlinedRect(0, 0, w, h, 1)
-                    draw.SimpleText(L(cat.TitleKey, cat.Id), "ZCity_Tiny", 8, h * 0.5, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+
+                    surface.SetDrawColor(38, 38, 38, 175)
+                    surface.DrawRect(0, 0, w, h)
+
+                    if t > 0.01 then
+                        surface.SetDrawColor(155, 0, 0, active and math.floor(150 * t) or math.floor(95 * t))
+                        surface.SetMaterial(matGradL)
+                        surface.DrawTexturedRect(0, 0, w, h)
+                    end
+
+                    surface.SetDrawColor(24, 24, 24, 215)
+                    surface.DrawRect(0, h - 2, w, 2)
+
+                    if active then
+                        surface.SetDrawColor(clrCrimsonBright)
+                        surface.DrawRect(0, 0, 3, h)
+                    end
+
+                    draw.SimpleText(L(cat.TitleKey, cat.Id), "ZCity_Tiny", active and 10 or 8, (h - 2) * 0.5, (active or hovered) and color_white or clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
                     if customCount > 0 then
-                        draw.SimpleText("[" .. tostring(customCount) .. "]", "ZCity_Tiny", w - 8, h * 0.5, clrOk, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+                        draw.SimpleText("[" .. tostring(customCount) .. "]", "ZCity_Tiny", w - 8, (h - 2) * 0.5, active and color_white or clrOk, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
                     end
                 end
                 btn.DoClick = function()
@@ -295,42 +507,54 @@ function hg.DrawMonologuesMenu(parentPanel)
         local topInfo = vgui.Create("DPanel", editor)
         topInfo:Dock(TOP)
         topInfo:SetTall(ScreenScaleH(30))
-        topInfo:DockMargin(10, 8, 10, 4)
+        topInfo:DockMargin(12, 10, 12, 6)
         topInfo.Paint = function(self, w, h)
-            draw.SimpleText(L(cat.TitleKey, cat.Id), "ZCity_setiings_fine", 0, h * 0.34, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-            draw.SimpleText(L(cat.DescKey, ""), "ZCity_Tiny", 0, h * 0.78, clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            surface.SetDrawColor(43, 43, 43, 175)
+            surface.DrawRect(0, 0, w, h)
+            surface.SetDrawColor(clrRowBevel)
+            surface.DrawRect(0, h - 3, w, 3)
+            surface.SetDrawColor(clrCrimsonBright)
+            surface.DrawRect(0, 0, 3, h)
+
+            draw.SimpleText(L(cat.TitleKey, cat.Id), "ZCity_setiings_fine", 12, (h - 3) * 0.34, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(L(cat.DescKey, ""), "ZCity_Tiny", 12, (h - 3) * 0.78, clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         end
 
         local clearBtn = vgui.Create("DButton", topInfo)
         clearBtn:Dock(RIGHT)
-        clearBtn:SetWide(ScreenScale(62))
-        clearBtn:DockMargin(0, 4, 0, 10)
+        clearBtn:SetWide(ScreenScale(64))
+        clearBtn:DockMargin(0, 5, 6, 8)
         clearBtn:SetText("")
         clearBtn.Paint = function(self, w, h)
-            draw.RoundedBox(3, 0, 0, w, h, self:IsHovered() and clrDanger or clrRow)
-            surface.SetDrawColor(clrBorder)
-            surface.DrawOutlinedRect(0, 0, w, h, 1)
-            draw.SimpleText(L("monologues.btn.clear_cat", "Clear"), "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            PaintZFlatButton(self, w, h, L("monologues.btn.clear_cat", "Clear"), false, true)
         end
         clearBtn.DoClick = function()
             M.ClearCategory(selectedCatId)
             surface.PlaySound("shitty/tap_release.wav")
             SetStatus(L("monologues.status.cleared", "Category cleared."), clrSubText)
+            RebuildSidebar()
             RebuildEditor()
         end
 
-        -- Add bar docked bottom
+        -- Add input bar docked at bottom
         local addBar = vgui.Create("DPanel", editor)
         addBar:Dock(BOTTOM)
         addBar:SetTall(ScreenScaleH(24))
-        addBar:DockMargin(10, 4, 10, 8)
+        addBar:DockMargin(12, 6, 12, 12)
         addBar.Paint = function() end
 
+        local inputPlaceholder = L("monologues.input_placeholder", "Type a custom phrase and press Enter...")
         local inputEntry = vgui.Create("DTextEntry", addBar)
         inputEntry:Dock(FILL)
         inputEntry:DockMargin(0, 0, 6, 0)
         inputEntry:SetFont("ZCity_Tiny")
-        inputEntry:SetPlaceholderText(L("monologues.input_placeholder", "Type a custom phrase and press Enter..."))
+        inputEntry:SetTextColor(color_white)
+        inputEntry:SetCursorColor(color_white)
+        inputEntry:SetHighlightColor(clrSelBg)
+        inputEntry:SetDrawBackground(false)
+        inputEntry.Paint = function(self, w, h)
+            PaintZTextEntry(self, w, h, inputPlaceholder, false)
+        end
 
         local function SubmitPhrase()
             local ok, res = M.AddCustomPhrase(selectedCatId, inputEntry:GetValue())
@@ -339,6 +563,7 @@ function hg.DrawMonologuesMenu(parentPanel)
                 inputEntry:SetValue("")
                 surface.PlaySound("shitty/tap_depress.wav")
                 SetStatus(L("monologues.status.added", "Phrase added."), clrOk)
+                RebuildSidebar()
                 RebuildEditor()
             else
                 SetStatus(L(res, "Could not add phrase."), clrDanger)
@@ -351,31 +576,29 @@ function hg.DrawMonologuesMenu(parentPanel)
 
         local addBtn = vgui.Create("DButton", addBar)
         addBtn:Dock(RIGHT)
-        addBtn:SetWide(ScreenScale(54))
+        addBtn:SetWide(ScreenScale(58))
         addBtn:SetText("")
         addBtn.Paint = function(self, w, h)
-            draw.RoundedBox(3, 0, 0, w, h, self:IsHovered() and clrAccent or clrAccentSoft)
-            surface.SetDrawColor(clrAccent)
-            surface.DrawOutlinedRect(0, 0, w, h, 1)
-            draw.SimpleText(L("monologues.btn.add", "Add"), "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            PaintZFlatButton(self, w, h, L("monologues.btn.add", "Add"), true, true)
         end
         addBtn.DoClick = SubmitPhrase
 
-        -- Official examples strip at bottom above addBar
+        -- Official localized examples inset panel
         local exBox = vgui.Create("DPanel", editor)
         exBox:Dock(BOTTOM)
-        exBox:SetTall(ScreenScaleH(62))
-        exBox:DockMargin(10, 4, 10, 2)
+        exBox:SetTall(ScreenScaleH(64))
+        exBox:DockMargin(12, 6, 12, 0)
         exBox.Paint = function(self, w, h)
-            draw.RoundedBox(2, 0, 0, w, h, Color(22, 22, 28, 190))
-            surface.SetDrawColor(clrBorder)
+            surface.SetDrawColor(clrInset)
+            surface.DrawRect(0, 0, w, h)
+            surface.SetDrawColor(clrInsetBorder)
             surface.DrawOutlinedRect(0, 0, w, h, 1)
         end
 
         local exTitle = vgui.Create("DLabel", exBox)
         exTitle:Dock(TOP)
         exTitle:SetTall(ScreenScaleH(13))
-        exTitle:DockMargin(8, 3, 8, 1)
+        exTitle:DockMargin(8, 4, 8, 2)
         exTitle:SetFont("ZCity_Tiny")
         exTitle:SetTextColor(clrSubText)
         exTitle:SetText(L("monologues.official_examples", "Official examples (click to copy into input):"))
@@ -383,6 +606,7 @@ function hg.DrawMonologuesMenu(parentPanel)
         local exScroll = vgui.Create("DScrollPanel", exBox)
         exScroll:Dock(FILL)
         exScroll:DockMargin(6, 0, 6, 4)
+        StyleZScrollBar(exScroll)
 
         local examples = M.GetOfficialExamples(selectedCatId)
         local showCount = math.min(#examples, 8)
@@ -392,16 +616,19 @@ function hg.DrawMonologuesMenu(parentPanel)
             local exBtn = vgui.Create("DButton", exScroll)
             exBtn:Dock(TOP)
             exBtn:SetTall(ScreenScaleH(13))
-            exBtn:DockMargin(0, 0, 4, 1)
+            exBtn:DockMargin(0, 0, 6, 1)
             exBtn:SetText("")
             exBtn.Paint = function(self, w, h)
                 if self:IsHovered() then
-                    draw.RoundedBox(2, 0, 0, w, h, Color(55, 55, 68, 180))
+                    surface.SetDrawColor(155, 0, 0, 75)
+                    surface.SetMaterial(matGradL)
+                    surface.DrawTexturedRect(0, 0, w, h)
                 end
 
-                draw.SimpleText("• " .. line, "ZCity_Tiny", 4, h * 0.5, clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                draw.SimpleText("• " .. line, "ZCity_Tiny", 4, h * 0.5, self:IsHovered() and color_white or clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             end
             exBtn.DoClick = function()
+                surface.PlaySound("shitty/tap-resonant.wav")
                 inputEntry:SetValue(line)
                 inputEntry:RequestFocus()
             end
@@ -410,7 +637,8 @@ function hg.DrawMonologuesMenu(parentPanel)
         -- Custom phrases list
         local listScroll = vgui.Create("DScrollPanel", editor)
         listScroll:Dock(FILL)
-        listScroll:DockMargin(10, 2, 10, 2)
+        listScroll:DockMargin(12, 2, 12, 2)
+        StyleZScrollBar(listScroll)
 
         local customList = M.GetCustomList(selectedCatId)
 
@@ -418,7 +646,7 @@ function hg.DrawMonologuesMenu(parentPanel)
             local emptyLbl = vgui.Create("DLabel", listScroll)
             emptyLbl:Dock(TOP)
             emptyLbl:SetTall(ScreenScaleH(26))
-            emptyLbl:DockMargin(4, 6, 4, 4)
+            emptyLbl:DockMargin(6, 8, 6, 4)
             emptyLbl:SetFont("ZCity_Tiny")
             emptyLbl:SetTextColor(clrSubText)
             emptyLbl:SetText(L("monologues.empty_list", "No custom phrases in this category yet. Official phrases are used."))
@@ -426,27 +654,30 @@ function hg.DrawMonologuesMenu(parentPanel)
             for idx, phrase in ipairs(customList) do
                 local card = vgui.Create("DPanel", listScroll)
                 card:Dock(TOP)
-                card:SetTall(ScreenScaleH(19))
-                card:DockMargin(0, 0, 4, 3)
+                card:SetTall(ScreenScaleH(20))
+                card:DockMargin(0, 0, 6, 3)
                 card.Paint = function(self, w, h)
-                    draw.RoundedBox(2, 0, 0, w, h, clrRow)
-                    surface.SetDrawColor(clrBorder)
-                    surface.DrawOutlinedRect(0, 0, w, h, 1)
-                    draw.SimpleText(phrase, "ZCity_Tiny", 10, h * 0.5, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                    surface.SetDrawColor(clrRow)
+                    surface.DrawRect(0, 0, w, h)
+                    surface.SetDrawColor(clrRowBevel)
+                    surface.DrawRect(0, h - 3, w, 3)
+                    draw.SimpleText(phrase, "ZCity_Tiny", 10, (h - 3) * 0.5, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
                 end
 
                 local delBtn = vgui.Create("DButton", card)
                 delBtn:Dock(RIGHT)
                 delBtn:SetWide(ScreenScale(18))
-                delBtn:DockMargin(4, 3, 4, 3)
+                delBtn:DockMargin(4, 3, 4, 6)
                 delBtn:SetText("")
                 delBtn.Paint = function(self, w, h)
-                    draw.RoundedBox(2, 0, 0, w, h, self:IsHovered() and clrDanger or Color(60, 42, 42, 200))
+                    surface.SetDrawColor(self:IsHovered() and clrCrimson or Color(58, 32, 32, 220))
+                    surface.DrawRect(0, 0, w, h)
                     draw.SimpleText("×", "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
                 end
                 delBtn.DoClick = function()
                     M.RemoveCustomPhrase(selectedCatId, idx)
                     surface.PlaySound("shitty/tap_release.wav")
+                    RebuildSidebar()
                     RebuildEditor()
                 end
             end
@@ -459,18 +690,25 @@ end
 
 concommand.Add("hg_monologues_menu", function()
     local frame = vgui.Create("ZFrame")
-    frame:SetSize(math.min(ScrW() * 0.78, 1020), math.min(ScrH() * 0.78, 700))
+    frame:SetSize(math.min(ScrW() * 0.78, 1040), math.min(ScrH() * 0.8, 720))
     frame:Center()
     frame:SetTitle("")
+    frame:SetColorBG(clrBgBase)
+    frame:SetColorBR(Color(155, 0, 0, 220))
     frame:MakePopup()
 
     local closeBtn = vgui.Create("DButton", frame)
-    closeBtn:SetSize(28, 24)
+    closeBtn:SetSize(28, 22)
     closeBtn:SetPos(frame:GetWide() - 36, 8)
-    closeBtn:SetText("X")
+    closeBtn:SetZPos(10)
+    closeBtn:SetText("")
+    closeBtn.Paint = function(self, w, h)
+        PaintZFlatButton(self, w, h, "×", false, true)
+    end
     closeBtn.DoClick = function()
+        surface.PlaySound("shitty/tap_release.wav")
         frame:Close()
     end
 
-    hg.DrawMonologuesMenu(frame)
+    hg.DrawMonologuesMenu(frame, true)
 end)
