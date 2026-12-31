@@ -10,64 +10,71 @@ local Selects = {
     {Id = "bilibili", TitleKey = "menu.bilibili", Title = "Bilibili", Func = function(luaMenu) luaMenu:Close() gui.OpenURL(BILIBILI_URL)  end},
     {Id = "traitor_role", TitleKey = "menu.traitor_role", Title = "Traitor Role",
     GamemodeOnly = true,
+    NoPanel = true,
     CreatedFunc = function(self, parent, luaMenu)
-        local btn = vgui.Create( "DLabel", self )
-        btn:SetText( "SOE" )
-        btn:SetMouseInputEnabled( true )
-        btn:SizeToContents()
-        btn:SetFont( "ZCity_Small" )
-        btn:SetTall( ScreenScale( 15 ) )
-        btn:Dock(BOTTOM)
-        btn:DockMargin(ScreenScale(20),ScreenScale(10),0,0)
-        btn:SetTextColor(Color(255,255,255))
-        btn:InvalidateParent()
-        btn.RColor = Color(225, 225, 225, 0)
-        btn.WColor = Color(225, 225, 225, 255)
-        btn.x = btn:GetX()
+        local soeBtn = vgui.Create("DLabel", self)
+        soeBtn:SetFont("ZCity_Small")
+        soeBtn:SetText("SOE")
+        soeBtn:SetContentAlignment(4)
+        soeBtn:SizeToContents()
+        soeBtn:SetTall(ScreenScale(14))
+        soeBtn:SetMouseInputEnabled(false)
+        soeBtn:SetTextColor(Color(225, 225, 225, 0))
+        soeBtn.RColor = Color(225, 225, 225, 0)
+        soeBtn.WColor = Color(225, 225, 225, 255)
 
-        function btn:DoClick()
+        function soeBtn:DoClick()
             luaMenu:Close()
             hg.SelectPlayerRole(nil, "soe")
         end
-    
-        local selfa = self
-        function btn:Think()
-            self.HoverLerp = selfa.HoverLerp
-            self.HoverLerp2 = LerpFT(0.2, self.HoverLerp2 or 0, self:IsHovered() and 1 or 0)
-                
-            self:SetTextColor(self.RColor:Lerp(self.WColor:Lerp(red_select, self.HoverLerp2), self.HoverLerp))
-            self:SetX(self.x + ScreenScaleH(40) + self.HoverLerp * ScreenScaleH(50))
-        end
 
-        local btn = vgui.Create( "DLabel", btn )
-        btn:SetText( "STD" )
-        btn:SetMouseInputEnabled( true )
-        btn:SizeToContents()
-        btn:SetFont( "ZCity_Small" )
-        btn:SetTall( ScreenScale( 15 ) )
-        btn:Dock(BOTTOM)
-        btn:DockMargin(0,ScreenScale(2),0,0)
-        btn:SetTextColor(Color(255,255,255))
-        btn:InvalidateParent()
-        btn.RColor = Color(225, 225, 225, 0)
-        btn.WColor = Color(225, 225, 225, 255)
-        btn.x = btn:GetX()
+        local stdBtn = vgui.Create("DLabel", self)
+        stdBtn:SetFont("ZCity_Small")
+        stdBtn:SetText("STD")
+        stdBtn:SetContentAlignment(4)
+        stdBtn:SizeToContents()
+        stdBtn:SetTall(ScreenScale(14))
+        stdBtn:SetMouseInputEnabled(false)
+        stdBtn:SetTextColor(Color(225, 225, 225, 0))
+        stdBtn.RColor = Color(225, 225, 225, 0)
+        stdBtn.WColor = Color(225, 225, 225, 255)
 
-        function btn:DoClick()
+        function stdBtn:DoClick()
             luaMenu:Close()
             hg.SelectPlayerRole(nil, "standard")
         end
-    
-        function btn:Think()
-            self.HoverLerp = selfa.HoverLerp
-            self.HoverLerp2 = LerpFT(0.2, self.HoverLerp2 or 0, self:IsHovered() and 1 or 0)
-    
-            self:SetTextColor(self.RColor:Lerp(self.WColor:Lerp(red_select, self.HoverLerp2), self.HoverLerp))
-            self:SetX(self.x + ScreenScaleH(35))
+
+        self.SubButtons = {soeBtn, stdBtn}
+
+        self.UpdateSubButtons = function(host)
+            local v = host.HoverLerp or 0
+            local active = v > 0.05
+
+            surface.SetFont("ZCity_Small")
+            local textW = surface.GetTextSize(host:GetText() or "")
+
+            soeBtn:SetMouseInputEnabled(active)
+            soeBtn:SizeToContents()
+            soeBtn:SetTall(host:GetTall())
+            soeBtn.HoverLerp2 = LerpFT(0.2, soeBtn.HoverLerp2 or 0, (active and soeBtn:IsHovered()) and 1 or 0)
+            soeBtn:SetTextColor(soeBtn.RColor:Lerp(soeBtn.WColor:Lerp(red_select, soeBtn.HoverLerp2), v))
+
+            local soeX = textW + ScreenScale(10) + v * ScreenScale(12)
+            soeBtn:SetPos(soeX, 0)
+
+            stdBtn:SetMouseInputEnabled(active)
+            stdBtn:SizeToContents()
+            stdBtn:SetTall(host:GetTall())
+            stdBtn.HoverLerp2 = LerpFT(0.2, stdBtn.HoverLerp2 or 0, (active and stdBtn:IsHovered()) and 1 or 0)
+            stdBtn:SetTextColor(stdBtn.RColor:Lerp(stdBtn.WColor:Lerp(red_select, stdBtn.HoverLerp2), v))
+
+            local stdX = soeX + soeBtn:GetWide() + ScreenScale(10)
+            stdBtn:SetPos(stdX, 0)
+
+            host._expandedWidth = stdX + stdBtn:GetWide() + ScreenScale(8)
         end
     end,
     Func = function(luaMenu)
-        
     end,
     },
     {Id = "achievements", TitleKey = "menu.achievements", Title = "Achievements", Func = function(luaMenu,pp) 
@@ -153,7 +160,7 @@ function PANEL:Init()
     self.lDock = vgui.Create("DPanel", self)
     local lDock = self.lDock
     lDock:Dock(LEFT)
-    lDock:SetSize(ScrW() / 4, ScrH())
+    lDock:SetSize(ScreenScale(190), ScrH())
     lDock:DockMargin(ScreenScale(0), ScreenScaleH(90), ScreenScale(10), ScreenScaleH(90))
     lDock.Paint = function(this, w, h)
     end
@@ -264,6 +271,7 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
     self.Buttons[id] = vgui.Create( "DLabel", pParent )
     local btn = self.Buttons[id]
     btn:SetText( titleKey and hg.L(titleKey) or strTitle )
+    btn:SetContentAlignment(4)
     btn:SetMouseInputEnabled( true )
     btn:SizeToContents()
     btn:SetFont( "ZCity_Small" )
@@ -276,6 +284,8 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
     if tbl.CreatedFunc then tbl.CreatedFunc(btn, self, luaMenu) end
     btn.RColor = Color(225,225,225)
     function btn:DoClick()
+        if tbl.NoPanel then return end
+
         if curent_panel == itemId then
 			for i = 1, 3 do
 				surface.PlaySound("shitty/tap_release.wav")
@@ -313,7 +323,30 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
     end
 
     function btn:Think()
-        self.HoverLerp = LerpFT(0.2, self.HoverLerp or 0, (self:IsHovered() or (IsValid(self:GetChild(0)) and self:GetChild(0):IsHovered()) or (IsValid(self:GetChild(0)) and IsValid(self:GetChild(0):GetChild(0)) and self:GetChild(0):GetChild(0):IsHovered())) and 1 or 0)
+        surface.SetFont("ZCity_Small")
+        local curTextW = surface.GetTextSize(self:GetText() or "")
+        local isRowHovered = false
+
+        if self.SubButtons then
+            local childHovered = false
+            for _, sub in ipairs(self.SubButtons) do
+                if IsValid(sub) and sub:IsHovered() then
+                    childHovered = true
+                    break
+                end
+            end
+
+            local cx, _ = self:CursorPos()
+            if (self.HoverLerp or 0) <= 0.05 then
+                isRowHovered = self:IsHovered() and cx >= 0 and cx <= curTextW + ScreenScale(4)
+            else
+                isRowHovered = (self:IsHovered() and cx >= 0 and cx <= (self._expandedWidth or curTextW)) or childHovered
+            end
+        else
+            isRowHovered = self:IsHovered()
+        end
+
+        self.HoverLerp = LerpFT(0.2, self.HoverLerp or 0, isRowHovered and 1 or 0)
 
         local v = self.HoverLerp
         self:SetTextColor(self.RColor:Lerp(red_select, v))
@@ -323,7 +356,7 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
         local lenFn = string.utf8len
         local subFn = string.utf8sub
         local isActive = (curent_panel == itemId)
-        local targetText = (self:IsHovered() or isActive) and upperFn(displayTitle) or displayTitle
+        local targetText = (isRowHovered or isActive) and upperFn(displayTitle) or displayTitle
         local crw = self:GetText()
 
         if (crw ~= targetText) or isActive or (self._lastDisplayTitle ~= displayTitle) then
@@ -354,6 +387,12 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
         end
 
         self:SizeToContents()
+        self:SetTall(ScreenScale(14))
+
+        if self.UpdateSubButtons then
+            self:UpdateSubButtons()
+            self:SetWide(math.max(self:GetWide(), self._expandedWidth or 0))
+        end
     end
 end
 
