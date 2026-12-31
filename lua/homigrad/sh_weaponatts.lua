@@ -1,3 +1,4 @@
+local prevAttachments = istable(hg.attachments) and hg.attachments or nil
 hg.attachments = {}
 hg.attachments.sight = {
 	["empty"] = {"sight", "", Angle(0, 0, 0), {}},
@@ -1373,7 +1374,19 @@ hg.attachments.agsmag = {
 	}
 }
 
-hg.validattachments = {}
+if prevAttachments then
+	for slot, entries in pairs(prevAttachments) do
+		hg.attachments[slot] = hg.attachments[slot] or {}
+
+		if istable(entries) then
+			for k, v in pairs(entries) do
+				hg.attachments[slot][k] = v
+			end
+		end
+	end
+end
+
+hg.validattachments = hg.validattachments or {}
 for placement, tbl in pairs(hg.attachments) do
 	for att, attTbl in pairs(tbl) do
 		if attTbl.valid then
@@ -1498,18 +1511,51 @@ local attCategoryNames = {
 	["mount"] = "Mounts",
 	["grip"] = "Grips"
 }
-hg.attachmentslaunguage = attNames
-hg.attachmentsIcons = attachmentsIcons
+hg.attachmentslaunguage = hg.attachmentslaunguage or {}
+for k, v in pairs(attNames) do
+	if hg.attachmentslaunguage[k] == nil then
+		hg.attachmentslaunguage[k] = v
+	end
+end
+
+hg.attachmentsIcons = hg.attachmentsIcons or {}
+for k, v in pairs(attachmentsIcons) do
+	if hg.attachmentsIcons[k] == nil then
+		hg.attachmentsIcons[k] = v
+	end
+end
+
 local function initAttachments()
 	for possibleAtt, attachments in pairs(hg.attachments) do
+		if not istable(attachments) then continue end
+
 		for attachment, attData in pairs(attachments) do
-			if CLIENT then language.Add(attachment, attNames[attachment] or attachment) end
+			local displayName = hg.attachmentslaunguage[attachment] or attNames[attachment] or attachment
+			local isBuiltin = attNames[attachment] ~= nil
+
+			if CLIENT then
+				language.Add(attachment, displayName)
+			end
+
+			if not isBuiltin and scripted_ents.GetStored("ent_att_" .. attachment) then
+				continue
+			end
+
+			local isSpawnable
+			if attData.Spawnable ~= nil then
+				isSpawnable = attData.Spawnable
+			elseif isBuiltin then
+				isSpawnable = not (string.find(attachment, "0") or string.find(attachment, "empty") or string.find(attachment, "mount"))
+			else
+				isSpawnable = not (attData[2] == "" or attachment == "empty" or string.StartWith(attachment, "mount") or (not hg.attachmentslaunguage[attachment] and string.EndsWith(attachment, "0")))
+			end
+
 			local att = {}
 			att.Base = "attachment_base"
-			att.PrintName = CLIENT and language.GetPhrase(attachment) or attachment
+			att.PrintName = CLIENT and language.GetPhrase(attachment) or displayName
 			att.name = attachment
-			att.Category = "ZCity Attachments " .. (attCategoryNames[possibleAtt] or "")
-			att.Spawnable = not (string.find(attachment, "0") or string.find(attachment, "empty") or string.find(attachment, "mount"))
+			att.Category = attData.Category or ("ZCity Attachments " .. (attCategoryNames[possibleAtt] or ""))
+			att.Spawnable = isSpawnable
 			att.Model = attData[2]
 			att.WorldModel = attData[2]
 			att.SubMats = attData[4]
@@ -1517,7 +1563,7 @@ local function initAttachments()
 			att.PhysModel = attData.PhysModel or nil
 			att.PhysPos = attData.PhysPos or nil
 			att.PhysAng = attData.PhysAng or nil
-			att.IconOverride = attachmentsIcons[attachment]
+			att.IconOverride = hg.attachmentsIcons[attachment] or attachmentsIcons[attachment]
 			scripted_ents.Register(att, "ent_att_" .. attachment)
 		end
 	end
@@ -1572,4 +1618,5 @@ function hg.IsValidAtt(att)
 end
 
 initAttachments()
-hook.Add("Initialize", "init-atts", initAttachments)
+hook.Remove("Initialize", "init-atts")
+hook.Add("Initialize", "!00_init_atts", initAttachments)

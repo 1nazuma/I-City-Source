@@ -10,7 +10,8 @@ function hg.GetMainSkin()
 end
 --//
 
-hook.Add("ForceDermaSkin", "ZCity", function()
+hook.Remove("ForceDermaSkin", "ZCity")
+hook.Add("ForceDermaSkin", "!AA_ZCity", function()
 	return "ZCity" --; This will paint all Derma objects to new skin
 end)
 
@@ -116,6 +117,12 @@ local gradientLeft = surface.GetTextureID("vgui/gradient-l")
 -- local gradientRadial = Material("helix/gui/radial-gradient.png")
 local defaultBackgroundColor = Color(30, 30, 30, 200)
 
+local function DrawSkinBlur(panel, amount, passes, alpha)
+	if hg and hg.DrawBlur then
+		hg.DrawBlur(panel, amount, passes, alpha)
+	end
+end
+
 local function DrawZCityMenuStrip(x, y, width, height, color)
 	surface.SetDrawColor(0, 0, 0, 200)
 	surface.DrawRect(x, y, width, height)
@@ -179,7 +186,7 @@ local function RegisterZCitySkin()
 
 function SKIN:PaintFrame(panel)
 	if (not panel.bNoBackgroundBlur) then
-		hg.DrawBlur(panel, 10)
+		DrawSkinBlur(panel, 10)
 	end
 
 	surface.SetDrawColor(30, 30, 30, 150)
@@ -200,7 +207,7 @@ end
 
 function SKIN:PaintBaseFrame(panel, width, height)
 	if (not panel.bNoBackgroundBlur) then
-		hg.DrawBlur(panel, 10)
+		DrawSkinBlur(panel, 10)
 	end
 
 	surface.SetDrawColor(30, 30, 30, 150)
@@ -221,7 +228,7 @@ end
 function SKIN:PaintPanel(panel)
 	if(panel.m_bBackground)then
 		if(not panel.NoBlur)then
-			hg.DrawBlur(panel, 2, 0.2, 200)
+			DrawSkinBlur(panel, 2, 0.2, 200)
 		end
 		
 		local width, height = panel:GetSize()
@@ -250,7 +257,7 @@ function SKIN:PaintMenuBackground(panel, width, height, alphaFraction)
 	surface.SetTexture(gradient)
 	surface.DrawTexturedRect(0, 0, width, height)
 
-	hg.DrawBlur(panel, alphaFraction * 15, nil, 200)
+	DrawSkinBlur(panel, alphaFraction * 15, nil, 200)
 end
 
 function SKIN:PaintPlaceholderPanel(panel, width, height, barWidth, padding)
@@ -391,14 +398,14 @@ function SKIN:PaintTextEntry( panel, w, h )
 end
 
 function SKIN:PaintEntityInfoBackground(panel, width, height)
-	hg.DrawBlur(panel, 1)
+	DrawSkinBlur(panel, 1)
 
 	surface.SetDrawColor(self.Colours.DarkerBackground)
 	surface.DrawRect(0, 0, width, height)
 end
 
 function SKIN:PaintTooltipBackground(panel, width, height)
-	hg.DrawBlur(panel, 1)
+	DrawSkinBlur(panel, 1)
 
 	surface.SetDrawColor(self.Colours.DarkerBackground)
 	surface.DrawRect(0, 0, width, height)
@@ -528,7 +535,7 @@ function SKIN:PaintPropertySheet( panel, width, height )
 
 	--self.tex.Tab_Control( 0, Offset, w, h-Offset )
 
-	hg.DrawBlur(panel)
+	DrawSkinBlur(panel)
 
 	surface.SetDrawColor(30, 30, 30, 150)
 	surface.DrawRect(0, 0, width, height)
@@ -556,7 +563,7 @@ function SKIN:PaintActiveTab( panel, w, h )
 end
 
 function SKIN:PaintMenu(panel, width, height)
-	hg.DrawBlur(panel)
+	DrawSkinBlur(panel)
 
 	surface.SetDrawColor(30, 30, 30, 150)
 	surface.DrawRect(0, 0, width, height)
@@ -610,7 +617,7 @@ function SKIN:PaintChatboxTabs(panel, width, height, alpha)
 end
 
 function SKIN:PaintChatboxBackground(panel, width, height)
-	hg.DrawBlur(panel, 10)
+	DrawSkinBlur(panel, 10)
 
 	if (panel:GetActive()) then
 		surface.SetDrawColor(ColorAlpha(hg.VGUI.MainColor, 120))
@@ -723,8 +730,11 @@ end
 	derma.RefreshSkins()
 end
 
-if derma.SkinList and derma.SkinList.Default then
-	RegisterZCitySkin()
-end
+RegisterZCitySkin()
 
+hook.Add("OnGamemodeLoaded", "!AA_ZCity_DermaSkin", RegisterZCitySkin)
+hook.Add("SpawnMenuCreated", "!AA_ZCity_DermaSkin", function()
+	RegisterZCitySkin()
+end)
 hook.Add("Initialize", "!AA_ZCity_DermaSkin", RegisterZCitySkin)
+hook.Add("InitPostEntity", "!AA_ZCity_DermaSkin", RegisterZCitySkin)

@@ -322,6 +322,48 @@ if CLIENT then
 
         hg.Lang.AmmoNameMap = hg.Lang.AmmoNameMap or {}
 
+        local spawnableEnts = list.GetForEdit and list.GetForEdit("SpawnableEntities") or nil
+        local catIcons = list.Get and list.Get("ContentCategoryIcons") or nil
+
+        local function SyncCategoryIcon(origCat, locCat)
+            if not isstring(origCat) or not isstring(locCat) or origCat == locCat then return end
+
+            local icon = catIcons and catIcons[origCat]
+
+            if isstring(icon) and icon ~= "" then
+                list.Set("ContentCategoryIcons", locCat, icon)
+            end
+        end
+
+        local function SyncSpawnableEnt(entClass, sentTbl, locName)
+            if not sentTbl then return end
+
+            sentTbl._hgOrigCategory = sentTbl._hgOrigCategory or sentTbl.Category
+            local origCat = sentTbl._hgOrigCategory
+            local locCat = (isstring(origCat) and hg.Lang.Exists("wepcat." .. origCat)) and hg.Lang.Get("wepcat." .. origCat) or nil
+
+            if locName then
+                sentTbl.PrintName = locName
+            end
+
+            if locCat then
+                sentTbl.Category = locCat
+                SyncCategoryIcon(origCat, locCat)
+            end
+
+            local listEntry = spawnableEnts and spawnableEnts[entClass]
+
+            if istable(listEntry) then
+                if locName then
+                    listEntry.PrintName = locName
+                end
+
+                if locCat then
+                    listEntry.Category = locCat
+                end
+            end
+        end
+
         -- Sync registered SWEPs
         if weapons and weapons.GetList then
             for _, wep in ipairs(weapons.GetList()) do
@@ -340,6 +382,7 @@ if CLIENT then
 
                 if stored._hgOrigCategory and hg.Lang.Exists("wepcat." .. stored._hgOrigCategory) then
                     stored.Category = hg.Lang.Get("wepcat." .. stored._hgOrigCategory)
+                    SyncCategoryIcon(stored._hgOrigCategory, stored.Category)
                 end
             end
         end
@@ -375,26 +418,13 @@ if CLIENT then
                     end
 
                     local sent = scripted_ents.GetStored("ent_att_" .. attKey)
-
-                    if sent and sent.t then
-                        sent.t._hgOrigCategory = sent.t._hgOrigCategory or sent.t.Category
-
-                        if loc then
-                            sent.t.PrintName = loc
-                        end
-
-                        if sent.t._hgOrigCategory and hg.Lang.Exists("wepcat." .. sent.t._hgOrigCategory) then
-                            sent.t.Category = hg.Lang.Get("wepcat." .. sent.t._hgOrigCategory)
-                        end
-                    end
+                    SyncSpawnableEnt("ent_att_" .. attKey, sent and sent.t, loc)
                 end
             end
         end
 
         -- Sync Armors
         if hg.armor and scripted_ents and scripted_ents.GetStored then
-            local armorCatLoc = hg.Lang.Exists("wepcat.ZCity Armor") and hg.Lang.Get("wepcat.ZCity Armor") or nil
-
             for _, armorList in pairs(hg.armor) do
                 if not istable(armorList) then continue end
 
@@ -406,24 +436,13 @@ if CLIENT then
                     end
 
                     local sent = scripted_ents.GetStored("ent_armor_" .. armorKey)
-
-                    if sent and sent.t then
-                        if loc then
-                            sent.t.PrintName = loc
-                        end
-
-                        if armorCatLoc then
-                            sent.t.Category = armorCatLoc
-                        end
-                    end
+                    SyncSpawnableEnt("ent_armor_" .. armorKey, sent and sent.t, loc)
                 end
             end
         end
 
         -- Sync Ammo Types
         if hg.ammotypes and scripted_ents and scripted_ents.GetStored then
-            local ammoCatLoc = hg.Lang.Exists("wepcat.ZCity Ammo") and hg.Lang.Get("wepcat.ZCity Ammo") or nil
-
             for ammoKey, tbl in pairs(hg.ammotypes) do
                 if not istable(tbl) or not isstring(tbl.name) then continue end
 
@@ -436,16 +455,7 @@ if CLIENT then
                 end
 
                 local sent = scripted_ents.GetStored("ent_ammo_" .. ammoKey)
-
-                if sent and sent.t then
-                    if loc then
-                        sent.t.PrintName = loc
-                    end
-
-                    if ammoCatLoc then
-                        sent.t.Category = ammoCatLoc
-                    end
-                end
+                SyncSpawnableEnt("ent_ammo_" .. ammoKey, sent and sent.t, loc)
             end
         end
 

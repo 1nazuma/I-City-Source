@@ -25,6 +25,12 @@ if not IsSupportedGamemode() then
     return
 end
 
+if hg._icity_bootstrapped and not hg._initpost_loaded then
+    return
+end
+
+hg._icity_bootstrapped = true
+
 if SERVER and hg_loadcontent:GetBool() then
     resource.AddWorkshop("3657897364") -- main content addon
     resource.AddWorkshop("3257937532") -- distac content
@@ -153,7 +159,53 @@ local function Run()
     hook.Run("HomigradRun")
 end
 
+hook.Add("Initialize", "~zz_ICity_InitSentinel", function()
+    hg._initialize_completed = true
+end)
+
+local function RescueSkippedInitializeHooks()
+    if hg._initialize_completed then
+        return
+    end
+
+    hg._initialize_completed = true
+
+    local hookTbl = hook.GetTable and hook.GetTable()
+    local initHooks = hookTbl and hookTbl["Initialize"]
+
+    if not istable(initHooks) then
+        return
+    end
+
+    local rescued = false
+
+    for name, fn in pairs(initHooks) do
+        if isstring(name) and isfunction(fn) then
+            if string.StartWith(name, "ZCity_")
+                or string.StartWith(name, "init-")
+                or string.StartWith(name, "Init")
+                or string.StartWith(name, "ZB_")
+                or name == "SetupPixVis"
+                or name == "LoadMapPoints" then
+                local ok, err = pcall(fn)
+
+                if not ok then
+                    ErrorNoHalt("[I-City] Initialize rescue error in '" .. name .. "': " .. tostring(err) .. "\n")
+                else
+                    rescued = true
+                end
+            end
+        end
+    end
+
+    if CLIENT and rescued and IsValid(g_SpawnMenu) and not g_SpawnMenu:IsVisible() then
+        RunConsoleCommand("spawnmenu_reload")
+    end
+end
+
 local function RunInitPost(force)
+    RescueSkippedInitializeHooks()
+
     if hg._initpost_ran and not force then
         return
     end

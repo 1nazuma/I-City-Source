@@ -345,7 +345,7 @@ hook.Add("HG_BaseHitBoxSetLoaded","LoadArmor",function()
     loadArmor() 
 end)
 
-hook.Add("Initialize", "init-atts", loadArmor)
+hook.Add("Initialize", "!00_init_equipment", loadArmor)
 
 hook.Add("Think","RemoveMeLoadArmor",function()
     hook.Remove("Think","RemoveMeLoadArmor")

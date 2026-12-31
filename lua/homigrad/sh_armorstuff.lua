@@ -1,4 +1,5 @@
 
+local prevArmor = istable(hg.armor) and hg.armor or nil
 hg.armor = {}
 local hg_gopro = ConVarExists("hg_gopro") and GetConVar("hg_gopro") or CreateClientConVar("hg_gopro", "0", true, false, "Toggle GoPro-like first-person camera view", 0, 1)
 
@@ -753,6 +754,18 @@ hg.armor.face = {
 	}
 }
 
+if prevArmor then
+	for slot, entries in pairs(prevArmor) do
+		hg.armor[slot] = hg.armor[slot] or {}
+
+		if istable(entries) then
+			for k, v in pairs(entries) do
+				hg.armor[slot][k] = v
+			end
+		end
+	end
+end
+
 if CLIENT then
 	net.Receive("AddFlash", function()
 		local pos = net.ReadVector()
@@ -787,7 +800,12 @@ local armorNames = {
 	["helmet6"] = "SWAT Balistic Helmet",
 	["gordon_helmet"] = "HEV Suit Helmet",
 }
-hg.armorNames = armorNames
+hg.armorNames = hg.armorNames or {}
+for k, v in pairs(armorNames) do
+	if hg.armorNames[k] == nil then
+		hg.armorNames[k] = v
+	end
+end
 local armorIcons = {
 	["vest1"] = "scrappers/armor1.png",
 	["helmet1"] = "vgui/icons/helmet.png",
@@ -811,7 +829,12 @@ local armorIcons = {
 	["vest8"] = "vgui/icons/armor01.png",
 	["helmet6"] = "vgui/icons/helmet.png",
 }
-hg.armorIcons = armorIcons
+hg.armorIcons = hg.armorIcons or {}
+for k, v in pairs(armorIcons) do
+	if hg.armorIcons[k] == nil then
+		hg.armorIcons[k] = v
+	end
+end
 
 local entityMeta = FindMetaTable("Entity")
 function entityMeta:SyncArmor()
@@ -827,15 +850,27 @@ end
 
 local function initArmor()
 	for possibleArmor, armors in pairs(hg.armor) do
+		if not istable(armors) then continue end
+
 		for armorkey, armorData in pairs(armors) do
-			if CLIENT then language.Add(armorkey, armorNames[armorkey] or armorkey) end
+			local displayName = hg.armorNames[armorkey] or armorNames[armorkey] or armorkey
+			local isBuiltin = armorNames[armorkey] ~= nil
+
+			if CLIENT then
+				language.Add(armorkey, displayName)
+			end
+
 			if armorData.inbuilt then continue end
-			
+
+			if not isBuiltin and scripted_ents.GetStored("ent_armor_" .. armorkey) then
+				continue
+			end
+
 			local armor = {}
 			armor.Base = "armor_base"
-			armor.PrintName = CLIENT and language.GetPhrase(armorkey) or armorkey
+			armor.PrintName = CLIENT and language.GetPhrase(armorkey) or displayName
 			armor.name = armorkey
-			armor.Category = "ZCity Armor"
+			armor.Category = armorData.Category or "ZCity Armor"
 			armor.Spawnable = true
 			if armorData.Spawnable ~= nil then
 				armor.Spawnable = false
@@ -848,7 +883,7 @@ local function initArmor()
 			armor.SubMats = armorData[4]
 			armor.armor = armorData
 			armor.placement = armorData[1]
-			armor.IconOverride = armorIcons[armorkey]
+			armor.IconOverride = hg.armorIcons[armorkey] or armorIcons[armorkey]
 			armor.PhysModel = armorData.PhysModel or nil
 			armor.PhysPos = armorData.PhysPos or nil
 			armor.PhysAng = armorData.PhysAng or nil
@@ -883,5 +918,5 @@ function hg.GetArmorPlacementNum(armor)
 end
 
 initArmor()
-hook.Add("Initialize", "init-atts", initArmor)
+hook.Add("Initialize", "!00_init_armor", initArmor)
 

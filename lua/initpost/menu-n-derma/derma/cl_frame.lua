@@ -13,6 +13,16 @@ function PANEL:Init()
     self:SetAlpha( 0 )
     self:SetTitle( "" )
 
+    if IsValid(self.btnMaxim) then
+        self.btnMaxim:SetVisible(false)
+        self.btnMaxim:SetMouseInputEnabled(false)
+    end
+
+    if IsValid(self.btnMinim) then
+        self.btnMinim:SetVisible(false)
+        self.btnMinim:SetMouseInputEnabled(false)
+    end
+
     self.DrawBorder = true
 
     self.ColorBG = Color(color_blacky:Unpack())
@@ -26,9 +36,25 @@ function PANEL:Init()
     end)
 end
 
+function PANEL:ShowCloseButton(bShow)
+    if IsValid(self.btnClose) then
+        self.btnClose:SetVisible(bShow)
+    end
+
+    if IsValid(self.btnMaxim) then
+        self.btnMaxim:SetVisible(false)
+    end
+
+    if IsValid(self.btnMinim) then
+        self.btnMinim:SetVisible(false)
+    end
+end
+
 function PANEL:Paint(w,h)
     draw.RoundedBox(0,0,0,w,h,self.ColorBG)
-    hg.DrawBlur(self, self.BlurStrengh)
+    if hg and hg.DrawBlur then
+        hg.DrawBlur(self, self.BlurStrengh)
+    end
 
     if self.DrawBorder then
         surface.SetDrawColor(self.ColorBR)

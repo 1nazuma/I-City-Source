@@ -330,6 +330,8 @@ end
 local matPistolAmmo = Material("vgui/hud/bullets/low_caliber.png")
 local matRfileAmmo = Material("vgui/hud/bullets/high_caliber.png")
 local matShotgunAmmo = Material("vgui/hud/bullets/buck_caliber.png")
+local prevAmmoTypes = istable(hg.ammotypes) and hg.ammotypes or nil
+local prevAmmoEnts = istable(hg.ammoents) and hg.ammoents or nil
 hg.ammotypes = {
 	["5.56x45mm"] = {
 		name = "5.56x45 mm",
@@ -3300,64 +3302,71 @@ local ammoents = {
 	},
 }
 
+if prevAmmoTypes then
+	for k, v in pairs(prevAmmoTypes) do
+		ammotypes[k] = v
+	end
+end
+
+if prevAmmoEnts then
+	for k, v in pairs(prevAmmoEnts) do
+		ammoents[k] = v
+	end
+end
+
 hg.ammotypes = ammotypes
 hg.ammoents = ammoents
 
 local function addAmmoTypes()
-	for name, tbl in pairs(ammotypes) do
+	hg.ammotypeshuy = hg.ammotypeshuy or {}
+	hg.ammotypesallowed = hg.ammotypesallowed or {}
+
+	for name, tbl in pairs(hg.ammotypes) do
+		if not istable(tbl) or not tbl.name then continue end
+
+		-- коэффициент лобового сопротивления также можно рассчитать математически
+		-- 11300 - плотность свинца в кг/м3
+		if tbl.BulletSettings and tbl.BulletSettings.Diameter and tbl.BulletSettings.Speed and not tbl.BulletSettings.AirResistanceCoef then
+			local coef = 8 / (1.2255 * (tbl.BulletSettings.Speed ^ 2) * math.pi * ((tbl.BulletSettings.Diameter / 1000) ^ 2))
+			tbl.BulletSettings.AirResistanceCoef = coef
+		end
+
 		game.AddAmmoType(tbl)
-		
-		if(not tbl.noentity)then
+
+		local entCfg = (hg.ammoents and hg.ammoents[name]) or ammoents[name] or {}
+
+		if not tbl.noentity then
 			if CLIENT then language.Add(tbl.name .. "_ammo", tbl.name) end
+
 			local ammoent = {}
 			ammoent.Base = "ammo_base"
 			ammoent.PrintName = tbl.name
 			ammoent.Category = "ZCity Ammo"
 			ammoent.Spawnable = (tbl.Spawnable and tbl.Spawnable ~= nil) and tbl.Spawnable or true
-			ammoent.AmmoCount = ammoents[name].Count or 30
+			ammoent.AmmoCount = entCfg.Count or 30
 			ammoent.AmmoType = tbl.name
-			ammoent.Model = ammoents[name].Model or "models/props_lab/box01a.mdl"
-			ammoent.ModelMaterial = ammoents[name].Material or ""
-			ammoent.ModelScale = ammoents[name].Scale or 1
-			ammoent.Color = ammoents[name].Color or Color(255, 255, 255)
-			ammoent.IconOverride = ammoents[name].Icon or "vgui/hud/bullets/high_caliber.png"
+			ammoent.Model = entCfg.Model or "models/props_lab/box01a.mdl"
+			ammoent.ModelMaterial = entCfg.Material or ""
+			ammoent.ModelScale = entCfg.Scale or 1
+			ammoent.Color = entCfg.Color or Color(255, 255, 255)
+			ammoent.IconOverride = entCfg.Icon or "vgui/hud/bullets/high_caliber.png"
 			scripted_ents.Register(ammoent, "ent_ammo_" .. name)
+		end
+
+		local copyTbl = table.Copy(tbl)
+		copyTbl.name = name
+		hg.ammotypeshuy[tbl.name] = copyTbl
+
+		if copyTbl.allowed then
+			hg.ammotypesallowed[tbl.name] = copyTbl
 		end
 	end
 
 	game.BuildAmmoTypes()
-	--PrintTable(game.GetAmmoTypes())
 end
 
 addAmmoTypes()
-hook.Add("Initialize", "init-ammo", addAmmoTypes)
-
---коэффициент лобового сопротивления также можно рассчитать математически
---11300 - плотность свинца в кг/м3
-for i,tbl in pairs(ammotypes) do
-	if not tbl.BulletSettings or not tbl.BulletSettings.Diameter or not tbl.BulletSettings.Speed then continue end
-	local coef = 8 / (1.2255 * (tbl.BulletSettings.Speed^2) * math.pi * ((tbl.BulletSettings.Diameter / 1000)^2))
-	tbl.BulletSettings.AirResistanceCoef = coef
-	--local ballistic_coef = tbl.BulletSettings.Mass / 1000 / coef / (math.pi * (tbl.BulletSettings.Diameter / 1000 / 2)^2)
-	--неверно
-	--print(i,coef,ballistic_coef)
-end
-
-local ammotypeshuy = {}
-for i,tbl in pairs(table.Copy(ammotypes)) do
-	ammotypeshuy[tbl.name] = tbl
-	ammotypeshuy[tbl.name].name = i
-end
-
-hg.ammotypeshuy = ammotypeshuy
-
-local ammotypesallowed = {}
-for i,tbl in pairs(table.Copy(ammotypeshuy)) do
-	if not tbl.allowed then continue end
-	ammotypesallowed[i] = tbl
-end
-
-hg.ammotypesallowed = ammotypesallowed
+hook.Add("Initialize", "!00_init_ammo", addAmmoTypes)
 
 if CLIENT then
     local blurMat = Material("pp/blurscreen")
@@ -3517,6 +3526,10 @@ if SERVER then
 
         local classname = "ent_ammo_" .. string.lower( string.Replace( ammoname, " ", "" ) )
 		if not classname or classname == nil or classname == "ent_ammo_" or classname == "ent_ammo_ " then return end
+
+        if not scripted_ents.GetStored(classname) and hg.ammotypeshuy and hg.ammotypeshuy[ammoname] and isstring(hg.ammotypeshuy[ammoname].name) then
+            classname = "ent_ammo_" .. hg.ammotypeshuy[ammoname].name
+        end
 
         if not scripted_ents.GetStored(classname) then
             ply:ChatPrint("Invalid entitytype...")
