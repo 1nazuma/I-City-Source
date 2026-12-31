@@ -495,6 +495,98 @@ end
 	local hg_movement_ladderclimbspeed = CreateConVar("hg_movement_ladderclimbspeed", 100, FCVAR_REPLICATED + FCVAR_ARCHIVE + FCVAR_NOTIFY, "Changes leader climb speed, new default - 100 old - 150", 0, 9999)
 	local hg_movement_crouchwalkspeed = CreateConVar("hg_movement_crouchwalkspeed", 60, FCVAR_REPLICATED + FCVAR_ARCHIVE + FCVAR_NOTIFY, "Changes crouch walk speed, default 60", 0, 9999)
 
+	if CLIENT then
+		local STUDIO_RENDER_FLAG = STUDIO_RENDER
+		local bit_band = bit.band
+		local skeletonCheckBones = {}
+
+		local function GetSkeletonCheckBones(ent)
+			local mdl = ent:GetModel()
+
+			if not mdl or mdl == "" then
+				return nil
+			end
+
+			local entry = skeletonCheckBones[mdl]
+
+			if entry ~= nil then
+				return entry or nil
+			end
+
+			local count = ent:GetBoneCount()
+
+			if not count or count <= 0 then
+				return nil
+			end
+
+			local boneA = ent:LookupBone("ValveBiped.Bip01_Head1")
+				or ent:LookupBone("ValveBiped.Bip01_Spine4")
+				or ent:LookupBone("ValveBiped.Bip01_Spine2")
+			local boneB = ent:LookupBone("ValveBiped.Bip01_Spine2")
+				or ent:LookupBone("ValveBiped.Bip01_Spine1")
+				or ent:LookupBone("ValveBiped.Bip01_Spine")
+
+			if not boneA then
+				boneA = count > 1 and (count - 1) or 0
+				boneB = count > 2 and math.floor(count * 0.5) or nil
+			elseif boneB == boneA then
+				boneB = nil
+			end
+
+			entry = {boneA, boneB}
+			skeletonCheckBones[mdl] = entry
+
+			return entry
+		end
+
+		function hg.IsSkeletonReadyToRender(ent, flags)
+			if flags and bit_band(flags, STUDIO_RENDER_FLAG) ~= STUDIO_RENDER_FLAG then
+				return false
+			end
+
+			if not IsValid(ent) or ent:IsDormant() then
+				return false
+			end
+
+			local bones = GetSkeletonCheckBones(ent)
+
+			if not bones then
+				return false
+			end
+
+			local matA = ent:GetBoneMatrix(bones[1])
+
+			if not matA then
+				ent:SetupBones()
+				matA = ent:GetBoneMatrix(bones[1])
+
+				if not matA then
+					return false
+				end
+			end
+
+			local origin = ent:GetPos()
+
+			if not matA:GetTranslation():IsEqualTol(origin, 0.01) then
+				return true
+			end
+
+			local boneB = bones[2]
+
+			if not boneB then
+				return false
+			end
+
+			local matB = ent:GetBoneMatrix(boneB)
+
+			if not matB then
+				return false
+			end
+
+			return not matB:GetTranslation():IsEqualTol(origin, 0.01)
+		end
+	end
+
 	hook.Add("player_spawn", "homigrad-spawn3", function(data)
 		local ply = Player(data.userid)
 		if not IsValid(ply) then return end
@@ -555,14 +647,14 @@ end
 		ply:RemoveFlags(FL_NOTARGET)
 
 
-		ply.RenderOverride = function(self, flags)
-			if not IsValid(self) or self:IsDormant() then return end
-			local p,a = self:GetBonePosition(1)
-			if not p or p:IsEqualTol(self:GetPos(), 0.01) then return end
-			local ent = self.FakeRagdoll
-			if IsValid(ent) then return end
+		if CLIENT then
+			ply.RenderOverride = function(self, flags)
+				if not hg.IsSkeletonReadyToRender(self, flags) then return end
+				local ent = self.FakeRagdoll
+				if IsValid(ent) then return end
 
-			hg.renderOverride(self, ent, flags)
+				hg.renderOverride(self, ent, flags)
+			end
 		end
 
 		hook.Run("Player Getup", ply)

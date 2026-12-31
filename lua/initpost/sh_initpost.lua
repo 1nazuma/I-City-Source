@@ -30,10 +30,15 @@ if CLIENT then
 
     for i, ply in ipairs(entities) do
         ply.RenderOverride = function(self, flags)
-            if not IsValid(self) then return end
+            if hg.IsSkeletonReadyToRender then
+                if not hg.IsSkeletonReadyToRender(self, flags) then return end
+            elseif not IsValid(self) or self:IsDormant() then
+                return
+            end
+
             local ent = self.FakeRagdoll
             if IsValid(ent) then return end
-            
+
             hg.renderOverride(self, ent, flags)
         end
     end
