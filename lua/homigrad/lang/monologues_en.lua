@@ -371,5 +371,54 @@ hg.Lang.Register("en", {
     ["org.notify.num.17"] = "Seventeen.",
     ["org.notify.num.18"] = "Eighteen.",
     ["org.notify.num.19"] = "Nineteen.",
-    ["org.notify.num.20"] = "Twenty."
+    ["org.notify.num.20"] = "Twenty.",
+
+    -- hypoxia (8)
+    ["mono.hypoxia.1"] = "I'm gonna faint right now... There's not enough oxygen.",
+    ["mono.hypoxia.2"] = "There's not enough oxygen... I can't hold much longer...",
+    ["mono.hypoxia.3"] = "I really need some fresh air...",
+    ["mono.hypoxia.4"] = "I'm gasping for air...",
+    ["mono.hypoxia.5"] = "Need to breathe air... or I'm gonna faint right here...",
+    ["mono.hypoxia.6"] = "I need to breathe...",
+    ["mono.hypoxia.7"] = "I'm struggling to breathe...",
+    ["mono.hypoxia.8"] = "Oxygen... please...",
+
+    -- mask_clogged (5)
+    ["mono.mask_clogged.1"] = "I can't breathe in this mask... I need to take it off.",
+    ["mono.mask_clogged.2"] = "Drop the mask, it's not worth it...",
+    ["mono.mask_clogged.3"] = "It's fucking disgusting... and I surely can't breathe in this...",
+    ["mono.mask_clogged.4"] = "Fucking stinks... Gotta take this mask off...",
+    ["mono.mask_clogged.5"] = "DROP THE FUCKING MASK",
+
+    -- pneumothorax (3)
+    ["mono.pneumothorax.1"] = "I can feel something filling my lungs.",
+    ["mono.pneumothorax.2"] = "It's getting harder to breathe.",
+    ["mono.pneumothorax.3"] = "I'm really struggling to breathe.",
+
+    -- blood_vomit (7)
+    ["mono.blood_vomit.1"] = "That's... that's blood I just vomited...",
+    ["mono.blood_vomit.2"] = "Oh, that's blood...",
+    ["mono.blood_vomit.3"] = "Fuck, I just puked blood...",
+    ["mono.blood_vomit.4"] = "Oh shit... I don't feel good...",
+    ["mono.blood_vomit.5"] = "I cant feel anything...",
+    ["mono.blood_vomit.6"] = "I think I'm gonna faint right now...",
+    ["mono.blood_vomit.7"] = "I dont feel so good...",
+
+    -- neck_artery (3)
+    ["mono.neck_artery.1"] = "I can feel blood rushing from my neck...",
+    ["mono.neck_artery.2"] = "My neck.. it's... pumping out blood.",
+    ["mono.neck_artery.3"] = "I'm bleeding out of my neck!",
+
+    -- acute_dislocation (8)
+    ["mono.acute_dislocation.1"] = "Why can't I fix this goddamn dislocation...",
+    ["mono.acute_dislocation.2"] = "Please... why is it so hard.",
+    ["mono.acute_dislocation.3"] = "Just go back in place already...",
+    ["mono.acute_dislocation.4"] = "This is irritating",
+    ["mono.acute_dislocation.5"] = "I should try again",
+    ["mono.acute_dislocation.6"] = "Finally.",
+    ["mono.acute_dislocation.7"] = "That was harder than I thought",
+    ["mono.acute_dislocation.8"] = "One dislocation away.",
+
+    -- jaw_pain (1)
+    ["mono.jaw_pain.1"] = "My jaw is really hurting when I speak."
 })

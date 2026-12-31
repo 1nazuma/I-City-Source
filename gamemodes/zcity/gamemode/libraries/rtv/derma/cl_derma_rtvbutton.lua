@@ -45,10 +45,18 @@ function PANEL:Paint(w, h)
 
     surface.DrawOutlinedRect(0, 0, w, h, ScreenScale(0.5))
 
-    self.lerp = Lerp( FrameTime() * 5, self.lerp, w * (self.Votes / player.GetCount()) )
+    self.lerp = Lerp( FrameTime() * 5, self.lerp, w * ((self.Votes or 0) / math.max(1, #player.GetHumans())) )
 
     surface.SetDrawColor(169, 0, 0, 100)
     surface.DrawRect( 0, 0, self.lerp, h )
+
+    if self.selected then
+        surface.SetDrawColor(255, 210, 80, 220)
+        surface.DrawOutlinedRect(1, 1, w - 2, h - 2, 2)
+    end
+
+    local voteStr = ((hg.Lang and hg.Lang.Exists("rtv.votes_count")) and hg.L("rtv.votes_count", tostring(self.Votes or 0))) or (tostring(self.Votes or 0) .. " votes")
+    draw.SimpleTextOutlined(voteStr, "HomigradFontSmall", w - 14, h * 0.5, color_white, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER, 1, Color(0, 0, 0, 200))
 
     if self.Win and self.BipCD < CurTime() then
         self.alpha = 255

@@ -274,9 +274,15 @@ net.Receive("ZB_ChooseSpecPly", function(len, ply)
 		net.Send(ply)
 	end
 
-	if key == IN_RELOAD then
-		ply.viewmode = (ply.viewmode % 3) + 1  
-		
+	if key == IN_RELOAD or key == IN_JUMP then
+		ply.viewmode = (ply.viewmode % 3) + 1
+
+		if ply.viewmode == 3 and IsValid(ply.chosenSpectEntity) then
+			local cEnt = hg.GetCurrentCharacter(ply.chosenSpectEntity)
+			local basePos = IsValid(cEnt) and cEnt:GetPos() or ply.chosenSpectEntity:GetPos()
+			ply:SetPos(basePos + Vector(0, 0, 56))
+		end
+
 		net.Start("ZB_SpectatePlayer")
 		net.WriteEntity(tbl[ply.chosenspect] or NULL)
 		net.WriteEntity(tbl[ply.chosenspect == 1 and #tbl or ply.chosenspect - 1] or NULL)
@@ -296,15 +302,17 @@ hook.Add("SetupPlayerVisibility", "spectPVS", function(ply, viewent)
 	if ply:Alive() then return end
 
 	local entity = ply.chosenSpectEntity
-
-	if IsValid(entity) and not entity:TestPVS(ply) then
-		AddOriginToPVS(entity:GetPos())
+	if IsValid(entity) then
+		local charEnt = hg.GetCurrentCharacter(entity)
+		local pvsEnt = IsValid(charEnt) and charEnt or entity
+		if not pvsEnt:TestPVS(ply) then
+			AddOriginToPVS(pvsEnt:GetPos())
+		end
 	end
 end)
 
 hook.Add("PlayerDeathThink", "spectNetwork", function(ply)
 	if ply:Alive() then return end
-	-- ply:Spectate(OBS_MODE_ROAMING)
 
 	local ent = ply.chosenSpectEntity or player.GetAll()[1]
 	if IsValid(ply) then
@@ -319,7 +327,7 @@ hook.Add("PlayerDeathThink", "spectNetwork", function(ply)
 				end
 			end
 			local entr = hg.GetCurrentCharacter(ent)
-			local pos = ent:GetPos()
+			local pos = IsValid(entr) and entr:GetPos() or ent:GetPos()
 			
 			if ply.viewmode ~= 3 then
 				local currentPos = ply:GetPos()
@@ -331,7 +339,6 @@ hook.Add("PlayerDeathThink", "spectNetwork", function(ply)
 					ply.lastSpectTarget = ent
 				end
 			end
-			--print(ply:GetPos())
 		end
 		
 		if ply.viewmode == 3 then
@@ -353,10 +360,16 @@ function GM:PlayerDeathThink(ply)
 	if not ply:CanSpawn() then return false end
 end
 
-function GM:PlayerDeath(ply)
+function GM:PlayerDeath(ply, inflictor, attacker)
 	ply.lastSpectTarget = nil
 	ply.chosenSpectEntity = nil
-	
+
+	if IsValid(attacker) and attacker:IsPlayer() and attacker ~= ply then
+		ply._roundKillerName = attacker:Name()
+	elseif IsValid(inflictor) and inflictor:IsWorld() then
+		ply._roundKillerName = "World"
+	end
+
 	ply:Spectate(OBS_MODE_ROAMING)
 	ply:SetHull(-hullscale,hullscale)
 	ply:SetHullDuck(-hullscale,hullscale)
@@ -402,16 +415,63 @@ function GM:IsSpawnpointSuitable( pl, spawnpointent, bMakeSuitable )
 end
 
 util.AddNetworkString("ZB_SpecMode")
+util.AddNetworkString("ZB_TogglePendingSpectator")
+
+local function TogglePendingSpectator(ply)
+	if not IsValid(ply) then return end
+
+	if ply:Team() == TEAM_SPECTATOR then
+		ply.PendingSpectator = nil
+		ply:SetNW2Bool("PendingSpectator", false)
+		ply:SetTeam(1)
+		hg.Lang.SendChat(nil, "common.joined_players", ply:Name())
+
+		return
+	end
+
+	if not ply:Alive() then
+		ply.PendingSpectator = nil
+		ply:SetNW2Bool("PendingSpectator", false)
+		ply:SetTeam(TEAM_SPECTATOR)
+		hg.Lang.SendChat(nil, "common.joined_spectators", ply:Name())
+
+		return
+	end
+
+	ply.PendingSpectator = not ply.PendingSpectator
+	ply:SetNW2Bool("PendingSpectator", ply.PendingSpectator == true)
+
+	if hg and hg.Lang and hg.Lang.SendChat then
+		hg.Lang.SendChat(ply, ply.PendingSpectator and "afk.pending_on" or "afk.pending_off")
+	end
+end
+
+net.Receive("ZB_TogglePendingSpectator", function(len, ply)
+	TogglePendingSpectator(ply)
+end)
+
+COMMANDS = COMMANDS or {}
+COMMANDS.afk = {
+	function(ply)
+		TogglePendingSpectator(ply)
+	end,
+	0
+}
+
 net.Receive("ZB_SpecMode",function(len,ply)
 	local bool = net.ReadBool()
 
 	local enable = not hook.Run("ZB_JoinSpectators", ply)
 
 	if enable and bool and ply:Team() ~= TEAM_SPECTATOR then
+		ply.PendingSpectator = nil
+		ply:SetNW2Bool("PendingSpectator", false)
 		if ply:Alive() then ply:Kill() end
 		ply:SetTeam(TEAM_SPECTATOR)
 		hg.Lang.SendChat(nil, "common.joined_spectators", ply:Name())
 	elseif ply:Team() ~= 1 then
+		ply.PendingSpectator = nil
+		ply:SetNW2Bool("PendingSpectator", false)
 		ply:SetTeam(1)
 		hg.Lang.SendChat(nil, "common.joined_players", ply:Name())
 	end

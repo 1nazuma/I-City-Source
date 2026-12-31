@@ -214,7 +214,7 @@ if CLIENT then
             surface.DrawRect(0, h - 3, w, 3)
             draw.RoundedBox(0, 16, h / 2 - 4, 8, 8, statusCol)
             draw.SimpleText(mode.name, "ZB_QM_Item", 34, h / 2 - 8, COL_TEXT, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-            --draw.SimpleText(forced and "proverka" or statusText, "ZB_QM_Small", 34, h / 2 + 11, forced and COL_ORANGE or COL_TEXT_DIM, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(forced and ((hg.Lang and hg.Lang.Exists("modeselect.forced")) and hg.L("modeselect.forced") or "Forced") or statusText, "ZB_QM_Small", 34, h / 2 + 11, forced and COL_ORANGE or statusCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         end
         local toggle = CreateToggle(row,
             function() return zb.forcemode == mode.key end,
@@ -546,7 +546,7 @@ if CLIENT then
         if IsValid(isMenuOpen) then return end
         local frame = vgui.Create("ZFrame")
         isMenuOpen = frame
-        frame:SetSize(400, 200)
+        frame:SetSize(420, 320)
         frame:Center()
         frame:SetTitle("")
         frame:SetDraggable(true)
@@ -594,6 +594,68 @@ if CLIENT then
         local endBtn = BigButton(hg.L("modeselect.end_round"), COL_ACCENT, COL_ACCENT_H)
         endBtn.DoClick = function()
             surface.PlaySound(SND_CLICK)
+            net.Start("AdminEndRound")
+            net.SendToServer()
+            frame:Close()
+        end
+
+        local quickRow = vgui.Create("DPanel", content)
+        quickRow:Dock(TOP)
+        quickRow:DockMargin(14, 2, 14, 8)
+        quickRow:SetTall(40)
+        quickRow.Paint = nil
+
+        local function SmallQuickBtn(dockSide, txt, col, colH, onClick)
+            local b = vgui.Create("DButton", quickRow)
+            b:Dock(dockSide)
+            b:SetWide(186)
+            b:SetText(txt)
+            b:SetFont("ZB_QM_Small")
+            b:SetTextColor(COL_TEXT)
+            b.Paint = function(self, w, h)
+                surface.SetDrawColor(self:IsHovered() and colH or col)
+                surface.DrawRect(0, 0, w, h)
+            end
+            b.DoClick = onClick
+            return b
+        end
+
+        SmallQuickBtn(LEFT, (hg.Lang and hg.Lang.Exists("modeselect.add_bot")) and hg.L("modeselect.add_bot") or "+ Add Bot", COL_ROW, COL_ROW_HOV, function()
+            surface.PlaySound(SND_CLICK)
+            RunConsoleCommand("say", "!bot")
+        end)
+
+        SmallQuickBtn(RIGHT, (hg.Lang and hg.Lang.Exists("modeselect.toggle_dev")) and hg.L("modeselect.toggle_dev") or "Toggle zb_dev", COL_ROW, COL_ROW_HOV, function()
+            surface.PlaySound(SND_CLICK)
+            local cv = GetConVar("zb_dev")
+            if cv then
+                RunConsoleCommand("zb_dev", cv:GetBool() and "0" or "1")
+            end
+        end)
+
+        local restartRow = vgui.Create("DPanel", content)
+        restartRow:Dock(TOP)
+        restartRow:DockMargin(14, 0, 14, 8)
+        restartRow:SetTall(40)
+        restartRow.Paint = nil
+
+        local restartBtn = vgui.Create("DButton", restartRow)
+        restartBtn:Dock(FILL)
+        restartBtn:SetText((hg.Lang and hg.Lang.Exists("modeselect.restart_mode")) and hg.L("modeselect.restart_mode") or "Restart Current Mode")
+        restartBtn:SetFont("ZB_QM_Small")
+        restartBtn:SetTextColor(COL_TEXT)
+        restartBtn.Paint = function(self, w, h)
+            surface.SetDrawColor(self:IsHovered() and COL_ROW_HOV or COL_ROW)
+            surface.DrawRect(0, 0, w, h)
+        end
+        restartBtn.DoClick = function()
+            surface.PlaySound(SND_CLICK)
+            local curMode = (CurrentRound and CurrentRound().name) or zb.CROUND or "hmcd"
+            net.Start("AdminSetGameMode")
+                net.WriteString("setmode")
+                net.WriteString(curMode)
+                net.WriteBool(false)
+            net.SendToServer()
             net.Start("AdminEndRound")
             net.SendToServer()
             frame:Close()

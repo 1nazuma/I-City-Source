@@ -41,13 +41,41 @@ M.Categories = {
     {Id = "heatvomit", Group = "environment", DefaultCount = 3, TitleKey = "monologues.cat.heatvomit", DescKey = "monologues.desc.heatvomit"},
 
     {Id = "slight_braindamage", Group = "brain", DefaultCount = 8, TitleKey = "monologues.cat.slight_braindamage", DescKey = "monologues.desc.slight_braindamage"},
-    {Id = "braindamage", Group = "brain", DefaultCount = 11, TitleKey = "monologues.cat.braindamage", DescKey = "monologues.desc.braindamage"}
+    {Id = "braindamage", Group = "brain", DefaultCount = 11, TitleKey = "monologues.cat.braindamage", DescKey = "monologues.desc.braindamage"},
+
+    {Id = "hypoxia", Group = "survival", DefaultCount = 8, TitleKey = "monologues.cat.hypoxia", DescKey = "monologues.desc.hypoxia"},
+    {Id = "mask_clogged", Group = "survival", DefaultCount = 5, TitleKey = "monologues.cat.mask_clogged", DescKey = "monologues.desc.mask_clogged"},
+    {Id = "pneumothorax", Group = "pain", DefaultCount = 3, TitleKey = "monologues.cat.pneumothorax", DescKey = "monologues.desc.pneumothorax"},
+    {Id = "blood_vomit", Group = "pain", DefaultCount = 7, TitleKey = "monologues.cat.blood_vomit", DescKey = "monologues.desc.blood_vomit"},
+    {Id = "neck_artery", Group = "pain", DefaultCount = 3, TitleKey = "monologues.cat.neck_artery", DescKey = "monologues.desc.neck_artery"},
+    {Id = "acute_dislocation", Group = "pain", DefaultCount = 8, TitleKey = "monologues.cat.acute_dislocation", DescKey = "monologues.desc.acute_dislocation"},
+    {Id = "jaw_pain", Group = "pain", DefaultCount = 1, TitleKey = "monologues.cat.jaw_pain", DescKey = "monologues.desc.jaw_pain"}
 }
 
 M.CategoryById = {}
 
 for _, cat in ipairs(M.Categories) do
     M.CategoryById[cat.Id] = cat
+end
+
+function M.NotifyAcute(ply, category, indexOrNil, delay, notifyKey, callback, color)
+    if not IsValid(ply) or not ply:IsPlayer() or not ply.Notify then
+        return false
+    end
+
+    if ply:GetInfoNum("hg_showthoughts", 1) == 0 then
+        return false
+    end
+
+    local cat = M.CategoryById[category]
+    if not cat then
+        return false
+    end
+
+    local idx = (isnumber(indexOrNil) and indexOrNil >= 1 and indexOrNil <= cat.DefaultCount) and indexOrNil or math.random(cat.DefaultCount)
+    ply:Notify(M.MakeToken(category, idx), delay, notifyKey, 0, callback, color)
+
+    return true
 end
 
 -- Developer / server-addon extension pool:

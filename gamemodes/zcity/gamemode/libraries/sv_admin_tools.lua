@@ -50,3 +50,27 @@ COMMANDS.respawn = {
 	1,
 	"player"
 }
+
+COMMANDS.bot = {
+	function(ply, args)
+		if IsValid(ply) and not ply:IsAdmin() then return end
+		if args and args[1] == "kick" then
+			for _, bot in ipairs(player.GetBots()) do
+				if IsValid(bot) then
+					bot:Kick("Removed by admin")
+				end
+			end
+			if IsValid(ply) then
+				ply:ChatPrint("Removed all bots.")
+			end
+			return
+		end
+
+		RunConsoleCommand("bot")
+		if IsValid(ply) then
+			ply:ChatPrint("Spawned a test bot.")
+		end
+	end,
+	1,
+	"[kick]"
+}

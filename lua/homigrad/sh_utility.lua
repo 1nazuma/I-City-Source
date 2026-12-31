@@ -1662,7 +1662,7 @@ local IsValid = IsValid
 		if ent:IsPlayerHolding() then return false end
 	end)
 --//
---\\ Custom find use entity
+--\\ Custom find use entity (shared between server FindUseEntity and client EntHints)
 	local hullVec = Vector(1,1,1)
 	local checkUse = {
 		"player",
@@ -1670,26 +1670,122 @@ local IsValid = IsValid
 		"prop_dynamic"
 	}
 
+	local function GetInteractPriority(ent)
+		if not IsValid(ent) then return 0 end
+		if ent:IsWorld() or ent:IsPlayer() then return 0 end
+
+		local cls = ent:GetClass()
+		if cls == "prop_ragdoll" then
+			return ent:GetNetVar("Inventory") and 1 or 0
+		end
+
+		if ent:IsWeapon() and not IsValid(ent:GetOwner()) then
+			return 2
+		end
+
+		if string.StartWith(cls, "ent_ammo_")
+			or string.StartWith(cls, "ent_armor_")
+			or string.StartWith(cls, "ent_att_")
+			or string.StartWith(cls, "ent_hg_")
+			or cls == "ent_claymore"
+			or cls == "hg_flashlight"
+			or cls == "hg_sling"
+			or cls == "hg_brassknuckles" then
+			return 3
+		end
+
+		if ent.HudHintMarkup or ent.UpdateHudHintMarkup then
+			return 2
+		end
+
+		if cls == "func_button" or cls == "button" or cls == "prop_door_rotating" or cls == "func_door" or cls == "func_door_rotating" or ent:IsVehicle() or ent:GetNetVar("Inventory") then
+			return 1
+		end
+
+		return 0
+	end
+
+	function hg.FindLookInteractEntity(ply, maxDist)
+		if not IsValid(ply) then return NULL, nil end
+		local dist = maxDist or 84
+		local tr = hg.eyeTrace(ply, dist, nil, nil, nil, checkUse)
+		if not tr then return NULL, nil end
+
+		local directEnt = tr.Entity
+		local directPrio = GetInteractPriority(directEnt)
+		if directPrio >= 3 then
+			return directEnt, tr.HitPos
+		end
+
+		local eyePos = tr.StartPos or ply:EyePos()
+		local aimDir = (tr.HitPos - eyePos):GetNormalized()
+		if aimDir:LengthSqr() < 0.01 then
+			aimDir = ply:EyeAngles():Forward()
+		end
+
+		local bestEnt = directPrio > 0 and directEnt or NULL
+		local bestScore = directPrio > 0 and (directPrio * 2.0 + 1.0) or -1
+		local bestPos = tr.HitPos
+		local maxDistSqr = (dist + 12) * (dist + 12)
+
+		local candidates = ents.FindInSphere(tr.HitPos, 9)
+		for _, cand in ipairs(candidates) do
+			if cand == directEnt then continue end
+			local prio = GetInteractPriority(cand)
+			if prio <= 0 then continue end
+
+			local cPos = cand:WorldSpaceCenter()
+			local toC = cPos - eyePos
+			local dSqr = toC:LengthSqr()
+			if dSqr > maxDistSqr or dSqr < 1 then continue end
+
+			local dot = toC:GetNormalized():Dot(aimDir)
+			if dot < 0.965 then continue end
+
+			local los = util_TraceLine({
+				start = eyePos,
+				endpos = cPos,
+				filter = {ply, ply.FakeRagdoll, cand},
+				mask = MASK_SOLID_BRUSHONLY
+			})
+			if los.Hit then continue end
+
+			local score = prio * 2.0 + dot
+			if score > bestScore then
+				bestScore = score
+				bestEnt = cand
+				bestPos = cPos
+			end
+		end
+
+		if IsValid(bestEnt) then
+			return bestEnt, bestPos
+		end
+
+		return directEnt, tr.HitPos
+	end
+
 	hook.Add("FindUseEntity","findhguse",function(ply,heldent)
 		if IsValid(heldent) and heldent:GetClass() == "button" then return heldent end
 
 		if not ply:KeyDown(IN_USE) then return false end
-		local eyetr = hg.eyeTrace(ply,100,nil,nil,nil,checkUse)
-
-		local ent = eyetr.Entity
+		local ent = hg.FindLookInteractEntity(ply, 100)
 
 		if not IsValid(ent) then
-			local tr = {}
-			tr.start = eyetr.HitPos
-			tr.endpos = eyetr.HitPos
-			tr.filter = checkUse	
-			tr.mins = -hullVec
-			tr.maxs = hullVec
-			tr.mask = MASK_SOLID + CONTENTS_DEBRIS + CONTENTS_PLAYERCLIP
-			tr.ignoreworld = false
+			local eyetr = hg.eyeTrace(ply, 100, nil, nil, nil, checkUse)
+			if eyetr then
+				local tr = {}
+				tr.start = eyetr.HitPos
+				tr.endpos = eyetr.HitPos
+				tr.filter = checkUse
+				tr.mins = -hullVec
+				tr.maxs = hullVec
+				tr.mask = MASK_SOLID + CONTENTS_DEBRIS + CONTENTS_PLAYERCLIP
+				tr.ignoreworld = false
 
-			tr = util_TraceHull(tr)
-			ent = tr.Entity
+				tr = util_TraceHull(tr)
+				ent = tr.Entity
+			end
 		end
 
 		if not IsValid(ent) then

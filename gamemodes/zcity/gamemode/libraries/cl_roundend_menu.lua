@@ -14,6 +14,70 @@ local colCloseOutline = Color(122, 122, 122, 255)
 local colBlack = Color(0, 0, 0, 255)
 local colBotErr = Color(255, 0, 0)
 
+zb.LastPersonalReport = zb.LastPersonalReport or nil
+
+net.Receive("zb_round_personal_report", function()
+    local killer = net.ReadString()
+    local cnt = net.ReadUInt(4)
+    local dealt = {}
+    for i = 1, cnt do
+        dealt[i] = {
+            name = net.ReadString(),
+            pct = net.ReadUInt(8)
+        }
+    end
+
+    zb.LastPersonalReport = {
+        killer = killer,
+        dealt = dealt
+    }
+
+    if IsValid(zb.RoundEndMenu) and zb.RoundEndMenu.UpdateReport then
+        zb.RoundEndMenu:UpdateReport()
+    end
+end)
+
+function zb.AttachPersonalReportPanel(frame, sizeX, sizeY)
+    local reportBox = vgui.Create("DPanel", frame)
+    reportBox:SetPos(10, sizeY - 68)
+    reportBox:SetSize(sizeX - 20, 58)
+    reportBox.Paint = function(self, w, h)
+        surface.SetDrawColor(20, 20, 24, 225)
+        surface.DrawRect(0, 0, w, h)
+        surface.SetDrawColor(155, 25, 25, 195)
+        surface.DrawRect(0, 0, 3, h)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+
+        local rep = zb.LastPersonalReport
+        local header = (hg.Lang and hg.Lang.Exists("roundend.personal_report")) and hg.L("roundend.personal_report") or "Round Summary"
+        local killerTxt = (rep and rep.killer ~= "")
+            and (((hg.Lang and hg.Lang.Exists("roundend.killed_by")) and hg.L("roundend.killed_by", rep.killer)) or ("Defeated by: " .. rep.killer))
+            or ((hg.Lang and hg.Lang.Exists("roundend.survived")) and hg.L("roundend.survived") or "Survived / Environmental")
+
+        draw.SimpleText(header .. "  •  " .. killerTxt, "ZB_InterfaceSmall", 12, 16, Color(245, 210, 210), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+
+        local dealtTxt = (hg.Lang and hg.Lang.Exists("roundend.no_damage_dealt")) and hg.L("roundend.no_damage_dealt") or "Damage dealt: None"
+        if rep and istable(rep.dealt) and #rep.dealt > 0 then
+            local parts = {}
+            for _, entry in ipairs(rep.dealt) do
+                parts[#parts + 1] = string.format("%s (%d%%)", entry.name, entry.pct)
+            end
+            local prefix = (hg.Lang and hg.Lang.Exists("roundend.damage_dealt")) and hg.L("roundend.damage_dealt") or "Damage dealt: "
+            dealtTxt = prefix .. table.concat(parts, ", ")
+        end
+
+        draw.SimpleText(dealtTxt, "ZB_InterfaceSmall", 12, 40, Color(215, 215, 220), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+    end
+
+    frame.UpdateReport = function()
+        if IsValid(reportBox) then
+            reportBox:InvalidateLayout(true)
+        end
+    end
+
+    return reportBox
+end
+
 function zb.CloseRoundEndMenu()
     if IsValid(zb.RoundEndMenu) then
         zb.RoundEndMenu:Remove()
@@ -92,7 +156,7 @@ function zb.CreateRoundEndMenu(opts)
 
     local scroll = vgui.Create("DScrollPanel", frame)
     scroll:SetPos(10, 80)
-    scroll:SetSize(sizeX - 20, sizeY - 90)
+    scroll:SetSize(sizeX - 20, sizeY - 158)
 
     scroll.Paint = function(self, w, h)
         if hg and hg.DrawBlur then
@@ -102,6 +166,8 @@ function zb.CreateRoundEndMenu(opts)
         surface.SetDrawColor(colOutline)
         surface.DrawOutlinedRect(0, 0, w, h, 2.5)
     end
+
+    zb.AttachPersonalReportPanel(frame, sizeX, sizeY)
 
     local winnerMode = opts.winnerMode == true
     local mvpMode = opts.mvpMode == true

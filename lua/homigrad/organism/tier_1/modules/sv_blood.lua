@@ -87,7 +87,13 @@ module[2] = function(owner, org, mulTime)
 		end
 	end
 
-	if org.isPly and not org.otrub and org.blood < 2900 then org.owner:Notify(math.random(2) == 1 and "I cant feel anything..." or (math.random(2) == 1 and "I think I'm gonna faint right now...") or "I dont feel so good...",60,"blood2",0) end
+	if org.isPly and not org.otrub and org.blood < 2900 then
+		if hg.Monologues and hg.Monologues.NotifyAcute then
+			hg.Monologues.NotifyAcute(org.owner, "blood_vomit", math.random(5, 7), 60, "blood2")
+		else
+			org.owner:Notify(math.random(2) == 1 and "I cant feel anything..." or (math.random(2) == 1 and "I think I'm gonna faint right now...") or "I dont feel so good...", 60, "blood2", 0)
+		end
+	end
 
 	if not org.zc_corpseKind and org.internalBleed < 0.5 and org.bleed < 0.05 and org.pulse > 5 then
 		org.blood = min(org.blood + mulTime * 5 * (adrenaline * 1.5 + 1) * (org.satiety / 100 + 1) * org.pulse / 70, 5000)
@@ -197,7 +203,13 @@ module[2] = function(owner, org, mulTime)
 	if org.wantToVomit > 1 then
 		org.wantToVomit = 0
 
-		if org.isPly then owner:Notify(internalbleed_phrases[math.random(#internalbleed_phrases)], 15, "internalbleed") end
+		if org.isPly then
+			if hg.Monologues and hg.Monologues.NotifyAcute then
+				hg.Monologues.NotifyAcute(owner, "blood_vomit", math.random(1, 4), 15, "internalbleed")
+			else
+				owner:Notify(internalbleed_phrases[math.random(#internalbleed_phrases)], 15, "internalbleed")
+			end
+		end
 
 		hg.organism.Vomit(owner)
 	end

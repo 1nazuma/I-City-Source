@@ -534,10 +534,22 @@ CreateEndMenu = function(traitor)
 		surface.DrawText(closeText)
 	end
 
+	local traitorNames = {}
+	for _, info in ipairs(players) do
+		if info.isTraitor then
+			traitorNames[#traitorNames + 1] = info.nick
+		end
+	end
+
 	hmcdEndMenu.PaintOver = function(self,w,h)
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local titleText = hg.L("mode.hmcd.end.title", traitorName, traitorNick)
+		local titleText
+		if #traitorNames > 1 then
+			titleText = ((hg.Lang and hg.Lang.Exists("mode.hmcd.end.title_multi")) and hg.L("mode.hmcd.end.title_multi", table.concat(traitorNames, ", "))) or ("Traitors: " .. table.concat(traitorNames, ", "))
+		else
+			titleText = hg.L("mode.hmcd.end.title", traitorName, traitorNick)
+		end
 		local lengthX, lengthY = surface.GetTextSize(titleText)
 		surface.SetTextPos(w / 2 - lengthX / 2, 20)
 		surface.DrawText(titleText)
@@ -546,7 +558,11 @@ CreateEndMenu = function(traitor)
 	-- PLAYERS
 	local DScrollPanel = vgui.Create("DScrollPanel", hmcdEndMenu)
 	DScrollPanel:SetPos(10, 80)
-	DScrollPanel:SetSize(sizeX - 20, sizeY - 90)
+	DScrollPanel:SetSize(sizeX - 20, sizeY - 158)
+
+	if zb.AttachPersonalReportPanel then
+		zb.AttachPersonalReportPanel(hmcdEndMenu, sizeX, sizeY)
+	end
 
 	for i, info in ipairs(players) do
 		local but = vgui.Create("DButton",DScrollPanel)
@@ -583,7 +599,8 @@ CreateEndMenu = function(traitor)
 			surface.SetTextColor(col.r,col.g,col.b,col.a)
 			local lengthX, lengthY = surface.GetTextSize(info.name)
 			surface.SetTextPos(15, h / 2 - lengthY / 2)
-			surface.DrawText(info.name .. ((not info.alive and hg.L("roundend.died")) or (info.incapacitated and hg.L("roundend.incapacitated")) or ""))
+			local roleTag = info.isGunner and (" [" .. ((hg.Lang and hg.Lang.Exists("role.gunner")) and hg.L("role.gunner") or "Gunner") .. "]") or ""
+			surface.DrawText(info.name .. roleTag .. ((not info.alive and hg.L("roundend.died")) or (info.incapacitated and hg.L("roundend.incapacitated")) or ""))
 
 			surface.SetFont("ZB_InterfaceMediumLarge")
 			surface.SetTextColor(col.r, col.g, col.b, col.a)
@@ -595,6 +612,15 @@ CreateEndMenu = function(traitor)
 		function but:DoClick()
 			if info.steamid == "BOT" then chat.AddText(Color(255, 0, 0), hg.L("common.that_bot")) return end
 			gui.OpenURL("https://steamcommunity.com/profiles/"..info.steamid)
+		end
+
+		function but:DoRightClick()
+			local menu = DermaMenu()
+			menu:AddOption(hg.L("scoreboard.open_steam_profile"), function()
+				if info.steamid == "BOT" then chat.AddText(Color(255, 0, 0), hg.L("common.that_bot")) return end
+				gui.OpenURL("https://steamcommunity.com/profiles/" .. info.steamid)
+			end)
+			menu:Open()
 		end
 
 		DScrollPanel:AddItem(but)

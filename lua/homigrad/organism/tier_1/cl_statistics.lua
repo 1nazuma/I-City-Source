@@ -775,8 +775,10 @@ hook.Add("HUDPaint","homigrad-wound-debug",function()
 				
 			cam.End3D()
 			
-			draw.SimpleText("R to skip.", "HomigradFontBig", ScrW() / 3 * 2, ScrH() / 7, color_white)
-			draw.SimpleText("Hit "..tostring(iter).." of "..tostring(#hg.hits).." by "..inf.." from "..attacker, "HomigradFontBig", ScrW() / 3 * 2, ScrH() / 10, color_white)
+			local skipTxt = (hg and hg.Lang and hg.Lang.Exists("stats.replay_skip")) and hg.L("stats.replay_skip") or "R to skip."
+			local hitTxt = (hg and hg.Lang and hg.Lang.Exists("stats.replay_hit")) and hg.L("stats.replay_hit", tostring(iter), tostring(#hg.hits), tostring(inf), tostring(attacker)) or ("Hit " .. tostring(iter) .. " of " .. tostring(#hg.hits) .. " by " .. tostring(inf) .. " from " .. tostring(attacker))
+			draw.SimpleText(skipTxt, "HomigradFontBig", ScrW() / 3 * 2, ScrH() / 7, color_white)
+			draw.SimpleText(hitTxt, "HomigradFontBig", ScrW() / 3 * 2, ScrH() / 10, color_white)
 			
 			local countedorgans = {}
 			local organs2 = {}

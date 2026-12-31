@@ -172,7 +172,11 @@ local function hitArtery(artery, org, dmg, dmgInfo, boneindex, dir, hit)
 		hg.AddHarmToAttacker(dmgInfo, 4, "Random artery punctured harm")-- ((1 - org[artery]) - math.max((1 - org[artery]) - dmg,0)) / 4
 	else
 		if org.isPly and not org.otrub then
-			org.owner:Notify(table.Random(arteryMessages), true, "arteria", 0)
+			if hg.Monologues and hg.Monologues.NotifyAcute then
+				hg.Monologues.NotifyAcute(org.owner, "neck_artery", math.random(3), true, "arteria")
+			else
+				org.owner:Notify(table.Random(arteryMessages), true, "arteria", 0)
+			end
 		end
 		
 		hg.AddHarmToAttacker(dmgInfo, 15, "Carotid artery punctured harm")

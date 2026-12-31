@@ -261,21 +261,41 @@ module[2] = function(owner, org, timeValue)
 	if org.isPly and not org.otrub and o2.curregen < losing_oxy and org.analgesia <= 1.5 and not org.heartstop then
 		if mask_blevota then
 			if o2[1] < 15 then
-				org.owner:Notify("DROP THE FUCKING MASK", 25, "take_gasmask2", 0, nil, color_red2)
+				if hg.Monologues and hg.Monologues.NotifyAcute then
+					hg.Monologues.NotifyAcute(org.owner, "mask_clogged", 5, 25, "take_gasmask2", nil, color_red2)
+				else
+					org.owner:Notify("DROP THE FUCKING MASK", 25, "take_gasmask2", 0, nil, color_red2)
+				end
 			else
-				org.owner:Notify(drop_mask[math.random(#drop_mask)], 15, "take_gasmask", 0)
+				if hg.Monologues and hg.Monologues.NotifyAcute then
+					hg.Monologues.NotifyAcute(org.owner, "mask_clogged", math.random(4), 15, "take_gasmask")
+				else
+					org.owner:Notify(drop_mask[math.random(#drop_mask)], 15, "take_gasmask", 0)
+				end
 			end
 		else
 			if o2[1] < 25 and o2[1] > 12 then
-				org.owner:Notify(not_enough_intake[math.random(#not_enough_intake)], 61, "oxygen_lowintake", 0)
+				if hg.Monologues and hg.Monologues.NotifyAcute then
+					hg.Monologues.NotifyAcute(org.owner, "hypoxia", math.random(6, 7), 61, "oxygen_lowintake")
+				else
+					org.owner:Notify(not_enough_intake[math.random(#not_enough_intake)], 61, "oxygen_lowintake", 0)
+				end
 			end
 		end
 
 		if o2[1] < 12 then
-			org.owner:Notify(lowoxy[math.random(#lowoxy)], 30, "lowoxy", 0, nil, color_red3)
+			if hg.Monologues and hg.Monologues.NotifyAcute then
+				hg.Monologues.NotifyAcute(org.owner, "hypoxia", math.random(1, 5), 30, "lowoxy", nil, color_red3)
+			else
+				org.owner:Notify(lowoxy[math.random(#lowoxy)], 30, "lowoxy", 0, nil, color_red3)
+			end
 	
 			if o2[1] < 6 then
-				org.owner:Notify("Oxygen... please...", 30, "lowoxy2", 0, nil, color_red)
+				if hg.Monologues and hg.Monologues.NotifyAcute then
+					hg.Monologues.NotifyAcute(org.owner, "hypoxia", 8, 30, "lowoxy2", nil, color_red)
+				else
+					org.owner:Notify("Oxygen... please...", 30, "lowoxy2", 0, nil, color_red)
+				end
 			end
 		end
 	end
@@ -316,19 +336,31 @@ module[2] = function(owner, org, timeValue)
 
 	if org.isPly then
 		if org.pneumothorax > 0 then
-			org.owner:Notify("I can feel something filling my lungs.", true, "pneumothorax1",10) -- delay of 10 seconds before typing that
+			if hg.Monologues and hg.Monologues.NotifyAcute then
+				hg.Monologues.NotifyAcute(org.owner, "pneumothorax", 1, true, "pneumothorax1")
+			else
+				org.owner:Notify("I can feel something filling my lungs.", true, "pneumothorax1", 10)
+			end
 		else
 			org.owner:ResetNotification("pneumothorax1")
 		end
 
 		if org.pneumothorax > 0.3 then
-			org.owner:Notify("It's getting harder to breathe.", true, "pneumothorax2", 5)
+			if hg.Monologues and hg.Monologues.NotifyAcute then
+				hg.Monologues.NotifyAcute(org.owner, "pneumothorax", 2, true, "pneumothorax2")
+			else
+				org.owner:Notify("It's getting harder to breathe.", true, "pneumothorax2", 5)
+			end
 		else
 			org.owner:ResetNotification("pneumothorax2")
 		end
 
 		if org.pneumothorax > 0.5 then
-			org.owner:Notify("I'm really struggling to breathe.", true, "pneumothorax3", 5)
+			if hg.Monologues and hg.Monologues.NotifyAcute then
+				hg.Monologues.NotifyAcute(org.owner, "pneumothorax", 3, true, "pneumothorax3")
+			else
+				org.owner:Notify("I'm really struggling to breathe.", true, "pneumothorax3", 5)
+			end
 		else
 			org.owner:ResetNotification("pneumothorax3")
 		end

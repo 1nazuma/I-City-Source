@@ -68,6 +68,48 @@ hook.Add("CanListenOthers","RoundStartChat",function(output, input, isChat, team
 	if zb.ROUND_STATE == 0 or zb.ROUND_STATE == 3 then return true, false end
 end)
 
+hook.Add("ZB_StartRound", "ZB_ResetRoundKillers", function()
+	for _, ply in player.Iterator() do
+		ply._roundKillerName = nil
+	end
+end)
+
+util.AddNetworkString("zb_round_personal_report")
+
+local function BroadcastRoundPersonalReports()
+	local maxHarm = math.max(1, zb.MaximumHarm or 1)
+	for _, ply in player.Iterator() do
+		if not IsValid(ply) or ply:IsBot() then continue end
+
+		local killer = ply._roundKillerName or ""
+		local dealt = {}
+		if istable(zb.HarmDone) then
+			for victim, attackers in pairs(zb.HarmDone) do
+				if not IsValid(victim) or not victim:IsPlayer() or victim == ply then continue end
+				local h = attackers and attackers[ply]
+				if isnumber(h) and h > 0 then
+					dealt[#dealt + 1] = {
+						name = victim:Name(),
+						pct = math.Clamp(math.Round((h / maxHarm) * 100), 1, 100)
+					}
+				end
+			end
+		end
+
+		table.sort(dealt, function(a, b) return a.pct > b.pct end)
+		local count = math.min(#dealt, 5)
+
+		net.Start("zb_round_personal_report")
+			net.WriteString(killer)
+			net.WriteUInt(count, 4)
+			for i = 1, count do
+				net.WriteString(dealt[i].name)
+				net.WriteUInt(dealt[i].pct, 8)
+			end
+		net.Send(ply)
+	end
+end
+
 function zb:EndRound()
 	zb.ROUND_STATE = 3
 	zb.Roundscount = (zb.Roundscount or 0) + 1
@@ -79,7 +121,8 @@ function zb:EndRound()
 		net.WriteInt(zb.ROUND_STATE, 4)
 	net.Broadcast()
 
-	--PrintMessage(HUD_PRINTTALK, "Раунд закончен.")
+	BroadcastRoundPersonalReports()
+
 	CurrentRound():EndRound()
 	hook.Run("ZB_EndRound")
 	zb.AddFade()

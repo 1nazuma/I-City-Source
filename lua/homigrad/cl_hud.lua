@@ -454,12 +454,15 @@ local function CreateRadialMenu(options_arg, bAutoClose, bFromBack)
 			local centerLabel = (isInSubRadial and #radialMenuStack > 0) and (hg.L("radial.back") or "Back") or (hg.L("radial.cancel") or "Cancel")
 			draw.SimpleText(centerLabel, "HomigradFontSmall", w / 2, h / 2, Color(255, 255, 255, centerHover and 240 or 140), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
+			local rawRoleName = (lply.role and lply.role.name) or ""
+			local roleKey = rawRoleName ~= "" and ("role." .. string.lower(string.gsub(rawRoleName, "%s+", "_"))) or ""
+			local dispRoleName = (roleKey ~= "" and hg.Lang and hg.Lang.Exists(roleKey)) and hg.L(roleKey) or rawRoleName
 			draw.SimpleText(lply:GetPlayerName(),"HomigradFontGigantoNormous",scrW * 0.0215* viewLerp,scrH * 0.042, colBack, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-			draw.SimpleText( ( (lply.role and lply.role.name) or ""),"HomigradFontGigantoNormous" ,scrW * 0.0215 * viewLerp,scrH * 0.098, colBack, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw.SimpleText( dispRoleName,"HomigradFontGigantoNormous" ,scrW * 0.0215 * viewLerp,scrH * 0.098, colBack, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
 			local col = lply:GetPlayerColor():ToColor()
 			draw.SimpleText(lply:GetPlayerName(),"HomigradFontGigantoNormous",scrW * 0.02 * viewLerp,scrH * 0.04, col, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-			draw.SimpleText( ( (lply.role and lply.role.name) or ""),"HomigradFontGigantoNormous" ,scrW * 0.02 * viewLerp,scrH * 0.095, lply.role and lply.role.color or incoentCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw.SimpleText( dispRoleName,"HomigradFontGigantoNormous" ,scrW * 0.02 * viewLerp,scrH * 0.095, lply.role and lply.role.color or incoentCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 			-- какой же тут говнокод все же...
 			-- local walkBtn = input.LookupBinding("+walk") or "BIND YOUR +WALK KEY PLEASE. WRITE \"bind alt +walk\" IN CONSOLE FOR THE LOVE OF GOD"
 			-- draw.SimpleText(walkBtn .. " | Misc", "HomigradFont", scrW * (0.981 + (0.04 * (1-viewLerp))),scrH * 0.9615, colBack, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
@@ -581,6 +584,7 @@ function hg.OpenRadialMenu(buttonCode)
 	else
 		if not hg._externalRadialOpen then
 			hg.ToggleRadialMenu(buttonCode)
+			hg._externalRadialOpen = true
 		end
 	end
 end
@@ -594,10 +598,8 @@ function hg.CloseOrSelectRadialMenu(buttonCode)
 			pressFn(1)
 		end
 	else
-		if hg._externalRadialOpen then
-			hg._externalRadialOpen = false
-			pressFn(1)
-		end
+		hg._externalRadialOpen = false
+		pressFn(1)
 	end
 end
 
@@ -916,6 +918,8 @@ hook.Add("HUDPaint","Identifier",function()
 end)
 
 local hint
+local lastValidHintPos
+local lastHintEnt
 local hg_hints = ConVarExists("hg_hints") and GetConVar("hg_hints") or CreateClientConVar("hg_hints", "1", true, false, "Toggle UI hints")
 
 local HintBackgroundColor = Color( 0, 0, 0, 200 )
@@ -926,12 +930,34 @@ hook.Add("HUDPaint","EntHints",function()
 	if not lply:Alive() then return end
 	
 	local trace = getHudTrace()
-
 	if not trace then return end
 
-	HintBackgroundColor.a = LerpFT(0.1, HintBackgroundColor.a, (IsValid(trace.Entity) and trace.Entity.HudHintMarkup) and 200 or 0)
+	local targetEnt, targetPos = nil, trace.HitPos
+	if hg.FindLookInteractEntity then
+		local foundEnt, foundPos = hg.FindLookInteractEntity(lply, 84)
+		if IsValid(foundEnt) and (foundEnt.HudHintMarkup or foundEnt.UpdateHudHintMarkup) then
+			targetEnt = foundEnt
+			targetPos = foundPos or foundEnt:WorldSpaceCenter()
+		end
+	elseif IsValid(trace.Entity) and trace.Entity.HudHintMarkup then
+		targetEnt = trace.Entity
+		targetPos = trace.HitPos
+	end
 
-	hg.BasicHudHint(trace.Entity, trace, hint)
+	local hasTarget = IsValid(targetEnt)
+	if hasTarget then
+		lastValidHintPos = targetPos
+		lastHintEnt = targetEnt
+	end
+
+	HintBackgroundColor.a = LerpFT(0.12, HintBackgroundColor.a, hasTarget and 200 or 0)
+	if HintBackgroundColor.a < 2 then
+		return
+	end
+
+	local drawEnt = hasTarget and targetEnt or lastHintEnt
+	local drawTrace = {HitPos = lastValidHintPos or trace.HitPos}
+	hg.BasicHudHint(drawEnt, drawTrace, hint)
 end)
 
 local HintBorderColor = Color(155, 0, 0, 0)
@@ -946,12 +972,15 @@ function hg.BasicHudHint(ent, trace)
 
 	if not hint then return end
 
+	local sw, sh = ScrW(), ScrH()
 	local screenPos = trace.HitPos:ToScreen()
-	local x, y = screenPos.x, screenPos.y + 100
 	local padX = math.max(ScreenScale(5), 10)
 	local padY = math.max(ScreenScale(3), 6)
 	local boxW = hint:GetWidth() + padX * 2
 	local boxH = hint:GetHeight() + padY * 2
+
+	local x = math.Clamp(screenPos.x, boxW * 0.5 + 12, sw - boxW * 0.5 - 12)
+	local y = math.Clamp(screenPos.y + 84, boxH * 0.5 + 12, sh - boxH - 42)
 	local boxX = x - boxW * 0.5
 	local boxY = y - padY
 
@@ -964,16 +993,42 @@ function hg.BasicHudHint(ent, trace)
 
 	hint:Draw(x, y, TEXT_ALIGN_CENTER, nil, 240 * (HintBackgroundColor.a / 200), TEXT_ALIGN_CENTER)
 
+	local subText = nil
 	if IsValid(ent) and ent.AdditionalInfoFunc then
 		local str = ent.AdditionalInfoFunc()
-
 		if isstring(str) and str ~= "" then
-			surface.SetFont("ZCity_HudHintSub")
-			local w, h = surface.GetTextSize(str)
-			surface.SetTextColor(255, 255, 255, math.floor(240 * (HintBackgroundColor.a / 200)))
-			surface.SetTextPos(x - w * 0.5, boxY + boxH + math.max(ScreenScale(2), 4))
-			surface.DrawText(str)
+			subText = str
 		end
+	end
+
+	if IsValid(ent) and ent:IsWeapon() and not IsValid(ent:GetOwner()) and IsValid(lply) then
+		local cls = ent:GetClass()
+		if lply:HasWeapon(cls) then
+			if ent:Clip1() > 0 then
+				subText = (hg.Lang and hg.Lang.Exists("hint.strip_ammo")) and hg.L("hint.strip_ammo") or "[Strip Ammo]"
+			end
+		elseif hg.weaponInv and hg.weaponInv.CanInsert and ent.weaponInvCategory then
+			local ok, canInsert = pcall(hg.weaponInv.CanInsert, lply, ent)
+			if ok and canInsert == false and lply.weaponInv and lply.weaponInv[ent.weaponInvCategory] then
+				local oldWep = lply.weaponInv[ent.weaponInvCategory][1]
+				if IsValid(oldWep) then
+					local oldName = (hg.WeaponSelector and hg.WeaponSelector.GetPrintName and hg.WeaponSelector.GetPrintName(oldWep)) or oldWep:GetPrintName()
+					subText = (hg.Lang and hg.Lang.Exists("hint.replace_weapon")) and hg.L("hint.replace_weapon", oldName) or ("[Replace: " .. tostring(oldName) .. "]")
+				end
+			end
+		end
+	end
+
+	if isstring(subText) and subText ~= "" then
+		surface.SetFont("ZCity_HudHintSub")
+		local w = surface.GetTextSize(subText)
+		local alpha = math.floor(240 * (HintBackgroundColor.a / 200))
+		surface.SetTextColor(0, 0, 0, alpha)
+		surface.SetTextPos(math.Clamp(x - w * 0.5, 8, sw - w - 8) + 1, boxY + boxH + math.max(ScreenScale(2), 4) + 1)
+		surface.DrawText(subText)
+		surface.SetTextColor(255, 225, 195, alpha)
+		surface.SetTextPos(math.Clamp(x - w * 0.5, 8, sw - w - 8), boxY + boxH + math.max(ScreenScale(2), 4))
+		surface.DrawText(subText)
 	end
 end
 

@@ -474,7 +474,7 @@ end
 
 -- ДЕКА КАК ТЫ ТАК СМОГ СДЕЛАТЬ, ЧТО ОНО СРЕТ БЕЗ ОСТНАОВКИ МНЕ ПРИНТОМ, ЧТО РТВ СОСТОИТСЯ, ГДЕ ТЫ НАСРАЛ 
 function zb.CheckRTVVotes(needPrint)
-    local votesNeeded = math.ceil(player.GetCount() / 2)
+    local votesNeeded = math.ceil(math.max(1, #player.GetHumans()) / 2)
     local votes = table.Count(rtvVotes)
     
     if votes >= votesNeeded then
@@ -500,7 +500,7 @@ local function rtv(ply, args)
         rtvVotes[steamID] = nil
         hg.Lang.SendChat(ply, "rtv.vote_canceled")
         
-        local votesNeeded = math.ceil(player.GetCount() / 2)
+        local votesNeeded = math.ceil(math.max(1, #player.GetHumans()) / 2)
         local votes = table.Count(rtvVotes)
         local remaining = votesNeeded - votes
         
@@ -527,7 +527,7 @@ local function rtv(ply, args)
 	
     rtvVotes[steamID] = true
     
-    local votesNeeded = math.ceil(player.GetCount() / 2)
+    local votesNeeded = math.ceil(math.max(1, #player.GetHumans()) / 2)
     local votes = table.Count(rtvVotes)
     local remaining = votesNeeded - votes
     

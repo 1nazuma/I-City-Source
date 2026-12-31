@@ -105,23 +105,76 @@ BlurBackground = BlurBackground or hg.DrawBlur
 local keydownattack
 local keydownattack2
 local keydownreload
+local keydownjump
+
+local function FormatRoundTime(secs)
+	secs = math.max(0, math.floor(secs))
+	local m = math.floor(secs / 60)
+	local s = secs % 60
+
+	return string.format("%02d:%02d", m, s)
+end
 
 hook.Add("HUDPaint","FUCKINGSAMENAMEUSEDINHOOKFUCKME",function()
-    if LocalPlayer():Alive() then return end
-	local spect = LocalPlayer():GetNWEntity("spect")
-	if not IsValid(spect) then return end
-	if viewmode == 3 then return end
-	
-	surface.SetFont("HomigradFont")
-	surface.SetTextColor(255, 255, 255, 255)
-	local txt = hg.L("spectate.spectating_player", spect:Name())
-	local w, h = surface.GetTextSize(txt)
-	surface.SetTextPos(ScrW() / 2 - w / 2, ScrH() / 8 * 7)
-	surface.DrawText(txt)
-	local txt = hg.L("spectate.ingame_name", spect:GetPlayerName())
-	local w, h = surface.GetTextSize(txt)
-	surface.SetTextPos(ScrW() / 2 - w / 2, ScrH() / 8 * 7 + h)
-	surface.DrawText(txt)
+	local lp = LocalPlayer()
+	if not IsValid(lp) or lp:Alive() then return end
+
+	local sw, sh = ScrW(), ScrH()
+	local barH = 66
+	local barY = sh - barH - 12
+	local barW = math.min(sw * 0.72, 780)
+	local barX = (sw - barW) * 0.5
+
+	surface.SetDrawColor(12, 12, 15, 200)
+	surface.DrawRect(barX, barY, barW, barH)
+	surface.SetDrawColor(155, 20, 20, 210)
+	surface.DrawRect(barX, barY, barW, 2)
+	surface.DrawOutlinedRect(barX, barY, barW, barH, 1)
+
+	local curVM = lp:GetNWInt("viewmode", 1)
+	local spect = lp:GetNWEntity("spect")
+	local inOwnRagdoll = IsValid(follow) and follow ~= lp
+
+	local topLine
+	if inOwnRagdoll then
+		topLine = (hg.Lang and hg.Lang.Exists("spectate.own_corpse")) and hg.L("spectate.own_corpse") or "Death Camera"
+	elseif curVM == 3 then
+		topLine = (hg.Lang and hg.Lang.Exists("spectate.freeroam")) and hg.L("spectate.freeroam") or "Free Roam Camera"
+	elseif IsValid(spect) then
+		local charName = (spect.GetPlayerName and spect:GetPlayerName()) or spect:Name()
+		topLine = hg.L("spectate.spectating_player", spect:Name()) .. "  (" .. charName .. ")"
+	else
+		topLine = (hg.Lang and hg.Lang.Exists("spectate.waiting")) and hg.L("spectate.waiting") or "Spectating"
+	end
+
+	local vmKey = (curVM == 1 and "spectate.vm_1p") or (curVM == 2 and "spectate.vm_3p") or "spectate.vm_free"
+	local vmLabel = (hg.Lang and hg.Lang.Exists(vmKey)) and hg.L(vmKey) or (curVM == 1 and "1P" or curVM == 2 and "3P" or "FREE")
+
+	local aliveCnt = 0
+	for _, p in player.Iterator() do
+		if p:Alive() and p:Team() ~= TEAM_SPECTATOR then
+			aliveCnt = aliveCnt + 1
+		end
+	end
+
+	local roundName = (CurrentRound and CurrentRound().name) or zb.CROUND or ""
+	local timeStr = ""
+	if isnumber(zb.ROUND_START) and isnumber(zb.ROUND_TIME) and zb.ROUND_TIME > 0 then
+		timeStr = FormatRoundTime((zb.ROUND_START + zb.ROUND_TIME) - CurTime())
+	end
+
+	local metaParts = {vmLabel}
+	if roundName ~= "" then metaParts[#metaParts + 1] = string.upper(roundName) end
+	if timeStr ~= "" then metaParts[#metaParts + 1] = timeStr end
+	metaParts[#metaParts + 1] = ((hg.Lang and hg.Lang.Exists("spectate.alive_count")) and hg.L("spectate.alive_count", tostring(aliveCnt)) or ("Alive: " .. tostring(aliveCnt)))
+
+	draw.SimpleText(topLine, "HomigradFont", barX + 16, barY + 21, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+	draw.SimpleText(table.concat(metaParts, "  |  "), "HomigradFontSmall", barX + barW - 16, barY + 21, Color(235, 195, 195), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+
+	local hintLine = inOwnRagdoll
+		and ((hg.Lang and hg.Lang.Exists("spectate.hint_skip")) and hg.L("spectate.hint_skip") or "[LMB / RMB / R] Skip to Spectate  |  [F] Forgive TK")
+		or ((hg.Lang and hg.Lang.Exists("spectate.hint_controls")) and hg.L("spectate.hint_controls") or "[LMB / RMB] Switch Player  |  [R / Space] Change View Mode")
+	draw.SimpleText(hintLine, "HomigradFontSmall", barX + barW * 0.5, barY + 46, Color(205, 205, 210), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 end)
 
 hook.Add("Think", "ZB_SpectateControls", function()
@@ -159,6 +212,17 @@ hook.Add("Think", "ZB_SpectateControls", function()
 		end
 	else
 		keydownreload = false
+	end
+
+	if ply:KeyDown(IN_JUMP) and ply:GetNWInt("viewmode", 1) ~= 3 then
+		if not keydownjump then
+			keydownjump = true
+			net.Start("ZB_ChooseSpecPly")
+			net.WriteInt(IN_JUMP, 32)
+			net.SendToServer()
+		end
+	else
+		keydownjump = false
 	end
 end)
 
@@ -377,29 +441,45 @@ surface.CreateFont("ZB_InterfaceHumongous", {
 
 hg.playerInfo = hg.playerInfo or {}
 
-local function addToPlayerInfo(ply, muted, volume)
-	hg.playerInfo[ply:SteamID()] = {muted and true or false, volume}
-
-	local json = util.TableToJSON(hg.playerInfo)
-	file.Write("zcity_muted.txt", json)
-
-	if file.Exists("zcity_muted.txt", "DATA") then
-		local json = file.Read("zcity_muted.txt", "DATA")
-
-		if json then
-			hg.playerInfo = util.JSONToTable(json)
+local function SavePlayerInfoDebounced()
+	timer.Create("ZB_SaveMutedDebounce", 0.5, 1, function()
+		if not istable(hg.playerInfo) then return end
+		local json = util.TableToJSON(hg.playerInfo)
+		if isstring(json) then
+			file.Write("zcity_muted.txt", json)
 		end
-	end
-
-	-- PrintTable(hg.playerInfo)
+	end)
 end
 
-gameevent.Listen("player_connect")
-hook.Add("player_connect", "zcityhuy", function(data)
-	local ply = Player(data.userid)
-	if IsValid(ply) and ply.SetMuted and hg.playerInfo and hg.playerInfo[data.networkid] then
-		ply:SetMuted(hg.playerInfo[data.networkid][1])
-		ply:SetVoiceVolumeScale(hg.playerInfo[data.networkid][2])
+local function addToPlayerInfo(ply, muted, volume)
+	if not IsValid(ply) then return end
+	hg.playerInfo[ply:SteamID()] = {muted and true or false, math.Clamp(tonumber(volume) or 1, 0, 1)}
+	SavePlayerInfoDebounced()
+end
+
+local function ApplyPlayerAudioPrefs(ply)
+	if not IsValid(ply) or not ply:IsPlayer() or not hg.playerInfo then return end
+	local info = hg.playerInfo[ply:SteamID()]
+	if not info then return end
+
+	if not istable(info) then
+		info = {info and true or false, 1}
+		hg.playerInfo[ply:SteamID()] = info
+	end
+
+	if ply.SetMuted then
+		ply:SetMuted(info[1] == true)
+	end
+	if ply.SetVoiceVolumeScale then
+		ply:SetVoiceVolumeScale(info[2] or 1)
+	end
+end
+
+hook.Add("NetworkEntityCreated", "ZB_ApplySavedMutePrefs", function(ent)
+	if IsValid(ent) and ent:IsPlayer() then
+		timer.Simple(0.2, function()
+			ApplyPlayerAudioPrefs(ent)
+		end)
 	end
 end)
 
@@ -449,13 +529,16 @@ local function OpenPlayerSoundSettings(selfa, ply)
 	if not hg.playerInfo[ply:SteamID()] or not istable(hg.playerInfo[ply:SteamID()]) then addToPlayerInfo(ply, false, 1) end
 
 	local mute = Menu:AddOption( hg.L("scoreboard.mute"), function(self)
-		if hg.muteall or hg.mutespect then return end
+		if hg.muteall then return end
 		
-		self:SetChecked(not ply:IsMuted())
-		ply:SetMuted( not ply:IsMuted() )
-		selfa:SetImage(not ply:IsMuted() and "icon16/sound.png" or "icon16/sound_mute.png")
-		addToPlayerInfo(ply, ply:IsMuted(), hg.playerInfo[ply:SteamID()][2])
-	end ) -- get your stupid one line ass outta here
+		local nextMuted = not ply:IsMuted()
+		self:SetChecked(nextMuted)
+		ply:SetMuted(nextMuted)
+		if IsValid(selfa) then
+			selfa:SetImage(not nextMuted and "icon16/sound.png" or "icon16/sound_mute.png")
+		end
+		addToPlayerInfo(ply, nextMuted, hg.playerInfo[ply:SteamID()][2])
+	end )
 
 	mute:SetIsCheckable( true )
 	mute:SetChecked( ply:IsMuted() )
@@ -603,13 +686,25 @@ function GM:ScoreboardShow()
 	local tick
 	scoreBoardMenu.PaintOver = function(self,w,h)
 		surface.SetDrawColor( 255, 0, 0, 128)
-        surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
+		surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
 
 		surface.SetFont( "ZB_InterfaceLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
 		local lengthX, lengthY = surface.GetTextSize(ServerName)
 		surface.SetTextPos(w / 2 - lengthX/2,10)
 		surface.DrawText(ServerName)
+
+		local pCount, sCount = 0, 0
+		for _, p in player.Iterator() do
+			if p:Team() == TEAM_SPECTATOR then sCount = sCount + 1 else pCount = pCount + 1 end
+		end
+
+		local metaTxt = string.format("%s  |  %s", game.GetMap(), string.upper(tostring((CurrentRound and CurrentRound().name) or zb.CROUND or "")))
+		surface.SetFont("ZB_InterfaceSmall")
+		local mw, mh = surface.GetTextSize(metaTxt)
+		surface.SetTextColor(215, 215, 215, 220)
+		surface.SetTextPos(w * 0.5 - mw * 0.5, 10 + lengthY + 2)
+		surface.DrawText(metaTxt)
 
 		surface.SetFont( "ZB_InterfaceSmall" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a*0.1)
@@ -620,14 +715,14 @@ function GM:ScoreboardShow()
 
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local playersLabel = hg.L("scoreboard.players")
+		local playersLabel = hg.L("scoreboard.players") .. " (" .. tostring(pCount) .. ")"
 		local lengthX, lengthY = surface.GetTextSize(playersLabel)
 		surface.SetTextPos(w / 4 - lengthX/2,ScreenScale(25))
 		surface.DrawText(playersLabel)
 
 		surface.SetFont( "ZB_InterfaceMediumLarge" )
 		surface.SetTextColor(col.r,col.g,col.b,col.a)
-		local spectLabel = hg.L("scoreboard.spectators")
+		local spectLabel = hg.L("scoreboard.spectators") .. " (" .. tostring(sCount) .. ")"
 		local lengthX, lengthY = surface.GetTextSize(spectLabel)
 		surface.SetTextPos(w * 0.75 - lengthX/2,ScreenScale(25))
 		surface.DrawText(spectLabel)
@@ -639,6 +734,28 @@ function GM:ScoreboardShow()
 	end
 	-- TEAMSELECTION
 	if LocalPlayer():Team() ~= TEAM_SPECTATOR then
+		local isPending = LocalPlayer():GetNW2Bool("PendingSpectator", false)
+		local optOutBtn = vgui.Create("DButton", scoreBoardMenu)
+		optOutBtn:SetPos(sizeX * 0.78, sizeY * 0.095)
+		optOutBtn:SetSize(ScrW() / 10, ScrH() / 30)
+		optOutBtn:SetText("")
+		optOutBtn.DoClick = function()
+			net.Start("ZB_TogglePendingSpectator")
+			net.SendToServer()
+			scoreBoardMenu:Remove()
+			scoreBoardMenu = nil
+		end
+		optOutBtn.Paint = function(self, w, h)
+			local active = LocalPlayer():GetNW2Bool("PendingSpectator", false)
+			surface.SetDrawColor(active and 195 or 40, active and 130 or 40, 20, 195)
+			surface.DrawRect(0, 0, w, h)
+			surface.SetDrawColor(active and 255 or 190, active and 195 or 40, 40, 200)
+			surface.DrawOutlinedRect(0, 0, w, h, 1.5)
+			local lblKey = active and "afk.btn_cancel_next" or "afk.btn_optout_next"
+			local lblTxt = (hg.Lang and hg.Lang.Exists(lblKey)) and hg.L(lblKey) or (active and "Cancel Auto-Spec" or "Spec Next Round")
+			draw.SimpleText(lblTxt, "ZB_InterfaceSmall", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		end
+
 		local SPECTATE = vgui.Create("DButton",scoreBoardMenu)
 		SPECTATE:SetPos(sizeX * 0.925,sizeY * 0.095)
 		SPECTATE:SetSize(ScrW() / 20,ScrH() / 30)
@@ -751,8 +868,7 @@ function GM:ScoreboardShow()
 		end
 
 		function but:DoClick()
-			if ply:IsBot() then chat.AddText(Color(255,0,0), hg.L("common.bot_blocked")) return end
-			gui.OpenURL("https://steamcommunity.com/profiles/"..ply:SteamID64())
+			self:DoRightClick()
 		end
 
 		function but:DoRightClick()

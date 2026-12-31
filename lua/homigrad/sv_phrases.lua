@@ -404,7 +404,8 @@ hook.Add("PreHomigradDamage","BurnScream", function( ent, dmgInfo )
 			ply, phrase = override_ply, override_phrase
 		end
 
-		ply:Notify(hg.sharp_pain[math.random(#hg.sharp_pain)], 
+		local burnMsg = (hg.Monologues and hg.Monologues.MakeToken) and hg.Monologues.MakeToken("sharp_pain", math.random(32)) or hg.sharp_pain[math.random(#hg.sharp_pain)]
+		ply:Notify(burnMsg,
 		SoundDuration(phrase), "ply_burn", 0.5, function(ply)
 			if hg.GetCurrentCharacter(ply):IsOnFire() then
 				hg.GetCurrentCharacter(ply):EmitSound(phrase)

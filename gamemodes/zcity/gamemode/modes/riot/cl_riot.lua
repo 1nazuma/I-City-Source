@@ -53,7 +53,10 @@ function MODE:HUDPaint()
     ColorRole.a = 255 * fade
     draw.SimpleText(hg.L("mode.you_are", Rolename), "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, ColorRole, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-    local Objective = teams[team_].objective
+    local Objective = hg.L(team_ == 0 and "mode.riot.obj_rioter" or "mode.riot.obj_law")
+    if Objective == "mode.riot.obj_rioter" or Objective == "mode.riot.obj_law" then
+        Objective = teams[team_].objective
+    end
     local ColorObj = teams[team_].color2
     ColorObj.a = 255 * fade
     draw.SimpleText( Objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, ColorObj, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)

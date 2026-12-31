@@ -766,7 +766,11 @@ local function fixlimb(org, key, fixer)
 		org.owner:EmitSound("physics/flesh/flesh_impact_hard6.wav", 65)
 
 		if fixer == org.owner and (fixer.tries or 0) > 3 and math.random(3) == 1 then
-			fixer:Notify(finally_fixed[math.random(#finally_fixed)], 1, "dislocations_unlucky", 1, nil, Color(255, 255, 255, 255))
+			if hg.Monologues and hg.Monologues.NotifyAcute then
+				hg.Monologues.NotifyAcute(fixer, "acute_dislocation", math.random(6, 8), 1, "dislocations_unlucky", nil, Color(255, 255, 255, 255))
+			else
+				fixer:Notify(finally_fixed[math.random(#finally_fixed)], 1, "dislocations_unlucky", 1, nil, Color(255, 255, 255, 255))
+			end
 		end
 
 		fixer.tries = 0
@@ -786,7 +790,11 @@ local function fixlimb(org, key, fixer)
 		end
 
 		if fixer == org.owner and fixer.tries > 3 and math.random(3) == 1 then
-			fixer:Notify(unlucky_dislocations[math.random(#unlucky_dislocations)], 1, "dislocations_unlucky", 1, nil, Color(255, 255, 255, 255))
+			if hg.Monologues and hg.Monologues.NotifyAcute then
+				hg.Monologues.NotifyAcute(fixer, "acute_dislocation", math.random(1, 5), 1, "dislocations_unlucky", nil, Color(255, 255, 255, 255))
+			else
+				fixer:Notify(unlucky_dislocations[math.random(#unlucky_dislocations)], 1, "dislocations_unlucky", 1, nil, Color(255, 255, 255, 255))
+			end
 		end
 	end
 end

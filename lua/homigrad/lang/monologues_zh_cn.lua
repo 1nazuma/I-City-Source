@@ -371,5 +371,54 @@ hg.Lang.Register("zh-CN", {
     ["org.notify.num.17"] = "十七。",
     ["org.notify.num.18"] = "十八。",
     ["org.notify.num.19"] = "十九。",
-    ["org.notify.num.20"] = "二十。"
+    ["org.notify.num.20"] = "二十。",
+
+    -- hypoxia (8)
+    ["mono.hypoxia.1"] = "我快晕倒了……氧气不够……",
+    ["mono.hypoxia.2"] = "空气不够了……我撑不了多久……",
+    ["mono.hypoxia.3"] = "我真的需要新鲜空气……",
+    ["mono.hypoxia.4"] = "我快喘不上气了……",
+    ["mono.hypoxia.5"] = "快让我吸口气……不然我要晕在这了……",
+    ["mono.hypoxia.6"] = "我得呼吸……",
+    ["mono.hypoxia.7"] = "呼吸越来越费劲了……",
+    ["mono.hypoxia.8"] = "氧气……求你了……",
+
+    -- mask_clogged (5)
+    ["mono.mask_clogged.1"] = "这面罩里喘不了气……得摘下来。",
+    ["mono.mask_clogged.2"] = "把面罩扔了吧，根本没法戴了……",
+    ["mono.mask_clogged.3"] = "太恶心了……里面根本没法呼吸……",
+    ["mono.mask_clogged.4"] = "臭死了……必须摘掉面罩……",
+    ["mono.mask_clogged.5"] = "快把这破面罩扯下来！",
+
+    -- pneumothorax (3)
+    ["mono.pneumothorax.1"] = "我感觉肺里好像在积着什么东西。",
+    ["mono.pneumothorax.2"] = "呼吸变得越来越困难了。",
+    ["mono.pneumothorax.3"] = "我几乎喘不上气了（严重气胸）！",
+
+    -- blood_vomit (7)
+    ["mono.blood_vomit.1"] = "我刚才吐出来的……是血……",
+    ["mono.blood_vomit.2"] = "哦不，那是血……",
+    ["mono.blood_vomit.3"] = "该死，我吐血了……",
+    ["mono.blood_vomit.4"] = "完了……我感觉非常不对劲……",
+    ["mono.blood_vomit.5"] = "我什么都感觉不到了……",
+    ["mono.blood_vomit.6"] = "我觉得我马上就要晕倒了……",
+    ["mono.blood_vomit.7"] = "我感觉非常难受……",
+
+    -- neck_artery (3)
+    ["mono.neck_artery.1"] = "我能感觉到鲜血正从脖子喷涌而出……",
+    ["mono.neck_artery.2"] = "我的脖子……在往外狂飙血……",
+    ["mono.neck_artery.3"] = "我的颈动脉在飙血！",
+
+    -- acute_dislocation (8)
+    ["mono.acute_dislocation.1"] = "为什么这该死的脱臼怎么也按不回去……",
+    ["mono.acute_dislocation.2"] = "求求了……怎么这么难。",
+    ["mono.acute_dislocation.3"] = "快给我接回去啊……",
+    ["mono.acute_dislocation.4"] = "真让人抓狂……",
+    ["mono.acute_dislocation.5"] = "我得再试一次。",
+    ["mono.acute_dislocation.6"] = "终于接回去了。",
+    ["mono.acute_dislocation.7"] = "比我想象的费劲多了。",
+    ["mono.acute_dislocation.8"] = "总算搞定一处脱臼。",
+
+    -- jaw_pain (1)
+    ["mono.jaw_pain.1"] = "一开口说话，下巴就疼得要命。"
 })

@@ -6,4 +6,48 @@
 	"menusystem"	"1"
 	"workshopid"	"3657285193"
 	"category"		"pvp"
+
+	"settings"
+	{
+		1
+		{
+			"name"		"hg_loadcontent"
+			"text"		"Load Workshop Content"
+			"help"		"Automatically send required workshop addons to clients"
+			"type"		"CheckBox"
+			"default"	"1"
+		}
+		2
+		{
+			"name"		"hg_enable_sandbox"
+			"text"		"Enable I-City in Sandbox"
+			"help"		"Load Homigrad / I-City systems when playing Sandbox"
+			"type"		"CheckBox"
+			"default"	"1"
+		}
+		3
+		{
+			"name"		"hg_appearance_access_for_all"
+			"text"		"Free Appearance Items"
+			"help"		"Allow all players to equip all appearance items"
+			"type"		"CheckBox"
+			"default"	"1"
+		}
+		4
+		{
+			"name"		"zb_dev"
+			"text"		"Developer Mode"
+			"help"		"Allow solo testing rounds and disable AFK auto-move"
+			"type"		"CheckBox"
+			"default"	"0"
+		}
+		5
+		{
+			"name"		"zb_afk_kick_spectators"
+			"text"		"Spectator AFK Kick (sec)"
+			"help"		"Seconds before kicking idle spectators (0 = never kick)"
+			"type"		"Numeric"
+			"default"	"0"
+		}
+	}
 }

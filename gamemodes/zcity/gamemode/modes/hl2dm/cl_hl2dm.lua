@@ -55,7 +55,7 @@ function MODE:HUDPaint()
 
 	--; Любимое ООП шарика
     local role_data = {
-        name = hg.L(team_id == 0 and "mode.hl2dm.rebel" or "mode.hl2dm.combine"),
+        name = hg.L(team_id == 0 and "mode.hl2dm.rebel" or "mode.hl2dm.combine") .. (role ~= "" and (" — " .. role) or ""),
         color = team_data.color1,
         objective = hg.L(team_id == 0 and "mode.hl2dm.obj_rebel" or "mode.hl2dm.obj_combine")
     }
@@ -109,7 +109,16 @@ net.Receive("hl2dm_roundend", function()
 
     surface.PlaySound("ambient/alarms/warningbell1.wav")
 
-    zb.CreateRoundEndMenu({playSound = false})
+    local title
+    if winnerteam == 0 then
+        title = (hg.Lang and hg.Lang.Exists("roundend.winner_rebel")) and hg.L("roundend.winner_rebel") or "Rebels Win"
+    elseif winnerteam == 1 then
+        title = (hg.Lang and hg.Lang.Exists("roundend.winner_combine")) and hg.L("roundend.winner_combine") or "Combine Wins"
+    elseif winnerteam == 2 then
+        title = (hg.Lang and hg.Lang.Exists("roundend.draw")) and hg.L("roundend.draw") or "Draw"
+    end
+
+    zb.CreateRoundEndMenu({playSound = false, title = title, winnerMode = (winnerteam == 0 or winnerteam == 1)})
 end)
 
 function MODE:RoundStart()
