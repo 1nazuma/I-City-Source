@@ -144,7 +144,7 @@ local function PaintZFlatButton(btn, w, h, label, isActive, accentMode)
         surface.DrawOutlinedRect(0, 0, w, h, 1)
     end
 
-    draw.SimpleText(label, "ZCity_Tiny", w * 0.5, (h - bevelH) * 0.5, (isActive or hovered) and color_white or clrSubText, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    draw.SimpleText(label, "ZCity_setiings_fine", w * 0.5, (h - bevelH) * 0.5, (isActive or hovered) and color_white or clrSubText, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 end
 
 local function PaintZTextEntry(entry, w, h, placeholderText, isMultiline)
@@ -167,7 +167,7 @@ local function PaintZTextEntry(entry, w, h, placeholderText, isMultiline)
         if isMultiline then
             draw.SimpleText(placeholderText, "ZCity_Tiny", 8, 8, clrDimText, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
         else
-            draw.SimpleText(placeholderText, "ZCity_Tiny", 8, h * 0.5, clrDimText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(placeholderText, "ZCity_setiings_fine", 8, h * 0.5, clrDimText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         end
     end
 end
@@ -199,7 +199,6 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
     end
 
     parentPanel:SetAlpha(0)
-    parentPanel:AlphaTo(255, 0.15, 0)
     parentPanel.Paint = function(self, w, h)
         PaintZCityGridBackground(self, w, h, not isStandalone)
 
@@ -209,16 +208,22 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
         end
     end
 
+    if not isStandalone and hg.DrawBlur then
+        hg.DrawBlur(parentPanel, 5)
+    end
+
+    parentPanel:AlphaTo(255, 0.15, 0)
+
     local container = vgui.Create("DPanel", parentPanel)
     container:Dock(FILL)
-    container:DockMargin(14, 14, 14, 14)
+    container:DockMargin(ScreenScale(8), ScreenScaleH(8), ScreenScale(8), ScreenScaleH(8))
     container.Paint = function() end
 
     -- Top header strip
     local header = vgui.Create("DPanel", container)
     header:Dock(TOP)
-    header:SetTall(math.max(54, ScreenScaleH(28)))
-    header:DockMargin(0, 0, isStandalone and 36 or 0, 10)
+    header:SetTall(ScreenScaleH(38))
+    header:DockMargin(0, 0, isStandalone and ScreenScale(20) or 0, ScreenScaleH(6))
     header.Paint = function(self, w, h)
         surface.SetDrawColor(clrHeader)
         surface.DrawRect(0, 0, w, h)
@@ -231,13 +236,13 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
         surface.DrawRect(0, 0, 3, h)
         surface.DrawRect(0, h - 2, w, 2)
 
-        draw.SimpleText(L("keybinds.title", "Keybind Presets"), "ZCity_Small", 14, h * 0.34, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText(L("keybinds.subtitle", "Customize bindings without overwriting Garry's Mod config.cfg"), "ZCity_Tiny", 14, h * 0.72, clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(L("keybinds.title", "Keybind Presets"), "ZCity_setiings_category", 18, h * 0.34, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(L("keybinds.subtitle", "Customize bindings without overwriting Garry's Mod config.cfg"), "ZCity_Tiny", 18, h * 0.74, clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
         if statusMsg ~= "" and RealTime() < statusUntil then
             local alpha = math.Clamp((statusUntil - RealTime()) * 255, 0, 255)
             local drawCol = Color(statusColor.r, statusColor.g, statusColor.b, alpha)
-            draw.SimpleText(statusMsg, "ZCity_Tiny", w - 14, h * 0.5, drawCol, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(statusMsg, "ZCity_Tiny", w - 18, h * 0.5, drawCol, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
         end
     end
 
@@ -248,7 +253,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
     -- Left column: Preset Manager
     local leftCol = vgui.Create("DPanel", body)
     leftCol:Dock(LEFT)
-    local leftWidth = math.Clamp(math.floor(ScrW() * 0.22), 240, 360)
+    local leftWidth = math.Clamp(math.floor(parentPanel:GetWide() * 0.28), ScreenScale(126), ScreenScale(176))
     leftCol:SetWide(leftWidth)
     leftCol:DockMargin(0, 0, 10, 0)
     leftCol.Paint = function(self, w, h)
@@ -287,30 +292,30 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
         local act = capturingActionId and K.ActionById[capturingActionId] or nil
         local actTitle = act and L(act.TitleKey, act.Id) or ""
         local bannerText = FormatL("keybinds.capture.banner", "Binding [{1}] — Press key or side mouse button | ESC Cancel | Backspace / RMB Clear", actTitle)
-        draw.SimpleText(bannerText, "ZCity_Tiny", w * 0.5, (h - 2) * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(bannerText, "ZCity_setiings_fine", w * 0.5, (h - 2) * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 
     local leftHeader = vgui.Create("DPanel", leftCol)
     leftHeader:Dock(TOP)
-    leftHeader:SetTall(30)
+    leftHeader:SetTall(ScreenScaleH(23))
     leftHeader:DockMargin(8, 8, 8, 6)
     leftHeader.Paint = function(self, w, h)
         surface.SetDrawColor(clrCatBg)
         surface.DrawRect(0, 0, w, h)
         surface.SetDrawColor(clrCatBevel)
         surface.DrawRect(0, h - 3, w, 3)
-        draw.SimpleText(L("keybinds.presets_header", "Presets"), "ZCity_Tiny", 10, (h - 3) * 0.5, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(L("keybinds.presets_header", "Presets"), "ZCity_setiings_fine", 12, (h - 3) * 0.5, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
 
     local toolRow1 = vgui.Create("DPanel", leftCol)
     toolRow1:Dock(TOP)
-    toolRow1:SetTall(28)
-    toolRow1:DockMargin(8, 0, 8, 4)
+    toolRow1:SetTall(ScreenScaleH(20))
+    toolRow1:DockMargin(8, 0, 8, 6)
     toolRow1.Paint = function() end
 
     local toolRow2 = vgui.Create("DPanel", leftCol)
     toolRow2:Dock(TOP)
-    toolRow2:SetTall(28)
+    toolRow2:SetTall(ScreenScaleH(20))
     toolRow2:DockMargin(8, 0, 8, 8)
     toolRow2.Paint = function() end
 
@@ -419,7 +424,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
         K.IsCapturingKey = true
 
         if IsValid(captureBanner) then
-            captureBanner:SetTall(30)
+            captureBanner:SetTall(ScreenScaleH(21))
             captureBanner:GetParent():InvalidateLayout(true)
         end
 
@@ -561,7 +566,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
     importBtn.DoClick = function()
         StopCapture()
         showImportDrawer = not showImportDrawer
-        importDrawer:SetTall(showImportDrawer and 126 or 0)
+        importDrawer:SetTall(showImportDrawer and ScreenScaleH(76) or 0)
         surface.PlaySound("shitty/tap-resonant.wav")
         leftCol:InvalidateLayout(true)
     end
@@ -595,13 +600,13 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
 
     local importBtns = vgui.Create("DPanel", importDrawer)
     importBtns:Dock(BOTTOM)
-    importBtns:SetTall(26)
+    importBtns:SetTall(ScreenScaleH(19))
     importBtns:DockMargin(6, 0, 6, 6)
     importBtns.Paint = function() end
 
     local importCancel = vgui.Create("DButton", importBtns)
     importCancel:Dock(RIGHT)
-    importCancel:SetWide(68)
+    importCancel:SetWide(ScreenScale(36))
     importCancel:DockMargin(4, 0, 0, 0)
     importCancel:SetText("")
     importCancel.Paint = function(self, w, h)
@@ -653,8 +658,8 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
             local isActive = preset.Id == activeId
             local card = vgui.Create("DButton", presetScroll)
             card:Dock(TOP)
-            card:SetTall(math.max(46, ScreenScaleH(21)))
-            card:DockMargin(0, 0, 4, 4)
+            card:SetTall(ScreenScaleH(30))
+            card:DockMargin(0, 0, 6, 6)
             card:SetText("")
 
             local tagText = L("keybinds.tag.custom", "CUSTOM")
@@ -690,8 +695,8 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
                 end
 
                 local displayName = K.GetPresetDisplayName(preset)
-                draw.SimpleText(displayName, "ZCity_Tiny", 10, (h - 3) * 0.36, isActive and color_white or clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-                draw.SimpleText(tagText, "ZCity_SuperTiny", 10, (h - 3) * 0.72, tagCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                draw.SimpleText(displayName, "ZCity_setiings_fine", 14, (h - 3) * 0.36, isActive and color_white or clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                draw.SimpleText(tagText, "ZCity_Tiny", 14, (h - 3) * 0.72, tagCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             end
 
             card.DoClick = function()
@@ -710,44 +715,44 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
         end
 
         if activePreset.IsBuiltin then
-            presetFooter:SetTall(96)
+            presetFooter:SetTall(ScreenScaleH(58))
             local descLbl = vgui.Create("DLabel", presetFooter)
             descLbl:Dock(TOP)
-            descLbl:DockMargin(8, 8, 8, 4)
+            descLbl:DockMargin(10, 8, 10, 4)
             descLbl:SetWrap(true)
             descLbl:SetAutoStretchVertical(true)
-            descLbl:SetFont("ZCity_SuperTiny")
+            descLbl:SetFont("ZCity_setiings_tiny")
             descLbl:SetTextColor(clrSubText)
             descLbl:SetText(L(activePreset.DescKey or "", ""))
 
             local hintLbl = vgui.Create("DLabel", presetFooter)
             hintLbl:Dock(BOTTOM)
-            hintLbl:DockMargin(8, 0, 8, 8)
+            hintLbl:DockMargin(10, 0, 10, 8)
             hintLbl:SetWrap(true)
             hintLbl:SetAutoStretchVertical(true)
-            hintLbl:SetFont("ZCity_SuperTiny")
+            hintLbl:SetFont("ZCity_setiings_tiny")
             hintLbl:SetTextColor(clrWarn)
             hintLbl:SetText(L("keybinds.readonly_hint", "Built-in presets are read-only. Editing any key auto-creates a custom preset."))
         else
-            presetFooter:SetTall(106)
+            presetFooter:SetTall(ScreenScaleH(64))
             local nameTitle = vgui.Create("DLabel", presetFooter)
             nameTitle:Dock(TOP)
-            nameTitle:SetTall(18)
+            nameTitle:SetTall(ScreenScaleH(12))
             nameTitle:DockMargin(8, 6, 8, 2)
-            nameTitle:SetFont("ZCity_SuperTiny")
+            nameTitle:SetFont("ZCity_Tiny")
             nameTitle:SetTextColor(clrSubText)
             nameTitle:SetText(L("keybinds.rename_label", "Preset Name"))
 
             local renameRow = vgui.Create("DPanel", presetFooter)
             renameRow:Dock(TOP)
-            renameRow:SetTall(28)
+            renameRow:SetTall(ScreenScaleH(20))
             renameRow:DockMargin(8, 0, 8, 6)
             renameRow.Paint = function() end
 
             local renameEntry = vgui.Create("DTextEntry", renameRow)
             renameEntry:Dock(FILL)
             renameEntry:DockMargin(0, 0, 4, 0)
-            renameEntry:SetFont("ZCity_Tiny")
+            renameEntry:SetFont("ZCity_setiings_fine")
             renameEntry:SetTextColor(color_white)
             renameEntry:SetCursorColor(color_white)
             renameEntry:SetHighlightColor(clrSelBg)
@@ -773,7 +778,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
 
             local renameBtn = vgui.Create("DButton", renameRow)
             renameBtn:Dock(RIGHT)
-            renameBtn:SetWide(68)
+            renameBtn:SetWide(ScreenScale(34))
             renameBtn:SetText("")
             renameBtn.Paint = function(self, w, h)
                 PaintZFlatButton(self, w, h, L("keybinds.btn.rename", "Save"), false, false)
@@ -782,7 +787,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
 
             local delBtn = vgui.Create("DButton", presetFooter)
             delBtn:Dock(BOTTOM)
-            delBtn:SetTall(26)
+            delBtn:SetTall(ScreenScaleH(19))
             delBtn:DockMargin(8, 0, 8, 8)
             delBtn:SetText("")
             delBtn.Paint = function(self, w, h)
@@ -823,14 +828,14 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
         for _, cat in ipairs(K.Categories) do
             local catBanner = vgui.Create("DPanel", bindsScroll)
             catBanner:Dock(TOP)
-            catBanner:SetTall(math.max(36, ScreenScaleH(18)))
-            catBanner:DockMargin(0, 6, 6, 6)
+            catBanner:SetTall(ScreenScaleH(30))
+            catBanner:DockMargin(0, 8, 8, 8)
             catBanner.Paint = function(self, w, h)
                 surface.SetDrawColor(clrCatBg)
                 surface.DrawRect(0, 0, w, h)
                 surface.SetDrawColor(clrCatBevel)
                 surface.DrawRect(0, h - 5, w, 5)
-                draw.SimpleText(L(cat.TitleKey, cat.Id), "ZCity_Small", w * 0.5, (h - 5) * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                draw.SimpleText(L(cat.TitleKey, cat.Id), "ZCity_setiings_category", w * 0.5, (h - 5) * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
 
             for _, act in ipairs(K.Actions) do
@@ -838,11 +843,11 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
 
                 local row = vgui.Create("DButton", bindsScroll)
                 row:Dock(TOP)
-                row:SetTall(math.max(46, ScreenScaleH(21)))
-                row:DockMargin(0, 0, 6, 4)
+                row:SetTall(ScreenScaleH(31))
+                row:DockMargin(0, 0, 8, 8)
                 row:SetText("")
 
-                local badgeW = math.max(122, ScreenScale(48))
+                local badgeW = ScreenScale(64)
 
                 row.Paint = function(self, w, h)
                     local isCapturing = capturingActionId == act.Id
@@ -866,13 +871,13 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
                     local desc = L(act.DescKey, "")
                     local metaLine = act.EngineBind and (desc .. "  •  " .. act.EngineBind) or desc
 
-                    draw.SimpleText(title, "ZCity_Tiny", 14, (h - 3) * 0.34, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-                    draw.SimpleText(metaLine, "ZCity_SuperTiny", 14, (h - 3) * 0.72, clrDimText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                    draw.SimpleText(title, "ZCity_setiings_fine", 22, (h - 3) * 0.34, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                    draw.SimpleText(metaLine, "ZCity_setiings_tiny", 22, (h - 3) * 0.72, clrDimText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
                     -- Key badge
-                    local bx = w - badgeW - 12
-                    local by = 7
-                    local bh = h - 17
+                    local bx = w - badgeW - 16
+                    local by = 8
+                    local bh = h - 19
                     local keyLabel, isNativeTag = K.GetActionDisplayText(act.Id, activeId)
                     local rawCode = K.GetActionKeyCode(act.Id, activeId)
                     local isUnbound = (not isNativeView and rawCode <= 0) or (isNativeView and not isNativeTag)
@@ -885,7 +890,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
                         surface.SetDrawColor(185, 28, 28, math.floor(220 * pulse))
                         surface.DrawOutlinedRect(bx, by, badgeW, bh, 1)
                         surface.DrawRect(bx, by + bh - 2, badgeW, 2)
-                        draw.SimpleText(L("keybinds.press_key", "Press Key..."), "ZCity_Tiny", bx + badgeW * 0.5, by + (bh - 2) * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                        draw.SimpleText(L("keybinds.press_key", "Press Key..."), "ZCity_setiings_fine", bx + badgeW * 0.5, by + (bh - 2) * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
                     else
                         surface.SetDrawColor(hovered and clrCrimsonBorder or clrInsetBorder)
                         surface.DrawOutlinedRect(bx, by, badgeW, bh, 1)
@@ -899,7 +904,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
                             textCol = clrOk
                         end
 
-                        draw.SimpleText(display, "ZCity_Tiny", bx + badgeW * 0.5, by + (bh - 2) * 0.5, textCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                        draw.SimpleText(display, "ZCity_setiings_fine", bx + badgeW * 0.5, by + (bh - 2) * 0.5, textCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
                     end
                 end
 
@@ -938,7 +943,7 @@ end
 
 concommand.Add("hg_keybinds_menu", function()
     local frame = vgui.Create("ZFrame")
-    frame:SetSize(math.min(ScrW() * 0.84, 1140), math.min(ScrH() * 0.84, 760))
+    frame:SetSize(math.min(ScrW() * 0.88, ScreenScale(520)), math.min(ScrH() * 0.88, ScreenScaleH(420)))
     frame:Center()
     frame:SetTitle("")
     frame:SetColorBG(clrBgBase)
@@ -946,8 +951,8 @@ concommand.Add("hg_keybinds_menu", function()
     frame:MakePopup()
 
     local closeBtn = vgui.Create("DButton", frame)
-    closeBtn:SetSize(28, 22)
-    closeBtn:SetPos(frame:GetWide() - 36, 10)
+    closeBtn:SetSize(ScreenScale(16), ScreenScaleH(14))
+    closeBtn:SetPos(frame:GetWide() - ScreenScale(20), ScreenScaleH(6))
     closeBtn:SetZPos(150)
     closeBtn:SetText("")
     closeBtn.Paint = function(self, w, h)
