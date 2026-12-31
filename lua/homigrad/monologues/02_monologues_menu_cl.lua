@@ -339,10 +339,13 @@ function hg.DrawMonologuesMenu(parentPanel, isStandalone)
         {Id = "official", LabelKey = "monologues.mode.official"}
     }
 
+    local modeBtns = {}
+    local toolBtns = {}
+
     for _, def in ipairs(modeDefs) do
         local mBtn = vgui.Create("DButton", toolbar)
         mBtn:Dock(LEFT)
-        mBtn:SetWide(ScreenScale(82))
+        mBtn:SetWide(ScreenScale(68))
         mBtn:DockMargin(0, 0, 6, 0)
         mBtn:SetText("")
         mBtn.Paint = function(self, w, h)
@@ -352,20 +355,46 @@ function hg.DrawMonologuesMenu(parentPanel, isStandalone)
             M.SetMode(def.Id)
             surface.PlaySound("shitty/tap-resonant.wav")
         end
+        modeBtns[#modeBtns + 1] = mBtn
     end
 
     local function MakeToolButton(labelKey, accentMode, onClick)
         local btn = vgui.Create("DButton", toolbar)
         btn:Dock(RIGHT)
-        btn:SetWide(ScreenScale(76))
+        btn:SetWide(ScreenScale(64))
         btn:DockMargin(6, 0, 0, 0)
         btn:SetText("")
         btn.Paint = function(self, w, h)
             PaintZFlatButton(self, w, h, L(labelKey, labelKey), false, accentMode)
         end
         btn.DoClick = onClick
+        toolBtns[#toolBtns + 1] = btn
 
         return btn
+    end
+
+    toolbar.PerformLayout = function(self, w, h)
+        if w <= 0 then
+            return
+        end
+
+        local gap = 6
+        local centerGap = math.max(12, math.floor(w * 0.03))
+        local usable = math.max(120, w - centerGap - gap * 4)
+        local leftBtnW = math.floor((usable * 0.52) / #modeBtns)
+        local rightBtnW = math.floor((usable * 0.48) / #toolBtns)
+
+        for _, b in ipairs(modeBtns) do
+            if IsValid(b) then
+                b:SetWide(leftBtnW)
+            end
+        end
+
+        for _, b in ipairs(toolBtns) do
+            if IsValid(b) then
+                b:SetWide(rightBtnW)
+            end
+        end
     end
 
     local RebuildEditor

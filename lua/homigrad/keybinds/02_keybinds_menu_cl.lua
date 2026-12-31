@@ -571,6 +571,14 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
         leftCol:InvalidateLayout(true)
     end
 
+    toolRow1.PerformLayout = function(self, w, h)
+        if w <= 0 or not IsValid(newBtn) then
+            return
+        end
+
+        newBtn:SetWide(math.floor((w - 4) * 0.52))
+    end
+
     local exportBtn = vgui.Create("DButton", toolRow2)
     exportBtn:Dock(FILL)
     exportBtn:SetText("")
@@ -606,7 +614,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
 
     local importCancel = vgui.Create("DButton", importBtns)
     importCancel:Dock(RIGHT)
-    importCancel:SetWide(ScreenScale(36))
+    importCancel:SetWide(ScreenScale(44))
     importCancel:DockMargin(4, 0, 0, 0)
     importCancel:SetText("")
     importCancel.Paint = function(self, w, h)
@@ -715,7 +723,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
         end
 
         if activePreset.IsBuiltin then
-            presetFooter:SetTall(ScreenScaleH(58))
+            presetFooter:SetTall(ScreenScaleH(68))
             local descLbl = vgui.Create("DLabel", presetFooter)
             descLbl:Dock(TOP)
             descLbl:DockMargin(10, 8, 10, 4)
@@ -778,7 +786,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
 
             local renameBtn = vgui.Create("DButton", renameRow)
             renameBtn:Dock(RIGHT)
-            renameBtn:SetWide(ScreenScale(34))
+            renameBtn:SetWide(ScreenScale(44))
             renameBtn:SetText("")
             renameBtn.Paint = function(self, w, h)
                 PaintZFlatButton(self, w, h, L("keybinds.btn.rename", "Save"), false, false)
