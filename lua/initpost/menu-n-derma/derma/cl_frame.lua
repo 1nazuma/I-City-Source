@@ -8,6 +8,59 @@ hg.VGUI.BackgroundColor = Color(25,25,35,220)]]
 local color_blacky = Color(25,25,30,220)
 local color_reddy = Color(155,0,0,240)
 
+hg = hg or {}
+hg._activeZFrames = hg._activeZFrames or {}
+
+local function IsInsideMainMenu(panel)
+    local cur = panel
+    while IsValid(cur) do
+        if cur:GetName() == "ZMainMenu" then
+            return true
+        end
+
+        cur = cur:GetParent()
+    end
+
+    return false
+end
+
+hook.Add("OnShowZCityPause", "!00_ZFrame_EscClose", function()
+    local stack = hg._activeZFrames
+    if not stack then
+        return
+    end
+
+    for i = #stack, 1, -1 do
+        local pnl = stack[i]
+        if not IsValid(pnl) then
+            table.remove(stack, i)
+            continue
+        end
+
+        if pnl.Closing or not pnl:IsVisible() or pnl.IgnoreEscapeClose then
+            continue
+        end
+
+        if IsInsideMainMenu(pnl) then
+            continue
+        end
+
+        if isfunction(pnl.OnEscapeKey) then
+            if pnl:OnEscapeKey() then
+                return false
+            end
+
+            continue
+        end
+
+        if not pnl.bPreventEscClose then
+            pnl:Close()
+
+            return false
+        end
+    end
+end)
+
 function PANEL:Init()
     self.Itensens = {}
     self:SetAlpha( 0 )
@@ -28,6 +81,8 @@ function PANEL:Init()
     self.ColorBG = Color(color_blacky:Unpack())
     self.ColorBR = Color(color_reddy:Unpack())
     self.BlurStrengh = 2
+
+    hg._activeZFrames[#hg._activeZFrames + 1] = self
 
     timer.Simple(0,function()
         if self.First then

@@ -350,7 +350,7 @@ function PANEL:PostInit()
     viewer:SetAmbientLight(Color(255, 0, 0, 255))
 
     function viewer:OnMouseWheeled(delta)
-        self.SmoothFOVDelta = self:GetFOV() - delta * 5
+        self.ZoomFOVOffset = math.Clamp((self.ZoomFOVOffset or 0) - delta * 4, -22, 18)
     end
     local offsets = {
         ["All"] = 1,
@@ -364,12 +364,12 @@ function PANEL:PostInit()
     function viewer:Think()
         if not IsValid(main) then return end
 
-        self.SmoothFOV = LerpFT(0.05,self.SmoothFOV or self:GetFOV(), main.modelPosID == "All" and 75 or 35)
+        local baseFOV = main.modelPosID == "All" and 75 or 35
+        local targetFOV = math.Clamp(baseFOV + (self.ZoomFOVOffset or 0), 18, 82)
+        self.SmoothFOV = LerpFT(0.08, self.SmoothFOV or self:GetFOV(), targetFOV)
         self.LookAngles = LerpFT(0.05, self.LookAngles or 11, main.modelPosID == "All" and 11 or 0)
         self:SetFOV( self.SmoothFOV )
         self:SetLookAng( Angle( self.LookAngles, 180, 0 ) )
-
-        --self.OffsetY = LerpFT(0.2,self.OffsetY or 0,1)
 
         self.OffsetY = LerpFT(0.1,self.OffsetY or 0,offsets[main.modelPosID] or 1)
     end

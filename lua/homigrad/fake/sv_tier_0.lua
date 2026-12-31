@@ -689,6 +689,15 @@ hook.Add("CanControlFake","stunnednocontrol",function(ply,rag)
 	if (ply.organism.stun - CurTime()) > 0 then return false end
 end)
 
+local function NotifyFakeUpBlocked(ply, langKey, fallback)
+	if not IsValid(ply) or not ply.Notify then return end
+	if (ply._hgNextFakeUpNote or 0) > CurTime() then return end
+
+	ply._hgNextFakeUpNote = CurTime() + 2
+	local msg = (hg and hg.Lang and hg.Lang.Exists(langKey)) and hg.L(langKey) or fallback
+	ply:Notify(msg, 2)
+end
+
 local util_TraceLine = util.TraceLine
 function hg.FakeUp(ply, forced, instant)
 	local ragdoll = ply.FakeRagdoll
@@ -701,22 +710,29 @@ function hg.FakeUp(ply, forced, instant)
 			hg.leaveveh = true
 			ply:ExitVehicle()
 		end
-
-		-- ragdoll.removingwelds = true
-		-- for i, weld in pairs(ragdoll.welds) do
-		--	if IsValid(weld) then weld:Remove() end
-		-- end
-		--
-		-- ragdoll.welds = nil
-		-- ragdoll.removingwelds = nil
-		-- ragdoll:SetParent()
-		
-		--table.RemoveByValue(veh.rags, ragdoll)
 	end
 
 	if ply:InVehicle() then forced = true end
-	-- if ply:InVehicle() and ply:GetVehicle():WaterLevel() >= 3 then return end
-	if not forced and (not IsValid(ply.FakeRagdoll) or not ply:Alive() or hook_Run("Should Fake Up", ply) ~= nil) then return false end
+	if not forced then
+		if not IsValid(ply.FakeRagdoll) or not ply:Alive() then
+			return false
+		end
+
+		if hook_Run("Should Fake Up", ply) ~= nil then
+			local org = ply.organism
+			if org and not org.otrub then
+				if ragdoll:GetVelocity():Length() > 200 then
+					NotifyFakeUpBlocked(ply, "fake.up.too_fast", "Still rolling... can't stand up yet.")
+				elseif (org.stun - CurTime()) > 0 or (org.lightstun - CurTime()) > 0 then
+					NotifyFakeUpBlocked(ply, "fake.up.stunned", "Head is spinning... need a second.")
+				else
+					NotifyFakeUpBlocked(ply, "fake.up.cant_move", "My body won't let me get up right now...")
+				end
+			end
+
+			return false
+		end
+	end
 	ply.fakecd = CurTime() + 2
 
 	if ply:InVehicle() then
@@ -727,7 +743,11 @@ function hg.FakeUp(ply, forced, instant)
 	local posit = ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_Pelvis")):GetTranslation()
 	local pos = hg.GetUpPos(ply, posit, 50, 50)
 	
-	if not pos and not forced then return end
+	if not pos and not forced then
+		NotifyFakeUpBlocked(ply, "fake.up.blocked", "No room above me to stand up.")
+
+		return
+	end
 	local oldpos = pos
 
 	hook_Run("Fake Up", ply, ragdoll)

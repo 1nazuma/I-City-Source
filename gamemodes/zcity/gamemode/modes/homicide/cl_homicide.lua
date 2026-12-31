@@ -633,6 +633,7 @@ function hg.SelectPlayerRole(role, mode)
 		VGUI_HMCD_RolePanelList:InvalidateParent(false)
 		VGUI_HMCD_RolePanelList:Construct()
 		VGUI_HMCD_RolePanelList:MakePopup()
+		VGUI_HMCD_RolePanelList:SetKeyboardInputEnabled(false)
 	end
 end
 

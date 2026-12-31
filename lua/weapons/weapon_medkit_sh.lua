@@ -88,7 +88,7 @@ function SWEP:OwnerChanged()
 end
 
 if SERVER then
-	function SWEP:Heal(ent, mode)
+	function SWEP:Heal(ent, mode, bone)
 		if ent:IsNPC() then
 			self:SpawnGarbage()
 			self:NPCHeal(ent, 0.6, "snd_jack_hmcd_bandage.wav")
@@ -107,9 +107,14 @@ if SERVER then
 		local entOwner = IsValid(owner.FakeRagdoll) and owner.FakeRagdoll or owner
 		if self.mode == 2 then
 			if self.modeValues[2] == 0 then return end
-			if ent ~= owner and not org.otrub then return end
-			-- org.painkiller = math.min(org.painkiller + self.modeValues[2], 3)
-			-- self.modeValues[2] = 0
+			if ent ~= owner and not org.otrub then
+				if (owner._nextMedFailNote or 0) < CurTime() then
+					owner._nextMedFailNote = CurTime() + 1.5
+					owner:Notify((hg and hg.Lang and hg.Lang.Exists("med.fail.target_awake")) and hg.L("med.fail.target_awake") or "They're conscious; they can take pills themselves.", 2)
+				end
+
+				return
+			end
 			org.analgesiaAdd = math.min(org.analgesiaAdd + self.modeValues[2] * 0.3, 4)
 			self.modeValues[2] = 0
 			entOwner:EmitSound("snds_jack_gmod/ez_medical/15.wav", 60, math.random(95, 105))
@@ -136,9 +141,16 @@ if SERVER then
 				self.modeValues[3] = self.modeValues[3] - (internalBleed - healed) * (owner.Profession == "doctor" and 0.5 or 1)
 				org.internalBleedHeal = org.internalBleedHeal + (internalBleed - healed)
 				entOwner:EmitSound("snds_jack_gmod/ez_medical/" .. math.random(16, 18) .. ".wav", 60, math.random(95, 105))
+			elseif (owner._nextMedFailNote or 0) < CurTime() then
+				owner._nextMedFailNote = CurTime() + 1.5
+				owner:Notify((hg and hg.Lang and hg.Lang.Exists("med.fail.no_internal_bleed")) and hg.L("med.fail.no_internal_bleed") or "No signs of internal bleeding.", 2)
 			end
 		elseif self.mode == 1 then
-			self:Bandage(ent, bone)
+			local treated = self:Bandage(ent, bone)
+			if not treated and (owner._nextMedFailNote or 0) < CurTime() then
+				owner._nextMedFailNote = CurTime() + 1.5
+				owner:Notify((hg and hg.Lang and hg.Lang.Exists("med.fail.no_wounds")) and hg.L("med.fail.no_wounds") or "No wounds here need bandaging.", 2)
+			end
 		elseif self.mode == 4 then
 			if self:Tourniquet(ent, bone) then self.modeValues[4] = 0 end
 		elseif self.mode == 5 then

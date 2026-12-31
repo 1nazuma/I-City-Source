@@ -38,6 +38,7 @@ function EXP.Menu( ply )
     EXP.OpenedMenu:SetSize( ScrW()*0.2, ScrH()*0.5 )
     EXP.OpenedMenu:Center()
     EXP.OpenedMenu:MakePopup()
+    EXP.OpenedMenu:SetKeyboardInputEnabled(false)
     EXP.OpenedMenu:SetTitle("Medal")
 
     EXP.OpenedMenu.Medal = vgui.Create( "ZB_ExpPanel", EXP.OpenedMenu )
@@ -72,6 +73,7 @@ net.Receive("zb_xp_get",function()
         EXP.OpenedAccount = vgui.Create("ZB_AccountFrame")
         local AcMenu = EXP.OpenedAccount
         AcMenu:MakePopup()
+        AcMenu:SetKeyboardInputEnabled(false)
         AcMenu:SetPlayer( ply )
         AcMenu:SetTitle( "" )
         needCallback = false

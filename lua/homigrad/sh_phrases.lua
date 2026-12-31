@@ -297,14 +297,24 @@ if CLIENT then
 
 	concommand.Add("hg_phrase", function(ply, cmd, args)
 		local gender = ThatPlyIsFemale(ply) and 2 or 1
-		local i = (#args > 0 and mClamp(tonumber(args[1]),1,#phrases[gender])) or mRandom(#phrases[gender])
-		if (#args < 2 and not #args == 0) then return end
- 		local num = (#args > 1 and mClamp(tonumber(args[2]),phrases[gender][tonumber(i)][3],phrases[gender][tonumber(i)][4])) or mRandom(phrases[gender][tonumber(i)][3], phrases[gender][tonumber(i)][4])
+		local i = (#args > 0 and mClamp(tonumber(args[1]) or 1, 1, #phrases[gender])) or mRandom(#phrases[gender])
+		if #args == 1 then return end
+ 		local num = (#args > 1 and mClamp(tonumber(args[2]) or 1, phrases[gender][tonumber(i)][3], phrases[gender][tonumber(i)][4])) or mRandom(phrases[gender][tonumber(i)][3], phrases[gender][tonumber(i)][4])
 		net.Start("hg_phrase")
 		net.WriteInt(i, 8)
 		net.WriteInt(num, 8)
 		net.SendToServer()
 	end)
+
+	local PHRASE_CONTEXT_ORDER = {
+		"Scared",
+		"Yell",
+		"Cheer",
+		"Satisfied",
+		"Yell for help",
+		"Someone died",
+		"Die!"
+	}
 
 	hook.Add("radialOptions", "4", function()
 		local organism = lply.organism or {}
@@ -315,12 +325,15 @@ if CLIENT then
 					if mouseClick == 1 or organism.pain > 60 then
 						randomPhrase()
 					else
-						--print(lply:GetPlayerClass())
 						if lply.PlayerClassName and lply:GetPlayerClass() and not lply:GetPlayerClass().CanUseDefaultPhrase then return end
 						local tbl = {}
-						for context, phrases in pairs(contextPhrases[1]) do
+						local seen = {}
+
+						for _, context in ipairs(PHRASE_CONTEXT_ORDER) do
+							if not contextPhrases[1][context] then continue end
+							seen[context] = true
 							if lply.organism.pain > 30 and (context == "Satisfied" or context == "Cheer") then continue end
-							
+
 							tbl[#tbl + 1] = {
 								[1] = function()
 									RunConsoleCommand("hg_phrase_context", context)
@@ -328,6 +341,19 @@ if CLIENT then
 								[2] = (hg.Lang and hg.Lang.Exists("phrase." .. context)) and hg.L("phrase." .. context) or context
 							}
 						end
+
+						for context in SortedPairs(contextPhrases[1]) do
+							if seen[context] then continue end
+							if lply.organism.pain > 30 and (context == "Satisfied" or context == "Cheer") then continue end
+
+							tbl[#tbl + 1] = {
+								[1] = function()
+									RunConsoleCommand("hg_phrase_context", context)
+								end,
+								[2] = (hg.Lang and hg.Lang.Exists("phrase." .. context)) and hg.L("phrase." .. context) or context
+							}
+						end
+
 						hg.CreateRadialMenu(tbl)
 					end
 				end,

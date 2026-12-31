@@ -9,13 +9,21 @@ local validUserGroup = {
 }
 
 function COMMAND_GETACCES(ply)
-	if ply == Entity(0) then return 2 end
+	if ply == Entity(0) or not IsValid(ply) then return 2 end
+
+	if ply:IsSuperAdmin() then
+		return 2
+	end
+
+	if ply:IsAdmin() then
+		return 1
+	end
 
 	local group = ply:GetUserGroup()
-	if validUserGroup[group] then
-		return 1
-	elseif validUserGroupSuperAdmin[group] then
+	if validUserGroupSuperAdmin[group] then
 		return 2
+	elseif validUserGroup[group] then
+		return 1
 	end
 
 	return 0
@@ -80,11 +88,15 @@ hook.Add("HG_PlayerSay", "commands-chat", function(ply, txtTbl, text)
 	local prefix = string.sub(text, 1, 1)
 	if prefix ~= "!" and prefix ~= "/" then return end
 
-	COMMAND_Input(ply, COMMAND_GETARGS(string.Split(string.sub(text, 2, #text), " ")))
+	local matched = COMMAND_Input(ply, COMMAND_GETARGS(string.Split(string.sub(text, 2, #text), " ")))
+	if matched then
+		txtTbl[1] = ""
+		return ""
+	end
 end)
 
 COMMANDS.help = {function(ply, args)
-	local text = ""
+	local lines = {}
 
 	if args[1] then
 		local cmd = COMMANDS[args[1]]
@@ -96,27 +108,37 @@ COMMANDS.help = {function(ply, args)
 		local argsList = cmd[3]
 		if argsList then argsList = " - " .. argsList else argsList = "" end
 
-		text = text .. "	" .. args[1] .. argsList .. "\n"
+		lines[#lines + 1] = "  " .. args[1] .. argsList
 	else
 		local list = {}
 		for name in pairs(COMMANDS) do list[#list + 1] = name end
-		table.sort(list,function(a,b) return a > b end)
-        
-		for _,name in pairs(list) do
+		table.sort(list, function(a, b) return a < b end)
+
+		for _, name in ipairs(list) do
 			local cmd = COMMANDS[name]
-            if not COMMAND_ACCES(ply,cmd) then continue end
-            
+			if not COMMAND_ACCES(ply, cmd) then continue end
+
 			local argsList = cmd[3]
 			if argsList then argsList = " - " .. argsList else argsList = "" end
-            
-			text = text .. "	" .. name .. argsList .. "\n"
+
+			lines[#lines + 1] = "  " .. name .. argsList
 		end
 	end
 
-	text = string.sub(text,1,#text - 1)
+	local chunk = ""
+	for _, line in ipairs(lines) do
+		if #chunk + #line + 1 > 220 then
+			ply:ChatPrint(chunk)
+			chunk = line
+		else
+			chunk = (chunk == "") and line or (chunk .. "\n" .. line)
+		end
+	end
 
-	ply:ChatPrint(text)
-end,0}
+	if chunk ~= "" then
+		ply:ChatPrint(chunk)
+	end
+end, 0}
 
 if SERVER then
     util.AddNetworkString("PunishLightningEffect")
@@ -182,7 +204,7 @@ if SERVER then
         target:TakeDamageInfo(dmg)
 
         ply:ChatPrint(targetNick .. " has been punished.")
-    end, 2, "ник игрока"}
+    end, 2, "player name"}
 
     COMMANDS.notify = {function(ply, args)
         if #args < 2 then
@@ -235,7 +257,7 @@ if SERVER then
 				ply:ChatPrint(ply2:Name().. "'s model set to " .. tostring(mdl))
 			end
 		end
-	end, 0}
+	end, 1, "player; model"}
 
 	--// Aliases
 	COMMANDS.model = COMMANDS.setmodel
@@ -254,7 +276,7 @@ if SERVER then
 				ply:ChatPrint(ply2:Name().. "'s model scale set to " .. tostring(scale))
 			end
 		end
-	end, 0}
+	end, 1, "player; scale"}
 
 	--// Aliases
 	COMMANDS.setsize = COMMANDS.setscale

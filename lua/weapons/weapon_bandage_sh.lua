@@ -212,30 +212,81 @@ if CLIENT then
 	SWEP.ofsV = Vector(10,-2,1)
 	SWEP.ofsA = Angle(-90,-40,270)
 	local vector_one = Vector(1,1,1)
+local MED_BONE_GROUP = {
+	["ValveBiped.Bip01_Head1"] = "med.part.head",
+	["ValveBiped.Bip01_Neck1"] = "med.part.neck",
+	["ValveBiped.Bip01_Spine4"] = "med.part.chest",
+	["ValveBiped.Bip01_Spine2"] = "med.part.chest",
+	["ValveBiped.Bip01_Spine1"] = "med.part.stomach",
+	["ValveBiped.Bip01_Spine"] = "med.part.stomach",
+	["ValveBiped.Bip01_Pelvis"] = "med.part.pelvis",
+	["ValveBiped.Bip01_L_Clavicle"] = "med.part.l_arm",
+	["ValveBiped.Bip01_L_UpperArm"] = "med.part.l_arm",
+	["ValveBiped.Bip01_L_Forearm"] = "med.part.l_arm",
+	["ValveBiped.Bip01_L_Hand"] = "med.part.l_arm",
+	["ValveBiped.Bip01_R_Clavicle"] = "med.part.r_arm",
+	["ValveBiped.Bip01_R_UpperArm"] = "med.part.r_arm",
+	["ValveBiped.Bip01_R_Forearm"] = "med.part.r_arm",
+	["ValveBiped.Bip01_R_Hand"] = "med.part.r_arm",
+	["ValveBiped.Bip01_L_Thigh"] = "med.part.l_leg",
+	["ValveBiped.Bip01_L_Calf"] = "med.part.l_leg",
+	["ValveBiped.Bip01_L_Foot"] = "med.part.l_leg",
+	["ValveBiped.Bip01_R_Thigh"] = "med.part.r_leg",
+	["ValveBiped.Bip01_R_Calf"] = "med.part.r_leg",
+	["ValveBiped.Bip01_R_Foot"] = "med.part.r_leg"
+}
+
+function hg.GetMedicalAimTarget(owner, dist)
+	if not IsValid(owner) then
+		return nil, nil, nil, nil
+	end
+
+	local tr = hg.eyeTrace(owner, dist or 60)
+	if not tr or not tr.Hit or not IsValid(tr.Entity) then
+		return nil, nil, nil, nil
+	end
+
+	local ent = tr.Entity
+	local ragOwner = hg.RagdollOwner and hg.RagdollOwner(ent)
+	local isValidTarget = ent:IsPlayer() or IsValid(ragOwner) or (ent:IsRagdoll() and ent.organism ~= nil)
+	if not isValidTarget then
+		return nil, nil, nil, nil
+	end
+
+	local physBone = tr.PhysicsBone or 0
+	local boneId = ent:TranslatePhysBoneToBone(physBone)
+	local boneName = (boneId and boneId >= 0) and ent:GetBoneName(boneId) or nil
+	local partKey = (boneName and MED_BONE_GROUP[boneName]) or "med.part.body"
+
+	return ent, boneName, partKey, tr.HitPos
+end
+
 	function SWEP:DrawHUD()
 		local owner = self:GetOwner()
 		if not owner:IsPlayer() then return end
 		if GetViewEntity() ~= owner then return end
 		if owner:InVehicle() then return end
 		if not IsValid(modelshuy[self.Model or self.WorldModel]) then return end
-		local Tr = hg.eyeTrace(owner)
-		if not Tr then return end
-		local Size = math.max(math.min(1 - Tr.Fraction, 0.5), 0.1)
-		local x, y = Tr.HitPos:ToScreen().x, Tr.HitPos:ToScreen().y
-		if Tr.Hit then
-			lerpthing = Lerp(0.1, lerpthing, 1)
-			colWhite.a = 255 * Size
-			surface.SetDrawColor(colGray)
-			draw.NoTexture()
+		local targetEnt, _, partKey, hitPos = hg.GetMedicalAimTarget(owner, 60)
+		if IsValid(targetEnt) and hitPos then
+			local scr = hitPos:ToScreen()
+			local x, y = scr.x, scr.y
+			lerpthing = Lerp(0.15, lerpthing, 1)
+			colWhite.a = 225
 			surface.SetDrawColor(colWhite)
 			draw.NoTexture()
-			surface.DrawRect(x - 25 * lerpthing, y - 2.5, 50 * lerpthing, 5)
-			surface.DrawRect(x - 2.5, y - 25 * lerpthing, 5, 50 * lerpthing)
-			local col = Tr.Entity:GetPlayerColor():ToColor()
-			local coloutline = (col.r < 50 and col.g < 50 and col.b < 50) and Color(255,255,255) or Color(0,0,0)
-			coloutline.a = 255 * Size * 2
-			draw.DrawText(Tr.Entity:IsPlayer() and Tr.Entity:GetPlayerName() or Tr.Entity:IsRagdoll() and Tr.Entity:GetPlayerName() or "", "HomigradFontLarge", x + 1, y + 31, coloutline, TEXT_ALIGN_CENTER)
-			draw.DrawText(Tr.Entity:IsPlayer() and Tr.Entity:GetPlayerName() or Tr.Entity:IsRagdoll() and Tr.Entity:GetPlayerName() or "", "HomigradFontLarge", x, y + 30, col, TEXT_ALIGN_CENTER)
+			surface.DrawRect(x - 14 * lerpthing, y - 1, 28 * lerpthing, 2)
+			surface.DrawRect(x - 1, y - 14 * lerpthing, 2, 28 * lerpthing)
+
+			local col = targetEnt:GetPlayerColor():ToColor()
+			local coloutline = (col.r < 50 and col.g < 50 and col.b < 50) and Color(255, 255, 255, 230) or Color(0, 0, 0, 230)
+			local tName = (targetEnt.GetPlayerName and targetEnt:GetPlayerName()) or ""
+			local partLabel = (hg and hg.Lang and hg.Lang.Exists(partKey)) and hg.L(partKey) or string.gsub(partKey, "med%.part%.", "")
+			local label = (tName ~= "") and (tName .. " [" .. partLabel .. "]") or ("[" .. partLabel .. "]")
+			draw.DrawText(label, "HomigradFontLarge", x + 1, y + 21, coloutline, TEXT_ALIGN_CENTER)
+			draw.DrawText(label, "HomigradFontLarge", x, y + 20, col, TEXT_ALIGN_CENTER)
+		else
+			lerpthing = Lerp(0.15, lerpthing, 0)
 		end
 		local mdl = modelshuy[self.Model or self.WorldModel]
 		self:DrawWorldModel2(true)
@@ -261,7 +312,9 @@ if CLIENT then
 						surface.SetFont("ZCity_Small")
 						surface.SetTextPos(x,y)
 						surface.SetTextColor(255,255,255,255 * reveal)
-						local txt = string.NiceName(tostring(self.modeNames[i]))
+						local rawModeName = tostring(self.modeNames[i])
+						local modeKey = "med.mode." .. string.lower(string.gsub(rawModeName, "%s+", "_"))
+						local txt = (hg and hg.Lang and hg.Lang.Exists(modeKey)) and hg.L(modeKey) or string.NiceName(rawModeName)
 						local w, h = surface.GetTextSize(txt)
 						--surface.DrawText(tostring(self.modeNames[i]))
 						colBrown.a = reveal * 255
@@ -357,21 +410,20 @@ function SWEP:SetInfo(info)
 end
 
 function SWEP:SecondaryAttack()
-	--self:SetHolding(math.min(self:GetHolding() + 9, 100))
 	if SERVER then
 		if IsValid(self:GetNWEntity("fakeGun")) then return end
-		local ent = hg.eyeTrace(self:GetOwner()).Entity
+		local owner = self:GetOwner()
+		local ent, boneName = hg.GetMedicalAimTarget(owner, 60)
 		self.healbuddy = ent
 		if not IsValid(self.healbuddy) then return end
-		if hg.GetCurrentCharacter(self.healbuddy) == hg.GetCurrentCharacter(self:GetOwner()) then return end
-		local done = self:Heal(self.healbuddy, self.mode)
-		if(done and self.PostHeal)then
-			self:PostHeal(self.healbuddy, self.mode)
-		end		
+		if hg.GetCurrentCharacter(self.healbuddy) == hg.GetCurrentCharacter(owner) then return end
+		local done = self:Heal(self.healbuddy, self.mode, boneName)
+		if done and self.PostHeal then
+			self:PostHeal(self.healbuddy, self.mode, boneName)
+		end
 
 		if self.net_cooldown2 < CurTime() then
-			self:SetNetVar("modeValues",self.modeValues)
-			--self.net_cooldown2 = CurTime() + 0.1 * game.GetTimeScale()
+			self:SetNetVar("modeValues", self.modeValues)
 		end
 	end
 end
@@ -391,10 +443,10 @@ end
 function SWEP:Reload()
 	if SERVER and self:GetOwner():KeyPressed(IN_RELOAD) and #self.modeValuesdef > 1 then
 		self.mode = ((self.mode + 1) > self.modes) and 1 or (self.mode + 1)
-		--self:GetOwner():ChatPrint("You have chosen the " .. self.modeNames[self.mode] .. " mode")
+		self:GetOwner():EmitSound("arc9_eft_shared/generic_mag_pouch_in" .. math.random(7) .. ".ogg", 45, math.random(95, 105))
 		net.Start("select_mode")
 		net.WriteEntity(self)
-		net.WriteInt(self.mode,4)
+		net.WriteInt(self.mode, 4)
 		net.Broadcast()
 	end
 end
@@ -801,39 +853,63 @@ if SERVER then
 
 			local pw
 			local bonewounds = {}
-			if not bone then
-				for i,wound in pairs(org.arterialwounds) do
-					if wound[7] ~= "arteria" then 
-						pw = i 
-						for i1,tbl in pairs(org.wounds) do
-							if not tbl or not tbl[4] or not ent:LookupBone(tbl[4]) then continue end
-							local bonename = ent:GetBoneName(ent:LookupBone(tbl[4]))
-							local sec_bonename = ent:GetBoneName(ent:LookupBone(wound[4]))
-							--print(1,bonename,sec_bonename)
-							if bonename == sec_bonename or (tourniqet_bones[sec_bonename] and tourniqet_bones[sec_bonename][bonename]) then
-								--print(2,bonename,sec_bonename)
-								table.insert(bonewounds,i1)
-							end
-						end
-						--PrintTable(bonewounds)
-					break end
-				end
-				
-			else
-				for i,wound in pairs(org.arterialwounds) do
-					if ent:GetBoneName(ent:LookupBone(wound[4])) == bone then pw = i break end
-				end
-				for i,tbl in pairs(org.wounds) do
-					local bonename = ent:GetBoneName(ent:LookupBone(tbl[4]))
-					if bonename == bone or (tourniqet_bones[bone] and tourniqet_bones[bone][bonename]) then
-						table.insert(bonewounds,i)
+			local isNeckAim = (bone == "ValveBiped.Bip01_Head1" or bone == "ValveBiped.Bip01_Neck1")
+
+			if bone then
+				for i, wound in pairs(org.arterialwounds) do
+					local wBoneId = wound[4] and ent:LookupBone(wound[4])
+					if wBoneId and ent:GetBoneName(wBoneId) == bone then
+						if wound[7] == "arteria" and not isNeckAim then continue end
+						pw = i
+						break
 					end
 				end
-			end		
-			pw = pw or math.random(#org.arterialwounds)
 
-			local wound = org.arterialwounds[pw]
-			if not wound then return false end
+				for i, tbl in pairs(org.wounds) do
+					local tBoneId = tbl and tbl[4] and ent:LookupBone(tbl[4])
+					if not tBoneId then continue end
+					local bonename = ent:GetBoneName(tBoneId)
+					if bonename == bone or (tourniqet_bones[bone] and tourniqet_bones[bone][bonename]) then
+						table.insert(bonewounds, i)
+					end
+				end
+			end
+
+			if not pw then
+				for i, wound in pairs(org.arterialwounds) do
+					if wound[7] ~= "arteria" then
+						pw = i
+						table.Empty(bonewounds)
+						local wBoneId = wound[4] and ent:LookupBone(wound[4])
+						local sec_bonename = wBoneId and ent:GetBoneName(wBoneId) or nil
+						if sec_bonename then
+							for i1, tbl in pairs(org.wounds) do
+								if not tbl or not tbl[4] or not ent:LookupBone(tbl[4]) then continue end
+								local bonename = ent:GetBoneName(ent:LookupBone(tbl[4]))
+								if bonename == sec_bonename or (tourniqet_bones[sec_bonename] and tourniqet_bones[sec_bonename][bonename]) then
+									table.insert(bonewounds, i1)
+								end
+							end
+						end
+						break
+					end
+				end
+			end
+
+			if not pw and isNeckAim then
+				pw = 1
+			end
+
+			local wound = pw and org.arterialwounds[pw]
+			if not wound then
+				local owner = self:GetOwner()
+				if IsValid(owner) and owner.Notify and (owner._nextMedFailNote or 0) < CurTime() then
+					owner._nextMedFailNote = CurTime() + 1.5
+					owner:Notify((hg and hg.Lang and hg.Lang.Exists("med.fail.no_limb_artery")) and hg.L("med.fail.no_limb_artery") or "No limb arterial bleeding here.", 2)
+				end
+
+				return false
+			end
 			
 			ent.tourniquets[#ent.tourniquets + 1] = {wound[2], wound[3], wound[4]}
 			org[wound[7]] = 0

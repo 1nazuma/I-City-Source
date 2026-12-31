@@ -331,18 +331,80 @@ local function CreateVoteMenu()
         DrawBackgroundBlur(self)
     end
 
+    local vw = math.min(950, math.floor(ScrW() * 0.9))
+    local vh = math.min(850, math.floor(ScrH() * 0.88))
+
     voteMenu = vgui.Create("ZFrame")
-    voteMenu:SetSize(950, 850) 
+    voteMenu:SetSize(vw, vh)
     voteMenu:Center()
     voteMenu:SetTitle("")
     voteMenu:SetDraggable(false)
     voteMenu:ShowCloseButton(false)
     voteMenu:MakePopup()
-    
+    voteMenu:SetKeyboardInputEnabled(false)
+    voteMenu.bPreventEscClose = true
+
+    local collapsed = false
+    local expandBtn
+
+    local function SetCollapsed(state)
+        collapsed = state
+        if IsValid(voteMenu) then
+            voteMenu:SetVisible(not collapsed)
+        end
+        if IsValid(blurPanel) then
+            blurPanel:SetVisible(not collapsed)
+        end
+        if IsValid(expandBtn) then
+            expandBtn:SetVisible(collapsed)
+        end
+    end
+
+    expandBtn = vgui.Create("DButton")
+    expandBtn:SetSize(180, 32)
+    expandBtn:SetPos(ScrW() * 0.5 - 90, 14)
+    expandBtn:SetText((hg.Lang and hg.Lang.Exists("common.show_vote")) and hg.L("common.show_vote") or "Show Vote Menu")
+    expandBtn:SetFont("ZCity_Tiny")
+    expandBtn:SetTextColor(color_white)
+    expandBtn:SetVisible(false)
+    expandBtn.Paint = function(self, w, h)
+        draw.RoundedBox(4, 0, 0, w, h, self:IsHovered() and Color(155, 25, 25, 235) or Color(30, 30, 35, 220))
+        surface.SetDrawColor(180, 40, 40, 220)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    end
+    expandBtn.DoClick = function()
+        SetCollapsed(false)
+    end
+
+    local collapseBtn = vgui.Create("DButton", voteMenu)
+    collapseBtn:SetSize(96, 26)
+    collapseBtn:SetPos(vw - 110, 14)
+    collapseBtn:SetText((hg.Lang and hg.Lang.Exists("common.hide")) and hg.L("common.hide") or "Hide")
+    collapseBtn:SetFont("ZCity_Tiny")
+    collapseBtn:SetTextColor(color_white)
+    collapseBtn.Paint = function(self, w, h)
+        draw.RoundedBox(3, 0, 0, w, h, self:IsHovered() and Color(130, 30, 30, 230) or Color(45, 45, 50, 210))
+    end
+    collapseBtn.DoClick = function()
+        SetCollapsed(true)
+    end
+
+    voteMenu.OnEscapeKey = function()
+        if not collapsed then
+            SetCollapsed(true)
+
+            return true
+        end
+
+        return false
+    end
 
     voteMenu.OnRemove = function()
         if IsValid(blurPanel) then
             blurPanel:Remove()
+        end
+        if IsValid(expandBtn) then
+            expandBtn:Remove()
         end
     end
 

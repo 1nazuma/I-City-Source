@@ -111,15 +111,95 @@ if CLIENT then
 		net.SendToServer()
 	end)
 
+	hook.Add("Think", "hg_semi_trigger_reset", function()
+		local ply = LocalPlayer()
+		if not IsValid(ply) or not ply:Alive() then return end
+
+		local wep = ply:GetActiveWeapon()
+		if IsValid(wep) and wep._hgSemiTriggerHeld and not ply:KeyDown(IN_ATTACK) then
+			wep._hgSemiTriggerHeld = nil
+		end
+	end)
+
+	concommand.Add("hg_firemode", function()
+		local ply = LocalPlayer()
+		if not IsValid(ply) or not ply:Alive() then return end
+
+		local wep = ply:GetActiveWeapon()
+		if not IsValid(wep) then return end
+
+		if (wep.icfFMReady or istable(wep.FireModes)) and concommand.GetTable()["icf_firemode"] then
+			RunConsoleCommand("icf_firemode")
+
+			return
+		end
+
+		if wep.SupportsVanillaSelectFire and wep:SupportsVanillaSelectFire() then
+			net.Start("hg_firemode_toggle")
+			net.SendToServer()
+		end
+	end)
+
+	net.Receive("hg_firemode_toggle", function()
+		local isSemi = net.ReadBool()
+		local key = isSemi and "weapons.fm_semi" or "weapons.fm_auto"
+		local label = (hg and hg.Lang and hg.Lang.Exists(key)) and hg.L(key) or (isSemi and "SEMI" or "AUTO")
+		local ply = LocalPlayer()
+		if IsValid(ply) and ply.Notify then
+			ply:Notify(label, 1.2)
+		end
+	end)
+
 	net.Receive("change_posture", function()
 		local ply = net.ReadEntity()
 		local pos = net.ReadInt(8)
 		if not IsValid(ply) then return end
 
+		local changed = ply.posture ~= pos
 		ply.posture = pos
+
+		if changed and ply == LocalPlayer() then
+			local pName = (hg.Lang and hg.Lang.Exists("posture." .. pos)) and hg.L("posture." .. pos)
+				or (istable(hg.postures[pos]) and hg.postures[pos][1] or hg.postures[pos])
+			if isstring(pName) and pName ~= "" and ply.Notify then
+				ply:Notify(pName, 1)
+			end
+		end
 	end)
 else
 	util.AddNetworkString("change_posture")
+	util.AddNetworkString("hg_firemode_toggle")
+
+	hook.Add("PlayerPostThink", "hg_semi_trigger_reset_sv", function(ply)
+		if not ply:Alive() then return end
+
+		local wep = ply:GetActiveWeapon()
+		if IsValid(wep) and wep._hgSemiTriggerHeld and not ply:KeyDown(IN_ATTACK) then
+			wep._hgSemiTriggerHeld = nil
+		end
+	end)
+
+	net.Receive("hg_firemode_toggle", function(len, ply)
+		if not IsValid(ply) or not ply:Alive() then return end
+		if (ply._hgNextFiremode or 0) > CurTime() then return end
+
+		ply._hgNextFiremode = CurTime() + 0.25
+
+		local wep = ply:GetActiveWeapon()
+		if not IsValid(wep) or not ishgweapon(wep) then return end
+		if not wep.SupportsVanillaSelectFire or not wep:SupportsVanillaSelectFire() then return end
+
+		local newSemi = not wep:GetNW2Bool("HG_SemiMode", false)
+		wep:SetNW2Bool("HG_SemiMode", newSemi)
+		wep._hgSemiTriggerHeld = nil
+
+		ply:EmitSound(newSemi and "weapons/smg1/switch_single.wav" or "weapons/smg1/switch_burst.wav", 55, math.random(96, 104))
+
+		net.Start("hg_firemode_toggle")
+		net.WriteBool(newSemi)
+		net.Send(ply)
+	end)
+
 	net.Receive("change_posture", function(len, ply)
 		local pos = net.ReadInt(8)
 		if not IsValid(ply) then return end
@@ -129,19 +209,38 @@ else
 		ply.change_posture_cooldown = CurTime() + 0.1
 
 		local gun = ply:GetActiveWeapon()
+		local isPistol = IsValid(gun) and ishgweapon(gun) and gun.IsPistolHoldType and gun:IsPistolHoldType()
 		if IsValid(gun) and ishgweapon(gun) then
-			ply:EmitSound("weapons/zmirli/shared/foley_light" .. math.random(1,4) .. ".wav", 45, math.random(95,105))
+			ply:EmitSound("weapons/zmirli/shared/foley_light" .. math.random(1, 4) .. ".wav", 45, math.random(95, 105))
 		end
 
 		if pos ~= -1 then
+			local targetEntry = hg.postures[pos]
+			if istable(targetEntry) and targetEntry.isPistolOnly and not isPistol then
+				return
+			end
+
 			if pos == ply.posture then
 				ply.posture = 0
 			else
 				ply.posture = pos
 			end
 		else
-			ply.posture = ply.posture or 0
-			ply.posture = (ply.posture + 1) > #hg.postures and 0 or ply.posture + 1
+			local cur = ply.posture or 0
+			local maxPos = #hg.postures
+			local nextPos = cur
+
+			for _ = 1, maxPos + 1 do
+				nextPos = (nextPos + 1) > maxPos and 0 or (nextPos + 1)
+				local entry = hg.postures[nextPos]
+				if istable(entry) and entry.isPistolOnly and not isPistol then
+					continue
+				end
+
+				break
+			end
+
+			ply.posture = nextPos
 		end
 
 		net.Start("change_posture")
@@ -267,6 +366,18 @@ if CLIENT then
                     RunConsoleCommand("hg_inspect")
                 end,
                 [2] = hg.L("radial.inspect")
+            }
+        end
+
+        if wep.SupportsVanillaSelectFire and wep:SupportsVanillaSelectFire() then
+            local fmSemi = wep:GetNW2Bool("HG_SemiMode", false)
+            local fmKey = fmSemi and "weapons.fm_switch_auto" or "weapons.fm_switch_semi"
+            local fmLabel = (hg and hg.Lang and hg.Lang.Exists(fmKey)) and hg.L(fmKey) or (fmSemi and "Switch to Auto" or "Switch to Semi")
+            tbl[#tbl + 1] = {
+                [1] = function()
+                    RunConsoleCommand("hg_firemode")
+                end,
+                [2] = fmLabel
             }
         end
 

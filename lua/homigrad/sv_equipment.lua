@@ -25,8 +25,15 @@ function hg.CanEquipArmorPiece(ply, equipment)
 	return not isRestricted
 end
 
+local EQUIP_ALIASES = {
+    ["flashlight"] = "hg_flashlight",
+    ["sling"] = "hg_sling",
+    ["brassknuckles"] = "hg_brassknuckles"
+}
+
 net.Receive("hg_drop_equipment", function(len, ply)
     local equipment = net.ReadString()
+    equipment = EQUIP_ALIASES[equipment] or equipment
 
     if equipment == "hg_flashlight" then
         ply:ConCommand("hg_dropflashlight")

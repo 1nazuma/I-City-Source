@@ -578,16 +578,31 @@ local CantDoIt = {
 	"What am i even doing? I can't do this."
 }
 --qol lmao
+function SWEP:SupportsVanillaSelectFire()
+	if not self.Primary then
+		return false
+	end
+
+	if self.NoSelectFire or self.icfFMReady or istable(self.FireModes) then
+		return false
+	end
+
+	local stored = weapons_Get(self:GetClass())
+	local baseAuto = (stored and stored.Primary and stored.Primary.Automatic) or self.Primary.RealAutomatic
+
+	return baseAuto == true
+end
+
 function SWEP:CanPrimaryAttack()
 	local owner = self:GetOwner()
 	if not IsValid(owner) then return end
 
-	-- local owner = self:GetOwner()
-	--[[if owner.suiciding then
-		if (owner:GetNetVar("suicide_time",CurTime()) + 8) < CurTime() then if SERVER then owner:SetNetVar("suicide_time",nil) end return true end
-		if SERVER and owner:KeyPressed(IN_ATTACK) then owner:SetNetVar("suicide_time",owner:GetNetVar("suicide_time",CurTime()) - 0.5) end
-		return false
-	end--]]
+	if self:SupportsVanillaSelectFire() and self:GetNW2Bool("HG_SemiMode", false) then
+		if self._hgSemiTriggerHeld and self:KeyDown(IN_ATTACK) then
+			return false
+		end
+	end
+
 	return true
 end
 
@@ -629,7 +644,12 @@ function SWEP:Shoot(override)
 	
 	primary.Next = CurTime() + primary.Wait * 1.1
 	primary.RealAutomatic = primary.RealAutomatic or weapons_Get(self:GetClass()).Primary.Automatic
-	primary.Automatic = primary.RealAutomatic
+	local isSemi = self:SupportsVanillaSelectFire() and self:GetNW2Bool("HG_SemiMode", false)
+	primary.Automatic = isSemi and false or primary.RealAutomatic
+
+	if isSemi then
+		self._hgSemiTriggerHeld = true
+	end
 	
     if CLIENT then
         local nwclip = self:GetNWInt("Clip1")
@@ -1007,23 +1027,64 @@ if CLIENT then
 			ammoLongCheck = LerpFT(0.025,ammoLongCheck, (self:KeyDown(IN_RELOAD) or self.hudinspect > CurTime()) and 5 or 0)
 			
 			if ammoLongCheck > 4 then
+				local alphaMul = math.max(ammoLongCheck - 4, 0)
+				local L = (hg and hg.L) or function(k) return k end
 				local text = (
-					(clip > clipsize - (self.OpenBolt and 0 or 1) - 1) and "Full" or 
-					(clip <= clipsize and clip > clipsize/1.5 ) and "~ Full" or 
-					(clip <= clipsize/1.5 and clip > clipsize/3.5) and "~ Half" or 
-					(clip <= clipsize/3.5 and clip ~= 0 ) and "~ Almost Empty" or 
-					(clip == 0 and "Empty")
+					(clip > clipsize - (self.OpenBolt and 0 or 1) - 1) and L("weapons.mag_full") or
+					(clip <= clipsize and clip > clipsize / 1.5) and L("weapons.mag_3q") or
+					(clip <= clipsize / 1.5 and clip > clipsize / 3.5) and L("weapons.mag_half") or
+					(clip <= clipsize / 3.5 and clip ~= 0) and L("weapons.mag_almost_empty") or
+					(clip == 0 and L("weapons.mag_empty"))
 				)
+				if not text or string.StartWith(text, "weapons.") then
+					text = (
+						(clip > clipsize - (self.OpenBolt and 0 or 1) - 1) and "Full" or
+						(clip <= clipsize and clip > clipsize / 1.5) and "~ Full" or
+						(clip <= clipsize / 1.5 and clip > clipsize / 3.5) and "~ Half" or
+						(clip <= clipsize / 3.5 and clip ~= 0) and "~ Almost Empty" or
+						(clip == 0 and "Empty")
+					)
+				end
+
 				coloruse.r = 0
 				coloruse.g = 0
 				coloruse.b = 0
-				coloruse.a = 210*math.max(ammoLongCheck-4,0)
-				draw.SimpleText(text,"AmmoFont",scrW*0.8 + 2, scrH*HudHPos + scrH*0.05 + 2,coloruse,TEXT_ALIGN_LEFT,TEXT_ALIGN_CENTER)
+				coloruse.a = 210 * alphaMul
+				draw.SimpleText(text, "AmmoFont", scrW * 0.8 + 2, scrH * HudHPos + scrH * 0.05 + 2, coloruse, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 				coloruse.r = 255
 				coloruse.g = 255
 				coloruse.b = 255
-				coloruse.a = 210*math.max(ammoLongCheck-4,0)
-				draw.SimpleText(text,"AmmoFont",scrW*0.8, scrH*HudHPos + scrH*0.05,coloruse,TEXT_ALIGN_LEFT,TEXT_ALIGN_CENTER)
+				coloruse.a = 210 * alphaMul
+				draw.SimpleText(text, "AmmoFont", scrW * 0.8, scrH * HudHPos + scrH * 0.05, coloruse, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+
+				local rawAmmo = self.Primary and self.Primary.Ammo
+				local dispAmmo = (rawAmmo and hg and hg.Lang and hg.Lang.GetItemName(rawAmmo)) or rawAmmo or ""
+				local modeLabel = ""
+				if self.GetFireMode and istable(self.FireModes) and #self.FireModes > 0 then
+					local fm = self:GetFireMode()
+					modeLabel = fm and (hg and hg.Lang and hg.Lang.Exists("weapons.fm_" .. fm) and hg.L("weapons.fm_" .. fm) or fm) or ""
+				elseif self:SupportsVanillaSelectFire() then
+					local fmKey = self:GetNW2Bool("HG_SemiMode", false) and "weapons.fm_semi" or "weapons.fm_auto"
+					modeLabel = (hg and hg.Lang and hg.Lang.Exists(fmKey)) and hg.L(fmKey) or (self:GetNW2Bool("HG_SemiMode", false) and "SEMI" or "AUTO")
+				end
+
+				local subInfo = dispAmmo
+				if modeLabel ~= "" then
+					subInfo = (subInfo ~= "") and (subInfo .. "  |  " .. modeLabel) or modeLabel
+				end
+
+				if subInfo ~= "" then
+					coloruse.r = 0
+					coloruse.g = 0
+					coloruse.b = 0
+					coloruse.a = 185 * alphaMul
+					draw.SimpleText(subInfo, "HomigradFontSmall", scrW * 0.8 + 2, scrH * HudHPos + scrH * 0.088 + 2, coloruse, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+					coloruse.r = 220
+					coloruse.g = 220
+					coloruse.b = 220
+					coloruse.a = 195 * alphaMul
+					draw.SimpleText(subInfo, "HomigradFontSmall", scrW * 0.8, scrH * HudHPos + scrH * 0.088, coloruse, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+				end
 			end
 
 			lerpAmmoCheck = LerpFT((ammoCheck > CurTime()) and 0.2 or 0.1, lerpAmmoCheck, ammoCheck > CurTime() and 1 or 0)

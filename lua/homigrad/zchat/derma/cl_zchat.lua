@@ -246,6 +246,7 @@ function PANEL:Init()
 
 	self:SetSize(ScrW() * 0.3, ScrH() * 0.2)
 	self:SetPos(ScrW() * 0.02, ScrH() * 0.67) --six seven!!!!!!!!!!
+	self:SetZPos(32000)
 
 	local entryPanel = self:Add("Panel")
 	entryPanel:SetZPos(1)

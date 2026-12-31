@@ -9,7 +9,8 @@ COMMANDS.sendtospawn = {
 			end
 		end
 	end,
-	0
+	1,
+	"player"
 }
 
 COMMANDS.give = {
@@ -27,7 +28,8 @@ COMMANDS.give = {
 			end
 		end
 	end,
-	0
+	1,
+	"player; weapon"
 }
 
 COMMANDS.respawn = {
@@ -45,5 +47,6 @@ COMMANDS.respawn = {
 			ply:ChatPrint(ply2:Name().. " | Respawned")
 		end
 	end,
-	0
+	1,
+	"player"
 }

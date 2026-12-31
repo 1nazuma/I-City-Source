@@ -146,7 +146,7 @@ function hg.CreateCategory(ctgName, ParentPanel, yPos)
 		surface.DrawRect(0, h-5, w, 5)
     
         local label = (hg.Lang and hg.Lang.Exists(catKey)) and hg.L(catKey) or ctgName
-        draw.SimpleText(label, 'ZCity_setiings_category', w / 2, h / 2, color3, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(label, 'ZCity_setiings_category', w / 2, h / 2, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     
     return pppanel
@@ -294,16 +294,24 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
             end
         end
         
+        local function formatVal()
+            if decimals > 0 then
+                return tostring(math.Round(convar:GetFloat(), decimals))
+            end
+
+            return tostring(convar:GetInt())
+        end
+
         local valueLabel = vgui.Create('DLabel', pppanel)
         valueLabel:SetPos(pppanel:GetWide() - 350, pppanel:GetTall() / 2 - 8)
         valueLabel:SetSize(50, 20)
-        valueLabel:SetText(convar:GetInt())
+        valueLabel:SetText(formatVal())
         valueLabel:SetTextColor(clr_7)
         valueLabel:SetFont('ZCity_setiings_tiny')
         
         slider.Think = function()
             if convar then
-                valueLabel:SetText(convar:GetInt())
+                valueLabel:SetText(formatVal())
             end
         end
         

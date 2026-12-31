@@ -218,6 +218,42 @@ if SERVER then return end
         end
 
         --\\ Item buttons, found items first, not found appear one by one
+            local buttWidth = sizeX / 5.8
+            local function WrapLabelByWidth(raw, maxW)
+                surface.SetFont("ZCity_VerySuperTiny")
+                local tw = surface.GetTextSize(raw)
+                if tw <= maxW then
+                    return raw, false
+                end
+
+                local line1 = ""
+                local line2 = ""
+                local len = utf8.len(raw) or #raw
+                local splitIdx = len
+
+                for i = 1, len do
+                    local ch = utf8.GetChar(raw, i)
+                    if surface.GetTextSize(line1 .. ch) > maxW then
+                        splitIdx = i
+                        break
+                    end
+
+                    line1 = line1 .. ch
+                end
+
+                for i = splitIdx, len do
+                    local ch = utf8.GetChar(raw, i)
+                    if surface.GetTextSize(line2 .. ch .. "...") > maxW then
+                        line2 = line2 .. "..."
+                        break
+                    end
+
+                    line2 = line2 .. ch
+                end
+
+                return line1 .. "\n" .. line2, true
+            end
+
             local delay = 0
             for _, tab in ipairs(Tabs) do
                 local things = Items[tab]
@@ -238,9 +274,9 @@ if SERVER then return end
                     local Icon, Override, Quad = GetIcon(tab, key, thing)
                     if isstring(Icon) then Icon = Material(Icon) end
 
-                    local Text = GetName(tab, key, thing)
-                    local TextDiv = Icon and (#utf8.sub(Text, 17) > 0 and 1.65 or 1.3) or 3
-                    Text = utf8.sub(Text, 1, 17) .. "\n" .. utf8.sub(Text, 18)
+                    local rawText = GetName(tab, key, thing)
+                    local Text, isTwoLine = WrapLabelByWidth(rawText, buttWidth - 8)
+                    local TextDiv = Icon and (isTwoLine and 1.65 or 1.3) or 3
 
                     local button = vgui.Create("DButton", plyMenu)
                     button:SetText("")
@@ -315,6 +351,14 @@ if SERVER then return end
             end
         --//
     end
+
+    hook.Add("OnShowZCityPause", "HG_LootInventory_EscClose", function()
+        if IsValid(plyMenu) and not plyMenu.Closing then
+            plyMenu:Close()
+
+            return false
+        end
+    end)
 
     net.Receive("should_open_inv", function()
         OpenInv(net.ReadEntity())

@@ -69,6 +69,7 @@ local gradient_u = Material("vgui/gradient-d")
 
 function WS.WeaponSelectorDraw( ply )
     if not IsValid( ply ) or not ply:Alive() or GetGlobalBool("RadialInventory", false) then return end
+    scrW, scrH = ScrW(), ScrH()
     if WS.Show < CurTime() then 
         WS.SelectedSlot = WS.LastSelectedSlot 
         WS.SelectedSlotPos = -1
@@ -332,31 +333,62 @@ end
 
 function WS.SetActuallyWeapon( ply, cmd )
     if not IsValid( ply ) or not ply:Alive() or GetGlobalBool("RadialInventory", false) then return end
-    if (cmd:KeyDown( IN_ATTACK ) or cmd:KeyDown( IN_ATTACK2 )) and WS.Show > CurTime() then
+    if WS.Show > CurTime() then
+        if cmd:KeyDown( IN_ATTACK2 ) then
+            WS.Show = 0
+            WS.SelectedSlot = WS.LastSelectedSlot
+            WS.SelectedSlotPos = -1
 
-        if WS.Selected and WS.Selected > CurTime() then 
-            cmd:RemoveKey(IN_ATTACK) 
-            cmd:RemoveKey(IN_ATTACK2) 
-        else
-            cmd:RemoveKey(IN_ATTACK)
-            cmd:RemoveKey(IN_ATTACK2) 
-            --print(WS.GetSelectedWeapon())
-            
-            if IsValid(WS.GetSelectedWeapon()) then
-                WS.LastInv = WS.LastInv ~= ply:GetActiveWeapon() and WS.LastInv or ply:GetActiveWeapon()
-                input.SelectWeapon( WS.GetSelectedWeapon() )
+            return
+        end
+
+        if cmd:KeyDown( IN_ATTACK ) then
+            if WS.Selected and WS.Selected > CurTime() then
+                cmd:RemoveKey(IN_ATTACK)
+            else
+                cmd:RemoveKey(IN_ATTACK)
+
+                local selWep = WS.GetSelectedWeapon()
+                if IsValid(selWep) then
+                    WS.LastInv = WS.LastInv ~= ply:GetActiveWeapon() and WS.LastInv or ply:GetActiveWeapon()
+                    input.SelectWeapon( selWep )
+                end
+
+                WS.LastSelectedSlot = WS.SelectedSlot
+                WS.LastSelectedSlotPos = WS.SelectedSlotPos
+                WS.Selected = CurTime() + 0.2
+                WS.Show = CurTime() + 0.2
+                surface.PlaySound("arc9_eft_shared/weapon_generic_spin"..math.random(1,10)..".ogg")
             end
-            cmd:RemoveKey(IN_ATTACK)
-            cmd:RemoveKey(IN_ATTACK2) 
-
-            WS.LastSelectedSlot = WS.SelectedSlot
-            WS.LastSelectedSlotPos = WS.SelectedSlotPos
-            WS.Selected = CurTime() + 0.2
-            WS.Show = CurTime() + 0.2
-            surface.PlaySound("arc9_eft_shared/weapon_generic_spin"..math.random(1,10)..".ogg")
         end
     end
 end
+
+concommand.Add("hg_hands", function()
+    local ply = LocalPlayer()
+    if not IsValid(ply) or not ply:Alive() then
+        return
+    end
+
+    if ply.organism and ply.organism.otrub then
+        return
+    end
+
+    local hands = ply:GetWeapon("weapon_hands_sh")
+    if not IsValid(hands) then
+        return
+    end
+
+    local active = ply:GetActiveWeapon()
+    WS.Show = 0
+
+    if IsValid(active) and active:GetClass() ~= "weapon_hands_sh" then
+        WS.LastNonHandsWep = active
+        input.SelectWeapon(hands)
+    elseif IsValid(WS.LastNonHandsWep) and ply:HasWeapon(WS.LastNonHandsWep:GetClass()) then
+        input.SelectWeapon(WS.LastNonHandsWep)
+    end
+end)
 
 hook.Add( "PlayerBindPress", "WeaponSelector_PlayerBindPress", WS.ChangeSelectionWep )
 

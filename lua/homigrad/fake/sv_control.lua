@@ -623,9 +623,11 @@ hook.Add("Think", "Fake", function()
 							ragdoll.ConsLH = cons
 
 							cons:CallOnRemove("fingersback", function()
+								if not IsValid(ragdoll) then return end
 								for i = 1, 4 do
-									if not ragdoll:LookupBone("ValveBiped.Bip01_L_Finger" .. tostring(i) .. "1") then continue end
-									ragdoll:ManipulateBoneAngles(ragdoll:LookupBone("ValveBiped.Bip01_L_Finger" .. tostring(i) .. "1"), Angle(0, 0, 0))
+									local boneId = ragdoll:LookupBone("ValveBiped.Bip01_L_Finger" .. tostring(i) .. "1")
+									if not boneId then continue end
+									ragdoll:ManipulateBoneAngles(boneId, Angle(0, 0, 0))
 								end
 							end)
 
@@ -703,9 +705,11 @@ hook.Add("Think", "Fake", function()
 							ragdoll.ConsRH = cons
 
 							cons:CallOnRemove("fingersback", function()
+								if not IsValid(ragdoll) then return end
 								for i = 1, 4 do
-									if not ragdoll:LookupBone("ValveBiped.Bip01_L_Finger" .. tostring(i) .. "1") then continue end
-									ragdoll:ManipulateBoneAngles(ragdoll:LookupBone("ValveBiped.Bip01_L_Finger" .. tostring(i) .. "1"), Angle(0, 0, 0))
+									local boneId = ragdoll:LookupBone("ValveBiped.Bip01_R_Finger" .. tostring(i) .. "1")
+									if not boneId then continue end
+									ragdoll:ManipulateBoneAngles(boneId, Angle(0, 0, 0))
 								end
 							end)
 

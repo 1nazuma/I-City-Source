@@ -257,11 +257,24 @@ local incoentCol = Color(128,0,0)
 local taitorCol = Color(155,0,0)
 
 local menuPanel
+local radialMenuStack = {}
+local isInSubRadial = false
 
 local colBack = Color(0,0,0)
 local surface, draw, hook, IsColor, IsValid, math, input = surface, draw, hook, IsColor, IsValid, math, input
-local function CreateRadialMenu(options_arg, bAutoClose)
+local function CreateRadialMenu(options_arg, bAutoClose, bFromBack)
 	local sizeX, sizeY = ScrW(), ScrH()
+	local prevOptions = hg.radialOptions
+	if not options_arg then
+		table.Empty(radialMenuStack)
+		isInSubRadial = false
+	elseif not bFromBack and istable(prevOptions) and #prevOptions > 0 and prevOptions ~= options_arg then
+		radialMenuStack[#radialMenuStack + 1] = prevOptions
+		isInSubRadial = true
+	else
+		isInSubRadial = true
+	end
+
 	hg.radialOptions = {}
 	local paining = lply.organism and lply.organism.pain and (lply.organism.pain > 100 or lply.organism.brain > 0.2) or false
 	
@@ -293,6 +306,7 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 	menuPanel:SetAlpha(0)
 	menuPanel:AlphaTo(255,0.2)
 	menuPanel.bAutoClose = bAutoClose
+	menuPanel.isSubMenu = options_arg ~= nil
 	if not options_arg then input.SetCursorPos(sizeX / 2, sizeY / 2) end
 
 	function menuPanel:Close()
@@ -300,7 +314,10 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 		self.zcsoClosing = true
 		self:AlphaTo(0,0.1,0,function()
 			if IsValid(self) then self:Remove() end
-			if menuPanel == self then menuPanel = nil end
+			if menuPanel == self then
+				menuPanel = nil
+				isInSubRadial = false
+			end
 		end)
 	end
 
@@ -340,14 +357,18 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 
 		sizePan = LerpFT( menuPanel:GetAlpha() > 100 and 0.05 or 0.25,sizePan,(menuPanel:GetAlpha()/255))
 		local viewLerp = Lerp(math.ease.OutExpo(sizePan),0,1)
+		local deadRadius = math.max(24, scrH * 0.045)
+		local sqrtCenter = math.sqrt(x ^ 2 + y ^ 2)
+		isMouseOnRadial = false
 		for num, option in ipairs(options) do
 			local num = num - 1
 
 			local r = scrH * (options_arg ~= nil and 0.4 or 0.45) * viewLerp
 			local partDeg = 360 / #options
-			local sqrt = math.sqrt(x ^ 2 + y ^ 2)
-			isMouseOnRadial = sqrt <= r and sqrt > 4
-			isMouseIntersecting = isMouseOnRadial and deg > num * partDeg and deg < (num + 1) * partDeg
+			local sqrt = sqrtCenter
+			local onThisRadial = sqrt <= r and sqrt > deadRadius
+			if onThisRadial then isMouseOnRadial = true end
+			isMouseIntersecting = onThisRadial and deg > num * partDeg and deg < (num + 1) * partDeg
 			if isMouseIntersecting then current_option = num + 1 end
 
 			optionSelected[num] = optionSelected[num] or 0
@@ -425,6 +446,14 @@ local function CreateRadialMenu(options_arg, bAutoClose)
 			end
 		end
 		if not paining then
+			local centerHover = sqrtCenter <= deadRadius
+			local centerAlpha = centerHover and 190 or 95
+			surface.SetDrawColor(centerHover and 155 or 0, 0, 0, centerAlpha)
+			draw.NoTexture()
+			draw.CirclePart(w / 2, h / 2, deadRadius * viewLerp, 24, 1, 0)
+			local centerLabel = (isInSubRadial and #radialMenuStack > 0) and (hg.L("radial.back") or "Back") or (hg.L("radial.cancel") or "Cancel")
+			draw.SimpleText(centerLabel, "HomigradFontSmall", w / 2, h / 2, Color(255, 255, 255, centerHover and 240 or 140), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+
 			draw.SimpleText(lply:GetPlayerName(),"HomigradFontGigantoNormous",scrW * 0.0215* viewLerp,scrH * 0.042, colBack, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 			draw.SimpleText( ( (lply.role and lply.role.name) or ""),"HomigradFontGigantoNormous" ,scrW * 0.0215 * viewLerp,scrH * 0.098, colBack, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
@@ -442,18 +471,23 @@ end
 local function PressRadialMenu(mouseClick)
 	if IsValid(menuPanel) and menuPanel.zcsoClosing then return end
 	local options = hg.radialOptions
-	--print(options[current_option][1])
-	--[[if lply.organism and lply.organism.pain and lply.organism.pain > 100 then
-		hook_Run("RadialMenuPressed")
-
-		if IsValid(menuPanel) then
-			menuPanel:Close()
-		end
-
-		return
-	end--]]
 
 	hook_Run("RadialMenuPressed")
+
+	if IsValid(menuPanel) and (not isMouseOnRadial or (mouseClick == 2 and isInSubRadial and #radialMenuStack > 0)) then
+		if isInSubRadial and #radialMenuStack > 0 and (mouseClick == 2 or not isMouseOnRadial) then
+			local prev = table.remove(radialMenuStack)
+			isInSubRadial = #radialMenuStack > 0
+			local createFn = hg.CreateRadialMenu or CreateRadialMenu
+			createFn(prev, false, true)
+
+			return
+		end
+
+		menuPanel:Close()
+
+		return
+	end
 
 	local needed_mouseclick
 	if IsValid(menuPanel) and options[current_option] and isMouseOnRadial then
@@ -468,6 +502,15 @@ end
 
 hg.CreateRadialMenu = CreateRadialMenu
 hg.PressRadialMenu = PressRadialMenu
+
+hook.Add("OnShowZCityPause", "HG_RadialMenu_EscClose", function()
+	if IsValid(MENUPANELHUYHUY) and not MENUPANELHUYHUY.zcsoClosing then
+		hook_Run("RadialMenuPressed")
+		MENUPANELHUYHUY:Close()
+
+		return false
+	end
+end)
 
 hook.Add("RadialMenuPressed", "HG_ResetExternalRadialState", function()
 	hg._externalRadialOpen = false
@@ -657,6 +700,26 @@ hook.Add("radialOptions", "77", function()
 		local tbl = {dropWeapon, hg.L("radial.drop_weapon")}
 		hg.radialOptions[#hg.radialOptions + 1] = tbl
 	end
+end)
+
+hook.Add("radialOptions", "78_loot", function()
+	if not IsValid(lply) or not lply:Alive() then return end
+	local organism = lply.organism or {}
+	if organism.otrub then return end
+
+	local tr = hg.eyeTrace and hg.eyeTrace(lply, 60)
+	local ent = tr and tr.Entity
+	if not IsValid(ent) then return end
+
+	local target = (hg.RagdollOwner and IsValid(hg.RagdollOwner(ent))) and hg.RagdollOwner(ent) or ent
+	if not IsValid(target) or not target:GetNetVar("Inventory") then return end
+
+	hg.radialOptions[#hg.radialOptions + 1] = {
+		function()
+			RunConsoleCommand("hg_loot")
+		end,
+		(hg.Lang and hg.Lang.Exists("radial.loot")) and hg.L("radial.loot") or "Search / Loot"
+	}
 end)
 
 local randomGestures = {

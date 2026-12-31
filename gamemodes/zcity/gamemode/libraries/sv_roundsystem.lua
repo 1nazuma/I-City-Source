@@ -49,7 +49,8 @@ function zb:PreRound()
 		return
 	end
 
-	if zb.ROUND_STATE == 0 and #player_GetAll() > 1 then
+	local isSoloHost = game.SinglePlayer() or game.MaxPlayers() == 1 or (GetConVar("zb_dev") and GetConVar("zb_dev"):GetBool())
+	if zb.ROUND_STATE == 0 and (#player_GetAll() > 1 or (isSoloHost and #player_GetAll() >= 1)) then
 		zb.END_TIME = nil
 
 		zb.START_TIME = zb.START_TIME or CurTime() + (CurrentRound().start_time or 5)
@@ -688,32 +689,40 @@ end
 
 COMMANDS.setmode = {
 	function(ply, args)
-		if not ply:IsAdmin() then ply:ChatPrint("You don't have access") return end
-		if not args[1] or (not zb:GetMode(args[1]) and args[1]~="random") then return end
-		ply:ChatPrint(args[1])
+		if IsValid(ply) and not ply:IsAdmin() then ply:ChatPrint("You don't have access") return end
+		if not args[1] or (not zb:GetMode(args[1]) and args[1] ~= "random") then return end
+		if IsValid(ply) then ply:ChatPrint(args[1]) end
 		NextRound(args[1])
 	end,
-	0
+	1
 }
 
 COMMANDS.setforcemode = {
 	function(ply, args)
-		if not ply:IsAdmin() then ply:ChatPrint("You don't have access") return end
-		if not args[1] or (not zb:GetMode(args[1]) and args[1]~="random") then return end
-		ply:ChatPrint(args[1])
+		if IsValid(ply) and not ply:IsAdmin() then ply:ChatPrint("You don't have access") return end
+		if not args[1] or (not zb:GetMode(args[1]) and args[1] ~= "random") then return end
+		if IsValid(ply) then ply:ChatPrint(args[1]) end
 		forcemode = args[1]
+		if forcemodeconvar then
+			forcemodeconvar:SetString(args[1])
+		end
 		if args[1] ~= "random" then
 			NextRound(args[1])
 		end
-	end, 0
+		if zb.SyncForceModeToAdmins then
+			zb.SyncForceModeToAdmins()
+		end
+	end,
+	1
 }
 
 COMMANDS.endround = {
 	function(ply, args)
-		if not ply:IsAdmin() then
+		if IsValid(ply) and not ply:IsAdmin() then
 			ply:ChatPrint("You don't have access")
 			return
 		end
-	 	zb:EndRound()
-	end, 0
+		zb:EndRound()
+	end,
+	1
 }

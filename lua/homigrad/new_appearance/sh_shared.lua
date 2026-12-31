@@ -2,22 +2,52 @@ hg.Appearance = hg.Appearance or {}
 hg.PointShop = hg.PointShop or {}
 local PLUGIN = hg.PointShop
 PLUGIN.Items = PLUGIN.Items or {}
--- Validate function for custom name
-local allowed = {
-	' ',
-	'а', 'б', 'в', 'г', 'д', 'е', 'ё', 'ж', 'з', 'и', 'й', 'к', 'л', 'м', 'н', 'о', 'п', 'р', 'с', 'т', 'у', 'ф', 'х', 'ц', 'ч', 'ш', 'щ', 'ъ', 'ы', 'ь', 'э', 'ю', 'я',
-	'А', 'Б', 'В', 'Г', 'Д', 'Е', 'Ё', 'Ж', 'З', 'И', 'Й', 'К', 'Л', 'М', 'Н', 'О', 'П', 'Р', 'С', 'Т', 'У', 'Ф', 'Х', 'Ц', 'Ч', 'Ш', 'Щ', 'Ъ', 'Ы', 'Ь', 'Э', 'Ю', 'Я',
-	'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
-	'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
-}
+-- Validate function for custom name (ASCII, Cyrillic, CJK, digits, basic punctuation)
+local function IsAllowedNameCodepoint(cp)
+	-- Space, '-', '_', '.', '\''
+	if cp == 0x20 or cp == 0x2D or cp == 0x5F or cp == 0x2E or cp == 0x27 then
+		return true
+	end
+
+	-- ASCII digits 0-9, uppercase A-Z, lowercase a-z
+	if (cp >= 0x30 and cp <= 0x39) or (cp >= 0x41 and cp <= 0x5A) or (cp >= 0x61 and cp <= 0x7A) then
+		return true
+	end
+
+	-- Cyrillic (Russian etc.)
+	if cp >= 0x0400 and cp <= 0x04FF then
+		return true
+	end
+
+	-- CJK Unified Ideographs + Extension A + Compatibility Ideographs
+	if (cp >= 0x3400 and cp <= 0x9FFF) or (cp >= 0xF900 and cp <= 0xFAFF) then
+		return true
+	end
+
+	return false
+end
+
 local function IsInvalidName(name)
+	if not isstring(name) then return true end
+
 	local trimmedName = string.Trim(name)
 	if trimmedName == "" then return true end
-	if #trimmedName < 2 then return true end
-	if utf8.len(name) > 25 then return true end
-	local symblos = utf8.len(name)
-	for k = 1, symblos do
-		if not table.HasValue(allowed, utf8.GetChar(name, k)) then return true end
+
+	local charLen = utf8.len(trimmedName)
+	if not charLen or charLen < 2 or charLen > 25 then return true end
+
+	local prevSpace = false
+	for _, cp in utf8.codes(trimmedName) do
+		if cp < 0x20 or not IsAllowedNameCodepoint(cp) then
+			return true
+		end
+
+		if cp == 0x20 then
+			if prevSpace then return true end
+			prevSpace = true
+		else
+			prevSpace = false
+		end
 	end
 
 	local ret = hook.Run("ZB_IsInvalidName", name)

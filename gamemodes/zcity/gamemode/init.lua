@@ -381,15 +381,17 @@ hg.addbot = hg.addbot or false
 function GM:PlayerInitialSpawn(ply)
 	ply.initialspawn = true
 
-	if player.GetCount() == 1 then
+	if player.GetCount() == 1 and not game.SinglePlayer() and game.MaxPlayers() > 1 then
 		RunConsoleCommand("bot")
 		hg.addbot = true
 		zb:EndRound()
 	end
 
 	if #player.GetHumans() > 1 and hg.addbot then
-		for i,bot in pairs(player.GetListByName("bot")) do
-			RunConsoleCommand("kick",bot:Name())
+		for _, bot in ipairs(player.GetBots()) do
+			if IsValid(bot) then
+				bot:Kick("Auto test bot removed")
+			end
 		end
 		hg.addbot = false
 	end

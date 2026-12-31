@@ -428,7 +428,7 @@ if CLIENT then
 	
 		if not organism.otrub and table.Count(tbl) > 0 then
 			hg.radialOptions = hg.radialOptions or {}
-			local newEntry = {equipmentMenu, "Drop Equipment"}
+			local newEntry = {equipmentMenu, (hg.Lang and hg.Lang.Exists("radial.drop_equipment")) and hg.L("radial.drop_equipment") or "Drop Equipment"}
 			hg.radialOptions[#hg.radialOptions + 1] = newEntry
 		end
 	end)
@@ -538,7 +538,8 @@ if CLIENT then
 		lbl:DockMargin(10,0,0,10)
 
 		lbl.Paint = function(self, w, h)
-			draw.SimpleText("LMB - Drop equipment", "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			local hint = (hg.Lang and hg.Lang.Exists("equip.drop_hint")) and hg.L("equip.drop_hint") or "LMB - Drop equipment"
+			draw.SimpleText(hint, "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 
 		local scroll = vgui.Create("DScrollPanel",frame)
@@ -570,35 +571,57 @@ if CLIENT then
 			
 			for k, v in pairs(tblcpy) do
 				if not hg.armorNames[v] and isnumber(k) then continue end
-				-- if hg.armor[v][k].nodrop then continue end
-				local but = vgui.Create("DButton")
-				local prefix = string.find(k, "_")
-				if prefix then
-					k = string.sub(k, prefix + 1)
+
+				if isnumber(k) and isstring(v) then
+					local placement = hg.GetArmorPlacement and hg.GetArmorPlacement(v)
+					local aData = placement and hg.armor and hg.armor[placement] and hg.armor[placement][v]
+					if aData and aData.nodrop then continue end
 				end
 
-				but:SetText( hg.armorNames[v] or string.NiceName(k) )
+				local origKey = k
+				local displayKey = k
+				if isstring(displayKey) then
+					local prefix = string.find(displayKey, "_")
+					if prefix then
+						displayKey = string.sub(displayKey, prefix + 1)
+					end
+				end
+
+				local label
+				if isnumber(origKey) then
+					label = (hg.Lang and hg.Lang.GetItemName and hg.Lang.GetItemName(v)) or hg.armorNames[v] or tostring(v)
+				else
+					label = (hg.Lang and hg.Lang.GetItemName and hg.Lang.GetItemName(origKey)) or string.NiceName(displayKey)
+				end
+
+				local but = vgui.Create("DButton")
+				but:SetText(label)
 				but:SetFont("ZCity_Tiny")
-				but:Dock( TOP )
-				but:DockMargin( 0, 0, 0, 5 )
+				but:SetTextColor(color_white)
+				but:Dock(TOP)
+				but:DockMargin(0, 0, 0, 5)
 				but:SetSize(0, ScreenScaleH(20))
 
 				but.Paint = function(self, w, h)
 					surface.SetMaterial(mat)
-					surface.SetDrawColor(100, 0, 0, 255)
+					surface.SetDrawColor(self:IsHovered() and 160 or 100, 0, 0, 255)
 					surface.DrawTexturedRect(0, 0, w, h)
 				end
-	
+
 				local img = vgui.Create("DImage", but)
 				img:SetSize(ScreenScaleH(20), ScreenScaleH(20))
 				img:Dock(LEFT)
-				img:DockMargin( 5, 0, 0, 0 )
-				if hg.armorIcons[v] then img:SetImage( hg.armorIcons[v] ) end
-	
-				but.DoClick = function()
-					dropArmor(isnumber(k) and v or k)
+				img:DockMargin(5, 0, 0, 0)
+				if hg.armorIcons[v] then
+					img:SetImage(hg.armorIcons[v])
+				elseif isstring(origKey) and hg.armorIcons[origKey] then
+					img:SetImage(hg.armorIcons[origKey])
 				end
-	
+
+				but.DoClick = function()
+					dropArmor(isnumber(origKey) and v or origKey)
+				end
+
 				scroll:AddItem(but)
 			end
 		end
@@ -618,9 +641,11 @@ if CLIENT then
 		local armors = ply.armors
 		if not armors or not armors["face"] or not hg.armor.face[armors["face"]].NVGRender then return end
 		if ply:Alive() and not organism.otrub then
+			local nvgKey = ply:GetNWBool("NVG_Enabled", false) and "radial.disable_nvg" or "radial.enable_nvg"
+			local nvgLabel = (hg.Lang and hg.Lang.Exists(nvgKey)) and hg.L(nvgKey) or (ply:GetNWBool("NVG_Enabled", false) and "Disable NVG" or "Enable NVG")
 			local tbl = {function(mouseClick)
 				RunConsoleCommand("hg_enable_nvg")
-			end, ply:GetNWBool("NVG_Enabled", false) and "Disable NVG" or "Enable NVG"}
+			end, nvgLabel}
 			hg.radialOptions[#hg.radialOptions + 1] = tbl
 		end
 	end)

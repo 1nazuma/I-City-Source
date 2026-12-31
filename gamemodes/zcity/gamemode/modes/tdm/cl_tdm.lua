@@ -176,9 +176,11 @@ local rtabFunc = function(self)
 end
 
 local function OpenBuyMenu()
-	if TDM_OpenedBuyMenu then
-		TDM_OpenedBuyMenu:Remove()
+	if IsValid(TDM_OpenedBuyMenu) then
+		TDM_OpenedBuyMenu:Close()
 		TDM_OpenedBuyMenu = nil
+
+		return
 	end
 	local StartTime = zb.ROUND_START or CurTime()
 	if not LocalPlayer():Alive() or StartTime + 40 < CurTime() then return end
@@ -187,6 +189,7 @@ local function OpenBuyMenu()
 	Frame:SetSize(ScrW() * 0.35,ScrH() * 0.85)
 	Frame:Center()
 	Frame:MakePopup()
+	Frame:SetKeyboardInputEnabled(false)
 	Frame:SetTitle(hg.L("mode.tdm.buymenu_title"))
 	Frame.Paint = PaintFrame
 	

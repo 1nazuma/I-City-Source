@@ -5,6 +5,7 @@ SWEP.PrintName = "M249"
 SWEP.Author = "FN Herstal"
 SWEP.Instructions = "Machine gun chambered in 5.56x45 mm\n\nRate of fire 775 rounds per minute"
 SWEP.Category = "Weapons - Machineguns"
+SWEP.NoSelectFire = true
 SWEP.Slot = 2
 SWEP.SlotPos = 10
 SWEP.ViewModel = ""

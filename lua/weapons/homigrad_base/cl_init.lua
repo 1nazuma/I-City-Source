@@ -95,6 +95,34 @@ hook.Add("StartCommand", "reloadfloorweapon", function(ply, cmd)
     end
 end)
 
+hook.Add("HUDPaint", "HG_FloorReloadProgressBar", function()
+	local ply = LocalPlayer()
+	if not IsValid(ply) or not ply:Alive() or not ply:GetNW2Bool("FloorReloading", false) then
+		return
+	end
+
+	local startT = ply:GetNW2Float("FloorReloadStart", 0)
+	local endT = ply:GetNW2Float("FloorReloadEnd", 0)
+	local frac = 0
+	if endT > startT then
+		frac = math.Clamp((CurTime() - startT) / (endT - startT), 0, 1)
+	end
+
+	local sw, sh = ScrW(), ScrH()
+	local bw = math.min(260, sw * 0.22)
+	local bh = 4
+	local bx = (sw - bw) * 0.5
+	local by = sh * 0.86
+
+	surface.SetDrawColor(10, 10, 10, 175)
+	surface.DrawRect(bx - 1, by - 1, bw + 2, bh + 2)
+	surface.SetDrawColor(170, 35, 35, 220)
+	surface.DrawRect(bx, by, bw * frac, bh)
+
+	local label = (hg and hg.Lang and hg.Lang.Exists("weapons.floor_reloading")) and hg.L("weapons.floor_reloading") or "Reloading on floor... (press again to cancel)"
+	draw.SimpleTextOutlined(label, "HomigradFontSmall", sw * 0.5, by - 10, Color(235, 235, 235, 210), TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM, 1, Color(0, 0, 0, 180))
+end)
+
 function SWEP:PreDrawViewModel()
 	return true
 end

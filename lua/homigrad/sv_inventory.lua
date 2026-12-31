@@ -483,13 +483,47 @@ local VirtualItems = {
         })
     end
 
-    -- standing: RMB + E, in fake: ALT + SHIFT
+    function hg.TryLootLookTarget(ply)
+        if not IsValid(ply) or not ply:Alive() then return false end
+        if ply.organism and ply.organism.otrub then return false end
+
+        local trace = hg.eyeTrace(ply, 60)
+        if not trace then return false end
+
+        local ent = trace.Entity
+        ent = IsValid(hg.RagdollOwner(ent)) and hg.RagdollOwner(ent) or ent
+
+        local _, _, canloot = hook.Run("ZB_CanLootInventory", ply, ent)
+        if canloot == false then
+            return false
+        end
+
+        hook.Run("ZB_InventoryChecked", ply, ent)
+
+        if not IsValid(ent) or not ent:GetNetVar("Inventory") then
+            return false
+        end
+
+        ply:OpenInventory(ent)
+
+        return true
+    end
+
+    concommand.Add("hg_loot", function(ply)
+        if not IsValid(ply) or not ply:Alive() then return end
+        if (ply._hgNextLootCmd or 0) > CurTime() then return end
+
+        ply._hgNextLootCmd = CurTime() + 0.3
+        hg.TryLootLookTarget(ply)
+    end)
+
+    -- standing: RMB + E, in fake: E + R (keeps ALT + SHIFT free for two-hand grabbing)
     hook.Add("Player Think", "loot-fellows", function(ply)
         if not ply:Alive() then return end
 
         local use
         if IsValid(ply.FakeRagdoll) then
-            use = ply:KeyDown(IN_WALK) and ply:KeyDown(IN_SPEED) and not ply:KeyDown(IN_ATTACK) and not ply:KeyDown(IN_ATTACK2)
+            use = ply:KeyDown(IN_USE) and ply:KeyDown(IN_RELOAD)
         else
             use = ply:KeyDown(IN_ATTACK2) and ply:KeyDown(IN_USE)
         end
@@ -497,24 +531,8 @@ local VirtualItems = {
         if not use then ply.keypressed = false return end
         if ply.keypressed then return end
 
-        local trace = hg.eyeTrace(ply, 60)
-        if not trace then return end
-
-        local ent = trace.Entity
-        ent = IsValid(hg.RagdollOwner(ent)) and hg.RagdollOwner(ent) or ent
-
-        local _, _, canloot = hook.Run("ZB_CanLootInventory", ply, ent)
-        if canloot == false then
-            ply.keypressed = true
-            return
-        end
-
-        hook.Run("ZB_InventoryChecked", ply, ent)
-
-        if not IsValid(ent) or not ent:GetNetVar("Inventory") then return end
-
-        ply:OpenInventory(ent)
         ply.keypressed = true
+        hg.TryLootLookTarget(ply)
     end)
 --//
 
