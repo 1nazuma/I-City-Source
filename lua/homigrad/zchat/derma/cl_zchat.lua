@@ -106,7 +106,7 @@ function PANEL:Init()
 	self:SetUpdateOnType(true)
 	self:SetHistoryEnabled(true)
 
-	self.History = hg.chat.messageHistory
+	self.History = IsValid(hg.chat) and hg.chat.messageHistory or {}
 	self.droppedCharacters = {}
 
 	self.prevText = ""
@@ -270,6 +270,8 @@ local gray = Color(255, 255, 255, 100)
 local black = Color(0, 0, 0, 200)
 
 function PANEL:Paint(w, h)
+	if not IsValid(self.history) then return end
+
 	surface.SetDrawColor(247, 67, 67, 100 + math.sin(CurTime()) * 30)
 	surface.SetMaterial(gradient_d)
 	surface.DrawTexturedRect(0, h * 0.5, w, h * 0.5)
@@ -324,8 +326,10 @@ function PANEL:SetActive(bActive, bRemovePrev)
 
 	self.bActive = bActive
 
-	local bar = self.history:GetVBar()
-	bar:SetScroll(bar.CanvasSize)
+	if IsValid(self.history) then
+		local bar = self.history:GetVBar()
+		bar:SetScroll(bar.CanvasSize)
+	end
 end
 
 function PANEL:AnimateAlpha(newAlpha)
@@ -370,6 +374,8 @@ function PANEL:OnMessageSent()
 end
 
 function PANEL:AddLine(elements)
+	if not IsValid(self.history) then return end
+
 	local buffer = {
 		"<font=zChatFont>"
 	}

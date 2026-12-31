@@ -15,19 +15,32 @@ if CLIENT then
 	end
 
 	local function EnsureChat()
-		if IsValid(hg.chat) then
+		if IsValid(hg.chat) and IsValid(hg.chat.history) and IsValid(hg.chat.entry) then
 			return hg.chat
 		end
 
-		if not vgui.GetControlTable("zChatbox") then
+		if not vgui.GetControlTable("zChatbox") or not vgui.GetControlTable("DTextEntry") or not vgui.GetControlTable("DScrollPanel") then
 			return nil
 		end
 
+		if IsValid(hg.chat) then
+			hg.chat:Remove()
+			hg.chat = nil
+		end
+
 		hg.chat = vgui.Create("zChatbox")
+		if not IsValid(hg.chat) or not IsValid(hg.chat.history) then
+			if IsValid(hg.chat) then
+				hg.chat:Remove()
+			end
+			hg.chat = nil
+			return nil
+		end
+
 		return hg.chat
 	end
 
-	hook.Add("HomigradRun", "ZChat_Init", EnsureChat)
+	hook.Add("Initialize", "!AA_ZChat_Initialize", EnsureChat)
 	hook.Add("InitPostEntity", "!AA_ZChat", EnsureChat)
 
 	local adminShow = ConVarExists("zb_admin_show_voicechat") and GetConVar("zb_admin_show_voicechat") or CreateClientConVar("zb_admin_show_voicechat","0",false,false,"Show voicechat panels for admins",0,1)
