@@ -469,15 +469,58 @@ end
 hg.CreateRadialMenu = CreateRadialMenu
 hg.PressRadialMenu = PressRadialMenu
 
-function hg.ToggleRadialMenu()
-	if lply.organism and lply.organism.otrub then
+hook.Add("RadialMenuPressed", "HG_ResetExternalRadialState", function()
+	hg._externalRadialOpen = false
+end)
+
+function hg.ToggleRadialMenu(buttonCode)
+	local ply = IsValid(lply) and lply or LocalPlayer()
+	if not IsValid(ply) then
 		return
 	end
 
-	if not IsValid(MENUPANELHUYHUY) then
-		CreateRadialMenu()
+	if ply.organism and ply.organism.otrub then
+		return
+	end
+
+	local K = hg.Keybinds
+	if K then
+		K._dispatchingSyntheticBind = true
+	end
+
+	local ok, handled = pcall(hook.Run, "PlayerBindPress", ply, "+menu", true, buttonCode)
+
+	if K then
+		K._dispatchingSyntheticBind = false
+	end
+
+	if not ok then
+		ErrorNoHalt("[I-City Keybinds] Radial menu dispatch error: " .. tostring(handled) .. "\n")
+
+		return
+	end
+
+	if handled ~= nil then
+		return
+	end
+
+	local createFn = hg.CreateRadialMenu or CreateRadialMenu
+	local pressFn = hg.PressRadialMenu or PressRadialMenu
+
+	if createFn == CreateRadialMenu then
+		if not IsValid(MENUPANELHUYHUY) then
+			createFn()
+		else
+			pressFn(1)
+		end
 	else
-		PressRadialMenu(1)
+		if not hg._externalRadialOpen then
+			hg._externalRadialOpen = true
+			createFn()
+		else
+			hg._externalRadialOpen = false
+			pressFn(1)
+		end
 	end
 end
 
@@ -512,10 +555,23 @@ hook.Add( "PlayerBindPress", "PlayerBindPressExample2huy", function( ply, bind, 
 		end
 
 		if (bind == "+menu") then
-			if pressed and not IsValid(MENUPANELHUYHUY) then
-				CreateRadialMenu()
+			local createFn = hg.CreateRadialMenu or CreateRadialMenu
+			local pressFn = hg.PressRadialMenu or PressRadialMenu
+
+			if createFn == CreateRadialMenu then
+				if pressed and not IsValid(MENUPANELHUYHUY) then
+					createFn()
+				else
+					pressFn(1)
+				end
 			else
-				PressRadialMenu(1)
+				if pressed and not hg._externalRadialOpen then
+					hg._externalRadialOpen = true
+					createFn()
+				else
+					hg._externalRadialOpen = false
+					pressFn(1)
+				end
 			end
 		else
 			if lply:IsAdmin() then return end
@@ -669,7 +725,7 @@ hook.Add("radialOptions", "7", function()
 						[2] = (hg.Lang and hg.Lang.Exists(langKey)) and hg.L(langKey) or string.NiceName(gKey)
 					}
 				end
-				CreateRadialMenu(commands)
+				(hg.CreateRadialMenu or CreateRadialMenu)(commands)
 			end
 		end, hg.L("radial.do_gesture")}
         hg.radialOptions[#hg.radialOptions + 1] = tbl

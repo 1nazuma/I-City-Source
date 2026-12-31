@@ -630,6 +630,10 @@ function K.IsActionDown(actionId)
 end
 
 function K.ShouldSuppressEngineBind(bind, buttonCode)
+    if K._dispatchingSyntheticBind then
+        return false
+    end
+
     if not CanProcessInput() then
         return false
     end
@@ -659,10 +663,19 @@ function K.ShouldSuppressEngineBind(bind, buttonCode)
         return true
     end
 
+    if string.find(norm, ";", 1, true) then
+        for _, seg in ipairs(string.Explode(";", norm, false)) do
+            local part = string.Trim(seg)
+            if part ~= "" and managedEngineBinds[part] then
+                return true
+            end
+        end
+    end
+
     return false
 end
 
-local function ExecuteActionPress(act)
+local function ExecuteActionPress(act, buttonCode)
     if act.Kind == "cmd_press" then
         if act.Cmd == "impulse" or act.EngineBind == "impulse 100" then
             RunConsoleCommand("impulse", "100")
@@ -687,7 +700,7 @@ local function ExecuteActionPress(act)
     if act.Kind == "func_press" then
         if act.Id == "radial_menu" then
             if hg.ToggleRadialMenu then
-                hg.ToggleRadialMenu()
+                hg.ToggleRadialMenu(buttonCode)
             end
         elseif act.Id == "preset_menu" then
             local cmds = concommand.GetTable()
@@ -705,11 +718,44 @@ local function ExecuteActionPress(act)
     end
 end
 
-hook.Add("PlayerBindPress", "HG_Keybinds_BindPress", function(ply, bind, pressed, code)
+local function OnPlayerBindPress(ply, bind, pressed, code)
     if K.ShouldSuppressEngineBind(bind, code) then
         return true
     end
-end)
+end
+
+local function InstallBindPressHooks()
+    hook.Remove("PlayerBindPress", "HG_Keybinds_BindPress")
+
+    local highPriority = isnumber(HOOK_HIGH) and HOOK_HIGH or -1
+    hook.Add("PlayerBindPress", "!00_HG_Keybinds_BindPress", OnPlayerBindPress, highPriority)
+
+    if isfunction(hook.Call) and hook.Call ~= hook._icityKeybindCallWrapper then
+        local prevHookCall = hook.Call
+
+        local function wrapper(eventName, gm, ...)
+            if eventName == "PlayerBindPress" then
+                local kb = hg and hg.Keybinds
+                if kb and kb.ShouldSuppressEngineBind then
+                    local _, bind, _, code = ...
+                    if kb.ShouldSuppressEngineBind(bind, code) then
+                        return true
+                    end
+                end
+            end
+
+            return prevHookCall(eventName, gm, ...)
+        end
+
+        hook._icityKeybindCallWrapper = wrapper
+        hook.Call = wrapper
+    end
+end
+
+InstallBindPressHooks()
+hook.Add("OnGamemodeLoaded", "!00_HG_Keybinds_InstallBindHooks", InstallBindPressHooks)
+hook.Add("Initialize", "!00_HG_Keybinds_InstallBindHooks", InstallBindPressHooks)
+hook.Add("InitPostEntity", "!00_HG_Keybinds_InstallBindHooks", InstallBindPressHooks)
 
 hook.Add("CreateMove", "HG_Keybinds_CreateMove", function(cmd)
     if isPassive then
@@ -790,7 +836,7 @@ hook.Add("Think", "HG_Keybinds_Poll", function()
 
             if down and not prev then
                 wasDown[act.Id] = true
-                ExecuteActionPress(act)
+                ExecuteActionPress(act, code)
             elseif not down and prev then
                 wasDown[act.Id] = false
 
