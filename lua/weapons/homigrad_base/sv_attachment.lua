@@ -32,61 +32,92 @@ function hg.AddAttachment(ply, wep, att)
 		placement = tbl[att] and tbl[att][1] or placement
 	end
 
+	if not placement or not wep.attachments[placement] then return end
+
 	if not wep.attachments[placement].noblock then
 		local restrictAtt = hg.attachments[placement][att].restrictatt
 		
-		for i,att in pairs(wep.attachments) do
-			if not att or not istable(att) or table.IsEmpty(att) or att[1] == "empty" then continue end
+		for i, attInfo in pairs(wep.attachments) do
+			if not attInfo or not istable(attInfo) or table.IsEmpty(attInfo) or attInfo[1] == "empty" then continue end
 			if restrictAtt then
-				if hg.attachments[i][att[1]][1] == restrictAtt then
-					ply:ChatPrint("There is no space for this attachment.")
+				if hg.attachments[i] and hg.attachments[i][attInfo[1]] and hg.attachments[i][attInfo[1]][1] == restrictAtt then
+					if hg and hg.Lang and hg.Lang.SendChat then
+						hg.Lang.SendChat(ply, "att.err.no_space")
+					else
+						ply:ChatPrint("There is no space for this attachment.")
+					end
 					return
 				end
 			else
-				if not wep.availableAttachments[i].noblock and hg.attachments[i][att[1]].restrictatt and hg.attachments[i][att[1]].restrictatt == placement then
-					ply:ChatPrint("There is no space for this attachment.")
+				if wep.availableAttachments[i] and not wep.availableAttachments[i].noblock and hg.attachments[i] and hg.attachments[i][attInfo[1]] and hg.attachments[i][attInfo[1]].restrictatt == placement then
+					if hg and hg.Lang and hg.Lang.SendChat then
+						hg.Lang.SendChat(ply, "att.err.no_space")
+					else
+						ply:ChatPrint("There is no space for this attachment.")
+					end
 					return
 				end
 			end
 		end
 	end
 
-	if not placement then return end
-	if not (table.IsEmpty(wep.attachments[placement]) or wep.attachments[placement][1] == "empty") then
-		ply:ChatPrint("There is no space for this attachment.")
-		return
-	end
-	
-	--if not wep.availableAttachments[placement] then return end
-	local i
-	if wep.availableAttachments[placement] then
-		for n, atta in pairs(wep.availableAttachments[placement]) do
-			i = istable(atta) and atta[1] == att and n or i
+	local availSlot = wep.availableAttachments[placement]
+	if not availSlot then
+		if hg and hg.Lang and hg.Lang.SendChat then
+			hg.Lang.SendChat(ply, "att.err.incompatible")
 		end
-	end
-	
-	--if not i then ply:ChatPrint("You cant place this attachment on this weapon.") return end
-	local mountType = wep.availableAttachments[placement] and wep.availableAttachments[placement]["mountType"]
-	local mountType2 = hg.attachments[placement][att] and hg.attachments[placement][att].mountType
-	if not wep.availableAttachments[placement] then return end
-	
-	if not wep.availableAttachments[placement][i] and not (mountType or mountType2) then return end
-	local mounts = istable(mountType) and table.HasValue(mountType, hg.attachments[placement][att].mountType) or mountType == mountType2
-	
-	if not mounts then
 		return
 	end
-	
+
+	local i
+	for n, atta in pairs(availSlot) do
+		i = istable(atta) and atta[1] == att and n or i
+	end
+
+	local mountType = availSlot["mountType"]
+	local mountType2 = hg.attachments[placement][att] and hg.attachments[placement][att].mountType
+	if not availSlot[i] and not (mountType or mountType2) then
+		if hg and hg.Lang and hg.Lang.SendChat then
+			hg.Lang.SendChat(ply, "att.err.incompatible")
+		end
+		return
+	end
+
+	local mounts = istable(mountType) and table.HasValue(mountType, mountType2) or mountType == mountType2
+	if not mounts then
+		if hg and hg.Lang and hg.Lang.SendChat then
+			hg.Lang.SendChat(ply, "att.err.incompatible")
+		end
+		return
+	end
+
+	local prevMounted = nil
+	if not (table.IsEmpty(wep.attachments[placement]) or wep.attachments[placement][1] == "empty") then
+		if availSlot.cannotremove then
+			if hg and hg.Lang and hg.Lang.SendChat then
+				hg.Lang.SendChat(ply, "att.err.no_space")
+			else
+				ply:ChatPrint("There is no space for this attachment.")
+			end
+			return
+		end
+
+		prevMounted = wep.attachments[placement][1]
+	end
 
 	wep:AttachAnim()
 	timer.Simple(0.5, function()
 		if IsValid(ply) and IsValid(wep) and wep:GetOwner() == ply and ply.inventory then
 			if not table.HasValue(ply.inventory.Attachments, att) then return end
 
+			if prevMounted and prevMounted ~= "empty" and wep.attachments[placement] and wep.attachments[placement][1] == prevMounted then
+				ply.inventory.Attachments[#ply.inventory.Attachments + 1] = prevMounted
+			end
+
 			table.RemoveByValue(ply.inventory.Attachments, att)
 			ply:SetNetVar("Inventory", ply.inventory)
 
-			wep.attachments[placement] = i and wep.availableAttachments[placement][i] or {att, {}}
+			wep.attachments[placement] = i and availSlot[i] or {att, {}}
 
 			wep:SyncAtts()
 			wep:EmitSound(attachsounds[math.random(#attachsounds)], 40)

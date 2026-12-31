@@ -99,7 +99,8 @@ end)
 
 	hook.Add("ModifyMessageBuffer", "ChatWhisper", function(buffer, speaker)
 		if IsValid(speaker) and speaker.ChatWhisper then
-			buffer[#buffer + 1] = "<color=150,150,150>[whisper]</color> "
+			local tag = (hg and hg.Lang and hg.Lang.Exists("chat.whisper_tag")) and hg.L("chat.whisper_tag") or "[whisper]"
+			buffer[#buffer + 1] = "<color=150,150,150>" .. tag .. "</color> "
 		end
 	end)
 --//

@@ -549,20 +549,29 @@ function hg.DrawMonologuesMenu(parentPanel, isStandalone)
             draw.SimpleText(L(cat.DescKey, ""), "ZCity_Tiny", 16, (h - 3) * 0.76, clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         end
 
+        local clearConfirmUntil = 0
         local clearBtn = vgui.Create("DButton", topInfo)
         clearBtn:Dock(RIGHT)
-        clearBtn:SetWide(ScreenScale(74))
+        clearBtn:SetWide(ScreenScale(84))
         clearBtn:DockMargin(0, 5, 6, 8)
         clearBtn:SetText("")
         clearBtn.Paint = function(self, w, h)
-            PaintZFlatButton(self, w, h, L("monologues.btn.clear_cat", "Clear"), false, true)
+            local confirming = RealTime() < clearConfirmUntil
+            local label = confirming and L("monologues.btn.confirm_clear", "Click again!") or L("monologues.btn.clear_cat", "Clear")
+            PaintZFlatButton(self, w, h, label, confirming, true)
         end
         clearBtn.DoClick = function()
-            M.ClearCategory(selectedCatId)
-            surface.PlaySound("shitty/tap_release.wav")
-            SetStatus(L("monologues.status.cleared", "Category cleared."), clrSubText)
-            RebuildSidebar()
-            RebuildEditor()
+            if RealTime() < clearConfirmUntil then
+                clearConfirmUntil = 0
+                M.ClearCategory(selectedCatId)
+                surface.PlaySound("shitty/tap_release.wav")
+                SetStatus(L("monologues.status.cleared", "Category cleared."), clrSubText)
+                RebuildSidebar()
+                RebuildEditor()
+            else
+                clearConfirmUntil = RealTime() + 3
+                surface.PlaySound("shitty/tap-resonant.wav")
+            end
         end
 
         -- Add input bar docked at bottom
@@ -638,10 +647,8 @@ function hg.DrawMonologuesMenu(parentPanel, isStandalone)
         StyleZScrollBar(exScroll)
 
         local examples = M.GetOfficialExamples(selectedCatId)
-        local showCount = math.min(#examples, 8)
 
-        for i = 1, showCount do
-            local line = examples[i]
+        for _, line in ipairs(examples) do
             local exBtn = vgui.Create("DButton", exScroll)
             exBtn:Dock(TOP)
             exBtn:SetTall(ScreenScaleH(17))
@@ -681,16 +688,22 @@ function hg.DrawMonologuesMenu(parentPanel, isStandalone)
             emptyLbl:SetText(L("monologues.empty_list", "No custom phrases in this category yet. Official phrases are used."))
         else
             for idx, phrase in ipairs(customList) do
-                local card = vgui.Create("DPanel", listScroll)
+                local card = vgui.Create("DButton", listScroll)
                 card:Dock(TOP)
                 card:SetTall(ScreenScaleH(27))
                 card:DockMargin(0, 0, 6, 5)
+                card:SetText("")
                 card.Paint = function(self, w, h)
-                    surface.SetDrawColor(clrRow)
+                    surface.SetDrawColor(self:IsHovered() and Color(55, 42, 42, 225) or clrRow)
                     surface.DrawRect(0, 0, w, h)
-                    surface.SetDrawColor(clrRowBevel)
+                    surface.SetDrawColor(self:IsHovered() and clrCrimsonBright or clrRowBevel)
                     surface.DrawRect(0, h - 3, w, 3)
                     draw.SimpleText(phrase, "ZCity_setiings_fine", 14, (h - 3) * 0.5, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                end
+                card.DoClick = function()
+                    inputEntry:SetValue(phrase)
+                    inputEntry:RequestFocus()
+                    surface.PlaySound("shitty/tap-resonant.wav")
                 end
 
                 local delBtn = vgui.Create("DButton", card)
@@ -708,6 +721,24 @@ function hg.DrawMonologuesMenu(parentPanel, isStandalone)
                     surface.PlaySound("shitty/tap_release.wav")
                     RebuildSidebar()
                     RebuildEditor()
+                end
+
+                local previewBtn = vgui.Create("DButton", card)
+                previewBtn:Dock(RIGHT)
+                previewBtn:SetWide(ScreenScale(22))
+                previewBtn:DockMargin(4, 3, 0, 6)
+                previewBtn:SetText("")
+                previewBtn.Paint = function(self, w, h)
+                    surface.SetDrawColor(self:IsHovered() and Color(55, 115, 70, 225) or Color(38, 48, 40, 220))
+                    surface.DrawRect(0, 0, w, h)
+                    draw.SimpleText("▶", "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                end
+                previewBtn.DoClick = function()
+                    local lp = LocalPlayer()
+                    if IsValid(lp) and lp.Notify then
+                        lp:Notify(phrase, 3.5)
+                    end
+                    surface.PlaySound("shitty/tap_depress.wav")
                 end
             end
         end

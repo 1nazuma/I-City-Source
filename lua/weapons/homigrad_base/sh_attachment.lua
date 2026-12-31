@@ -857,66 +857,144 @@ if CLIENT then
 			scroll:Dock(FILL)
 			frame.scroll = scroll
 			
-			table.sort(tblcpy, function(a, b) return ((string.byte(a[1][1], 1, 1) + (a[2] and 9999 or 0)) > (string.byte(b[1][1], 1, 1) + (b[2] and 9999 or 0))) end)
-			for k, v in pairs(tblcpy) do
-				if not hg.attachmentslaunguage[v[1]] then continue end
-				local attName = (hg and hg.Lang and hg.Lang.GetItemName(v[1])) or hg.attachmentslaunguage[v[1]]
-				local but = vgui.Create("DButton")
-				but:SetText(attName .. (v[2] and hg.L("att.menu.on_weapon") or ""))
-				but:SetFont("ZCity_Tiny")
-				but:Dock( TOP )
-				but:DockMargin( 0, 0, 0, 5 )
-				but:SetSize(0, ScreenScaleH(20))
-
-				local but2 = vgui.Create("DButton", but)
-				but2:SetText(hg.L("att.menu.drop"))
-				but2:SetFont("ZCity_SuperTiny")
-				but2:Dock( RIGHT )
-
-				but2.Paint = function(self, w, h)
-					surface.SetDrawColor(50, 0, 0, 125)
-					surface.DrawRect(0, 0, w, h)
+			local wep = lply:GetActiveWeapon()
+			local function GetAttPlacementAndCompat(attId)
+				local placement
+				local attData
+				for plc, tbl in pairs(hg.attachments) do
+					if tbl[attId] then
+						placement = tbl[attId][1] or plc
+						attData = tbl[attId]
+						break
+					end
 				end
 
-				but2.DoClick = function()
-					dropAttachment(v[1])
+				if not placement or not IsValid(wep) or not ishgweapon(wep) or not wep.availableAttachments then
+					return placement, false, false
+				end
+
+				local avail = wep.availableAttachments[placement]
+				if not avail then
+					return placement, false, false
+				end
+
+				local hasExplicit = false
+				for _, entry in pairs(avail) do
+					if istable(entry) and entry[1] == attId then
+						hasExplicit = true
+						break
+					end
+				end
+
+				local mt1 = avail["mountType"]
+				local mt2 = attData and attData.mountType
+				local compat = false
+				if hasExplicit or (mt1 or mt2) then
+					compat = istable(mt1) and table.HasValue(mt1, mt2) or (mt1 == mt2)
+				end
+
+				return placement, compat, avail.cannotremove == true
+			end
+
+			for _, item in ipairs(tblcpy) do
+				local plc, compat, cannotRemove = GetAttPlacementAndCompat(item[1])
+				item[3] = plc
+				item[4] = compat
+				item[5] = cannotRemove
+			end
+
+			table.sort(tblcpy, function(a, b)
+				local ra = a[2] and 3 or (a[4] and 2 or 1)
+				local rb = b[2] and 3 or (b[4] and 2 or 1)
+				if ra ~= rb then
+					return ra > rb
+				end
+
+				return tostring(a[1]) < tostring(b[1])
+			end)
+
+			for _, v in ipairs(tblcpy) do
+				if not hg.attachmentslaunguage[v[1]] then continue end
+				local attName = (hg and hg.Lang and hg.Lang.GetItemName(v[1])) or hg.attachmentslaunguage[v[1]]
+				local isMounted = v[2]
+				local plc = v[3]
+				local isCompat = v[4]
+				local cannotRemove = v[5]
+
+				local slotTag = plc and ((hg.Lang and hg.Lang.Exists("att.slot." .. plc)) and hg.L("att.slot." .. plc) or string.NiceName(plc)) or ""
+				local suffix = ""
+				if isMounted then
+					suffix = cannotRemove and (" [" .. ((hg.Lang and hg.Lang.Exists("att.menu.locked")) and hg.L("att.menu.locked") or "Locked") .. "]") or hg.L("att.menu.on_weapon")
+				elseif not isCompat then
+					suffix = " [" .. ((hg.Lang and hg.Lang.Exists("att.menu.incompatible")) and hg.L("att.menu.incompatible") or "Incompatible") .. "]"
+				end
+
+				local but = vgui.Create("DButton")
+				but:SetText(attName .. (slotTag ~= "" and ("  [" .. slotTag .. "]") or "") .. suffix)
+				but:SetFont("ZCity_Tiny")
+				but:SetTextColor((not isMounted and not isCompat) and Color(170, 170, 170) or color_white)
+				but:Dock(TOP)
+				but:DockMargin(0, 0, 0, 5)
+				but:SetSize(0, ScreenScaleH(20))
+
+				if not isMounted then
+					local but2 = vgui.Create("DButton", but)
+					but2:SetText(hg.L("att.menu.drop"))
+					but2:SetFont("ZCity_SuperTiny")
+					but2:SetTextColor(color_white)
+					but2:Dock(RIGHT)
+					but2.Paint = function(self, w, h)
+						surface.SetDrawColor(self:IsHovered() and 120 or 50, 0, 0, 185)
+						surface.DrawRect(0, 0, w, h)
+					end
+					but2.DoClick = function()
+						dropAttachment(v[1])
+					end
+				elseif not cannotRemove then
+					local butRem = vgui.Create("DButton", but)
+					butRem:SetText((hg.Lang and hg.Lang.Exists("att.menu.detach")) and hg.L("att.menu.detach") or "Detach")
+					butRem:SetFont("ZCity_SuperTiny")
+					butRem:SetTextColor(color_white)
+					butRem:Dock(RIGHT)
+					butRem.Paint = function(self, w, h)
+						surface.SetDrawColor(self:IsHovered() and 130 or 65, 25, 25, 195)
+						surface.DrawRect(0, 0, w, h)
+					end
+					butRem.DoClick = function()
+						removeAttachment(v[1])
+					end
 				end
 
 				but.Paint = function(self, w, h)
 					surface.SetMaterial(mat)
-					local typea = string.byte(v[1], 1, 1) - 100
-					surface.SetDrawColor(v[2] and 50 or 100, v[2] and 0 or typea * 9, 0, 255)
+					if isMounted then
+						surface.SetDrawColor(self:IsHovered() and 95 or 60, 15, 15, 255)
+					elseif isCompat then
+						surface.SetDrawColor(self:IsHovered() and 165 or 115, 25, 25, 255)
+					else
+						surface.SetDrawColor(48, 48, 52, 220)
+					end
 					surface.DrawTexturedRect(0, 0, w, h)
 				end
-	
+
 				local img = vgui.Create("DImage", but)
 				img:SetSize(ScreenScaleH(20), ScreenScaleH(20))
 				img:Dock(LEFT)
-				img:DockMargin( 5, 0, 0, 0 )
+				img:DockMargin(5, 0, 0, 0)
 				if hg.attachmentsIcons[v[1]] then
-					img:SetImage( hg.attachmentsIcons[v[1]] )
+					img:SetImage(hg.attachmentsIcons[v[1]])
 				end
 
-				--[=[but.Think = function()
-					if !hg.attachmentslaunguage[tblcpy[k][1]] then return end
-	
-					img:SetImage( hg.attachmentsIcons[tblcpy[k][1]] )
-	
-					but:SetText( hg.attachmentslaunguage[tblcpy[k][1]]..(tblcpy[k][2] and " - on the weapon" or "") )
-				end]=]
-	
 				but.DoClick = function()
-					if v[2] then return end
-	
+					if isMounted or not isCompat then return end
 					addAttachment(v[1])
 				end
-	
+
 				but.DoRightClick = function()
-					if not v[2] then return end
-	
+					if not isMounted or cannotRemove then return end
 					removeAttachment(v[1])
 				end
-	
+
 				scroll:AddItem(but)
 			end
 		end

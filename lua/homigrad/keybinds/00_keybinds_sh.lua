@@ -31,7 +31,36 @@ K.Actions = {
         TitleKey = "keybinds.act.radial_menu",
         DescKey = "keybinds.desc.radial_menu",
         Kind = "func_press",
+        SupportsMode = true,
+        DefaultMode = "toggle",
         EngineBind = "+menu"
+    },
+    {
+        Id = "loot",
+        Category = "core",
+        TitleKey = "keybinds.act.loot",
+        DescKey = "keybinds.desc.loot",
+        Kind = "cmd_press",
+        Cmd = "hg_loot",
+        EngineBind = "hg_loot"
+    },
+    {
+        Id = "phrase",
+        Category = "core",
+        TitleKey = "keybinds.act.phrase",
+        DescKey = "keybinds.desc.phrase",
+        Kind = "cmd_press",
+        Cmd = "hg_phrase",
+        EngineBind = "hg_phrase"
+    },
+    {
+        Id = "toggle_nvg",
+        Category = "core",
+        TitleKey = "keybinds.act.toggle_nvg",
+        DescKey = "keybinds.desc.toggle_nvg",
+        Kind = "cmd_press",
+        Cmd = "hg_enable_nvg",
+        EngineBind = "hg_enable_nvg"
     },
     {
         Id = "flashlight",
@@ -49,6 +78,8 @@ K.Actions = {
         TitleKey = "keybinds.act.freelook",
         DescKey = "keybinds.desc.freelook",
         Kind = "cmd_hold",
+        SupportsMode = true,
+        DefaultMode = "hold",
         CmdDown = "+altlook",
         CmdUp = "-altlook",
         EngineBind = "+altlook"
@@ -59,6 +90,8 @@ K.Actions = {
         TitleKey = "keybinds.act.zoom",
         DescKey = "keybinds.desc.zoom",
         Kind = "cmd_hold",
+        SupportsMode = true,
+        DefaultMode = "hold",
         CmdDown = "+hg_zoom",
         CmdUp = "-hg_zoom",
         EngineBind = "+hg_zoom"
@@ -79,6 +112,8 @@ K.Actions = {
         TitleKey = "keybinds.act.lean_left",
         DescKey = "keybinds.desc.lean_left",
         Kind = "bit",
+        SupportsMode = true,
+        DefaultMode = "hold",
         Bit = IN_ALT1,
         EngineBind = "+alt1"
     },
@@ -88,6 +123,8 @@ K.Actions = {
         TitleKey = "keybinds.act.lean_right",
         DescKey = "keybinds.desc.lean_right",
         Kind = "bit",
+        SupportsMode = true,
+        DefaultMode = "hold",
         Bit = IN_ALT2,
         EngineBind = "+alt2"
     },
@@ -106,6 +143,8 @@ K.Actions = {
         TitleKey = "keybinds.act.hold_breath",
         DescKey = "keybinds.desc.hold_breath",
         Kind = "cmd_hold",
+        SupportsMode = true,
+        DefaultMode = "hold",
         CmdDown = "+hmcd_holdbreath",
         CmdUp = "-hmcd_holdbreath",
         EngineBind = "+hmcd_holdbreath"
@@ -122,6 +161,33 @@ K.Actions = {
 
     -- Weapons & tactics
     {
+        Id = "quick_hands",
+        Category = "weapons",
+        TitleKey = "keybinds.act.quick_hands",
+        DescKey = "keybinds.desc.quick_hands",
+        Kind = "cmd_press",
+        Cmd = "hg_hands",
+        EngineBind = "hg_hands"
+    },
+    {
+        Id = "firemode",
+        Category = "weapons",
+        TitleKey = "keybinds.act.firemode",
+        DescKey = "keybinds.desc.firemode",
+        Kind = "cmd_press",
+        Cmd = "hg_firemode",
+        EngineBind = "hg_firemode"
+    },
+    {
+        Id = "unload_ammo",
+        Category = "weapons",
+        TitleKey = "keybinds.act.unload_ammo",
+        DescKey = "keybinds.desc.unload_ammo",
+        Kind = "cmd_press",
+        Cmd = "hg_unload_ammo",
+        EngineBind = "hg_unload_ammo"
+    },
+    {
         Id = "toggle_laser",
         Category = "weapons",
         TitleKey = "keybinds.act.toggle_laser",
@@ -129,6 +195,24 @@ K.Actions = {
         Kind = "cmd_press",
         Cmd = "hmcd_togglelaser",
         EngineBind = "hmcd_togglelaser"
+    },
+    {
+        Id = "td_flashlight_mode",
+        Category = "weapons",
+        TitleKey = "keybinds.act.td_flashlight_mode",
+        DescKey = "keybinds.desc.td_flashlight_mode",
+        Kind = "cmd_press",
+        Cmd = "hg_td_toggleflashlightmode",
+        EngineBind = "hg_td_toggleflashlightmode"
+    },
+    {
+        Id = "td_laser_mode",
+        Category = "weapons",
+        TitleKey = "keybinds.act.td_laser_mode",
+        DescKey = "keybinds.desc.td_laser_mode",
+        Kind = "cmd_press",
+        Cmd = "hg_td_togglelasermode",
+        EngineBind = "hg_td_togglelasermode"
     },
     {
         Id = "posture_cycle",
@@ -207,6 +291,42 @@ K.Actions = {
     },
 
     -- Utility & sandbox
+    {
+        Id = "ammo_menu",
+        Category = "utility",
+        TitleKey = "keybinds.act.ammo_menu",
+        DescKey = "keybinds.desc.ammo_menu",
+        Kind = "cmd_press",
+        Cmd = "hg_ammomenu",
+        EngineBind = "hg_ammomenu"
+    },
+    {
+        Id = "attachments_menu",
+        Category = "utility",
+        TitleKey = "keybinds.act.attachments_menu",
+        DescKey = "keybinds.desc.attachments_menu",
+        Kind = "cmd_press",
+        Cmd = "hg_get_attachments",
+        EngineBind = "hg_get_attachments"
+    },
+    {
+        Id = "equipment_menu",
+        Category = "utility",
+        TitleKey = "keybinds.act.equipment_menu",
+        DescKey = "keybinds.desc.equipment_menu",
+        Kind = "cmd_press",
+        Cmd = "hg_get_equipment",
+        EngineBind = "hg_get_equipment"
+    },
+    {
+        Id = "monologues_menu",
+        Category = "utility",
+        TitleKey = "keybinds.act.monologues_menu",
+        DescKey = "keybinds.desc.monologues_menu",
+        Kind = "cmd_press",
+        Cmd = "hg_monologues_menu",
+        EngineBind = "hg_monologues_menu"
+    },
     {
         Id = "suicide",
         Category = "utility",
@@ -331,7 +451,19 @@ K.BuiltinPresets = {
             ai_disable = KEY_LBRACKET or 0,
             ai_enable = KEY_RBRACKET or 0,
             ai_ignore_on = KEY_MINUS or 0,
-            ai_ignore_off = KEY_EQUAL or 0
+            ai_ignore_off = KEY_EQUAL or 0,
+            quick_hands = 0,
+            firemode = 0,
+            unload_ammo = 0,
+            td_flashlight_mode = 0,
+            td_laser_mode = 0,
+            loot = 0,
+            phrase = 0,
+            toggle_nvg = 0,
+            ammo_menu = 0,
+            attachments_menu = 0,
+            equipment_menu = 0,
+            monologues_menu = 0
         }
     }
 }

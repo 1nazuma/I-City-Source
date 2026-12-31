@@ -567,6 +567,40 @@ function hg.ToggleRadialMenu(buttonCode)
 	end
 end
 
+function hg.OpenRadialMenu(buttonCode)
+	local ply = IsValid(lply) and lply or LocalPlayer()
+	if not IsValid(ply) or (ply.organism and ply.organism.otrub) then
+		return
+	end
+
+	local createFn = hg.CreateRadialMenu or CreateRadialMenu
+	if createFn == CreateRadialMenu then
+		if not IsValid(MENUPANELHUYHUY) then
+			hg.ToggleRadialMenu(buttonCode)
+		end
+	else
+		if not hg._externalRadialOpen then
+			hg.ToggleRadialMenu(buttonCode)
+		end
+	end
+end
+
+function hg.CloseOrSelectRadialMenu(buttonCode)
+	local pressFn = hg.PressRadialMenu or PressRadialMenu
+	local createFn = hg.CreateRadialMenu or CreateRadialMenu
+
+	if createFn == CreateRadialMenu then
+		if IsValid(MENUPANELHUYHUY) then
+			pressFn(1)
+		end
+	else
+		if hg._externalRadialOpen then
+			hg._externalRadialOpen = false
+			pressFn(1)
+		end
+	end
+end
+
 local firstTime = true
 local firstTime2 = true
 local firstTime3 = true

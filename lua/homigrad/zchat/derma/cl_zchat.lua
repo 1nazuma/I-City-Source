@@ -248,6 +248,12 @@ function PANEL:Init()
 	self:SetPos(ScrW() * 0.02, ScrH() * 0.67) --six seven!!!!!!!!!!
 	self:SetZPos(32000)
 
+	hook.Add("OnScreenSizeChanged", self, function(pnl)
+		if not IsValid(pnl) then return end
+		pnl:SetSize(ScrW() * 0.3, ScrH() * 0.2)
+		pnl:SetPos(ScrW() * 0.02, ScrH() * 0.67)
+	end)
+
 	local entryPanel = self:Add("Panel")
 	entryPanel:SetZPos(1)
 	entryPanel:Dock(BOTTOM)
@@ -286,13 +292,24 @@ function PANEL:Paint(w, h)
 		bar:SetAlpha(self:GetAlpha())
 	surface.SetAlphaMultiplier(self:GetAlpha() / 255)
 
-	DisableClipping(true)
-		draw.SimpleText("Hold left ALT and press ENTER to whisper", "zChatFontSmall", 5, h * 1.01 + 1, black)
-		draw.SimpleText("Hold left ALT and press ENTER to whisper", "zChatFontSmall", 4, h * 1.01, gray)
+	local isWhispering = self.bActive and input.IsKeyDown(KEY_LALT)
+	if isWhispering then
+		surface.SetDrawColor(190, 190, 210, 180)
+		surface.DrawOutlinedRect(0, 0, w, h, 1)
+	end
 
-		if LocalPlayer().organism and LocalPlayer().organism.otrub  then
-			draw.SimpleText("Your messages are currently not visible to anyone.", "zChatFontSmall", ScrW() * 0.3 + 1, h * 1.01 + 1, black, TEXT_ALIGN_RIGHT)
-			draw.SimpleText("Your messages are currently not visible to anyone.", "zChatFontSmall", ScrW() * 0.3, h * 1.01, gray, TEXT_ALIGN_RIGHT)
+	DisableClipping(true)
+		local hintTxt = isWhispering
+			and ((hg.Lang and hg.Lang.Exists("chat.whisper_active")) and hg.L("chat.whisper_active") or "[WHISPER MODE] Release ALT for normal chat")
+			or ((hg.Lang and hg.Lang.Exists("chat.whisper_hint")) and hg.L("chat.whisper_hint") or "Hold left ALT and press ENTER to whisper")
+		local hintCol = isWhispering and Color(220, 220, 255, 220) or gray
+		draw.SimpleText(hintTxt, "zChatFontSmall", 5, h * 1.01 + 1, black)
+		draw.SimpleText(hintTxt, "zChatFontSmall", 4, h * 1.01, hintCol)
+
+		if LocalPlayer().organism and LocalPlayer().organism.otrub then
+			local otrubTxt = (hg.Lang and hg.Lang.Exists("chat.otrub_hidden")) and hg.L("chat.otrub_hidden") or "Your messages are currently not visible to anyone."
+			draw.SimpleText(otrubTxt, "zChatFontSmall", w + 1, h * 1.01 + 1, black, TEXT_ALIGN_RIGHT)
+			draw.SimpleText(otrubTxt, "zChatFontSmall", w, h * 1.01, gray, TEXT_ALIGN_RIGHT)
 		end
 	DisableClipping(false)
 
@@ -306,8 +323,6 @@ function PANEL:SetActive(bActive, bRemovePrev)
 		self:SetAlpha(255)
 		self:MakePopup()
 		self.entry:RequestFocus()
-
-		input.SetCursorPos(self:LocalToScreen(10, self:GetTall() + 10))
 
 		hook.Run("StartChat")
 	else

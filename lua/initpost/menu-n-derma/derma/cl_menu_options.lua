@@ -63,6 +63,8 @@ surface.CreateFont("ZCity_setiings_category", {
 
 hg.settings:AddOpt("UI", "hg_language", "settings.opt.hg_language", false, false, "combo", hg.Lang and hg.Lang.Choices or {{"auto", "lang.auto"}, {"en", "English"}, {"zh-CN", "简体中文"}, {"ru", "Русский"}})
 hg.settings:AddOpt("UI", "hg_font", "settings.opt.hg_font", false, true)
+hg.settings:AddOpt("UI", "zchat_fontsize", "settings.opt.zchat_fontsize")
+hg.settings:AddOpt("UI", "zchat_showtextboxinactive", "settings.opt.zchat_showtextboxinactive")
 
 hg.settings:AddOpt("Gameplay","hg_old_notificate", "settings.opt.hg_old_notificate")
 hg.settings:AddOpt("Gameplay","hg_cheats", "settings.opt.hg_cheats")
@@ -70,6 +72,7 @@ hg.settings:AddOpt("Gameplay","hg_showthoughts", "settings.opt.hg_showthoughts")
 hg.settings:AddOpt("Gameplay","hg_hints", "settings.opt.hg_hints")
 hg.settings:AddOpt("Gameplay","hg_gary", "settings.opt.hg_gary")
 hg.settings:AddOpt("Gameplay","hg_deathfadeout", "settings.opt.hg_deathfadeout")
+hg.settings:AddOpt("Gameplay","hg_appearance_force_random", "settings.opt.hg_appearance_force_random")
 --hg_gary
 --hg_deathfadeout
 if not game.IsDedicated() then
@@ -103,6 +106,7 @@ hg.settings:AddOpt("Optimization","hg_anim_fps", "settings.opt.hg_anim_fps", nil
 hg.settings:AddOpt("Optimization","hg_attachment_draw_distance", "settings.opt.hg_attachment_draw_distance", true, nil, "int")
 hg.settings:AddOpt("Optimization","hg_maxsmoketrails", "settings.opt.hg_maxsmoketrails", nil, nil, "int")
 hg.settings:AddOpt("Optimization","hg_tpik_distance", "settings.opt.hg_tpik_distance", true, nil, "int")
+hg.settings:AddOpt("Optimization","hg_tpik_min_pixels", "settings.opt.hg_tpik_min_pixels", true, nil, "int")
 hg.settings:AddOpt("Optimization","hg_flashlight_distance", "settings.opt.hg_flashlight_distance", true, nil, "int")
 hg.settings:AddOpt("Optimization","hg_flashlight_shadows", "settings.opt.hg_flashlight_shadows", nil, nil, "bool")
 hg.settings:AddOpt("Optimization","hg_scope_always_render", "settings.opt.hg_scope_always_render", nil, nil, "bool")
@@ -113,6 +117,7 @@ hg.settings:AddOpt("Blood","hg_blood_sprites", "settings.opt.hg_blood_sprites")
 hg.settings:AddOpt("Blood","hg_old_blood", "settings.opt.hg_old_blood")
 
 hg.settings:AddOpt("Weapons","hg_weaponshotblur_enable", "settings.opt.hg_weaponshotblur_enable")
+hg.settings:AddOpt("Weapons","hg_weaponshotblur_mul", "settings.opt.hg_weaponshotblur_mul", true, nil, "int")
 hg.settings:AddOpt("Weapons","hg_dynamic_mags", "settings.opt.hg_dynamic_mags")
 hg.settings:AddOpt("Weapons","hg_zoomsensitivity", "settings.opt.hg_zoomsensitivity")
 hg.settings:AddOpt("Weapons","hg_highpitchgunfire", "settings.opt.hg_highpitchgunfire")
@@ -132,6 +137,8 @@ hg.settings:AddOpt("View","hg_leancam_mul", "settings.opt.hg_leancam_mul", true,
   --hg_newfakecam
 hg.settings:AddOpt("Sound","hg_dmusic", "settings.opt.hg_dmusic")
 hg.settings:AddOpt("Sound","hg_quietshots", "settings.opt.hg_quietshots")
+hg.settings:AddOpt("Sound","hg_gunshotvolume", "settings.opt.hg_gunshotvolume", true, nil, "int")
+hg.settings:AddOpt("Sound","hg_distortedsounds", "settings.opt.hg_distortedsounds")
 
 
 function hg.CreateCategory(ctgName, ParentPanel, yPos)
@@ -222,6 +229,23 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
         local _, height2 = surface.GetTextSize(titleText)
         draw.SimpleText(titleText, 'ZCity_setiings_fine', 30, h / 2 - height2 / 2.5, clr_1, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         draw.SimpleText(helpText, 'ZCity_setiings_tiny', 30, h / 2 + height2 / 2, clr_2, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+    end
+
+    local resetBtn = vgui.Create("DButton", pppanel)
+    resetBtn:SetSize(22, 22)
+    resetBtn:SetPos(pppanel:GetWide() - 26, pppanel:GetTall() / 2 - 11)
+    resetBtn:SetText("")
+    resetBtn:SetTooltip((hg.Lang and hg.Lang.Exists("settings.reset_default")) and hg.L("settings.reset_default") or "Reset default")
+    resetBtn.Paint = function(self, w, h)
+        surface.SetDrawColor(self:IsHovered() and Color(130, 35, 35, 225) or Color(50, 50, 54, 180))
+        surface.DrawRect(0, 0, w, h)
+        draw.SimpleText("↺", "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    end
+    resetBtn.DoClick = function()
+        if convar and convar:GetDefault() then
+            RunConsoleCommand(convarName, convar:GetDefault())
+            surface.PlaySound("shitty/tap-resonant.wav")
+        end
     end
 
     if convarType == 'bool' then
@@ -429,36 +453,71 @@ function hg.DrawSettings(ParentPanel)
     end
     hg.DrawBlur(ParentPanel, 5)
     ParentPanel:AlphaTo(255,0.15,0)
-    local pppanel3 = vgui.Create('DScrollPanel', ParentPanel)
-    pppanel3:SetSize(ParentPanel:GetWide(), ParentPanel:GetTall())
-    pppanel3:SetPos(0,0)
-    --pppanel3:SetAlpha(0)
-    pppanel3.Paint = function()end
-    -- 🥴 <- лучший смайлик
-
-    local yOffset = pppanel3:GetTall()/100
-    local catList = (hg.settings.order and #hg.settings.order > 0) and hg.settings.order or table.GetKeys(hg.settings.tbl)
-
-    for _, categoryName in ipairs(catList) do
-        local categoryTable = hg.settings.tbl[categoryName]
-        if not categoryTable then continue end
-
-        local category = hg.CreateCategory(categoryName, pppanel3, yOffset)
-        yOffset = yOffset + category:GetTall() + 12
-
-        local keys = (hg.settings.itemOrder and hg.settings.itemOrder[categoryName]) or table.GetKeys(categoryTable)
-
-        for _, convarName in ipairs(keys) do
-            local settingData = categoryTable[convarName]
-            if not settingData then continue end
-
-            local vbv = hg.CreateButton(settingData, convarName, pppanel3, yOffset)
-            if not vbv then continue end
-
-            yOffset = yOffset + (vbv:GetTall()) + 12
-        end
+    local searchBar = vgui.Create('DTextEntry', ParentPanel)
+    searchBar:SetSize(ParentPanel:GetWide() / 1.05, 28)
+    searchBar:SetPos(ParentPanel:GetWide() / 2 - searchBar:GetWide() / 2, 10)
+    searchBar:SetFont('ZCity_Tiny')
+    searchBar:SetPlaceholderText((hg.Lang and hg.Lang.Exists("settings.search_placeholder")) and hg.L("settings.search_placeholder") or "Search settings or ConVar...")
+    searchBar:SetUpdateOnType(true)
+    searchBar.Paint = function(self, w, h)
+        surface.SetDrawColor(28, 28, 32, 235)
+        surface.DrawRect(0, 0, w, h)
+        surface.SetDrawColor(self:HasFocus() and Color(180, 35, 35, 235) or Color(70, 70, 75, 210))
+        surface.DrawOutlinedRect(0, 0, w, h)
+        self:DrawTextEntryText(color_white, clr_8, color_white)
     end
-    local pppanel23 = vgui.Create('DPanel', pppanel3)
-    pppanel23:SetSize(0, 0)
-    pppanel23:SetPos(0,yOffset+12)
+
+    local pppanel3 = vgui.Create('DScrollPanel', ParentPanel)
+    pppanel3:SetSize(ParentPanel:GetWide(), ParentPanel:GetTall() - 48)
+    pppanel3:SetPos(0, 46)
+    pppanel3.Paint = function()end
+
+    local function PopulateSettings(filter)
+        pppanel3:Clear()
+        local q = string.lower(string.Trim(filter or ""))
+        local yOffset = pppanel3:GetTall() / 100
+        local catList = (hg.settings.order and #hg.settings.order > 0) and hg.settings.order or table.GetKeys(hg.settings.tbl)
+
+        for _, categoryName in ipairs(catList) do
+            local categoryTable = hg.settings.tbl[categoryName]
+            if not categoryTable then continue end
+
+            local keys = (hg.settings.itemOrder and hg.settings.itemOrder[categoryName]) or table.GetKeys(categoryTable)
+            local matchedKeys = {}
+            for _, convarName in ipairs(keys) do
+                local settingData = categoryTable[convarName]
+                if not settingData then continue end
+                if q ~= "" then
+                    local titleKey = settingData[3]
+                    local titleText = (hg.Lang and hg.Lang.Exists(titleKey)) and hg.L(titleKey) or titleKey
+                    local hay = string.lower(titleText .. " " .. convarName .. " " .. categoryName)
+                    if not string.find(hay, q, 1, true) then continue end
+                end
+                matchedKeys[#matchedKeys + 1] = convarName
+            end
+
+            if #matchedKeys == 0 then continue end
+
+            local category = hg.CreateCategory(categoryName, pppanel3, yOffset)
+            yOffset = yOffset + category:GetTall() + 12
+
+            for _, convarName in ipairs(matchedKeys) do
+                local settingData = categoryTable[convarName]
+                local vbv = hg.CreateButton(settingData, convarName, pppanel3, yOffset)
+                if not vbv then continue end
+
+                yOffset = yOffset + (vbv:GetTall()) + 12
+            end
+        end
+
+        local pppanel23 = vgui.Create('DPanel', pppanel3)
+        pppanel23:SetSize(0, 0)
+        pppanel23:SetPos(0, yOffset + 12)
+    end
+
+    searchBar.OnValueChange = function(_, val)
+        PopulateSettings(val)
+    end
+
+    PopulateSettings("")
 end

@@ -23,10 +23,14 @@ K.State = K.State or {
 local activePreset = K.BuiltinPresets["zcity_default"]
 local isPassive = true
 local activeBinds = {}
+local activeModes = {}
 local keyToActionId = {}
 local managedEngineBinds = {}
 local wasDown = {}
+local bitWasDown = {}
+local toggledBits = {}
 local activeHolds = {}
+local activeRadialHold = false
 local engineBitKeyCache = {}
 local nextEngineBitRefresh = 0
 local wasInputBlocked = true
@@ -135,6 +139,39 @@ local function FindPresetById(presetId)
     return custom
 end
 
+local function SanitizeModesTable(rawModes)
+    local out = {}
+    if not istable(rawModes) then
+        return out
+    end
+
+    for _, act in ipairs(K.Actions) do
+        if act.SupportsMode then
+            local m = rawModes[act.Id]
+            if m == "hold" or m == "toggle" then
+                out[act.Id] = m
+            end
+        end
+    end
+
+    return out
+end
+
+function K.GetActionMode(actionId, presetId)
+    local act = K.ActionById[actionId]
+    if not act or not act.SupportsMode then
+        return "hold"
+    end
+
+    local target = FindPresetById(presetId or K.GetActivePresetId()) or activePreset
+    local saved = target and target.Modes and target.Modes[actionId]
+    if saved == "hold" or saved == "toggle" then
+        return saved
+    end
+
+    return act.DefaultMode or "hold"
+end
+
 local function ReleaseAllHolds()
     for actionId in pairs(activeHolds) do
         local act = K.ActionById[actionId]
@@ -146,6 +183,9 @@ local function ReleaseAllHolds()
     end
 
     table.Empty(wasDown)
+    table.Empty(bitWasDown)
+    table.Empty(toggledBits)
+    activeRadialHold = false
 end
 
 local function RefreshEngineBitKeyCache(force)
@@ -210,7 +250,11 @@ function K.RebuildRuntimeCache()
     end
 
     table.Empty(wasDown)
+    table.Empty(bitWasDown)
+    table.Empty(toggledBits)
+    activeRadialHold = false
     table.Empty(activeBinds)
+    table.Empty(activeModes)
     table.Empty(keyToActionId)
     table.Empty(managedEngineBinds)
 
@@ -231,6 +275,11 @@ function K.RebuildRuntimeCache()
             end
 
             activeBinds[act.Id] = code
+
+            if act.SupportsMode then
+                local m = found.Modes and found.Modes[act.Id]
+                activeModes[act.Id] = (m == "hold" or m == "toggle") and m or (act.DefaultMode or "hold")
+            end
 
             if code > 0 then
                 keyToActionId[code] = act.Id
@@ -282,7 +331,8 @@ function K.LoadData()
                     K.State.CustomPresets[#K.State.CustomPresets + 1] = {
                         Id = pid,
                         Name = name,
-                        Binds = SanitizeBindsTable(entry.Binds)
+                        Binds = SanitizeBindsTable(entry.Binds),
+                        Modes = SanitizeModesTable(entry.Modes)
                     }
                 end
             end
@@ -400,7 +450,8 @@ function K.CreateCustomPreset(basePresetId, customName)
     local newPreset = {
         Id = newId,
         Name = name,
-        Binds = bindsCopy
+        Binds = bindsCopy,
+        Modes = (base and base.Modes) and SanitizeModesTable(base.Modes) or {}
     }
 
     K.State.CustomPresets[#K.State.CustomPresets + 1] = newPreset
@@ -446,6 +497,48 @@ function K.SetActionKey(actionId, buttonCode)
     K.RebuildRuntimeCache()
 
     return true, forkedNew, replacedActionId
+end
+
+function K.SetActionMode(actionId, mode)
+    local act = K.ActionById[actionId]
+    if not act or not act.SupportsMode then
+        return false, false
+    end
+
+    if mode ~= "hold" and mode ~= "toggle" then
+        return false, false
+    end
+
+    local forkedNew = false
+    local target = activePreset
+    if not target or target.IsBuiltin then
+        local _, created = K.CreateCustomPreset(target and target.Id or "zcity_default")
+        target = created
+        forkedNew = true
+    end
+
+    target.Modes = target.Modes or {}
+    target.Modes[actionId] = mode
+    K.SaveData()
+    K.RebuildRuntimeCache()
+
+    return true, forkedNew
+end
+
+function K.ResetActionToDefault(actionId)
+    if not K.ActionById[actionId] then
+        return false
+    end
+
+    local ref = K.BuiltinPresets["1nazuma"]
+    local code = ref and ref.Binds and ref.Binds[actionId] or 0
+    local ok = K.SetActionKey(actionId, code)
+    local act = K.ActionById[actionId]
+    if act and act.SupportsMode then
+        K.SetActionMode(actionId, act.DefaultMode or "hold")
+    end
+
+    return ok
 end
 
 function K.RenameCustomPreset(presetId, newName)
@@ -508,7 +601,8 @@ function K.ExportPresetJSON(presetId)
     local payload = {
         Format = K.ExportFormat,
         Name = K.GetPresetDisplayName(target),
-        Binds = exportBinds
+        Binds = exportBinds,
+        Modes = target.Modes and SanitizeModesTable(target.Modes) or {}
     }
 
     return util.TableToJSON(payload, false) or ""
@@ -548,7 +642,8 @@ function K.ImportPresetJSON(jsonText)
     local newPreset = {
         Id = newId,
         Name = name,
-        Binds = sanitizedBinds
+        Binds = sanitizedBinds,
+        Modes = SanitizeModesTable(parsed.Modes)
     }
 
     K.State.CustomPresets[#K.State.CustomPresets + 1] = newPreset
@@ -689,9 +784,24 @@ local function ExecuteActionPress(act, buttonCode)
     end
 
     if act.Kind == "cmd_hold" then
-        activeHolds[act.Id] = true
-        if act.CmdDown then
-            RunConsoleCommand(act.CmdDown)
+        local mode = activeModes[act.Id] or act.DefaultMode or "hold"
+        if mode == "toggle" then
+            if activeHolds[act.Id] then
+                activeHolds[act.Id] = nil
+                if act.CmdUp then
+                    RunConsoleCommand(act.CmdUp)
+                end
+            else
+                activeHolds[act.Id] = true
+                if act.CmdDown then
+                    RunConsoleCommand(act.CmdDown)
+                end
+            end
+        else
+            activeHolds[act.Id] = true
+            if act.CmdDown then
+                RunConsoleCommand(act.CmdDown)
+            end
         end
 
         return
@@ -699,7 +809,15 @@ local function ExecuteActionPress(act, buttonCode)
 
     if act.Kind == "func_press" then
         if act.Id == "radial_menu" then
-            if hg.ToggleRadialMenu then
+            local mode = activeModes[act.Id] or act.DefaultMode or "toggle"
+            if mode == "hold" then
+                activeRadialHold = true
+                if hg.OpenRadialMenu then
+                    hg.OpenRadialMenu(buttonCode)
+                elseif hg.ToggleRadialMenu then
+                    hg.ToggleRadialMenu(buttonCode)
+                end
+            elseif hg.ToggleRadialMenu then
                 hg.ToggleRadialMenu(buttonCode)
             end
         elseif act.Id == "preset_menu" then
@@ -770,14 +888,40 @@ hook.Add("CreateMove", "HG_Keybinds_CreateMove", function(cmd)
 
     local btns = cmd:GetButtons()
     local changed = false
+    local isSprinting = band(btns, IN_SPEED) ~= 0
 
     for _, act in ipairs(K.BitActions) do
         local code = activeBinds[act.Id] or 0
         if code > 0 then
+            local mode = activeModes[act.Id] or act.DefaultMode or "hold"
+            local isDown = input.IsButtonDown(code)
             btns = band(btns, bnot(act.Bit))
 
-            if input.IsButtonDown(code) then
-                btns = bor(btns, act.Bit)
+            if mode == "toggle" then
+                local was = bitWasDown[act.Id] or false
+                if isDown and not was then
+                    local nextState = not toggledBits[act.Id]
+                    toggledBits[act.Id] = nextState
+
+                    if nextState and act.Id == "lean_left" then
+                        toggledBits["lean_right"] = false
+                    elseif nextState and act.Id == "lean_right" then
+                        toggledBits["lean_left"] = false
+                    end
+                end
+                bitWasDown[act.Id] = isDown
+
+                if isSprinting and (act.Id == "lean_left" or act.Id == "lean_right") then
+                    toggledBits[act.Id] = false
+                end
+
+                if toggledBits[act.Id] then
+                    btns = bor(btns, act.Bit)
+                end
+            else
+                if isDown then
+                    btns = bor(btns, act.Bit)
+                end
             end
 
             changed = true
@@ -840,10 +984,16 @@ hook.Add("Think", "HG_Keybinds_Poll", function()
             elseif not down and prev then
                 wasDown[act.Id] = false
 
-                if act.Kind == "cmd_hold" and activeHolds[act.Id] then
+                local mode = activeModes[act.Id] or act.DefaultMode or "hold"
+                if act.Kind == "cmd_hold" and mode == "hold" and activeHolds[act.Id] then
                     activeHolds[act.Id] = nil
                     if act.CmdUp then
                         RunConsoleCommand(act.CmdUp)
+                    end
+                elseif act.Id == "radial_menu" and mode == "hold" and activeRadialHold then
+                    activeRadialHold = false
+                    if hg.CloseOrSelectRadialMenu then
+                        hg.CloseOrSelectRadialMenu(code)
                     end
                 end
             end

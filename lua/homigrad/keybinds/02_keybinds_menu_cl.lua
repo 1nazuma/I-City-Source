@@ -352,9 +352,34 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
     presetScroll:DockMargin(8, 0, 4, 0)
     StyleZScrollBar(presetScroll)
 
+    local searchQuery = ""
+    local searchBar = vgui.Create("DPanel", rightCol)
+    searchBar:Dock(TOP)
+    searchBar:SetTall(ScreenScaleH(22))
+    searchBar:DockMargin(8, 8, 8, 2)
+    searchBar.Paint = function() end
+
+    local searchEntry = vgui.Create("DTextEntry", searchBar)
+    searchEntry:Dock(FILL)
+    searchEntry:SetFont("ZCity_setiings_fine")
+    searchEntry:SetTextColor(color_white)
+    searchEntry:SetCursorColor(color_white)
+    searchEntry:SetHighlightColor(clrSelBg)
+    searchEntry:SetDrawBackground(false)
+    searchEntry:SetUpdateOnType(true)
+    searchEntry.Paint = function(self, w, h)
+        PaintZTextEntry(self, w, h, L("keybinds.search_placeholder", "Search actions or keys..."), false)
+    end
+    searchEntry.OnValueChange = function(self, val)
+        searchQuery = string.lower(string.Trim(val or ""))
+        if RebuildRight then
+            RebuildRight()
+        end
+    end
+
     local bindsScroll = vgui.Create("DScrollPanel", rightCol)
     bindsScroll:Dock(FILL)
-    bindsScroll:DockMargin(8, 8, 4, 8)
+    bindsScroll:DockMargin(8, 4, 4, 8)
     StyleZScrollBar(bindsScroll)
 
     local RebuildLeft
@@ -832,8 +857,30 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
         local activeId = K.GetActivePresetId()
         local activePreset = K.GetActivePreset()
         local isNativeView = activePreset and activePreset.IsPassive == true
+        local q = searchQuery or ""
 
         for _, cat in ipairs(K.Categories) do
+            local catActions = {}
+            for _, act in ipairs(K.Actions) do
+                if act.Category ~= cat.Id then continue end
+
+                if q ~= "" then
+                    local hay = string.lower(
+                        L(act.TitleKey, act.Id) .. " " ..
+                        L(act.DescKey, "") .. " " ..
+                        (act.EngineBind or "") .. " " ..
+                        (K.GetActionDisplayText(act.Id, activeId) or "")
+                    )
+                    if not string.find(hay, q, 1, true) then
+                        continue
+                    end
+                end
+
+                catActions[#catActions + 1] = act
+            end
+
+            if #catActions == 0 then continue end
+
             local catBanner = vgui.Create("DPanel", bindsScroll)
             catBanner:Dock(TOP)
             catBanner:SetTall(ScreenScaleH(30))
@@ -846,9 +893,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
                 draw.SimpleText(L(cat.TitleKey, cat.Id), "ZCity_setiings_category", w * 0.5, (h - 5) * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
 
-            for _, act in ipairs(K.Actions) do
-                if act.Category ~= cat.Id then continue end
-
+            for _, act in ipairs(catActions) do
                 local row = vgui.Create("DButton", bindsScroll)
                 row:Dock(TOP)
                 row:SetTall(ScreenScaleH(31))
@@ -856,6 +901,8 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
                 row:SetText("")
 
                 local badgeW = ScreenScale(64)
+                local modeBtnW = act.SupportsMode and ScreenScale(36) or 0
+                local resetBtnW = ScreenScale(18)
 
                 row.Paint = function(self, w, h)
                     local isCapturing = capturingActionId == act.Id
@@ -882,8 +929,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
                     draw.SimpleText(title, "ZCity_setiings_fine", 22, (h - 3) * 0.34, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
                     draw.SimpleText(metaLine, "ZCity_setiings_tiny", 22, (h - 3) * 0.72, clrDimText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
-                    -- Key badge
-                    local bx = w - badgeW - 16
+                    local bx = w - badgeW - resetBtnW - 22
                     local by = 8
                     local bh = h - 19
                     local keyLabel, isNativeTag = K.GetActionDisplayText(act.Id, activeId)
@@ -913,6 +959,54 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
                         end
 
                         draw.SimpleText(display, "ZCity_setiings_fine", bx + badgeW * 0.5, by + (bh - 2) * 0.5, textCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                    end
+                end
+
+                local resetBtn = vgui.Create("DButton", row)
+                resetBtn:Dock(RIGHT)
+                resetBtn:SetWide(resetBtnW)
+                resetBtn:DockMargin(2, 8, 12, 11)
+                resetBtn:SetText("")
+                resetBtn:SetTooltip(L("keybinds.reset_key", "Reset to recommended default"))
+                resetBtn.Paint = function(self, w, h)
+                    surface.SetDrawColor(self:IsHovered() and Color(115, 30, 30, 220) or Color(45, 45, 48, 200))
+                    surface.DrawRect(0, 0, w, h)
+                    draw.SimpleText("↺", "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                end
+                resetBtn.DoClick = function()
+                    if capturingActionId then return end
+                    if K.ResetActionToDefault then
+                        K.ResetActionToDefault(act.Id)
+                        surface.PlaySound("shitty/tap-resonant.wav")
+                        RebuildLeft()
+                        RebuildRight()
+                    end
+                end
+
+                if act.SupportsMode then
+                    local modeBtn = vgui.Create("DButton", row)
+                    modeBtn:Dock(RIGHT)
+                    modeBtn:SetWide(modeBtnW)
+                    modeBtn:DockMargin(0, 8, badgeW + 14, 11)
+                    modeBtn:SetText("")
+                    modeBtn.Paint = function(self, w, h)
+                        local curMode = K.GetActionMode(act.Id, activeId)
+                        local isToggle = curMode == "toggle"
+                        surface.SetDrawColor(self:IsHovered() and Color(135, 32, 32, 235) or (isToggle and Color(70, 35, 35, 220) or Color(38, 42, 46, 220)))
+                        surface.DrawRect(0, 0, w, h)
+                        surface.SetDrawColor(isToggle and clrCrimsonBorder or clrInsetBorder)
+                        surface.DrawOutlinedRect(0, 0, w, h, 1)
+                        local mLabel = isToggle and L("keybinds.mode.toggle", "Toggle") or L("keybinds.mode.hold", "Hold")
+                        draw.SimpleText(mLabel, "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                    end
+                    modeBtn.DoClick = function()
+                        if capturingActionId then return end
+                        local curMode = K.GetActionMode(act.Id, activeId)
+                        local nextMode = curMode == "toggle" and "hold" or "toggle"
+                        K.SetActionMode(act.Id, nextMode)
+                        surface.PlaySound("UI/buttonclick.wav")
+                        RebuildLeft()
+                        RebuildRight()
                     end
                 end
 

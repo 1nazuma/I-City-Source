@@ -136,6 +136,20 @@ local function CreateStyledAccessoryMenu(parent, title)
     scroll:Dock(FILL)
     scroll:DockMargin(ScreenScale(2), ScreenScale(2), ScreenScale(2), ScreenScale(2))
 
+    local searchEntry = vgui.Create("DTextEntry", menu)
+    searchEntry:Dock(TOP)
+    searchEntry:SetTall(ScreenScale(11))
+    searchEntry:DockMargin(ScreenScale(2), ScreenScale(11), ScreenScale(2), ScreenScale(1))
+    searchEntry:SetPlaceholderText((hg.Lang and hg.Lang.Exists("appearance.search")) and hg.L("appearance.search") or "Search...")
+    searchEntry:SetUpdateOnType(true)
+    searchEntry:SetFont("ZCity_Tiny")
+    searchEntry.Paint = function(self, w, h)
+        draw.RoundedBox(4, 0, 0, w, h, Color(20, 20, 26, 240))
+        surface.SetDrawColor(colors.scrollbarBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+        self:DrawTextEntryText(colors.mainText, colors.selectionBG, colors.mainText)
+    end
+
     local iconLayout = vgui.Create("DIconLayout", scroll)
     iconLayout:Dock(TOP)
     iconLayout:SetSpaceX(ScreenScale(2))
@@ -144,11 +158,26 @@ local function CreateStyledAccessoryMenu(parent, title)
     menu.IconLayout = iconLayout
     menu.ScrollPanel = scroll
 
+    searchEntry.OnValueChange = function(_, val)
+        local q = string.lower(string.Trim(val or ""))
+        for _, child in ipairs(iconLayout:GetChildren()) do
+            if not IsValid(child) then continue end
+            if child.Accessor == "none" or q == "" then
+                child:SetVisible(true)
+            else
+                local hay = string.lower(tostring(child.SearchLabel or child.Accessor or ""))
+                child:SetVisible(string.find(hay, q, 1, true) ~= nil)
+            end
+        end
+        iconLayout:Layout()
+    end
+
     function menu:AddAccessoryIcon(model, accessorKey, accessoryData, onSelect, onRightClick, isPreview)
         local ico = vgui.Create("DPanel", self.IconLayout)
         local icoSize = ScreenScale(36)
         ico:SetSize(icoSize, icoSize)
         ico.Accessor = accessorKey
+        ico.SearchLabel = (accessoryData and accessoryData.name or "") .. " " .. tostring(accessorKey)
         ico.bIsHovered = false
         ico.IsPreviewing = false
 
@@ -230,7 +259,7 @@ local function CreateStyledAccessoryMenu(parent, title)
             surface.DrawLine(margin, margin, w - margin, h - margin)
             surface.DrawLine(w - margin, margin, margin, h - margin)
             
-            draw.SimpleText("None", "DermaDefault", w/2, h - ScreenScale(4), colors.mainText, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+            draw.SimpleText((hg.Lang and hg.Lang.Exists("appearance.none")) and hg.L("appearance.none") or "None", "DermaDefault", w/2, h - ScreenScale(4), colors.mainText, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
         end
         
         function ico:Think()
@@ -352,6 +381,24 @@ function PANEL:PostInit()
     function viewer:OnMouseWheeled(delta)
         self.ZoomFOVOffset = math.Clamp((self.ZoomFOVOffset or 0) - delta * 4, -22, 18)
     end
+    function viewer:OnMousePressed(mc)
+        if mc == MOUSE_LEFT then
+            self._draggingRotate = true
+            self._dragStartX = gui.MouseX()
+            self._dragStartYaw = self.CustomYawOffset or 0
+        elseif mc == MOUSE_RIGHT then
+            self._draggingPan = true
+            self._dragStartY = gui.MouseY()
+            self._dragStartZ = self.CustomZOffset or 0
+        end
+    end
+    function viewer:OnMouseReleased(mc)
+        if mc == MOUSE_LEFT then
+            self._draggingRotate = false
+        elseif mc == MOUSE_RIGHT then
+            self._draggingPan = false
+        end
+    end
     local offsets = {
         ["All"] = 1,
         ["Head"] = 1.15,
@@ -363,6 +410,24 @@ function PANEL:PostInit()
     }
     function viewer:Think()
         if not IsValid(main) then return end
+
+        if self._draggingRotate then
+            if input.IsMouseDown(MOUSE_LEFT) then
+                local dx = gui.MouseX() - (self._dragStartX or gui.MouseX())
+                self.CustomYawOffset = (self._dragStartYaw or 0) + dx * 0.45
+            else
+                self._draggingRotate = false
+            end
+        end
+
+        if self._draggingPan then
+            if input.IsMouseDown(MOUSE_RIGHT) then
+                local dy = gui.MouseY() - (self._dragStartY or gui.MouseY())
+                self.CustomZOffset = math.Clamp((self._dragStartZ or 0) + dy * 0.12, -32, 22)
+            else
+                self._draggingPan = false
+            end
+        end
 
         local baseFOV = main.modelPosID == "All" and 75 or 35
         local targetFOV = math.Clamp(baseFOV + (self.ZoomFOVOffset or 0), 18, 82)
@@ -378,11 +443,21 @@ function PANEL:PostInit()
     function viewer:LayoutEntity( Entity )
         if not IsValid(main) or not main.AppearanceTable then return end
 
-        local lookX, lookY = input.GetCursorPos()
-        lookX = lookX / sizeX - 0.5
-        lookY = lookY / sizeY - 0.5
+        local hasOpenPopup = false
+        for _, m in ipairs(accessoryMenus) do
+            if IsValid(m) then hasOpenPopup = true break end
+        end
+
+        local lookX, lookY = 0, 0
+        if not hasOpenPopup and not self._draggingRotate then
+            lookX, lookY = input.GetCursorPos()
+            lookX = lookX / sizeX - 0.5
+            lookY = lookY / sizeY - 0.5
+        end
+
+        local targetYaw = (self.Rotate and -179 or 0) + (self.CustomYawOffset or 0) - lookX * 35
         Entity.Angles = Entity.Angles or Angle(0,0,0)
-        Entity.Angles = LerpAngle(FrameTime() * 5,Entity.Angles,Angle(lookY * 2,(self.Rotate and -179 or 0) -lookX * 75,0))
+        Entity.Angles = LerpAngle(FrameTime() * 8, Entity.Angles, Angle(lookY * 2, targetYaw, 0))
         local tbl = main.AppearanceTable
         tMdl = APmodule.PlayerModels[1][tbl.AModel] or APmodule.PlayerModels[2][tbl.AModel]
         if not tMdl then return end
@@ -391,7 +466,7 @@ function PANEL:PostInit()
         Entity:SetAngles(Entity.Angles)
         Entity:SetSequence(Entity:LookupSequence("idle_suitcase"))
         Entity:SetSubMaterial()
-        self:SetCamPos( Vector( 100, 0, 55 * (self.OffsetY or 1) ) )
+        self:SetCamPos( Vector( 100, 0, math.Clamp(55 * (self.OffsetY or 1) + (self.CustomZOffset or 0), 8, 78) ) )
         if Entity:GetModel() ~= tMdl.mdl then
             Entity:SetModel(tMdl.mdl)
             self:SetModel(tMdl.mdl)
@@ -499,12 +574,15 @@ function PANEL:PostInit()
     function downPanel:Paint(w,h) end
 
     local backViewButton = vgui.Create("DButton",downPanel)
-    backViewButton:SetSize(ScreenScale(72),ScreenScale(15))
+    backViewButton:SetSize(ScreenScale(54),ScreenScale(15))
     backViewButton:SetFont("ZCity_Tiny")
-    backViewButton:SetText("Rotate")
+    backViewButton:SetText((hg.Lang and hg.Lang.Exists("appearance.rotate")) and hg.L("appearance.rotate") or "Rotate")
     backViewButton:Dock(LEFT)
     function backViewButton:DoClick()
         viewer.Rotate = not viewer.Rotate
+        viewer.CustomYawOffset = 0
+        viewer.CustomZOffset = 0
+        viewer.ZoomFOVOffset = 0
         surface.PlaySound("pwb2/weapons/iron.wav")
     end
     function backViewButton:Paint(w,h)
@@ -513,13 +591,44 @@ function PANEL:PostInit()
         surface.DrawOutlinedRect(0,0,w,h,1)
     end
 
+    local randomButton = vgui.Create("DButton", downPanel)
+    randomButton:SetSize(ScreenScale(54), ScreenScale(15))
+    randomButton:SetFont("ZCity_Tiny")
+    randomButton:SetText((hg.Lang and hg.Lang.Exists("appearance.random")) and hg.L("appearance.random") or "Random")
+    randomButton:Dock(LEFT)
+    randomButton:DockMargin(ScreenScale(3), 0, 0, 0)
+    local NameEntry
+    function randomButton:DoClick()
+        if not IsValid(main) or not hg.Appearance.GetRandomAppearance then return end
+        local rnd = hg.Appearance.GetRandomAppearance()
+        if rnd then
+            main.AppearanceTable = rnd
+            if IsValid(NameEntry) then NameEntry:SetText(rnd.AName or "") end
+            if IsValid(modelSelector) then modelSelector:SetText(rnd.AModel or "Male 01") end
+            surface.PlaySound("buttons/button14.wav")
+            notification.AddLegacy((hg.Lang and hg.Lang.Exists("appearance.randomized")) and hg.L("appearance.randomized") or "Randomized appearance!", NOTIFY_HINT, 2)
+        end
+    end
+    function randomButton:Paint(w, h)
+        draw.RoundedBox(4, 0, 0, w, h, self:IsHovered() and Color(60, 60, 80, 240) or colors.secondary)
+        surface.SetDrawColor(colors.scrollbarBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    end
+
     local ApplyButton = vgui.Create("DButton",downPanel)
     ApplyButton:SetSize(ScreenScale(72),ScreenScale(15))
     ApplyButton:SetFont("ZCity_Tiny")
-    ApplyButton:SetText("Apply")
+    ApplyButton:SetText((hg.Lang and hg.Lang.Exists("appearance.apply")) and hg.L("appearance.apply") or "Apply")
     ApplyButton:Dock(RIGHT)
     function ApplyButton:DoClick()
         if not IsValid(main) or not main.AppearanceTable then return end
+
+        local curName = main.AppearanceTable.AName or ""
+        if hg.Appearance.IsInvalidName and hg.Appearance.IsInvalidName(curName) then
+            surface.PlaySound("buttons/button10.wav")
+            notification.AddLegacy((hg.Lang and hg.Lang.Exists("appearance.invalid_name")) and hg.L("appearance.invalid_name") or "Invalid character name (2-25 chars, no special symbols).", NOTIFY_ERROR, 3)
+            return
+        end
 
         hg.Appearance.CreateAppearanceFile(hg.Appearance.SelectedAppearance:GetString(),main.AppearanceTable)
 
@@ -528,6 +637,7 @@ function PANEL:PostInit()
         net.SendToServer()
 
         surface.PlaySound("pwb2/weapons/iron.wav")
+        notification.AddLegacy((hg.Lang and hg.Lang.Exists("appearance.applied")) and hg.L("appearance.applied") or "Appearance saved & applied (active next round).", NOTIFY_GENERIC, 3)
     end
 
     function ApplyButton:Paint(w,h)
@@ -536,7 +646,7 @@ function PANEL:PostInit()
         surface.DrawOutlinedRect(0,0,w,h,1)
     end
 
-    local NameEntry = vgui.Create("DTextEntry",downPanel)
+    NameEntry = vgui.Create("DTextEntry",downPanel)
     NameEntry:SetSize(ScreenScale(164),ScreenScale(15))
     NameEntry:SetFont("ZCity_Tiny")
     NameEntry:SetText(main.AppearanceTable.AName)
@@ -549,8 +659,9 @@ function PANEL:PostInit()
         main.AppearanceTable.AName = self:GetValue()
     end
     function NameEntry:Paint(w, h)
+        local isBad = hg.Appearance.IsInvalidName and hg.Appearance.IsInvalidName(self:GetValue() or "")
         draw.RoundedBox(4, 0, 0, w, h, Color(20, 20, 25, 240))
-        surface.SetDrawColor(colors.scrollbarBorder)
+        surface.SetDrawColor(isBad and Color(220, 50, 50, 255) or colors.scrollbarBorder)
         surface.DrawOutlinedRect(0, 0, w, h, 1)
         self:DrawTextEntryText(colors.mainText, colors.selectionBG, colors.mainText)
     end
@@ -676,7 +787,14 @@ function PANEL:PostInit()
             function presetBtn:DoRightClick()
                 local confirmMenu = DermaMenu()
                 table.insert(activeDermaMenus, confirmMenu)
-                confirmMenu:AddOption("Delete '" .. presetName .. "'", function()
+                confirmMenu:AddOption((hg.Lang and hg.Lang.Exists("appearance.copy_json")) and hg.L("appearance.copy_json") or "Copy Preset JSON", function()
+                    local data = LoadPreset(presetName)
+                    if data then
+                        SetClipboardText(util.TableToJSON(data, false) or "")
+                        notification.AddLegacy((hg.Lang and hg.Lang.Exists("appearance.copied_json")) and hg.L("appearance.copied_json") or "Preset JSON copied!", NOTIFY_GENERIC, 2)
+                    end
+                end):SetIcon("icon16/page_copy.png")
+                confirmMenu:AddOption((hg.Lang and hg.Lang.Exists("appearance.delete")) and hg.L("appearance.delete") or ("Delete '" .. presetName .. "'"), function()
                     DeletePreset(presetName)
                     surface.PlaySound("buttons/button15.wav")
                     notification.AddLegacy("Preset deleted!", NOTIFY_HINT, 2)

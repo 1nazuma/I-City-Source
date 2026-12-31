@@ -839,7 +839,7 @@ hg.Accessories = {
         bPointShop = true,
         price = 2500,
         vpos = Vector(0,0,69),
-        name = "ОЧКИ С УСАМИ МЕМ"
+        name = "Meme Mustache Glasses"
     },
 
     ["glasses fmf"] = {

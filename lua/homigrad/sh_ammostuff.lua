@@ -3392,84 +3392,192 @@ if CLIENT then
 		surface.DrawTexturedRect( 0, 0, w, h )
 	end
 
+    local function GetAmmoIconPath(ammoName)
+        if not isstring(ammoName) or ammoName == "" then return nil end
+        local info = hg.ammotypeshuy and hg.ammotypeshuy[ammoName]
+        local ammoID = info and info.name
+        if ammoID then
+            local entClass = "ent_ammo_" .. ammoID
+            local stored = scripted_ents.GetStored(entClass)
+            local icon = (stored and stored.t and stored.t.IconOverride) or (hg.ammoents and hg.ammoents[ammoID] and hg.ammoents[ammoID].Icon)
+            if isstring(icon) and icon ~= "" then
+                return icon
+            end
+        end
+
+        return nil
+    end
+
     local function AmmoMenu(ply)
-        local ammodrop = 0
-        if not ply:Alive() then return end
-        local Frame = vgui.Create( "ZFrame" )
-        Frame:SetTitle( "" ) -- "Ammunition"
-        Frame:SetSize( 200,300 )
-        Frame:Center()			
+        if not IsValid(ply) or not ply:Alive() then return end
+
+        if IsValid(hg.ammoMenuPanel) then
+            hg.ammoMenuPanel:Close()
+            hg.ammoMenuPanel = nil
+
+            return
+        end
+
+        local w = math.max(300, math.min(440, ScreenScale(175)))
+        local h = math.max(360, math.min(540, ScreenScaleH(235)))
+
+        local Frame = vgui.Create("ZFrame")
+        hg.ammoMenuPanel = Frame
+        Frame:SetTitle("")
+        Frame:SetSize(w, h)
+        Frame:Center()
         Frame:MakePopup()
-		Frame:SetVisible(false)
+        Frame:SetKeyboardInputEnabled(false)
 
-        local DPanel = vgui.Create( "DScrollPanel", Frame )
-        DPanel:SetPos( 5, 30 ) -- Set the position of the panel
-        DPanel:SetSize( 190, 215 ) -- Set the size of the panel
-        DPanel.Paint = function( self, w, h ) -- 'function Frame:Paint( w, h )' works too
-			PaintInnerFrame(self, w, h)
-            draw.RoundedBox( 0, 0, 0, w, h, panclr )
+        local titleLbl = vgui.Create("DLabel", Frame)
+        titleLbl:Dock(TOP)
+        titleLbl:SetTall(ScreenScaleH(18))
+        titleLbl:DockMargin(12, 6, 32, 4)
+        titleLbl:SetFont("ZCity_Small")
+        titleLbl:SetTextColor(color_white)
+        titleLbl:SetText((hg.Lang and hg.Lang.Exists("ammo.menu.title")) and hg.L("ammo.menu.title") or "Drop Ammo")
+
+        local hintLbl = vgui.Create("DLabel", Frame)
+        hintLbl:Dock(BOTTOM)
+        hintLbl:SetTall(ScreenScaleH(14))
+        hintLbl:DockMargin(12, 4, 12, 6)
+        hintLbl:SetFont("ZCity_Tiny")
+        hintLbl:SetTextColor(Color(200, 200, 200))
+        hintLbl:SetContentAlignment(5)
+        hintLbl:SetText((hg.Lang and hg.Lang.Exists("ammo.menu.hint")) and hg.L("ammo.menu.hint") or "Quick drop: 1 Mag / Half / All")
+
+        local scroll = vgui.Create("DScrollPanel", Frame)
+        scroll:Dock(FILL)
+        scroll:DockMargin(8, 2, 8, 2)
+        scroll.Paint = function(self, pw, ph)
+            PaintInnerFrame(self, pw, ph)
+            draw.RoundedBox(0, 0, 0, pw, ph, panclr)
         end
 
-        local DermaNumSlider = vgui.Create( "DNumSlider", Frame )
-        DermaNumSlider:SetPos( 10, 245 )
-        DermaNumSlider:SetSize( 210, 25 )
-        DermaNumSlider:SetMin( 0 )
-        DermaNumSlider:SetMax( 60 )
-        DermaNumSlider:SetDecimals( 0 )
+        local function SendDropAmmo(ammoId, dropCnt)
+            dropCnt = math.floor(dropCnt or 0)
+            if dropCnt < 1 then return end
 
-        -- If not using convars, you can use this hook + Panel.SetValue()
-        DermaNumSlider.OnValueChanged = function( self, value )
-            ammodrop = math.Round(value)
+            net.Start("drop_ammo")
+                net.WriteFloat(ammoId)
+                net.WriteFloat(dropCnt)
+            net.SendToServer()
+
+            timer.Simple(0.18, function()
+                if IsValid(Frame) and Frame.RefreshAmmo then
+                    Frame:RefreshAmmo()
+                end
+            end)
         end
 
-        local ammos = LocalPlayer():GetAmmo()
+        function Frame:RefreshAmmo()
+            scroll:Clear()
 
-        for k,v in pairs(ammos) do
-            local DermaButton = vgui.Create( "DButton", DPanel ) 
-            DermaButton:SetText( game.GetAmmoName( k )..": "..v )	
-            DermaButton:SetTextColor( Color(255,255,255) )	
-			DermaButton:SetFont("HomigradFontVSmall")
-            DermaButton:SetPos( 0, 0 )	
-            DermaButton:Dock( TOP )
-            DermaButton:DockMargin( 2, 2.5, 2, 0 )	
-            DermaButton:SetSize( 120, 25 )
-
-            DermaButton.Paint = function( self, w, h ) -- 'function Frame:Paint( w, h )' works too
-				PaintButton(self, w, h)
-                DermaButton.a = Lerp(0.1,DermaButton.a or 100,DermaButton:IsHovered() and 180 or 100)
-				draw.RoundedBox(0, 0, 0, w, h, Color(red.r,red.g,red.b,DermaButton.a))
-                --BlurBackground(DermaButton)
-            end				
-            DermaButton.DoClick = function()
-                --print( math.min(ammodrop,v),game.GetAmmoName( k ))				
-                net.Start( "drop_ammo" )
-                    net.WriteFloat( k )
-                    net.WriteFloat( math.min(ammodrop,v) )
-                net.SendToServer()
+            local lp = LocalPlayer()
+            if not IsValid(lp) or not lp:Alive() then
                 Frame:Close()
+
+                return
             end
 
-            DermaButton.DoRightClick = function()
-                net.Start( "drop_ammo" )
-                    net.WriteFloat( k )
-                    net.WriteFloat( math.min(v,v) )
-                net.SendToServer()
+            local activeWep = lp:GetActiveWeapon()
+            local activeAmmoId = IsValid(activeWep) and activeWep:GetPrimaryAmmoType() or -1
+            local activeMag = (IsValid(activeWep) and activeWep:GetMaxClip1() > 0) and activeWep:GetMaxClip1() or 0
+
+            local ammos = lp:GetAmmo() or {}
+            local list = {}
+            for ammoId, cnt in pairs(ammos) do
+                if cnt > 0 then
+                    list[#list + 1] = {Id = ammoId, Count = cnt, IsActive = (ammoId == activeAmmoId)}
+                end
+            end
+
+            if #list == 0 then
                 Frame:Close()
+
+                return
+            end
+
+            table.sort(list, function(a, b)
+                if a.IsActive ~= b.IsActive then
+                    return a.IsActive
+                end
+
+                return a.Id < b.Id
+            end)
+
+            local txtOneMag = (hg.Lang and hg.Lang.Exists("ammo.btn.one_mag")) and hg.L("ammo.btn.one_mag") or "1 Mag"
+            local txtHalf = (hg.Lang and hg.Lang.Exists("ammo.btn.half")) and hg.L("ammo.btn.half") or "1/2"
+            local txtAll = (hg.Lang and hg.Lang.Exists("ammo.btn.all")) and hg.L("ammo.btn.all") or "All"
+
+            for _, item in ipairs(list) do
+                local ammoId = item.Id
+                local cnt = item.Count
+                local rawName = game.GetAmmoName(ammoId) or ("Ammo #" .. tostring(ammoId))
+                local dispName = (hg.Lang and hg.Lang.GetItemName and hg.Lang.GetItemName(rawName)) or rawName
+                local info = hg.ammotypeshuy and hg.ammotypeshuy[rawName]
+                local ammoShort = info and info.name
+                local boxCount = ammoShort and hg.ammoents and hg.ammoents[ammoShort] and hg.ammoents[ammoShort].AmmoCount
+                local magSize = item.IsActive and activeMag > 0 and activeMag or (isnumber(boxCount) and boxCount > 0 and boxCount or math.min(30, cnt))
+                local oneMagAmt = math.max(1, math.min(cnt, magSize))
+                local halfAmt = math.max(1, math.floor(cnt * 0.5))
+
+                local row = vgui.Create("DPanel", scroll)
+                row:Dock(TOP)
+                row:SetTall(ScreenScaleH(26))
+                row:DockMargin(4, 4, 4, 0)
+                row.Paint = function(self, rw, rh)
+                    PaintButton(self, rw, rh)
+                    draw.RoundedBox(0, 0, 0, rw, rh, item.IsActive and Color(135, 35, 35, 165) or Color(red.r, red.g, red.b, 105))
+                    if item.IsActive then
+                        surface.SetDrawColor(235, 75, 75, 220)
+                        surface.DrawOutlinedRect(0, 0, rw, rh, 1)
+                    end
+                end
+
+                local iconPath = GetAmmoIconPath(rawName)
+                if iconPath then
+                    local img = vgui.Create("DImage", row)
+                    img:Dock(LEFT)
+                    img:SetWide(ScreenScaleH(22))
+                    img:DockMargin(4, 2, 4, 2)
+                    img:SetImage(iconPath)
+                end
+
+                local function MakeQuickBtn(label, amt, accent)
+                    local b = vgui.Create("DButton", row)
+                    b:Dock(RIGHT)
+                    b:SetWide(ScreenScale(24))
+                    b:DockMargin(2, 4, 4, 4)
+                    b:SetText(label)
+                    b:SetFont("ZCity_Tiny")
+                    b:SetTextColor(color_white)
+                    b.Paint = function(self, bw, bh)
+                        local base = accent and (self:IsHovered() and Color(180, 45, 45, 235) or Color(120, 30, 30, 210))
+                            or (self:IsHovered() and Color(90, 90, 96, 235) or Color(45, 45, 50, 210))
+                        draw.RoundedBox(2, 0, 0, bw, bh, base)
+                        surface.SetDrawColor(255, 255, 255, self:IsHovered() and 120 or 45)
+                        surface.DrawOutlinedRect(0, 0, bw, bh, 1)
+                    end
+                    b.DoClick = function()
+                        SendDropAmmo(ammoId, amt)
+                    end
+                end
+
+                MakeQuickBtn(txtAll, cnt, true)
+                MakeQuickBtn(txtHalf, halfAmt, false)
+                MakeQuickBtn(txtOneMag, oneMagAmt, false)
+
+                local nameLbl = vgui.Create("DLabel", row)
+                nameLbl:Dock(FILL)
+                nameLbl:DockMargin(6, 0, 4, 0)
+                nameLbl:SetFont("ZCity_Tiny")
+                nameLbl:SetTextColor(color_white)
+                nameLbl:SetText(dispName .. "  (" .. tostring(cnt) .. ")")
             end
         end
-        local DLabel = vgui.Create( "DLabel", Frame )
-        DLabel:SetPos( 10, 268 )
-		DLabel:SetTextColor(color_white)
-        DLabel:SetText( "LMB - Drop count\nRMB - Drop all" )
-		DLabel:SetFont("HomigradFontVSmall")
-        DLabel:SizeToContents()
-        local DLabel = vgui.Create( "DLabel", Frame )
-        DLabel:SetPos( 10, 252 )
-		DLabel:SetTextColor(color_white)
-        DLabel:SetText( "Count: " )
-		DLabel:SetFont("HomigradFontVSmall")
-        DLabel:SizeToContents()
-		Frame:SlideDown(0.5)
+
+        Frame:RefreshAmmo()
     end
 
     concommand.Add( "hg_ammomenu", function( ply, cmd, args )
@@ -3485,7 +3593,7 @@ if CLIENT then
 
 					return 0
 				end,
-				"Drop Ammo"
+				(hg.Lang and hg.Lang.Exists("ammo.menu.title")) and hg.L("ammo.menu.title") or "Drop Ammo"
 			}
 		end
 	end)
