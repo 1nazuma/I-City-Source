@@ -134,26 +134,49 @@ function WS.WeaponSelectorDraw( ply )
             Ammout = Ammout + 1
 
             if SelectedWep == wep and wep.DrawWeaponSelection then
+                local drawX = position + 5
+                local drawY = (scrH * 0.025) * Ammout + (scrH * 0.055) + lastPos
+                local drawW = sizeX - 10
+                local drawH = sizeH
+                local drawAlpha = WS.Transparent * 255
+
                 local baseSwep = weapons.GetStored("weapon_base")
                 local isBaseDraw = baseSwep and wep.DrawWeaponSelection == baseSwep.DrawWeaponSelection
+                local isBaseInfo = baseSwep and wep.PrintWeaponInfo == baseSwep.PrintWeaponInfo
 
-                if isBaseDraw and wep.WepSelectIcon ~= nil and not isnumber(wep.WepSelectIcon) then
-                    local iconX = position + 5
-                    local iconY = (scrH * 0.025) * Ammout + (scrH * 0.055) + lastPos
-                    local iconW = sizeX - 10
-                    local iconH = sizeH
-                    local iconAlpha = WS.Transparent * 255
-                    local fsin = wep.BounceWeaponIcon == true and (math.sin(CurTime() * 10) * 5) or 0
+                if isBaseDraw and hg.DrawZCityWeaponSelection then
+                    local wepTbl = wep:GetTable()
+                    local hadOwnInfo = rawget(wepTbl, "PrintWeaponInfo") ~= nil
+                    local prevInfo = wepTbl.PrintWeaponInfo
 
-                    surface.SetDrawColor(255, 255, 255, iconAlpha)
-                    surface.SetMaterial(wep.WepSelectIcon)
-                    surface.DrawTexturedRect(iconX + 10 + fsin, iconY + 10 - fsin, iconW - 20 - fsin * 2, ((iconW - 20) / 2) + fsin)
+                    if isBaseInfo and hg.PrintZCityWeaponInfo then
+                        wepTbl.PrintWeaponInfo = hg.PrintZCityWeaponInfo
+                    end
 
-                    if wep.PrintWeaponInfo then
-                        wep:PrintWeaponInfo(iconX + iconW + 10, iconY + 10 + iconH * 0.95, iconAlpha)
+                    hg.DrawZCityWeaponSelection(wep, drawX, drawY, drawW, drawH, drawAlpha)
+
+                    if isBaseInfo then
+                        if hadOwnInfo then
+                            wepTbl.PrintWeaponInfo = prevInfo
+                        else
+                            rawset(wepTbl, "PrintWeaponInfo", nil)
+                        end
+                    end
+                elseif isBaseInfo and hg.PrintZCityWeaponInfo then
+                    local wepTbl = wep:GetTable()
+                    local hadOwnInfo = rawget(wepTbl, "PrintWeaponInfo") ~= nil
+                    local prevInfo = wepTbl.PrintWeaponInfo
+                    wepTbl.PrintWeaponInfo = hg.PrintZCityWeaponInfo
+
+                    wep:DrawWeaponSelection(drawX, drawY, drawW, drawH, drawAlpha)
+
+                    if hadOwnInfo then
+                        wepTbl.PrintWeaponInfo = prevInfo
+                    else
+                        rawset(wepTbl, "PrintWeaponInfo", nil)
                     end
                 else
-                    wep:DrawWeaponSelection(position + 5, (scrH * 0.025) * (Ammout) + (scrH * 0.055) + lastPos, sizeX - 10, sizeH, WS.Transparent * 255)
+                    wep:DrawWeaponSelection(drawX, drawY, drawW, drawH, drawAlpha)
                 end
             end
         end
