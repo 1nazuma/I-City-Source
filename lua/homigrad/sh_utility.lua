@@ -1784,7 +1784,7 @@ duplicator.Allow( "homigrad_base" )
 		["76561199863137449"] = true, -- Rumia
 		["76561199131470926"] = true, -- Arisa
 		["76561199208886489"] = true, -- West
-		["76561199480206661"] = true, -- Niko
+		["76561199173252411"] = true, -- Niko
 		["76561199422675051"] = true, -- Doldun
 		["76561199542207700"] = true, -- Orange
 		["76561199062201869"] = true, -- Albert
