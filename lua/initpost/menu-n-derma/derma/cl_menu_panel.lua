@@ -204,7 +204,7 @@ function PANEL:Init()
     forkAuthors:DockMargin(ScreenScale(10), 0, 0, 0)
     forkAuthors:SetFont("ZCity_Tiny")
     forkAuthors:SetTextColor(clr_gray)
-    forkAuthors:SetText(hg.L("menu.fork_authors", "1nazuma, Dust_zed"))
+    forkAuthors:SetText(hg.L("menu.fork_authors", "1nazuma, Dust_zed, Anthocyanidin"))
     forkAuthors:SetContentAlignment(4)
     forkAuthors:SizeToContents()
 
@@ -223,7 +223,7 @@ function PANEL:Init()
         pnl.Title, pnl.TitleShadow = pnl:InitializeMarkup()
 
         if IsValid(forkAuthors) then
-            forkAuthors:SetText(hg.L("menu.fork_authors", "1nazuma, Dust_zed"))
+            forkAuthors:SetText(hg.L("menu.fork_authors", "1nazuma, Dust_zed, Anthocyanidin"))
             forkAuthors:SizeToContents()
         end
 

@@ -1653,6 +1653,7 @@ duplicator.Allow( "homigrad_base" )
 	FORKDEV_LIST = {
 		["76561198213818132"] = true, -- 1nazuma
 		["76561199074489658"] = true, -- Dust_zed
+		["76561198341698779"] = true, -- anthocyanidin from cyanine: 少打音游多读书
 	}
 
 	hook.Add("PlayerInitialSpawn","Hey! I-City Developer here YAY",function(ply)
@@ -1703,7 +1704,6 @@ duplicator.Allow( "homigrad_base" )
 		["76561199486527600"] = true, -- boen2012
 		["76561199316280366"] = true, -- EDIT ORI
 		["76561199635774683"] = true, -- User90195
-		["76561198341698779"] = true, -- anthocyanidin
 		["76561199103425808"] = true, -- WilliamEnderman
 	}
 
