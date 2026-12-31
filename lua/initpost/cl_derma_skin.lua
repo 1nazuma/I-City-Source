@@ -116,46 +116,7 @@ local gradientLeft = surface.GetTextureID("vgui/gradient-l")
 -- local gradientRadial = Material("helix/gui/radial-gradient.png")
 local defaultBackgroundColor = Color(30, 30, 30, 200)
 
-if not (derma.SkinList and derma.SkinList.Default) then
-	include("skins/default.lua")
-end
-
-local SKIN = {}
-derma.DefineSkin("ZCity", "ZCity skin.", SKIN)
-
-SKIN.fontCategory = "ZCity_Fixed_Medium_Light"
-SKIN.fontCategoryBlur = "ZCity_Fixed_Medium_Light_Blur"
-SKIN.fontSegmentedProgress = "ZCity_Fixed_Medium_Light"
-
-SKIN.Colours = table.Copy(derma.SkinList.Default.Colours)
-
-SKIN.Colours.Info = Color(100, 185, 255)
-SKIN.Colours.Success = Color(64, 185, 85)
-SKIN.Colours.Error = Color(255, 100, 100)
-SKIN.Colours.Warning = Color(230, 180, 0)
-SKIN.Colours.MenuLabel = color_white
-SKIN.Colours.DarkerBackground = Color(0, 0, 0, 77)
-
-SKIN.Colours.Outline = Color(155, 0, 0, 255)
-SKIN.Colours.Background = Color(0, 0, 0, 205)
-
-SKIN.Colours.SegmentedProgress = {}
-SKIN.Colours.SegmentedProgress.Bar = Color(64, 185, 85)
-SKIN.Colours.SegmentedProgress.Text = color_white
-
-SKIN.Colours.Area = {}
-
-SKIN.Colours.Window.TitleActive = Color(0, 0, 0)
-SKIN.Colours.Window.TitleInactive = color_white
-
-SKIN.Colours.Button.Normal = color_white
-SKIN.Colours.Button.Hover = color_white
-SKIN.Colours.Button.Down = Color(180, 180, 180)
-SKIN.Colours.Button.Disabled = Color(0, 0, 0, 100)
-
-SKIN.Colours.Label.Default = color_white
-
-function SKIN.tex.Menu_Strip(x, y, width, height, color)
+local function DrawZCityMenuStrip(x, y, width, height, color)
 	surface.SetDrawColor(0, 0, 0, 200)
 	surface.DrawRect(x, y, width, height)
 
@@ -165,6 +126,56 @@ function SKIN.tex.Menu_Strip(x, y, width, height, color)
 
 	surface.SetTextColor(color_white)
 end
+
+local function RegisterZCitySkin()
+	if not (derma.SkinList and derma.SkinList.Default) then
+		include("skins/default.lua")
+	end
+
+	local SKIN = {}
+	derma.DefineSkin("ZCity", "ZCity skin.", SKIN)
+
+	SKIN.fontCategory = "ZCity_Fixed_Medium_Light"
+	SKIN.fontCategoryBlur = "ZCity_Fixed_Medium_Light_Blur"
+	SKIN.fontSegmentedProgress = "ZCity_Fixed_Medium_Light"
+
+	SKIN.Colours = table.Copy(derma.SkinList.Default.Colours)
+
+	SKIN.Colours.Info = Color(100, 185, 255)
+	SKIN.Colours.Success = Color(64, 185, 85)
+	SKIN.Colours.Error = Color(255, 100, 100)
+	SKIN.Colours.Warning = Color(230, 180, 0)
+	SKIN.Colours.MenuLabel = color_white
+	SKIN.Colours.DarkerBackground = Color(0, 0, 0, 77)
+
+	SKIN.Colours.Outline = Color(155, 0, 0, 255)
+	SKIN.Colours.Background = Color(0, 0, 0, 205)
+
+	SKIN.Colours.SegmentedProgress = {}
+	SKIN.Colours.SegmentedProgress.Bar = Color(64, 185, 85)
+	SKIN.Colours.SegmentedProgress.Text = color_white
+
+	SKIN.Colours.Area = {}
+
+	SKIN.Colours.Window.TitleActive = Color(0, 0, 0)
+	SKIN.Colours.Window.TitleInactive = color_white
+
+	SKIN.Colours.Button.Normal = color_white
+	SKIN.Colours.Button.Hover = color_white
+	SKIN.Colours.Button.Down = Color(180, 180, 180)
+	SKIN.Colours.Button.Disabled = Color(0, 0, 0, 100)
+
+	SKIN.Colours.Label.Default = color_white
+
+	SKIN.tex = setmetatable({
+		Menu_Strip = DrawZCityMenuStrip
+	}, {
+		__index = derma.SkinList.Default and derma.SkinList.Default.tex or nil
+	})
+
+	function SKIN:PaintMenuBar(panel, width, height)
+		DrawZCityMenuStrip(0, 0, width, height)
+	end
 
 function SKIN:PaintFrame(panel)
 	if (not panel.bNoBackgroundBlur) then
@@ -709,4 +720,11 @@ function SKIN:PaintDeathScreenBackground(panel, width, height, progress)
 	surface.DrawRect(0, 0, width, height)
 end
 
-derma.RefreshSkins()
+	derma.RefreshSkins()
+end
+
+if derma.SkinList and derma.SkinList.Default then
+	RegisterZCitySkin()
+end
+
+hook.Add("Initialize", "!AA_ZCity_DermaSkin", RegisterZCitySkin)

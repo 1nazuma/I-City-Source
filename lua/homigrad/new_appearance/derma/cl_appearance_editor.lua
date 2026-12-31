@@ -385,6 +385,7 @@ function PANEL:PostInit()
         Entity.Angles = LerpAngle(FrameTime() * 5,Entity.Angles,Angle(lookY * 2,(self.Rotate and -179 or 0) -lookX * 75,0))
         local tbl = main.AppearanceTable
         tMdl = APmodule.PlayerModels[1][tbl.AModel] or APmodule.PlayerModels[2][tbl.AModel]
+        if not tMdl then return end
 
         Entity:SetNWVector("PlayerColor",Vector(tbl.AColor.r / 255, tbl.AColor.g / 255, tbl.AColor.b / 255))
         Entity:SetAngles(Entity.Angles)
@@ -399,13 +400,14 @@ function PANEL:PostInit()
         --print(tMdl.mdl)
 
         local mats = Entity:GetMaterials()
-        for k, v in SortedPairs(tMdl.submatSlots) do
+        local clothesTbl = tbl.AClothes or {}
+        for k, v in SortedPairs(tMdl.submatSlots or {}) do
             local slot = 1
             for i = 1, #mats do
                 if mats[i] == v then slot = i-1 break end
             end
-            Entity:SetSubMaterial(slot, hg.Appearance.Clothes[tMdl.sex and 2 or 1][tbl.AClothes[k]] or hg.Appearance.Clothes[tMdl.sex and 2 or 1]["normal"] )
-            Entity:SetNWString("Colthes" .. k,tbl.AClothes[k])
+            Entity:SetSubMaterial(slot, hg.Appearance.Clothes[tMdl.sex and 2 or 1][clothesTbl[k]] or hg.Appearance.Clothes[tMdl.sex and 2 or 1]["normal"] )
+            Entity:SetNWString("Colthes" .. k,clothesTbl[k])
         end
         for i = 1, #mats do
             if hg.Appearance.FacemapsSlots[mats[i]] and hg.Appearance.FacemapsSlots[mats[i]][tbl.AFacemap] then
@@ -414,13 +416,18 @@ function PANEL:PostInit()
         end
         local bodygroups = Entity:GetBodyGroups()
         tbl.ABodygroups = tbl.ABodygroups or {}
+        local sexIdx = tMdl.sex and 2 or 1
         for k, v in SortedPairs(bodygroups) do
-            if not tbl.ABodygroups[v.name] then continue end
+            local chosen = tbl.ABodygroups[v.name]
+            local bgCat = chosen and hg.Appearance.Bodygroups and hg.Appearance.Bodygroups[v.name]
+            local bgSex = bgCat and bgCat[sexIdx]
+            local bgEntry = bgSex and bgSex[chosen]
+            if not bgEntry then continue end
+
             for i = 0, #v.submodels do
                 local b = v.submodels[i]
-                if not hg.Appearance.Bodygroups[v.name][tMdl.sex and 2 or 1][tbl.ABodygroups[v.name]] then continue end
-                if hg.Appearance.Bodygroups[v.name][tMdl.sex and 2 or 1][tbl.ABodygroups[v.name]][1] ~= b then continue end
-                Entity:SetBodygroup(k-1,i)
+                if bgEntry[1] ~= b then continue end
+                Entity:SetBodygroup(k - 1, i)
             end
         end
 

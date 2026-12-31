@@ -212,7 +212,10 @@ function SWEP:DrawAttachments()
 	local localToGunSqr = attachmentDrawDistanceSqr and localPlayer:GetPos():DistToSqr(gun:GetPos()) or nil
 	local muzzlePos, muzzleAng, muzzleChecked = nil, nil, false
 	for plc,att in pairs(self.attachments) do
-		local attdata = hg.attachments[plc][att[1]]
+		if not istable(att) or not att[1] then continue end
+		local attCat = hg.attachments and hg.attachments[plc]
+		local attdata = attCat and attCat[att[1]]
+		if not attdata then continue end
 		
 		local tblhuy = self:HasAttachment(plc) and available[plc] and ((available[plc][att[1]] and istable(available[plc][att[1]]) and available[plc][att[1]][2]) or (istable(available[plc]["removehuy"]) and available[plc]["removehuy"][attdata.mountType] or available[plc]["removehuy"]))
 		if tblhuy then flagRemovehuy = true end

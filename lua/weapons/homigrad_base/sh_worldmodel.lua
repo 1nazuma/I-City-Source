@@ -182,7 +182,9 @@ function SWEP:PosAngChanges(ply, desiredPos, desiredAng, bNoAdditional, closeani
 	if ent ~= ply then
 		local gary = math.Round(ply:GetInfoNum("hg_gary", 0)) == 1
 
-		local att_Ang = ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_Head1")):GetAngles()
+		local headBone = ent:LookupBone("ValveBiped.Bip01_Head1")
+		local headMat = headBone and ent:GetBoneMatrix(headBone)
+		local att_Ang = headMat and headMat:GetAngles() or ent:GetAngles()
 		att_Ang:RotateAroundAxis(att_Ang:Up(), -90)
 		att_Ang:RotateAroundAxis(att_Ang:Forward(), -90)
 		att_Ang:RotateAroundAxis(att_Ang:Right(), 15)
@@ -589,7 +591,8 @@ function SWEP:WorldModel_Transform(bNoApply, bNoAdditional, model)
 		
 		if not RHand then return end
 
-		local matrixR = ent:GetBoneMatrix(RHand) or ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_R_Forearm"))
+		local forearmBone = ent:LookupBone("ValveBiped.Bip01_R_Forearm")
+		local matrixR = ent:GetBoneMatrix(RHand) or (forearmBone and ent:GetBoneMatrix(forearmBone))
 		
 		if not matrixR then 
 			-- matrixR = Matrix()

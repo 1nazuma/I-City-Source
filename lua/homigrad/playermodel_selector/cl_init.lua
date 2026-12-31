@@ -561,4 +561,5 @@ local function ReplacePlayerEditor()
 end
 
 ReplacePlayerEditor()
-hook.Add("InitPostEntity", "ZC_PMS_ReplacePlayerEditor", ReplacePlayerEditor)
+hook.Add("OnGamemodeLoaded", "!AA_ZC_PMS_ReplacePlayerEditor", ReplacePlayerEditor)
+hook.Add("InitPostEntity", "!AA_ZC_PMS_ReplacePlayerEditor", ReplacePlayerEditor)
