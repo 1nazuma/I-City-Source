@@ -1256,6 +1256,7 @@ if CLIENT then
 	function SWEP:MuzzleEffect(time_)
 		-- local tr, pos, ang = self:GetTrace()
 		if self.NoMuzzleEffects then return end
+		if (time_ >= 0.5 or self.SprayI ~= 0) and not IsValid(self.particleEffect) then return end
 		local att = self:GetMuzzleAtt(gun, true)
 		if not att then return end
 		local pos, ang = att.Pos, att.Ang
@@ -1299,8 +1300,8 @@ end
 if SERVER then
 	hook.Add("Player Think", "removesuiciding", function(ply)
 		local wep = ply:GetActiveWeapon()
-		
-		if not ishgweapon(wep) or not wep.CanSuicide or (ply:GetNWFloat("willsuicide", 0) < CurTime() - 1) then
+		local ws = ply:GetNWFloat("willsuicide", 0)
+		if ws ~= 0 and (not ishgweapon(wep) or not wep.CanSuicide or ws < CurTime() - 1) then
 			ply:SetNWFloat("willsuicide", 0)
 		end
 	end)
@@ -1353,7 +1354,9 @@ function SWEP:CoreStep()
 	end
 	
 	if SERVER and (not IsValid(owner) or (IsValid(actwep) and self ~= actwep)) then
-		self:SetNWBool("IsResting", false)
+		if self:GetNWBool("IsResting", false) then
+			self:SetNWBool("IsResting", false)
+		end
 
 		return
 	end
@@ -1394,9 +1397,14 @@ function SWEP:CoreStep()
 
 	if SERVER then
 		self.Supressor = (self:HasAttachment("barrel", "supressor") and true) or self.SetSupressor
-		
-		self:SetNWBool("Supressor", self.Supressor and true or false) -- reminder to self: nil is not false
-		self:SetNWInt("Clip1", self:Clip1())
+		local supVal = self.Supressor and true or false
+		if self:GetNWBool("Supressor", false) ~= supVal then
+			self:SetNWBool("Supressor", supVal)
+		end
+		local clipVal = self:Clip1()
+		if self:GetNWInt("Clip1", -1) ~= clipVal then
+			self:SetNWInt("Clip1", clipVal)
+		end
 	else
 		self:SetClip1(self:GetNWInt("Clip1", self:Clip1()))
 	end
@@ -1408,7 +1416,7 @@ function SWEP:CoreStep()
             --self:SetNWBool("IsResting", false)
         end
 
-        if self.reload or self:KeyDown(IN_RELOAD) then
+        if (self.reload or self:KeyDown(IN_RELOAD)) and self:GetNWBool("IsResting", false) then
             self:SetNWBool("IsResting", false)
         end
     end
@@ -1549,7 +1557,7 @@ function SWEP:CoreStep()
 		end
 	end
 
-	if not self:KeyDown(IN_ATTACK2) then
+	if not self:KeyDown(IN_ATTACK2) and self:GetNWBool("aiming", false) then
 		self:SetNWBool("aiming", false)
 	end
 
@@ -1590,7 +1598,15 @@ function SWEP:CoreStep()
 		end
 	end
 
-	if SERVER then self:DrawAttachments() end
+	if SERVER and self._srvLastAttSync ~= self.attachments then
+		self._srvLastAttSync = self.attachments
+		local _, magwellData = self:HasAttachment("magwell")
+		if magwellData then
+			self.Primary.ClipSize = magwellData.capacity
+		else
+			self.Primary.ClipSize = self.Primary.ClipSize2 or self.Primary.ClipSize
+		end
+	end
 end
 
 if SERVER then hook.Add("UpdateAnimation", "fuckgmodok", function(ply) ply:RemoveGesture(ACT_GMOD_NOCLIP_LAYER) end) end
@@ -2439,8 +2455,6 @@ function SWEP:SetHandPos(noset, pass)
 			
 			local ply_boneindex = entry and entry.bone or hg.LookupBoneCached(ent, TPIKBonesRHDict[name] or TPIKBonesLHDict[name] or name)
 			if not ply_boneindex then continue end
-			local ply_bonematrix = ent:GetBoneMatrix(ply_boneindex)
-			if not ply_bonematrix then continue end
 			
 			wm_bonematrix:SetTranslation(wm_bonematrix:GetTranslation() + (TPIKBonesLHDict[name] and addvec_fem or vector_origin))
 			if name == "ValveBiped.Bip01_R_Finger12" then wm_bonematrix:SetAngles(wm_bonematrix:GetAngles() + self.anglefinger) end
@@ -2456,7 +2470,7 @@ function SWEP:SetHandPos(noset, pass)
 			end--]]
 
 			ent:SetBoneMatrix(ply_boneindex, wm_bonematrix)
-			if hg.LookupBoneCached(ply, ply:GetBoneName(ply_boneindex)) then ply:SetBoneMatrix(ply_boneindex, wm_bonematrix) end
+			if ent ~= ply and hg.LookupBoneCached(ply, ply:GetBoneName(ply_boneindex)) then ply:SetBoneMatrix(ply_boneindex, wm_bonematrix) end
 		end
 		-- rhmat = self:GetWM():GetBoneMatrix(self:GetWM():LookupBone("ValveBiped.Bip01_R_Hand"))
 	end

@@ -551,11 +551,13 @@ if CLIENT then
 			end
 
 			local flashlightMat = attachmentData.mat or mat3
-			local useShadows = hg.FlashlightShadowsEnabled()
+			local isPureIRFlash = attachmentData.nvgFlashlight and not attachmentData.whiteFlashlight
+			local useShadows = (not isPureIRFlash) and hg.FlashlightShadowsEnabled() or false
 			if self.flashlightConfig ~= attachmentData or self.flashlightConfigMat ~= flashlightMat or self.flashlightConfigShadows ~= useShadows then
 				local flash = self.flashlight
 				flash:SetTexture(flashlightMat:GetTexture("$basetexture"))
-				flash:SetFarZ(attachmentData.farZ or 1500)
+				local farZ = attachmentData.farZ or 1500
+				flash:SetFarZ(isPureIRFlash and math.min(farZ, 2500) or farZ)
 				flash:SetHorizontalFOV(attachmentData.size or 50)
 				flash:SetVerticalFOV(attachmentData.size or 50)
 				flash:SetConstantAttenuation(attachmentData.brightness2 or 1)

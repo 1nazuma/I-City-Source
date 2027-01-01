@@ -1,4 +1,5 @@
 local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vector, AngleRand, VectorRand, math, hook, util, game
+local airTraceData = {}
 --\\ Inertia & stuff
 	--\\ Antibhop accelerate (not used anyway)
 		--[[hook.Add("OnPlayerHitGround", "Movement", function(ply, inWater, onFloater, speed)
@@ -306,13 +307,11 @@ local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vect
 			if((not ply:OnGround()) and (water_level < 1))then
 				if(fm ~= 0 or sm ~=0)then
 					local start_pos = ply:GetPos()
-					local trace_data = {
-						start = start_pos,
-						endpos = start_pos + inertia_to / speed * 50,
-						filter = ply
-					}
+					airTraceData.start = start_pos
+					airTraceData.endpos = start_pos + inertia_to / speed * 50
+					airTraceData.filter = ply
 
-					if(util.TraceLine(trace_data).Hit)then
+					if(util.TraceLine(airTraceData).Hit)then
 						movement_penalty = 1
 					else
 						movement_penalty = 5
@@ -375,7 +374,7 @@ local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vect
 		--//
 
 		local move = ply:GetRunSpeed() * 1.1
-		k = 1 * math.min(weightmul / hg_movement_weightmul_mul:GetFloat(), 1)
+		local k = 1 * math.min(weightmul / hg_movement_weightmul_mul:GetFloat(), 1)
 		k = k * math.Clamp(consmul, 0.7, 1)
 		k = k * math.Clamp((org.temperature and (1 - (org.temperature - 38) * 0.25) or 1), 0.5, 1)
 		k = k * math.Clamp((org.temperature and ((org.temperature - 35) * 0.25 + 1) or 1), 0.5, 1)
@@ -438,12 +437,12 @@ local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vect
 				end
 			end
 
-			local eyetr = hg.eyeTrace(ply)
-			local dist = pos:DistToSqr(eyetr.StartPos)
+			local eyePos = ply:EyePos()
+			local dist = pos:DistToSqr(eyePos)
 			local reachdist = weapons.GetStored("weapon_hands_sh").ReachDistance + 30
 			if dist > reachdist*reachdist then
 				local moving_to = calc_forward_side_moves_to_vector2d(fm, sm, ply_angles)
-				local dot = moving_to:Dot((pos - eyetr.StartPos):GetNormalized())
+				local dot = moving_to:Dot((pos - eyePos):GetNormalized())
 				k = k * dot
 			end
 		end
@@ -512,8 +511,23 @@ local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vect
 		
 		mv:SetMaxSpeed(inertia_len)
 		mv:SetMaxClientSpeed(inertia_len)
-		ply:SetMaxSpeed(math.max(100, inertia_len))
-		ply:SetJumpPower(DEFAULT_JUMP_POWER * math.min(k, 1.1) * (not ply:GetNWBool("TauntStopMoving", false) and 1 or 0) * (ply.organism.superfighter and 1.5 or 1) * (ply.JumpPowerMul or 1))
+		local targetMaxSpeed = math.max(100, inertia_len)
+		local targetJumpPower = DEFAULT_JUMP_POWER * math.min(k, 1.1) * (not ply:GetNWBool("TauntStopMoving", false) and 1 or 0) * (ply.organism.superfighter and 1.5 or 1) * (ply.JumpPowerMul or 1)
+		if SERVER then
+			local rMax = math.Round(targetMaxSpeed)
+			if not ply._lastSetMaxSpeed or math.abs(ply._lastSetMaxSpeed - rMax) >= 1 then
+				ply._lastSetMaxSpeed = rMax
+				ply:SetMaxSpeed(rMax)
+			end
+			local rJump = math.Round(targetJumpPower)
+			if not ply._lastSetJumpPower or math.abs(ply._lastSetJumpPower - rJump) >= 1 then
+				ply._lastSetJumpPower = rJump
+				ply:SetJumpPower(rJump)
+			end
+		else
+			ply:SetMaxSpeed(targetMaxSpeed)
+			ply:SetJumpPower(targetJumpPower)
+		end
 
 		if(CLIENT)then
 			local fwangs = math.rad(GetViewPunchAngles2()[2] + GetViewPunchAngles3()[2])

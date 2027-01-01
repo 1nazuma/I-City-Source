@@ -330,6 +330,9 @@ players : 1 humans, 0 bots (20 max)
 			if not IsValid(self) or self:GetOwner() == lply:GetViewEntity() then return end
 			local eyePos = view.origin
 			local dis, pos = util.DistanceToLine(tr.StartPos, tr.HitPos, eyePos)
+			if dis >= 180 then return end
+			if not IsLookingAt(self:GetOwner(), eyePos) then return end
+
 			local isVisible = not util.TraceLine({
 				start = pos,
 				endpos = eyePos,
@@ -339,27 +342,24 @@ players : 1 humans, 0 bots (20 max)
 
 			if not isVisible then return end
 
-			local dist = pos:Distance(eyePos)
+			local dist = dis
 			local shooterdist = tr.StartPos:Distance(eyePos)
 			local mr = math.random(9)
 
-			if not IsLookingAt(self:GetOwner(),eyePos) then return end
 			local SND = subsonic and "weapons/bullets/fx/subsonic_0" .. mr .. ".wav"
 				or bullet.Damage >= 50 and "cracks/" .. "heavy/heav" .. "_crack_0" .. mr .. ".ogg"
 				or bullet.Damage >= 30 and "cracks/" .. "medium/med" .. "_crack_0" .. mr .. ".ogg"
 				or "cracks/" .. "light/light" .. "_crack_0" .. mr .. ".ogg"
 
-			if dist < 180 then
-				timer.Simple(0.02,function()
-					EmitSound("weapons/bullets/fx/subsonic_0" .. mr .. ".wav", pos - tr.Normal * 25, 0, CHAN_ITEM, 1, 155)
-				end)
-				if not subsonic then
-					EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_ITEM, 1, 155)
-					EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_WEAPON, 1, 155)
-					EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_REPLACE, 1, 155)
-					EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_BODY, 1, 155)
-				end
-			else return end
+			timer.Simple(0.02,function()
+				EmitSound("weapons/bullets/fx/subsonic_0" .. mr .. ".wav", pos - tr.Normal * 25, 0, CHAN_ITEM, 1, 155)
+			end)
+			if not subsonic then
+				EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_ITEM, 1, 155)
+				EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_WEAPON, 1, 155)
+				EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_REPLACE, 1, 155)
+				EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_BODY, 1, 155)
+			end
 			-- if dist > 120 then return end
 			-- if !subsonic then
 			-- 	EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_AUTO, 1, 75)

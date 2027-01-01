@@ -317,7 +317,6 @@ local function DrawWorldModel(self, force)
 	
 	local localdraw = (self:IsLocal2() and (owner:GetActiveWeapon() == self) and not owner:InVehicle()) and not force
 	
-	if not owner:IsNPC() then self:DrawPost() end
 	-- self.worldModel:SetRenderOrigin(self:GetPos())
 	-- self.worldModel:SetPos(self:GetPos())
 	
@@ -441,6 +440,7 @@ local function DrawWorldModel(self, force)
 		end
 		--hg.StartCaptureRender()
 		self.worldModel:SetupBones()
+		if not owner:IsNPC() then self:DrawPost() end
 		self.worldModel:DrawModel()
 		
 		if self.GetDebug and LocalPlayer():IsSuperAdmin() and self:ShouldUseFakeModel() and IsValid(self:GetWM()) then
@@ -904,10 +904,16 @@ function hg.RenderWeapons(ent, owner)
     end
 
 	if owner.GetWeapons then
-		local weps = owner:GetWeapons()
+		local now = CurTime()
+		local weps = owner._hgWepsCache
+		if not weps or (owner._hgWepsCacheAt or 0) <= now then
+			weps = owner:GetWeapons()
+			owner._hgWepsCache = weps
+			owner._hgWepsCacheAt = now + 0.2
+		end
 		for i = 1, #weps do
 			local wep2 = weps[i]
-			if wep2.ishgweapon and wep2 ~= wep then
+			if IsValid(wep2) and wep2.ishgweapon and wep2 ~= wep then
 				DrawWorldModel(wep2)
 			end
 		end
@@ -932,7 +938,8 @@ end
 local table_IsEmpty = table.IsEmpty
 local string_find = string.find
 
-hook.Add("PostDrawTranslucentRenderables", "huyCock333", function()
+hook.Add("PostDrawTranslucentRenderables", "huyCock333", function(bDepth, bSkybox)
+	if bDepth or bSkybox then return end
 	hg.weapons = hg.weapons or {}
 
 	for i = #hg.weapons, 1, -1 do
@@ -940,7 +947,7 @@ hook.Add("PostDrawTranslucentRenderables", "huyCock333", function()
 		if not IsValid(wep) then table.remove(hg.weapons, i) continue end
 		if IsValid(wep:GetOwner()) and wep:GetOwner().GetActiveWeapon and wep:GetOwner():GetActiveWeapon() ~= wep and wep.shouldntDrawHolstered then removeFlashlights(wep) continue end
 		if not wep.attachments then removeFlashlights(wep) continue end
-		if not wep.lasertoggle then removeFlashlights(wep) end
+		if not wep.lasertoggle or wep.lasertoggle == 0 then removeFlashlights(wep) continue end
 
 		local underbarrel = wep.attachments.underbarrel
 		if (underbarrel and not table_IsEmpty(underbarrel) and string_find(underbarrel[1] or "", "laser")) or wep.laser then

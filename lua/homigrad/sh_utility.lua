@@ -1094,7 +1094,14 @@ local IsValid = IsValid
 		return best
 	end
 
+	local EMPTY_ARMOR_TBL = {}
 	function hg.CalculateWeight(ply,maxweight)
+		local now = CurTime()
+		local actWep = ply.GetActiveWeapon and ply:GetActiveWeapon() or nil
+		if ply._hgWeightCacheTime and now < ply._hgWeightCacheTime and ply._hgWeightCacheMax == maxweight and ply._hgWeightCacheWep == actWep then
+			return ply._hgWeightCacheVal
+		end
+
 		local weight = 0
 
 		local weps = ply:GetWeapons()
@@ -1110,7 +1117,7 @@ local IsValid = IsValid
 			weight = weight + (game.GetAmmoForce(id) * count) / 1500
 		end
 
-		local rawArmors = ply:GetNetVar("Armor", {})
+		local rawArmors = ply:GetNetVar("Armor", EMPTY_ARMOR_TBL)
 		if CLIENT and ply == LocalPlayer() and istable(ply.armors) and ply.armors["face"] == "__zc_new_nvg__" then
 			local copy = {}
 			for k, v in pairs(rawArmors) do
@@ -1135,6 +1142,10 @@ local IsValid = IsValid
 		end
 
 		local weightmul = (1 / (weight / maxweight + 1))
+		ply._hgWeightCacheTime = now + 0.2
+		ply._hgWeightCacheMax = maxweight
+		ply._hgWeightCacheWep = actWep
+		ply._hgWeightCacheVal = weightmul
 		return weightmul
 	end
 --//

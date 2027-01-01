@@ -397,15 +397,25 @@ function hg.EmitAISound(pos, vol, dur, typ) -- https://developer.valvesoftware.c
 end
 
 util.AddNetworkString("ZB_KeyDown2")
+local SYNCED_KEYS_MASK = bit.bor(
+	IN_ATTACK, IN_ATTACK2, IN_RELOAD, IN_USE,
+	IN_SPEED, IN_WALK, IN_DUCK, IN_JUMP,
+	IN_FORWARD, IN_BACK, IN_MOVELEFT, IN_MOVERIGHT,
+	IN_ALT1, IN_ALT2
+)
 hook.Add("KeyPress", "huy-hg", function(ply, key)
+	if bit.band(key, SYNCED_KEYS_MASK) == 0 then return end
+	if not ply:Alive() and not IsValid(ply.FakeRagdoll) then return end
 	net.Start("ZB_KeyDown2")
 		net.WriteInt(key, 26)
-		net.WriteBool( ply.organism.canmove )
+		net.WriteBool(ply.organism and ply.organism.canmove or false)
 		net.WriteEntity(ply)
 	net.SendPVS(ply:GetPos())
 end)
 
 hook.Add("KeyRelease", "huy-hg2", function(ply, key)
+	if bit.band(key, SYNCED_KEYS_MASK) == 0 then return end
+	if not ply:Alive() and not IsValid(ply.FakeRagdoll) then return end
 	net.Start("ZB_KeyDown2")
 		net.WriteInt(key, 26)
 		net.WriteBool(false)
@@ -495,9 +505,12 @@ hook.Add("PostEntityFireBullets","bulletsuppression",function(ent,bullet)
 	for i,ply in player.Iterator() do--five pebbles
 		if (IsValid(ent:GetOwner()) and ply == ent:GetOwner()) or ent == ply then continue end
 		if not ply:Alive() then continue end
-		local dist,pos = util.DistanceToLine(tr.StartPos,tr.HitPos,ply:EyePos())
-		local org = ply.organism
 		local eyePos = ply:EyePos()
+		local dist,pos = util.DistanceToLine(tr.StartPos,tr.HitPos,eyePos)
+		if dist > 120 then continue end
+
+		local shooterdist = tr.StartPos:Distance(eyePos)
+		if shooterdist < 200 and not IsLookingAt(ent:GetOwner(),eyePos) then continue end
 
 		local isVisible = not util.TraceLine({
 			start = pos,
@@ -508,11 +521,7 @@ hook.Add("PostEntityFireBullets","bulletsuppression",function(ent,bullet)
 
 		if not isVisible then continue end
 
-		local shooterdist = tr.StartPos:Distance(eyePos)
-
-		if dist > 120 then continue end
-
-		if shooterdist < 200 and not IsLookingAt(ent:GetOwner(),eyePos) then continue end
+		local org = ply.organism
 
 		if ent:GetOwner():IsPlayer() then
 			hg.DynaMusic:AddPanic(ent:GetOwner(),0.5)
@@ -1616,7 +1625,7 @@ hook.Add("Org Think", "BodyTemperature", function(owner, org, timeValue) -- пе
 	if owner.GetPlayerClass and owner:GetPlayerClass() and owner:GetPlayerClass().NoFreeze then return end
 	if not hg_temperaturesystem:GetBool() then return end
 	if (owner.CheckTemp or 0) > CurTime() then return end
-	owner.CheckTemp = CurTime() + 0.5--optimization update
+	owner.CheckTemp = CurTime() + 0.5 + (owner:EntIndex() % 5) * 0.03--optimization update
 
 	local timeValue = 0.5
 	local ent = hg.GetCurrentCharacter(owner)
