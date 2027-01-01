@@ -821,6 +821,10 @@ local function removeFlashlights(self)
 		self.flashlight:Remove()
 	end
 	self.flashlight = nil
+	if self.hg_td_irFlashlight and self.hg_td_irFlashlight:IsValid() then
+		self.hg_td_irFlashlight:Remove()
+	end
+	self.hg_td_irFlashlight = nil
 	self.flashlightConfig = nil
 	self.flashlightConfigMat = nil
 	self.flashlightConfigShadows = nil

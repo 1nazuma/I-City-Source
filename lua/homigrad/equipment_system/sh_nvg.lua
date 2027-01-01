@@ -263,6 +263,45 @@ function NVG.GetActiveDevice(ply)
     return nil, nil, nil
 end
 
+local hgThirdPersonCvar
+
+function NVG.IsActiveForIR(ply)
+    if not IsValid(ply) or not ply:IsPlayer() or not ply:Alive() then
+        return false
+    end
+    if ply.organism and ply.organism.otrub then
+        return false
+    end
+
+    if CLIENT then
+        local lp = LocalPlayer()
+        if ply == lp then
+            if GetViewEntity() ~= ply then
+                return false
+            end
+            hgThirdPersonCvar = hgThirdPersonCvar or GetConVar("hg_thirdperson")
+            if hgThirdPersonCvar and hgThirdPersonCvar:GetBool() then
+                return false
+            end
+        end
+    end
+
+    local nvgEnt, profile, cls = NVG.GetActiveDevice(ply)
+    if not profile and not cls then
+        return false
+    end
+    if (profile and profile.thermal == true) or (IsValid(nvgEnt) and nvgEnt.NVGIsThermal == true) then
+        return false
+    end
+    if isstring(cls) and (string.find(string.lower(cls), "thermal", 1, true) or string.find(string.lower(cls), "spit7", 1, true)) then
+        return false
+    end
+
+    return true
+end
+
+hg.IsNVGActiveForIR = NVG.IsActiveForIR
+
 if not CLIENT then
     return
 end

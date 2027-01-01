@@ -581,14 +581,27 @@ else
     local nvgIRRemoteLights = {}
     local nvgIRRemoteNextUpdate = 0
 
+    local hgThirdPersonCvar
+
     local function IsLocalNVGActiveForIR()
         local ply = LocalPlayer()
+        if hg.IsNVGActiveForIR then
+            return hg.IsNVGActiveForIR(ply)
+        end
+
         if not IsValid(ply) or not ply:Alive() then return false end
+        if ply.organism and ply.organism.otrub then return false end
         if GetViewEntity() ~= ply then return false end
+        hgThirdPersonCvar = hgThirdPersonCvar or GetConVar("hg_thirdperson")
+        if hgThirdPersonCvar and hgThirdPersonCvar:GetBool() then return false end
 
         local nvg = hg.GetToggleableNewNVG(ply)
         if IsValid(nvg) and isfunction(nvg.GetEnabled) and nvg:GetEnabled() then
-            if string.find(string.lower(nvg:GetClass()), "nvg", 1, true) then
+            local cls = string.lower(nvg:GetClass() or "")
+            if string.find(cls, "thermal", 1, true) or string.find(cls, "spit7", 1, true) or nvg.NVGIsThermal == true then
+                return false
+            end
+            if string.find(cls, "nvg", 1, true) then
                 return true
             end
         end
