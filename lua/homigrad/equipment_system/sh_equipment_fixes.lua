@@ -555,56 +555,26 @@ else
         end
     end)
 
-    -- Non-destructive shallow-copy ICF IR sentinel (keeps face accessories & old masks intact)
-    local sentinelReady = false
-    local function EnsureNVGSentinel()
-        if sentinelReady then return end
-        if not hg.armor or not istable(hg.armor.face) then return end
-        if not hg.armor.face[NVG_SENTINEL] then
-            hg.armor.face[NVG_SENTINEL] = {
-                NVGRender = function() end,
-                model = "",
-                mass = 0,
-            }
-        end
-        sentinelReady = true
-    end
-
-    local function SyncLocalNVGIRSentinel()
+    -- 不再往 ply.armors["face"] 注入 "__zc_new_nvg__" 哨兵。
+    -- 旧做法会让 sh_equiprender.lua 的 face 面甲 / viewmaterial 阴影在
+    -- "真正的面罩"和"哨兵"之间切换，第一人称面罩阴影就会频闪，同时还会
+    -- 顶掉玩家脸上的面罩饰品。新 NVG 的旧系统兼容现在走 EYES 槽直接检测：
+    --   · Z-City 自身的 sh_equiprender.lua 用 hg.IsNewNVGActive 维护 NVGEnabled；
+    --   · ICF 的 IR 判定直接检查 EYES 槽设备的 GetEnabled()。
+    -- 这里只清理旧版本/热重载可能残留在本地表中的哨兵。
+    hook.Add("Think", "ZC_ClearLegacyNVGSentinel", function()
         local ply = LocalPlayer()
         if not IsValid(ply) or not ply.GetNetVar then return end
-
-        local rawArmors = ply:GetNetVar("Armor", {})
-        if not istable(rawArmors) then return end
-
-        local activeNVG = false
-        if hg.NVG and isfunction(hg.NVG.GetActiveDevice) then
-            local nvgEnt, prof = hg.NVG.GetActiveDevice(ply)
-            activeNVG = IsValid(nvgEnt) and (not prof or not prof.thermal)
-        else
-            local nvg = hg.GetToggleableNewNVG(ply)
-            if IsValid(nvg) and isfunction(nvg.GetEnabled) and nvg:GetEnabled() then
-                activeNVG = string.find(string.lower(nvg:GetClass()), "nvg", 1, true) ~= nil
+        if istable(ply.armors) and ply.armors["face"] == NVG_SENTINEL then
+            local rawArmors = ply:GetNetVar("Armor", {})
+            if istable(rawArmors) then
+                ply.armors = rawArmors
+            else
+                ply.armors["face"] = nil
             end
         end
-
-        if activeNVG then
-            EnsureNVGSentinel()
-            if not istable(ply.armors) or ply.armors["face"] ~= NVG_SENTINEL or ply.armors == rawArmors then
-                local copy = {}
-                for k, v in pairs(rawArmors) do
-                    copy[k] = v
-                end
-                copy["face"] = NVG_SENTINEL
-                ply.armors = copy
-            end
-        elseif istable(ply.armors) and ply.armors["face"] == NVG_SENTINEL then
-            ply.armors = rawArmors
-        end
-    end
-
-    hook.Add("Think", "ZC_NewNVG_IRCompat", SyncLocalNVGIRSentinel)
-    hook.Add("PreRender", "ZC_NewNVG_IRCompat_PreRender", SyncLocalNVGIRSentinel)
+        hook.Remove("Think", "ZC_ClearLegacyNVGSentinel")
+    end)
 
     -- Remote players' IR illuminators (visible only when local player wears active NVG)
     local NVG_IR_REMOTE_INTERVAL = 0.033

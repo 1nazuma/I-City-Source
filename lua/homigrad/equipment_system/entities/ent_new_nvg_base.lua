@@ -48,11 +48,13 @@ ENT.Brightness = .02
 ENT.BlurAmmout = 0.02
 
 function ENT:SetupDataTables()
-    BaseClass.SetupDataTables(self)
-
+    -- 直接注册，不依赖 BaseClass.SetupDataTables 的继承查找。
+    -- Equiped 来自 ent_zcity_equipment_base；Enabled / BlurAfterNVG 属于 NVG。
+    self:NetworkVar( "Bool", "Equiped" )
     self:NetworkVar( "Bool", "Enabled" )
     self:NetworkVar( "Float", "BlurAfterNVG" )
     if SERVER then
+        self:SetEquiped(false)
         self:SetEnabled(false)
         self:SetBlurAfterNVG(0)
     end
