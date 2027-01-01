@@ -31,17 +31,25 @@ function ENT:PlayURL(url,timespend)
         self.sound:Stop()
     end
 
-    sound.PlayURL(url, "3d noblock", function(station)
+    sound.PlayURL(url, "3d noblock", function(station, errCode, errName)
         if IsValid(station) then
+            if not IsValid(self) then
+                station:Stop()
+                return
+            end
             self.sound = station
             self.sound:SetPos(self:GetPos())
             self.sound:Play()
             if not station:IsBlockStreamed() then
                 self.sound:SetTime(timespend)
             end
-            playingents[self:EntIndex()][3] = station
+            local slot = playingents[self:EntIndex()]
+            if slot then
+                slot[3] = station
+            end
         else
-            print("Unable to play the sound.")
+            print("[Radio] Unable to play the sound: " .. tostring(url)
+                .. " (" .. tostring(errCode) .. " " .. tostring(errName) .. ")")
         end
     end)
 end

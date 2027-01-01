@@ -134,7 +134,7 @@ net.Receive("RadioURLInput", function()
 	--urlEntry:DockMargin(10,5,150,2.5)	
 	--urlEntry:SetSize(50,45)	
 	urlEntry:SetTextColor(Color(255,255,255))
-	urlEntry:SetPlaceholderText( "Enter URL here" )
+	urlEntry:SetPlaceholderText( "Direct audio URL (.mp3 / .ogg / radio stream)" )
 	urlEntry:SetPaintBackground(false)
 
 	urlEntry.OnEnter = function()
