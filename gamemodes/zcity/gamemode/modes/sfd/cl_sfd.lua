@@ -15,6 +15,7 @@ ZonePos = ZonePos or Vector(0,0,0)
 dmmusic = dmmusic or nil
 
 local roundend = false
+local snd_musicvolume_cvar = GetConVar("snd_musicvolume")
 
 local function restartMusic()
 	if IsValid(dmmusic) then
@@ -87,16 +88,16 @@ function MODE:HUDPaint()
 			if roundend then
 				vol = math.Clamp((roundend - CurTime() + 1) / 2,0.1, ply:Alive() and ply.organism.otrub and 0.1 or 1 + math.min((ply.organism.adrenaline or 0) * 25,2))
 			end
-			local musicVolume = GetConVar("snd_musicvolume"):GetFloat()
+			snd_musicvolume_cvar = snd_musicvolume_cvar or GetConVar("snd_musicvolume")
+			local musicVolume = snd_musicvolume_cvar and snd_musicvolume_cvar:GetFloat() or 1
 			dmmusic:SetVolume(vol*musicVolume)
 		end
 	end
 	
 	for i, ply in player.Iterator() do
 		if ply == LocalPlayer() or not ply:Alive() then continue end
-		local tr = hg.eyeTrace(ply)
 		local dist = ply:GetPos():Distance(LocalPlayer():GetPos())
-		local pos = tr.StartPos + vector_up * 15
+		local pos = ply:EyePos() + vector_up * 15
 		local posscr = pos:ToScreen()
 		dist = math.Clamp(dist / 128, 1, 16)
 		local width = ScrW() / 8 / dist

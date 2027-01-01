@@ -1053,6 +1053,8 @@ end)
 local hint
 local lastValidHintPos
 local lastHintEnt
+local nextHintQueryAt = 0
+local cachedHintEnt, cachedHintPos
 local hg_hints = ConVarExists("hg_hints") and GetConVar("hg_hints") or CreateClientConVar("hg_hints", "1", true, false, "Toggle UI hints")
 
 local HintBackgroundColor = Color( 0, 0, 0, 200 )
@@ -1067,10 +1069,14 @@ hook.Add("HUDPaint","EntHints",function()
 
 	local targetEnt, targetPos = nil, trace.HitPos
 	if hg.FindLookInteractEntity then
-		local foundEnt, foundPos = hg.FindLookInteractEntity(lply, 84)
-		if IsValid(foundEnt) and (foundEnt.HudHintMarkup or foundEnt.UpdateHudHintMarkup) then
-			targetEnt = foundEnt
-			targetPos = foundPos or foundEnt:WorldSpaceCenter()
+		local now = CurTime()
+		if now >= nextHintQueryAt then
+			nextHintQueryAt = now + 0.05
+			cachedHintEnt, cachedHintPos = hg.FindLookInteractEntity(lply, 84)
+		end
+		if IsValid(cachedHintEnt) and (cachedHintEnt.HudHintMarkup or cachedHintEnt.UpdateHudHintMarkup) then
+			targetEnt = cachedHintEnt
+			targetPos = cachedHintPos or cachedHintEnt:WorldSpaceCenter()
 		end
 	elseif IsValid(trace.Entity) and trace.Entity.HudHintMarkup then
 		targetEnt = trace.Entity

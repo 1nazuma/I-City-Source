@@ -1803,35 +1803,42 @@ local IsValid = IsValid
 	end
 
 	local util_TraceLine = util.TraceLine
+	local lookPly, lookFakeRag, lookNwFake, lookOldRag, lookActiveWep
+	local lookLosFilter = {}
+
+	local function lookTraceFilter(e)
+		if not IsValid(e) then return false end
+		if e:IsWorld() then return true end
+		if e == lookPly or e == lookFakeRag or e == lookNwFake or e == lookOldRag or e == lookActiveWep then
+			return false
+		end
+		if e:IsPlayer() then return false end
+		if IsValid(e:GetOwner()) then return false end
+		if e.GetEquiped and e:GetEquiped() then return false end
+		local p = e:GetParent()
+		if IsValid(p) and (p:IsPlayer() or p:IsRagdoll()) then return false end
+		return true
+	end
 
 	function hg.FindLookInteractEntity(ply, maxDist)
 		if not IsValid(ply) then return NULL, nil end
 		local dist = maxDist or 84
-		local fakeRag = ply.FakeRagdoll
-		local nwFake = ply.GetNWEntity and ply:GetNWEntity("FakeRagdoll") or NULL
-		local oldRag = ply.OldRagdoll
-		local activeWep = ply.GetActiveWeapon and ply:GetActiveWeapon() or NULL
+		lookPly = ply
+		lookFakeRag = ply.FakeRagdoll
+		lookNwFake = ply.GetNWEntity and ply:GetNWEntity("FakeRagdoll") or NULL
+		lookOldRag = ply.OldRagdoll
+		lookActiveWep = ply.GetActiveWeapon and ply:GetActiveWeapon() or NULL
 
-		local function traceFilter(e)
-			if not IsValid(e) then return false end
-			if e:IsWorld() then return true end
-			if e == ply or e == fakeRag or e == nwFake or e == oldRag or e == activeWep then
-				return false
-			end
-			if e:IsPlayer() then return false end
-			if IsValid(e:GetOwner()) then return false end
-			if e.GetEquiped and e:GetEquiped() then return false end
-			local p = e:GetParent()
-			if IsValid(p) and (p:IsPlayer() or p:IsRagdoll()) then return false end
-			return true
-		end
-
-		local tr = hg.eyeTrace(ply, dist, nil, nil, nil, traceFilter)
+		local tr = hg.eyeTrace(ply, dist, nil, nil, nil, lookTraceFilter)
 		if not tr then return NULL, nil end
 
 		local directEnt = tr.Entity
 		local directPrio = GetInteractPriority(directEnt, ply)
 		if directPrio >= 3 then
+			return directEnt, tr.HitPos
+		end
+
+		if tr.Fraction >= 0.999 then
 			return directEnt, tr.HitPos
 		end
 
@@ -1846,11 +1853,12 @@ local IsValid = IsValid
 		local bestPos = tr.HitPos
 		local maxDistSqr = (dist + 12) * (dist + 12)
 
-		local losFilter = {ply}
-		if IsValid(fakeRag) then losFilter[#losFilter + 1] = fakeRag end
-		if IsValid(nwFake) and nwFake ~= fakeRag then losFilter[#losFilter + 1] = nwFake end
-		if IsValid(oldRag) and oldRag ~= fakeRag and oldRag ~= nwFake then losFilter[#losFilter + 1] = oldRag end
-		local losBaseCount = #losFilter
+		for i = #lookLosFilter, 1, -1 do lookLosFilter[i] = nil end
+		lookLosFilter[1] = ply
+		if IsValid(lookFakeRag) then lookLosFilter[#lookLosFilter + 1] = lookFakeRag end
+		if IsValid(lookNwFake) and lookNwFake ~= lookFakeRag then lookLosFilter[#lookLosFilter + 1] = lookNwFake end
+		if IsValid(lookOldRag) and lookOldRag ~= lookFakeRag and lookOldRag ~= lookNwFake then lookLosFilter[#lookLosFilter + 1] = lookOldRag end
+		local losBaseCount = #lookLosFilter
 
 		local candidates = ents.FindInSphere(tr.HitPos, 9)
 		for _, cand in ipairs(candidates) do
@@ -1866,11 +1874,11 @@ local IsValid = IsValid
 			local dot = toC:GetNormalized():Dot(aimDir)
 			if dot < 0.965 then continue end
 
-			losFilter[losBaseCount + 1] = cand
+			lookLosFilter[losBaseCount + 1] = cand
 			local los = util_TraceLine({
 				start = eyePos,
 				endpos = cPos,
-				filter = losFilter,
+				filter = lookLosFilter,
 				mask = MASK_SOLID_BRUSHONLY
 			})
 			if los.Hit then continue end

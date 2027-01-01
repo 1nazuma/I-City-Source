@@ -17,7 +17,8 @@ function ENT:CreateLaserHook()
 	self.HookAdded = true
 	self.LaserHookName = hookName
 
-	hook.Add("PostDrawOpaqueRenderables", hookName, function() -- a crutch cuz draw is not being called if entity is not in player view
+	hook.Add("PostDrawOpaqueRenderables", hookName, function(bDepth, bSkybox) -- a crutch cuz draw is not being called if entity is not in player view
+		if bDepth or bSkybox then return end
 		if not IsValid(self) then
 			hook.Remove("PostDrawOpaqueRenderables", hookName)
 			return

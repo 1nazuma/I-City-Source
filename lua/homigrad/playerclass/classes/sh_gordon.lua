@@ -194,6 +194,7 @@ if SERVER then
     end)
 end
 
+if SERVER then
 hook.Add("Player Think","health_armor_gordonthings",function(ply)
     if not (ply.PlayerClassName == "Gordon" and ply:GetNetVar("HEVSuit")) then return end
     local ent = hg.eyeTrace(ply).Entity
@@ -267,6 +268,7 @@ hook.Add("Player Think","health_armor_gordonthings",function(ply)
     
     ply.keypresseduse = true
 end)
+end
 
 hook.Add("WeaponEquip","pickuplom",function(wep,ply)
     if ply.PlayerClassName == "Gordon" and wep:GetClass() == "weapon_hg_crowbar" then

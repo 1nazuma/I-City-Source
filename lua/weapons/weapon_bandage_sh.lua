@@ -75,14 +75,13 @@ function SWEP:DrawWorldModel2(nodraw)
 	if IsValid(owner) then
 		local offsetVec = self.offsetVec
 		local offsetAng = self.offsetAng
-		local boneid = owner:LookupBone(((owner.organism and owner.organism.rarmamputated) or (owner.zmanipstart ~= nil and owner.zmanipseq == "interact" and not owner.organism.larmamputated)) and "ValveBiped.Bip01_L_Hand" or "ValveBiped.Bip01_R_Hand")
+		local boneid = hg.LookupBoneCached(owner, ((owner.organism and owner.organism.rarmamputated) or (owner.zmanipstart ~= nil and owner.zmanipseq == "interact" and not owner.organism.larmamputated)) and "ValveBiped.Bip01_L_Hand" or "ValveBiped.Bip01_R_Hand")
 		if not boneid then return end
 		local matrix = owner:GetBoneMatrix(boneid)
 		if not matrix then return end
 		local newPos, newAng = LocalToWorld(offsetVec, offsetAng, matrix:GetTranslation(), matrix:GetAngles())
 		WorldModel:SetPos(newPos)
 		WorldModel:SetAngles(newAng)
-		WorldModel:SetupBones()
 	else
 		WorldModel:SetPos(self:GetPos())
 		WorldModel:SetAngles(self:GetAngles())
@@ -1182,9 +1181,11 @@ else
 		
 		local model = ent.bandagesModel
 		model:SetNoDraw(true)
-		model:SetPos(ent:GetPos() + vector_up * 1)
-		model:SetParent(ent)
-		model:AddEffects(EF_BONEMERGE)
+		if model:GetParent() ~= ent then
+			model:SetPos(ent:GetPos() + vector_up * 1)
+			model:SetParent(ent)
+			model:AddEffects(EF_BONEMERGE)
+		end
 		local dontmakehands = false
 		if not hg.Appearance.FuckYouModels[1][ent:GetModel()] and not hg.Appearance.FuckYouModels[2][ent:GetModel()] then dontmakehands = true end
 		

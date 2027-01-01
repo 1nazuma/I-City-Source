@@ -138,9 +138,12 @@ local ExpTypes = {
 		timer.Create("GrenadeCheck_" .. index, 0, 0, function()
 			if not IsValid(Ent) then
 				timer.Remove("GrenadeCheck_" .. index)
+				return
 			end
-			coroutine.resume(co)
-			if Ent.ShrapnelDone then
+			if coroutine.status(co) ~= "dead" then
+				coroutine.resume(co)
+			end
+			if Ent.ShrapnelDone or coroutine.status(co) == "dead" then
 				if not IsValid(Ent) then return end
 				SafeRemoveEntity(Ent)
 				timer.Remove("GrenadeCheck_" .. index)
@@ -221,7 +224,7 @@ local ExpTypes = {
 		table.Add(bullet.Filter, hg.drums2)
 		local multi = math.min(Mass/5,20)
 
-		co = coroutine.create(function()
+		local co = coroutine.create(function()
 			local LastShrapnel = SysTime()
 			for i = 1, multi*5 do
 				LastShrapnel = SysTime()
@@ -246,9 +249,12 @@ local ExpTypes = {
 		timer.Create("GrenadeCheck_" .. index, 0, 0, function()
 			if not IsValid(Ent) then
 				timer.Remove("GrenadeCheck_" .. index)
+				return
 			end
-			coroutine.resume(co)
-			if Ent.ShrapnelDone then
+			if coroutine.status(co) ~= "dead" then
+				coroutine.resume(co)
+			end
+			if Ent.ShrapnelDone or coroutine.status(co) == "dead" then
 				if not IsValid(Ent) then return end
 				SafeRemoveEntity(Ent)
 				timer.Remove("GrenadeCheck_" .. index)

@@ -780,6 +780,7 @@ function hgWreckBuildings(blaster, pos, power, range, ignoreVisChecks) -- taken 
 	timer.Create("ProcessCheck_" .. index, 0, 0, function()
 		if coroutine.status( co ) == "dead" then
 			timer.Remove("ProcessCheck_" .. index)
+			return
 		end
 		--print("Yes yelid", coroutine.status( co ))
 		coroutine.resume(co)

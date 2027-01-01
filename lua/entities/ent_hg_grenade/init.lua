@@ -390,11 +390,14 @@ function ENT:Explode()
 		timer.Create("GrenadeCheck_" .. index, 0, 0, function()
 			if not IsValid(self) then
 				timer.Remove("GrenadeCheck_" .. index)
+				return
 			end
 
-			coroutine.resume(co)
+			if coroutine.status(co) ~= "dead" then
+				coroutine.resume(co)
+			end
 
-			if self.ShrapnelDone then
+			if self.ShrapnelDone or coroutine.status(co) == "dead" then
 				SafeRemoveEntity(self)
 				timer.Remove("GrenadeCheck_" .. index)
 			end

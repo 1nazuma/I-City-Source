@@ -836,23 +836,35 @@ players : 1 humans, 0 bots (20 max)
 
 			if lply:GetPos():DistToSqr(ent:GetPos()) > 1500 * 1500 then return end
 			
-			local flexes = {
-				[1] = ent:GetFlexIDByName( "jaw_drop" ),
-				[2] = ent:GetFlexIDByName( "left_part" ),
-				[3] = ent:GetFlexIDByName( "right_part" ),
-				[4] = ent:GetFlexIDByName( "left_mouth_drop" ),
-				[5] = ent:GetFlexIDByName( "right_mouth_drop" ),
-				[6] = ent:GetFlexIDByName( "lower_lip" )
-			}
+			local mdl = ent:GetModel()
+			local fc = ent._hgMouthFlexCache
+			if not fc or fc.mdl ~= mdl then
+				fc = {
+					mdl = mdl,
+					jaw_drop = ent:GetFlexIDByName("jaw_drop"),
+					left_part = ent:GetFlexIDByName("left_part"),
+					right_part = ent:GetFlexIDByName("right_part"),
+					left_mouth_drop = ent:GetFlexIDByName("left_mouth_drop"),
+					right_mouth_drop = ent:GetFlexIDByName("right_mouth_drop"),
+					lower_lip = ent:GetFlexIDByName("lower_lip"),
+					blink = ent:GetFlexIDByName("blink"),
+					wrinkler = ent:GetFlexIDByName("wrinkler"),
+					half_closed = ent:GetFlexIDByName("half_closed"),
+				}
+				fc.mouth = { fc.jaw_drop, fc.left_part, fc.right_part, fc.left_mouth_drop, fc.right_mouth_drop, fc.lower_lip }
+				ent._hgMouthFlexCache = fc
+				ent._mouthZeroed = false
+			end
 
 			local weight = (ply:IsSpeaking() and math.Clamp( ply:VoiceVolume() * 5, 0, 2 )) or 0
-
-			for k = 1, 6 do
-				local v = flexes[k]
-
-				if isnumber(v) then
-					ent:SetFlexWeight(v, weight)
+			if weight ~= 0 or not ent._mouthZeroed then
+				for k = 1, 6 do
+					local v = fc.mouth[k]
+					if isnumber(v) then
+						ent:SetFlexWeight(v, weight)
+					end
 				end
+				ent._mouthZeroed = (weight == 0)
 			end
 
 			local org = ent.organism
@@ -878,16 +890,17 @@ players : 1 humans, 0 bots (20 max)
 				ent.Blinking = 1
 			end
 			
-			if ent:GetFlexIDByName("blink") then
-				ent:SetFlexWeight(ent:GetFlexIDByName("blink"), ent.Blinking or 0)
+			local blinkVal = ent.Blinking or 0
+			if fc.blink then
+				ent:SetFlexWeight(fc.blink, blinkVal)
 			end
 
-			if ent:GetFlexIDByName("wrinkler") then
-				ent:SetFlexWeight(ent:GetFlexIDByName("wrinkler"), ent.Blinking or 0)
+			if fc.wrinkler then
+				ent:SetFlexWeight(fc.wrinkler, blinkVal)
 			end
 
-			if ent:GetFlexIDByName("half_closed") then
-				ent:SetFlexWeight(ent:GetFlexIDByName("half_closed"), ent.Blinking or 0)
+			if fc.half_closed then
+				ent:SetFlexWeight(fc.half_closed, blinkVal)
 			end
 		end
 
