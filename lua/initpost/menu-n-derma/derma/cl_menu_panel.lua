@@ -4,6 +4,38 @@ local red_select = Color(139,69,19)
 
 BILIBILI_URL = "https://space.bilibili.com/305649034"
 
+local function CreateMainMenuFonts()
+    local cvar = GetConVar("hg_font")
+    local customFont = cvar and string.Trim(cvar:GetString() or "") or ""
+    local itemFont = (customFont ~= "") and customFont or "Bahnschrift"
+
+    surface.CreateFont("ZC_MM_Title", {
+        font = "Bahnschrift",
+        size = (hg.ScaledFontSize and hg.ScaledFontSize(40) or ScreenScale(40)),
+        weight = 800,
+        antialias = true,
+        extended = true
+    })
+
+    surface.CreateFont("ZC_MM_Item", {
+        font = itemFont,
+        size = math.min(ScreenScale(14), ScreenScaleH(18.5)),
+        weight = 200,
+        antialias = true,
+        extended = true
+    })
+end
+
+local function GetMainMenuRowHeight()
+    surface.SetFont("ZC_MM_Item")
+    local _, th = surface.GetTextSize("Agjpqy[]")
+    return math.max((th or 0) + math.max(2, ScreenScaleH(1)), ScreenScaleH(18))
+end
+
+CreateMainMenuFonts()
+hook.Add("OnScreenSizeChanged", "ZC_MM_Fonts", CreateMainMenuFonts)
+hook.Add("HG_FontChanged", "ZC_MM_Fonts", CreateMainMenuFonts)
+
 local Selects = {
     {Id = "disconnect", TitleKey = "menu.disconnect", Title = "Disconnect", Func = function(luaMenu) RunConsoleCommand("disconnect") end},
     {Id = "main_menu", TitleKey = "menu.main_menu", Title = "Main Menu", Func = function(luaMenu) gui.ActivateGameUI() luaMenu:Close() end},
@@ -12,12 +44,14 @@ local Selects = {
     GamemodeOnly = true,
     NoPanel = true,
     CreatedFunc = function(self, parent, luaMenu)
+        local rowH = GetMainMenuRowHeight()
+
         local soeBtn = vgui.Create("DLabel", self)
-        soeBtn:SetFont("ZCity_Small")
+        soeBtn:SetFont("ZC_MM_Item")
         soeBtn:SetText("SOE")
         soeBtn:SetContentAlignment(4)
         soeBtn:SizeToContents()
-        soeBtn:SetTall(ScreenScaleH(18))
+        soeBtn:SetTall(rowH)
         soeBtn:SetMouseInputEnabled(false)
         soeBtn:SetTextColor(Color(225, 225, 225, 0))
         soeBtn.RColor = Color(225, 225, 225, 0)
@@ -29,11 +63,11 @@ local Selects = {
         end
 
         local stdBtn = vgui.Create("DLabel", self)
-        stdBtn:SetFont("ZCity_Small")
+        stdBtn:SetFont("ZC_MM_Item")
         stdBtn:SetText("STD")
         stdBtn:SetContentAlignment(4)
         stdBtn:SizeToContents()
-        stdBtn:SetTall(ScreenScaleH(18))
+        stdBtn:SetTall(rowH)
         stdBtn:SetMouseInputEnabled(false)
         stdBtn:SetTextColor(Color(225, 225, 225, 0))
         stdBtn.RColor = Color(225, 225, 225, 0)
@@ -50,7 +84,7 @@ local Selects = {
             local v = host.HoverLerp or 0
             local active = v > 0.05
 
-            surface.SetFont("ZCity_Small")
+            surface.SetFont("ZC_MM_Item")
             local textW = surface.GetTextSize(host:GetText() or "")
 
             soeBtn:SetMouseInputEnabled(active)
@@ -123,12 +157,6 @@ local splasheh = {
 }
 
 --print(string.upper('I wish you good health, Jason Statham'))
-surface.CreateFont("ZC_MM_Title", {
-    font = "Bahnschrift",
-    size = ScreenScale(40),
-    weight = 800,
-    antialias = true
-})
 -- local Title = markup.Parse("error")
 
 function PANEL:InitializeMarkup()
@@ -263,6 +291,31 @@ function PANEL:Init()
 
         LayoutBottomDock()
     end)
+
+    local function RefreshMenuMetrics(pnl)
+        if not IsValid(pnl) then return end
+
+        pnl.Title, pnl.TitleShadow = pnl:InitializeMarkup()
+
+        local rowH = GetMainMenuRowHeight()
+        if pnl.Buttons then
+            for _, b in ipairs(pnl.Buttons) do
+                if IsValid(b) then
+                    b:SizeToContents()
+                    b:SetTall(rowH)
+                    if b.UpdateSubButtons then
+                        b:UpdateSubButtons()
+                        b:SetWide(math.max(b:GetWide(), b._expandedWidth or 0))
+                    end
+                end
+            end
+        end
+
+        LayoutBottomDock()
+    end
+
+    hook.Add("OnScreenSizeChanged", self, RefreshMenuMetrics)
+    hook.Add("HG_FontChanged", self, RefreshMenuMetrics)
 end
 
 function PANEL:First( ply )
@@ -297,11 +350,11 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
     btn:SetText( titleKey and hg.L(titleKey) or strTitle )
     btn:SetContentAlignment(4)
     btn:SetMouseInputEnabled( true )
+    btn:SetFont( "ZC_MM_Item" )
     btn:SizeToContents()
-    btn:SetFont( "ZCity_Small" )
-    btn:SetTall(ScreenScaleH(18))
+    btn:SetTall(GetMainMenuRowHeight())
     btn:Dock(BOTTOM)
-    btn:DockMargin(ScreenScale(15), ScreenScaleH(1.5), 0, 0)
+    btn:DockMargin(ScreenScale(15), 0, 0, 0)
     btn.Func = tbl.Func
     btn.HoveredFunc = tbl.HoveredFunc
     local luaMenu = self 
@@ -347,7 +400,7 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
     end
 
     function btn:Think()
-        surface.SetFont("ZCity_Small")
+        surface.SetFont("ZC_MM_Item")
         local curTextW = surface.GetTextSize(self:GetText() or "")
         local isRowHovered = false
 
@@ -411,7 +464,7 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
         end
 
         self:SizeToContents()
-        self:SetTall(ScreenScaleH(18))
+        self:SetTall(GetMainMenuRowHeight())
 
         if self.UpdateSubButtons then
             self:UpdateSubButtons()

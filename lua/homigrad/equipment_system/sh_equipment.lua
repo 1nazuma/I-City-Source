@@ -164,27 +164,47 @@ if CLIENT then
     end
     
     hg.DrawFirstPersonHelmet = DrawFirstPersonHelmet
-    local scrw, scrh = ScrW() + 1, ScrH() + 1
-
     local function DrawSimpleOverlay(self, ply)
         local mat = self.OverlayMaterial
-        surface.SetDrawColor( 255, 255, 255, 255 )
-		surface.SetMaterial( mat )
-		surface.DrawTexturedRect(-1, -1, scrw, scrh)
+        if not mat then return end
+        surface.SetDrawColor(255, 255, 255, 255)
+        surface.SetMaterial(mat)
+        surface.DrawTexturedRect(-1, -1, ScrW() + 1, ScrH() + 1)
     end
 
     hg.DrawSimpleOverlay = DrawSimpleOverlay
 
+    local SELF_MANAGED_OVERLAY_CLASSES = {
+        ent_new_armor_nvg_gpnvg18_blk = true,
+        ent_new_armor_nvg_gpnvg18_tan = true,
+        ent_new_armor_nvg_pvs31a = true,
+        ent_new_armor_nvg_tatm_n15 = true,
+        ent_new_armor_nvg_tatm_pnv10t = true,
+        ent_new_armor_nvg_tatm_pvs14 = true,
+        ent_new_armor_thermal_tatm_spit7 = true,
+    }
+
     hook.Add("Post Pre Post Processing", "renderEquipmentOverlay", function()
-        local Overlay = lply:GetEquipmentBySlot(ZC_ARMOR_SLOT_HEAD)
-        
-        if lply:IsLocal() then return end
-        if IsValid(Overlay) then 
-            Overlay:DrawOverlay(lply)
+        local ply = IsValid(lply) and lply or LocalPlayer()
+        if not IsValid(ply) or not ply:Alive() then return end
+        if GetViewEntity() ~= ply or ply:ShouldDrawLocalPlayer() then return end
+        if not ply.GetEquipmentBySlot then return end
+
+        local frame = FrameNumber()
+        local headEnt = ply:GetEquipmentBySlot(ZC_ARMOR_SLOT_HEAD)
+        if IsValid(headEnt) and isfunction(headEnt.DrawOverlay) and not SELF_MANAGED_OVERLAY_CLASSES[headEnt:GetClass()] then
+            if headEnt.__hgOverlayDrawnFrame ~= frame then
+                headEnt.__hgOverlayDrawnFrame = frame
+                headEnt:DrawOverlay(ply)
+            end
         end
-        Overlay = IsValid(lply:GetEquipmentBySlot(ZC_ARMOR_SLOT_EYES)) and lply:GetEquipmentBySlot(ZC_ARMOR_SLOT_EYES) or Overlay
-        if IsValid(Overlay) then 
-            Overlay:DrawOverlay(lply)
+
+        local eyesEnt = ply:GetEquipmentBySlot(ZC_ARMOR_SLOT_EYES)
+        if IsValid(eyesEnt) and eyesEnt ~= headEnt and isfunction(eyesEnt.DrawOverlay) and not SELF_MANAGED_OVERLAY_CLASSES[eyesEnt:GetClass()] then
+            if eyesEnt.__hgOverlayDrawnFrame ~= frame then
+                eyesEnt.__hgOverlayDrawnFrame = frame
+                eyesEnt:DrawOverlay(ply)
+            end
         end
     end)
 end
@@ -337,6 +357,11 @@ local function loadArmor()
         load_from_armor_file = true
         AddCSLuaFile(path .. v)
         include(path .. v)
+    end
+    load_from_armor_file = false
+
+    if CLIENT and hg.NVG and isfunction(hg.NVG.InstallEntityHooks) then
+        hg.NVG.InstallEntityHooks()
     end
 end
 

@@ -726,13 +726,25 @@ hg.armor.face = {
 				lply.EZNVGlamp:Update()
 			end
 
-			BlurScreen(0.2,65)
+			if hg.NVG and hg.NVG.BlurScreen then
+				hg.NVG.BlurScreen(0.2, 65)
+			else
+				BlurScreen(0.2, 65)
+			end
 
-			DrawColorModify(colormodify01)
-			DrawColorModify(colormodify02)
+			if hg.NVG and hg.NVG.ApplyColorModify then
+				hg.NVG.ApplyColorModify(nil, hg.NVG.DeviceProfiles and hg.NVG.DeviceProfiles.nightvision1)
+			else
+				DrawColorModify(colormodify01)
+				DrawColorModify(colormodify02)
+			end
 
 			DrawBloom(0.4, 1, 4, 4, 1, 0, 12, 12, 6)
-			DrawNoise(500,25)
+			if hg.NVG and hg.NVG.DrawGrain then
+				hg.NVG.DrawGrain(25)
+			else
+				DrawNoise(500, 25)
+			end
 
 			surface.SetDrawColor(255, 255, 255, 255)
 			surface.SetMaterial(custommat or mat)

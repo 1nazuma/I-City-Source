@@ -251,15 +251,21 @@ concommand.Add("hg_zoom",function()
 	zooming = not zooming
 end)
 
-surface.CreateFont(
-	"BODYCAMFONT",
-	{
-		font = "Bahnschrift",
-		size = ScreenScale(16),
-		italic = true,
-		weight = 1500
-	}
-)
+local function CreateCameraFonts()
+	surface.CreateFont(
+		"BODYCAMFONT",
+		{
+			font = "Bahnschrift",
+			size = (hg.ScaledFontSize and hg.ScaledFontSize(16) or ScreenScale(16)),
+			italic = true,
+			weight = 1500,
+			extended = true
+		}
+	)
+end
+
+CreateCameraFonts()
+hook.Add("OnScreenSizeChanged", "HG_BodycamFont", CreateCameraFonts)
 
 hook.Add("HUDPaint", "HUDPaint_DrawABox", function() -- этот код старше вас, не судите строго
 	local lply = LocalPlayer()
@@ -758,8 +764,8 @@ local function renderscene(pos, angle, fov)
 
 	--hook.Run("HG_RenderScene", pos, angle, fov)
 
-	renderView.w = scrw
-	renderView.h = scrh
+	renderView.w = ScrW()
+	renderView.h = ScrH()
 	renderView.fov = fov
 	renderView.origin = view.origin
 	renderView.angles = view.angles

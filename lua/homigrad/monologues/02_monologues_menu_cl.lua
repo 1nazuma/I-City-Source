@@ -633,9 +633,12 @@ function hg.DrawMonologuesMenu(parentPanel, isStandalone)
             surface.DrawOutlinedRect(0, 0, w, h, 1)
         end
 
+        local tinyH = (hg.MeasureFontHeight and hg.MeasureFontHeight("ZCity_Tiny")) or 20
+        local fineH = (hg.MeasureFontHeight and hg.MeasureFontHeight("ZCity_setiings_fine")) or 22
+
         local exTitle = vgui.Create("DLabel", exBox)
         exTitle:Dock(TOP)
-        exTitle:SetTall(ScreenScaleH(16))
+        exTitle:SetTall(math.max(ScreenScaleH(16), tinyH + 4))
         exTitle:DockMargin(10, 4, 10, 2)
         exTitle:SetFont("ZCity_Tiny")
         exTitle:SetTextColor(clrSubText)
@@ -651,7 +654,7 @@ function hg.DrawMonologuesMenu(parentPanel, isStandalone)
         for _, line in ipairs(examples) do
             local exBtn = vgui.Create("DButton", exScroll)
             exBtn:Dock(TOP)
-            exBtn:SetTall(ScreenScaleH(17))
+            exBtn:SetTall(math.max(ScreenScaleH(17), fineH + 4))
             exBtn:DockMargin(0, 0, 6, 2)
             exBtn:SetText("")
             exBtn.Paint = function(self, w, h)

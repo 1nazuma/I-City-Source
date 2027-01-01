@@ -68,6 +68,10 @@ local function ReloadArmorFiles(only)
     end
 
     load_from_armor_file = prev
+
+    if CLIENT and hg.NVG and isfunction(hg.NVG.InstallEntityHooks) then
+        hg.NVG.InstallEntityHooks()
+    end
 end
 
 if SERVER then

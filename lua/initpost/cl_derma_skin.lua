@@ -31,17 +31,34 @@ local font = function() -- hg_coolvetica:GetBool() and "Coolvetica" or "Bahnschr
     return usefont
 end
 
+function hg.ScaledFontSize(ss)
+	local wSize = ScreenScale(ss)
+	if ScreenScaleH then
+		local hCap = ScreenScaleH(math.ceil(ss * 4 / 3))
+		return math.min(wSize, hCap)
+	end
+	return wSize
+end
+
+function hg.MeasureFontHeight(fontName, sample)
+	surface.SetFont(fontName)
+	local _, th = surface.GetTextSize(sample or "Agjpqy[]")
+	return th or 16
+end
+
 local function CreateZCitySkinFonts()
 	surface.CreateFont("ZCity_VerySuperTiny", {
 		font = font(),
-		size = ScreenScale(5),
-		weight = 200
+		size = hg.ScaledFontSize(5),
+		weight = 200,
+		extended = true
 	})
 
 	surface.CreateFont("ZCity_SuperTiny", {
 		font = font(),
-		size = ScreenScale(6),
-		weight = 200
+		size = hg.ScaledFontSize(6),
+		weight = 200,
+		extended = true
 	})
 
 	surface.CreateFont("ZCity_Fixed_SuperTiny", {
@@ -52,8 +69,9 @@ local function CreateZCitySkinFonts()
 
 	surface.CreateFont("ZCity_Tiny", {
 		font = font(),
-		size = ScreenScale(8),
-		weight = 200
+		size = hg.ScaledFontSize(8),
+		weight = 200,
+		extended = true
 	})
 
 	surface.CreateFont("ZCity_Fixed_Tiny", {
@@ -64,14 +82,16 @@ local function CreateZCitySkinFonts()
 
 	surface.CreateFont("ZCity_Small", {
 		font = font(),
-		size = ScreenScale(15),
-		weight = 200
+		size = hg.ScaledFontSize(15),
+		weight = 200,
+		extended = true
 	})
 
 	surface.CreateFont("ZCity_Medium", {
 		font = font(),
-		size = ScreenScale(25),
-		weight = 200
+		size = hg.ScaledFontSize(25),
+		weight = 200,
+		extended = true
 	})
 
 	surface.CreateFont("ZCity_Fixed_Medium", {
@@ -82,8 +102,9 @@ local function CreateZCitySkinFonts()
 
 	surface.CreateFont("ZCity_Big", {
 		font = font(),
-		size = ScreenScale(35),
-		weight = 200
+		size = hg.ScaledFontSize(35),
+		weight = 200,
+		extended = true
 	})
 
 	surface.CreateFont("ZCity_Fixed_Big", {
@@ -114,6 +135,13 @@ end
 
 CreateZCitySkinFonts()
 hook.Add("OnScreenSizeChanged", "!AA_ZCity_SkinFonts", CreateZCitySkinFonts)
+cvars.AddChangeCallback("hg_font", function()
+	CreateZCitySkinFonts()
+	if hg.Lang and hg.Lang.RebuildAllFonts then
+		hg.Lang.RebuildAllFonts()
+	end
+	hook.Run("HG_FontChanged")
+end, "!AA_ZCity_SkinFontChange")
 --//
 
 local gradient = surface.GetTextureID("vgui/gradient-d")

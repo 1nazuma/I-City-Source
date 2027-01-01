@@ -65,23 +65,34 @@ local font = function() -- hg_coolvetica:GetBool() and "Coolvetica" or "Bahnschr
     return usefont
 end
 
-surface.CreateFont("ZCity_setiings_tiny", {
-	font = font(),
-	size = ScreenScale(7),
-	weight = 100
-})
+local function CreateSettingsFonts()
+	local scaled = hg.ScaledFontSize or ScreenScale
 
-surface.CreateFont("ZCity_setiings_fine", {
-	font = font(),
-	size = ScreenScale(10),
-	weight = 100
-})
+	surface.CreateFont("ZCity_setiings_tiny", {
+		font = font(),
+		size = scaled(7),
+		weight = 100,
+		extended = true
+	})
 
-surface.CreateFont("ZCity_setiings_category", {
-	font = font(),
-	size = ScreenScale(15),
-	weight = 100
-})
+	surface.CreateFont("ZCity_setiings_fine", {
+		font = font(),
+		size = scaled(10),
+		weight = 100,
+		extended = true
+	})
+
+	surface.CreateFont("ZCity_setiings_category", {
+		font = font(),
+		size = scaled(15),
+		weight = 100,
+		extended = true
+	})
+end
+
+CreateSettingsFonts()
+hook.Add("OnScreenSizeChanged", "ZC_Settings_Fonts", CreateSettingsFonts)
+hook.Add("HG_FontChanged", "ZC_Settings_Fonts", CreateSettingsFonts)
 
 
 hg.settings:AddOpt("UI", "hg_language", "settings.opt.hg_language", false, false, "combo", hg.Lang and hg.Lang.Choices or {{"auto", "lang.auto"}, {"en", "English"}, {"zh-CN", "简体中文"}, {"ru", "Русский"}})
@@ -116,6 +127,7 @@ if not game.IsDedicated() then
 	hg.settings:AddOpt("Server-side settings","hg_voicepack_enable", "settings.opt.hg_voicepack_enable", nil, nil, "bool")
 	hg.settings:AddOpt("Server-side settings","hg_voicepack_allow_builtin_tactical", "settings.opt.hg_voicepack_allow_builtin_tactical", nil, nil, "bool")
 	hg.settings:AddOpt("Server-side settings","hg_voicepack_override_human_classes", "settings.opt.hg_voicepack_override_human_classes", nil, nil, "bool")
+	hg.settings:AddOpt("Server-side settings","hg_nvg_fov_scale", "settings.opt.hg_nvg_fov_scale", true, nil, "int")
 	hg.settings:AddOpt("Server-side settings","hg_legacyfake", "settings.opt.hg_legacyfake", true, false, "bool")
     hg.settings:AddOpt("Server-side settings","hg_healanims", "settings.opt.hg_healanims")
 	hg.settings:AddOpt("Server-side settings","hg_aimtoshoot", "settings.opt.hg_aimtoshoot", nil, nil, "int")
@@ -145,6 +157,7 @@ hg.settings:AddOpt("Optimization","hg_tpik_min_pixels", "settings.opt.hg_tpik_mi
 hg.settings:AddOpt("Optimization","hg_flashlight_distance", "settings.opt.hg_flashlight_distance", true, nil, "int")
 hg.settings:AddOpt("Optimization","hg_flashlight_shadows", "settings.opt.hg_flashlight_shadows", nil, nil, "bool")
 hg.settings:AddOpt("Optimization","hg_scope_always_render", "settings.opt.hg_scope_always_render", nil, nil, "bool")
+hg.settings:AddOpt("Optimization","hg_nvg_fast_postfx", "settings.opt.hg_nvg_fast_postfx", nil, nil, "bool")
 
 hg.settings:AddOpt("Blood","hg_blood_draw_distance", "settings.opt.hg_blood_draw_distance")
 hg.settings:AddOpt("Blood","hg_blood_fps", "settings.opt.hg_blood_fps")
@@ -167,6 +180,21 @@ hg.settings:AddOpt("View","hg_realismcam", "settings.opt.hg_realismcam")
 hg.settings:AddOpt("View","hg_gopro", "settings.opt.hg_gopro")
 hg.settings:AddOpt("View","hg_newfakecam", "settings.opt.hg_newfakecam")
 hg.settings:AddOpt("View","hg_leancam_mul", "settings.opt.hg_leancam_mul", true, nil, "int")
+hg.settings:AddOpt("View","hg_nvg_monocular_mode", "settings.opt.hg_nvg_monocular_mode", false, false, "combo", {
+	{"dual", "settings.nvg_mono.dual"},
+	{"classic", "settings.nvg_mono.classic"}
+})
+hg.settings:AddOpt("View","hg_nvg_monocular_eye", "settings.opt.hg_nvg_monocular_eye", false, false, "combo", {
+	{"right", "settings.nvg_eye.right"},
+	{"left", "settings.nvg_eye.left"},
+	{"center", "settings.nvg_eye.center"}
+})
+hg.settings:AddOpt("View","hg_nvg_phosphor", "settings.opt.hg_nvg_phosphor", false, false, "combo", {
+	{"device", "settings.nvg_phosphor.device"},
+	{"white", "settings.nvg_phosphor.white"},
+	{"green", "settings.nvg_phosphor.green"},
+	{"amber", "settings.nvg_phosphor.amber"}
+})
 --hg_hints
 --hg_leancam_mul
   --hg_newfakecam
@@ -177,9 +205,10 @@ hg.settings:AddOpt("Sound","hg_distortedsounds", "settings.opt.hg_distortedsound
 
 
 function hg.CreateCategory(ctgName, ParentPanel, yPos)
+    local catH = math.max(math.floor(ParentPanel:GetTall() * 0.07), ((hg.MeasureFontHeight and hg.MeasureFontHeight("ZCity_setiings_category")) or 30) + 14)
     local pppanel = vgui.Create('DPanel', ParentPanel)
-    pppanel:SetSize(ParentPanel:GetWide() / 1.05, ParentPanel:GetTall() * 0.07)
-    pppanel:SetPos(ParentPanel:GetWide() / 2 -pppanel:GetWide() / 2, yPos)
+    pppanel:SetSize(ParentPanel:GetWide() / 1.05, catH)
+    pppanel:SetPos(ParentPanel:GetWide() / 2 - pppanel:GetWide() / 2, yPos)
     local catKey = "settings.cat." .. ctgName
     pppanel.Paint = function(self,w,h)
         surface.SetDrawColor(60,60,60,145)
@@ -245,30 +274,37 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
     if not convar then 
         return 
     end
+    local fineH = (hg.MeasureFontHeight and hg.MeasureFontHeight("ZCity_setiings_fine")) or 22
+    local subH = (hg.MeasureFontHeight and hg.MeasureFontHeight("ZCity_setiings_tiny")) or 16
+    local tinyH = (hg.MeasureFontHeight and hg.MeasureFontHeight("ZCity_Tiny")) or 20
+    local rowH = math.max(math.floor(ParentPanel:GetTall() / 15), fineH + subH + 16)
+
     local pppanel = vgui.Create('DPanel', ParentPanel)
-    pppanel:SetSize(ParentPanel:GetWide()/1.05, ParentPanel:GetTall()/15)
-    pppanel:SetPos(ParentPanel:GetWide()/2-pppanel:GetWide()/2, yPos)
-    
+    pppanel:SetSize(ParentPanel:GetWide() / 1.05, rowH)
+    pppanel:SetPos(ParentPanel:GetWide() / 2 - pppanel:GetWide() / 2, yPos)
+
+    local pw, ph = pppanel:GetWide(), pppanel:GetTall()
+    local rSize = math.max(22, math.floor(subH + 4))
+    local rightEdge = pw - rSize - 12
+
     local titleKey = buttonData[3]
     local helpKey = "settings.help." .. convarName
     convarType = buttonData[6] or hg.GetConVarType(convar)
     pppanel.Paint = function(self,w,h)
         surface.SetDrawColor(43, 43, 43,145)
         surface.DrawRect(0, 0, w, h)
-		surface.SetDrawColor(47, 47, 47,145)
-		surface.DrawRect(0, h-3, w, 3)
-        
+        surface.SetDrawColor(47, 47, 47,145)
+        surface.DrawRect(0, h-3, w, 3)
+
         local titleText = (hg.Lang and hg.Lang.Exists(titleKey)) and hg.L(titleKey) or titleKey
         local helpText = (hg.Lang and hg.Lang.Exists(helpKey)) and hg.L(helpKey) or convar:GetHelpText()
-        surface.SetFont('ZCity_setiings_fine')
-        local _, height2 = surface.GetTextSize(titleText)
-        draw.SimpleText(titleText, 'ZCity_setiings_fine', 30, h / 2 - height2 / 2.5, clr_1, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText(helpText, 'ZCity_setiings_tiny', 30, h / 2 + height2 / 2, clr_2, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(titleText, 'ZCity_setiings_fine', 30, math.floor(h * 0.5 - subH * 0.52), clr_1, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(helpText, 'ZCity_setiings_tiny', 30, math.floor(h * 0.5 + fineH * 0.46), clr_2, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
 
     local resetBtn = vgui.Create("DButton", pppanel)
-    resetBtn:SetSize(22, 22)
-    resetBtn:SetPos(pppanel:GetWide() - 26, pppanel:GetTall() / 2 - 11)
+    resetBtn:SetSize(rSize, rSize)
+    resetBtn:SetPos(pw - rSize - 4, math.floor(ph * 0.5 - rSize * 0.5))
     resetBtn:SetText("")
     resetBtn:SetTooltip((hg.Lang and hg.Lang.Exists("settings.reset_default")) and hg.L("settings.reset_default") or "Reset default")
     resetBtn.Paint = function(self, w, h)
@@ -284,11 +320,11 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
     end
 
     if convarType == 'bool' then
+        local toggleW = math.max(54, math.floor(pw / 18))
+        local toggleH = math.max(26, math.floor(ph * 0.5))
         local toggle = vgui.Create('DButton', pppanel)
-        toggle:SetSize(pppanel:GetWide() / 18, pppanel:GetTall() / 2)
-
-        
-        toggle:SetPos(pppanel:GetWide() - toggle:GetWide()*1.4 - pppanel:GetWide() / 20, pppanel:GetTall() / 2 - toggle:GetTall() / 2)
+        toggle:SetSize(toggleW, toggleH)
+        toggle:SetPos(rightEdge - toggleW, math.floor(ph * 0.5 - toggleH * 0.5))
         toggle:SetText('')
         
         local animProgress = convar:GetBool() and 1 or 0
@@ -333,9 +369,11 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
         end
         
     elseif convarType == 'int' then
+        local sliderW = math.Clamp(math.floor(pw * 0.24), 200, 360)
+        local sliderH = math.max(30, subH + 8)
         local slider = vgui.Create('DNumSlider', pppanel)
-        slider:SetSize(280, 30)
-        slider:SetPos(pppanel:GetWide() - 300, pppanel:GetTall() / 2 - 15)
+        slider:SetSize(sliderW, sliderH)
+        slider:SetPos(rightEdge - sliderW, math.floor(ph * 0.5 - sliderH * 0.5))
         slider:SetText('')
         
         local min = convar:GetMin() or 0
@@ -361,9 +399,12 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
             return tostring(convar:GetInt())
         end
 
+        local valW = math.max(54, ScreenScale(24))
+        local valH = math.max(22, subH + 4)
         local valueLabel = vgui.Create('DLabel', pppanel)
-        valueLabel:SetPos(pppanel:GetWide() - 350, pppanel:GetTall() / 2 - 8)
-        valueLabel:SetSize(50, 20)
+        valueLabel:SetPos(rightEdge - sliderW - valW - 6, math.floor(ph * 0.5 - valH * 0.5))
+        valueLabel:SetSize(valW, valH)
+        valueLabel:SetContentAlignment(6)
         valueLabel:SetText(formatVal())
         valueLabel:SetTextColor(clr_7)
         valueLabel:SetFont('ZCity_setiings_tiny')
@@ -375,9 +416,11 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
         end
         
     elseif convarType == 'combo' then
+        local comboW = math.max(150, math.floor(pw / 5.5))
+        local comboH = math.max(math.floor(ph * 0.52), tinyH + 6)
         local combo = vgui.Create('DComboBox', pppanel)
-        combo:SetSize(pppanel:GetWide() / 5.5, pppanel:GetTall() / 2)
-        combo:SetPos(pppanel:GetWide() - combo:GetWide() - 20, pppanel:GetTall() / 2 - combo:GetTall() / 2)
+        combo:SetSize(comboW, comboH)
+        combo:SetPos(rightEdge - comboW, math.floor(ph * 0.5 - comboH * 0.5))
         combo:SetSortItems(false)
         combo:SetFont('ZCity_Tiny')
         combo:SetTextColor(color_white)
@@ -433,9 +476,11 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
         end)
 
     elseif convarType == 'string' then
+        local entryW = math.max(140, math.floor(pw / 8))
+        local entryH = math.max(math.floor(ph * 0.52), tinyH + 6)
         local textEntry = vgui.Create('DTextEntry', pppanel)
-        textEntry:SetSize(pppanel:GetWide()/8, pppanel:GetTall()/2)
-        textEntry:SetPos(pppanel:GetWide()-pppanel:GetWide()/8-20, pppanel:GetTall()/2-textEntry:GetTall()/2)
+        textEntry:SetSize(entryW, entryH)
+        textEntry:SetPos(rightEdge - entryW, math.floor(ph * 0.5 - entryH * 0.5))
         textEntry:SetText(convar:GetString())
         textEntry:SetUpdateOnType(true) 
         textEntry:SetFont('ZCity_Tiny')
@@ -463,6 +508,7 @@ end
 function hg.DrawSettings(ParentPanel)
     ParentPanel:SetAlpha(0)
     ParentPanel.Paint = function(self,w,h)
+        local curW, curH = ScrW(), ScrH()
 
         surface.SetDrawColor(28,28,28,255)
         surface.DrawRect(0, 0, w, h)
@@ -470,26 +516,28 @@ function hg.DrawSettings(ParentPanel)
         surface.SetDrawColor(107, 107, 107,20)
 
         for i = 1, (ybars + 1) do
-            surface.DrawRect((sw / ybars) * i - (CurTime() * 30 % (sw / ybars)), 0, ScreenScale(1), sh)
+            surface.DrawRect((curW / ybars) * i - (CurTime() * 30 % (curW / ybars)), 0, ScreenScale(1), curH)
         end
 
         for i = 1, (xbars + 1) do
-            surface.DrawRect(0, (sh / xbars) * (i - 1) + (CurTime() * 30 % (sh / xbars)), sw, ScreenScale(1))
+            surface.DrawRect(0, (curH / xbars) * (i - 1) + (CurTime() * 30 % (curH / xbars)), curW, ScreenScale(1))
         end
 
         local border_size = ScreenScale(2)
 
         surface.SetDrawColor(0, 0, 0)
         surface.SetMaterial(gradient_l)
-        surface.DrawTexturedRect(0, 0, border_size, sh)
+        surface.DrawTexturedRect(0, 0, border_size, curH)
 		surface.SetMaterial(blur)
         surface.SetDrawColor(28,28,28,208)
         surface.DrawRect(0, 0, w, h)
     end
     hg.DrawBlur(ParentPanel, 5)
     ParentPanel:AlphaTo(255,0.15,0)
+    local tinyH = (hg.MeasureFontHeight and hg.MeasureFontHeight("ZCity_Tiny")) or 20
+    local searchH = math.max(tinyH + 8, ScreenScaleH(15), 28)
     local searchBar = vgui.Create('DTextEntry', ParentPanel)
-    searchBar:SetSize(ParentPanel:GetWide() / 1.05, 28)
+    searchBar:SetSize(ParentPanel:GetWide() / 1.05, searchH)
     searchBar:SetPos(ParentPanel:GetWide() / 2 - searchBar:GetWide() / 2, 10)
     searchBar:SetFont('ZCity_Tiny')
     searchBar:SetPlaceholderText((hg.Lang and hg.Lang.Exists("settings.search_placeholder")) and hg.L("settings.search_placeholder") or "Search settings or ConVar...")
@@ -503,8 +551,8 @@ function hg.DrawSettings(ParentPanel)
     end
 
     local pppanel3 = vgui.Create('DScrollPanel', ParentPanel)
-    pppanel3:SetSize(ParentPanel:GetWide(), ParentPanel:GetTall() - 48)
-    pppanel3:SetPos(0, 46)
+    pppanel3:SetSize(ParentPanel:GetWide(), ParentPanel:GetTall() - (searchH + 20))
+    pppanel3:SetPos(0, searchH + 16)
     pppanel3.Paint = function()end
 
     local function PopulateSettings(filter)
