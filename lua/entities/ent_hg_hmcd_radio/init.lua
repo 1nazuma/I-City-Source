@@ -37,11 +37,58 @@ util.AddNetworkString("RadioStop")
 util.AddNetworkString("RadioLooping")
 util.AddNetworkString("paint_radio")
 
+local function RadioNotify(ply, msg)
+	if not IsValid(ply) then return end
+	ply:ChatPrint(msg)
+	ply:PrintMessage(HUD_PRINTCONSOLE, msg)
+end
+
 net.Receive("RadioURLInput", function(len, ply)
-	local url = net.ReadString()
+	local url = string.Trim(net.ReadString() or "")
 	local ent = net.ReadEntity()
 	
-	if ent:GetClass() != "ent_hg_hmcd_radio" or (ent:GetPos():Distance(ply:EyePos()) > 75) then return end
+	if not IsValid(ent) then return end
+	if ent:GetClass() != "ent_hg_hmcd_radio" then return end
+	if ent:GetPos():Distance(ply:EyePos()) > 75 then
+		RadioNotify(ply, "[Radio] You are too far away from the radio.")
+		return
+	end
+	if url == "" then
+		RadioNotify(ply, "[Radio] Enter a URL or a sound path.")
+		return
+	end
+
+	local lower = string.lower(url)
+	-- A NetEase share message can contain the URL in the middle of the text.
+	if not string.StartWith(lower, "http://") and not string.StartWith(lower, "https://") then
+		local extracted = string.match(url, "https?://[%w%.%-_~:/%?#%%&=%+]+")
+		if extracted then
+			url = extracted
+			lower = string.lower(url)
+		end
+	end
+
+	if string.StartWith(lower, "file://") or string.match(lower, "^[a-z]:") then
+		RadioNotify(ply, "[Radio] Local Windows paths are not accessible. Copy the audio into garrysmod/sound/ (with an ASCII filename) and enter e.g. sound/radio/song.mp3, or use a direct http(s) URL.")
+		return
+	end
+	if lower:find("://", 1, true) and not string.StartWith(lower, "http://") and not string.StartWith(lower, "https://") then
+		RadioNotify(ply, "[Radio] Only direct http(s) audio URLs and local sound paths are supported.")
+		return
+	end
+
+	local resolved = ent.ResolveMusicURL and ent:ResolveMusicURL(url) or url
+	local isNetEase = lower:find("music.163.com", 1, true) ~= nil
+	local isDirectNetEase = lower:find("/song/media/outer/url", 1, true) ~= nil
+	if resolved ~= url then
+		url = resolved
+	elseif isNetEase and not isDirectNetEase then
+		RadioNotify(ply, "[Radio] Only single-song NetEase links are supported (playlist, album, artist and short links are not).")
+		return
+	elseif lower:find("163cn.tv", 1, true) then
+		RadioNotify(ply, "[Radio] NetEase short share links are not supported. Paste the full song page link.")
+		return
+	end
 
 	net.Start("PlayRadioSound")
 	net.WriteString(url)

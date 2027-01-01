@@ -134,7 +134,7 @@ net.Receive("RadioURLInput", function()
 	--urlEntry:DockMargin(10,5,150,2.5)	
 	--urlEntry:SetSize(50,45)	
 	urlEntry:SetTextColor(Color(255,255,255))
-	urlEntry:SetPlaceholderText( "Direct audio URL (.mp3 / .ogg / radio stream)" )
+	urlEntry:SetPlaceholderText( "URL / sound path / NetEase song link" )
 	urlEntry:SetPaintBackground(false)
 
 	urlEntry.OnEnter = function()
@@ -183,6 +183,11 @@ net.Receive("RadioURLInput", function()
 	--playButton:SetFont("HomigradFont")
 	stopButton:SetTextColor(Color(255,255,255))
 	stopButton.DoClick = function()
+		local slot = playingents[ent:EntIndex()]
+		if not slot or not IsValid(slot[3]) then
+			frame:Close()
+			return
+		end
 		net.Start("RadioStop")
 			net.WriteEntity(ent)
 		net.SendToServer()
@@ -204,9 +209,11 @@ net.Receive("RadioURLInput", function()
 	--playButton:SetFont("HomigradFont")
 	stopButton:SetTextColor(Color(255,255,255))
 	stopButton.DoClick = function()
+		local slot = playingents[ent:EntIndex()]
+		local snd = slot and slot[3]
+		if not IsValid(snd) then return end
 		net.Start("RadioLooping")
-			local snd = playingents[ent:EntIndex()][3]
-			net.WriteBool(IsValid(snd) and not snd:IsLooping() or false)
+			net.WriteBool(not snd:IsLooping())
 			net.WriteEntity(ent)
 		net.SendToServer()
 		frame:Close()
@@ -227,9 +234,11 @@ net.Receive("RadioURLInput", function()
 	--playButton:SetFont("HomigradFont")
 	pauseButton:SetTextColor(Color(255,255,255))
 	pauseButton.DoClick = function()
+		local slot = playingents[ent:EntIndex()]
+		local snd = slot and slot[3]
+		if not IsValid(snd) then return end
 		net.Start("RadioPause")
-			local snd = playingents[ent:EntIndex()][3]
-			net.WriteBool(IsValid(snd) and snd:GetState() != GMOD_CHANNEL_PAUSED or false)
+			net.WriteBool(snd:GetState() ~= GMOD_CHANNEL_PAUSED)
 			net.WriteEntity(ent)
 		net.SendToServer()
 		frame:Close()
@@ -249,8 +258,12 @@ net.Receive("RadioURLInput", function()
 		lbl:DockMargin(10,5,5,2.5)	
 		lbl:SetSize(50,45)	
 		lbl:SetColor( Color( 255, 255, 255, 255 ) ) 
-		lbl:SetText( ("Currently playing \n"..playingents[ent:EntIndex()][2]) ) 
-		lbl:SetURL( playingents[ent:EntIndex()][2] )
+		local current = playingents[ent:EntIndex()][2] or ""
+		lbl:SetText( ("Currently playing \n"..current) )
+		local lower = string.lower(current)
+		if string.StartWith(lower, "http://") or string.StartWith(lower, "https://") then
+			lbl:SetURL( current )
+		end
 	end
 
 	if playingents[ent:EntIndex()] and IsValid(playingents[ent:EntIndex()][3]) then
@@ -265,10 +278,13 @@ net.Receive("RadioURLInput", function()
 		DermaNumSlider:SizeToContents()
 		DermaNumSlider.isedited = false
 		DermaNumSlider.OnValueChanged = function(self,val)
-			if playingents[ent:EntIndex()][3]:IsBlockStreamed() then return end
+			local slot = playingents[ent:EntIndex()]
+			local snd = slot and slot[3]
+			if not IsValid(snd) then return end
+			if snd:IsBlockStreamed() then return end
 			if self:IsEditing() then
 				DermaNumSlider.isedited = true
-				playingents[ent:EntIndex()][3]:SetTime(val)
+				snd:SetTime(val)
 			else
 				if DermaNumSlider.isedited then
 					net.Start("RadioChangeValue")
@@ -296,10 +312,13 @@ net.Receive("RadioURLInput", function()
 		DermaNumSlider:SizeToContents()
 		DermaNumSlider.isedited = false
 		DermaNumSlider.OnValueChanged = function(self,val)
+			local slot = playingents[ent:EntIndex()]
+			local snd = slot and slot[3]
+			if not IsValid(snd) then return end
 			if self:IsEditing() then
 				DermaNumSlider.isedited = true
-				playingents[ent:EntIndex()][3]:SetVolume(val/100)
-				playingents[ent:EntIndex()][5] = val/100
+				snd:SetVolume(val/100)
+				slot[5] = val/100
 			else
 				if DermaNumSlider.isedited then
 					net.Start("RadioChangeVolume")
