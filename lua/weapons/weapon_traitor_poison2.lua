@@ -128,7 +128,14 @@ if SERVER then
 		if (not org.poison2notificate) and ((org.poison2 + 15) < CurTime()) then
 			org.poison2notificate = true
 			org.owner:Notify("Something stops me from breathing normally.", true, "poison2", 3)
-			org.owner:EmitSound( ( ThatPlyIsFemale(org.owner) and "vo/npc/female01/moan0"..math.random(5)..".wav" ) or "vo/npc/male01/moan0"..math.random(5)..".wav")
+			local snd = (ThatPlyIsFemale(org.owner) and "vo/npc/female01/moan0"..math.random(5)..".wav") or "vo/npc/male01/moan0"..math.random(5)..".wav"
+			local pitch = org.owner.VoicePitch or 100
+			if hg.VoicePacks and hg.VoicePacks.ResolveTraumaSound then
+				snd, pitch = hg.VoicePacks.ResolveTraumaSound(org.owner, "pain_heavy", snd)
+			end
+			local ent = hg.GetCurrentCharacter and hg.GetCurrentCharacter(org.owner) or org.owner
+			if not IsValid(ent) then ent = org.owner end
+			ent:EmitSound(snd, 75, pitch)
 		end
 
 		if (org.poison2 + 30) < CurTime() then

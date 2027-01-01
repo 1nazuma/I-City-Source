@@ -225,7 +225,16 @@ if(SERVER)then
 		if((poison_start_time + (20 / poison_potency)) < CurTime() and (not poison.NextNotification1 or poison.NextNotification1 <= CurTime()))then
 			poison.NextNotification1 = CurTime() + math.max(5 / poison_potency, 1)
 			
-			if not org.otrub then org.owner:EmitSound((ThatPlyIsFemale(org.owner) and "vo/npc/female01/moan0"..math.random(5)..".wav" ) or "vo/npc/male01/moan0"..math.random(5)..".wav") end
+			if not org.otrub then
+				local snd = (ThatPlyIsFemale(org.owner) and "vo/npc/female01/moan0"..math.random(5)..".wav") or "vo/npc/male01/moan0"..math.random(5)..".wav"
+				local pitch = org.owner.VoicePitch or 100
+				if hg.VoicePacks and hg.VoicePacks.ResolveTraumaSound then
+					snd, pitch = hg.VoicePacks.ResolveTraumaSound(org.owner, "pain_heavy", snd)
+				end
+				local ent = hg.GetCurrentCharacter and hg.GetCurrentCharacter(org.owner) or org.owner
+				if not IsValid(ent) then ent = org.owner end
+				ent:EmitSound(snd, 75, pitch)
+			end
 		end
 		
 		if((poison_start_time + (22 / poison_potency)) < CurTime())then

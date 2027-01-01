@@ -562,9 +562,108 @@ function PANEL:PostInit()
     -- Main bottom container
     local bottomContainer = vgui.Create("DPanel", viewer)
     bottomContainer:Dock(BOTTOM)
-    bottomContainer:SetSize(1, ScreenScale(50))
+    bottomContainer:SetSize(1, ScreenScale(68))
     bottomContainer:DockMargin(ScreenScale(50), 0, ScreenScale(50), ScreenScale(8))
     function bottomContainer:Paint(w, h) end
+
+    -- Optional per-preset Voice Pack binding row
+    local voicePackBar = vgui.Create("DPanel", bottomContainer)
+    voicePackBar:Dock(BOTTOM)
+    voicePackBar:SetSize(1, ScreenScale(15))
+    voicePackBar:DockMargin(ScreenScale(60), 0, ScreenScale(60), ScreenScale(4))
+    function voicePackBar:Paint(w, h)
+        draw.RoundedBox(4, 0, 0, w, h, Color(20, 20, 26, 220))
+        surface.SetDrawColor(colors.scrollbarBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    end
+
+    local vpLabel = vgui.Create("DLabel", voicePackBar)
+    vpLabel:Dock(LEFT)
+    vpLabel:SetWide(ScreenScale(42))
+    vpLabel:DockMargin(ScreenScale(4), 0, ScreenScale(2), 0)
+    vpLabel:SetFont("ZCity_Tiny")
+    vpLabel:SetTextColor(colors.mainText)
+    vpLabel:SetContentAlignment(4)
+    vpLabel:SetText((hg.Lang and hg.Lang.Exists("appearance.voicepack")) and hg.L("appearance.voicepack") or "Voice:")
+
+    local vpOpenStudioBtn = vgui.Create("DButton", voicePackBar)
+    vpOpenStudioBtn:Dock(RIGHT)
+    vpOpenStudioBtn:SetWide(ScreenScale(36))
+    vpOpenStudioBtn:SetFont("ZCity_Tiny")
+    vpOpenStudioBtn:SetText((hg.Lang and hg.Lang.Exists("appearance.voicepack_studio")) and hg.L("appearance.voicepack_studio") or "Studio")
+    vpOpenStudioBtn:SetTextColor(colors.mainText)
+    function vpOpenStudioBtn:Paint(w, h)
+        draw.RoundedBox(4, 0, 0, w, h, self:IsHovered() and Color(60, 60, 80, 240) or colors.secondary)
+        surface.SetDrawColor(colors.scrollbarBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    end
+    function vpOpenStudioBtn:DoClick()
+        if hg.VoicePacks and hg.VoicePacks.OpenStandaloneWindow then
+            hg.VoicePacks.OpenStandaloneWindow()
+        else
+            RunConsoleCommand("hg_voicepacks")
+        end
+    end
+
+    local vpPreviewBtn = vgui.Create("DButton", voicePackBar)
+    vpPreviewBtn:Dock(RIGHT)
+    vpPreviewBtn:SetWide(ScreenScale(18))
+    vpPreviewBtn:DockMargin(ScreenScale(2), 0, ScreenScale(2), 0)
+    vpPreviewBtn:SetFont("ZCity_Tiny")
+    vpPreviewBtn:SetText("▶")
+    vpPreviewBtn:SetTextColor(colors.mainText)
+    function vpPreviewBtn:Paint(w, h)
+        draw.RoundedBox(4, 0, 0, w, h, self:IsHovered() and Color(50, 120, 70, 235) or Color(34, 60, 42, 220))
+        surface.SetDrawColor(colors.scrollbarBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    end
+    function vpPreviewBtn:DoClick()
+        if not IsValid(main) or not main.AppearanceTable or not hg.VoicePacks then return end
+
+        local chosen = main.AppearanceTable.AVoicePack or ""
+        if chosen == "" then
+            local cvar = GetConVar("hg_voicepack_selected")
+            chosen = cvar and cvar:GetString() or "default"
+        end
+
+        local appMdl = APmodule.PlayerModels[1][main.AppearanceTable.AModel] or APmodule.PlayerModels[2][main.AppearanceTable.AModel]
+        local isFem = appMdl and appMdl.sex or false
+        hg.VoicePacks.PreviewRandomFromPack(chosen, isFem)
+    end
+
+    local voicePackCombo = vgui.Create("DComboBox", voicePackBar)
+    voicePackCombo:Dock(FILL)
+    voicePackCombo:SetSortItems(false)
+    voicePackCombo:SetFont("ZCity_Tiny")
+    voicePackCombo:SetTextColor(colors.mainText)
+
+    local function RefreshVoicePackCombo()
+        if not IsValid(voicePackCombo) or not IsValid(main) or not main.AppearanceTable then return end
+
+        local curVal = main.AppearanceTable.AVoicePack or ""
+        local globalLabel = (hg.Lang and hg.Lang.Exists("appearance.voicepack_global")) and hg.L("appearance.voicepack_global") or "Follow Global"
+        voicePackCombo:Clear()
+        voicePackCombo:AddChoice(globalLabel, "", curVal == "")
+
+        if hg.VoicePacks and hg.VoicePacks.GetOrderedPacks then
+            for _, pack in ipairs(hg.VoicePacks.GetOrderedPacks()) do
+                local displayName = hg.VoicePacks.GetPackDisplayName(pack)
+                voicePackCombo:AddChoice(displayName, pack.Id, curVal == pack.Id)
+            end
+        end
+
+        if curVal == "" then
+            voicePackCombo:SetText(globalLabel)
+        end
+    end
+
+    function voicePackCombo:OnSelect(idx, text, data)
+        if not IsValid(main) or not main.AppearanceTable then return end
+
+        main.AppearanceTable.AVoicePack = isstring(data) and data or ""
+    end
+
+    RefreshVoicePackCombo()
 
     -- Down panel (original controls)
     local downPanel = vgui.Create("DPanel", bottomContainer)
@@ -605,6 +704,7 @@ function PANEL:PostInit()
             main.AppearanceTable = rnd
             if IsValid(NameEntry) then NameEntry:SetText(rnd.AName or "") end
             if IsValid(modelSelector) then modelSelector:SetText(rnd.AModel or "Male 01") end
+            RefreshVoicePackCombo()
             surface.PlaySound("buttons/button14.wav")
             notification.AddLegacy((hg.Lang and hg.Lang.Exists("appearance.randomized")) and hg.L("appearance.randomized") or "Randomized appearance!", NOTIFY_HINT, 2)
         end
@@ -775,6 +875,7 @@ function PANEL:PostInit()
                     if IsValid(NameEntry) then NameEntry:SetText(loadedPreset.AName or "") end
                     if IsValid(modelSelector) then modelSelector:SetText(loadedPreset.AModel or "Male 01") end
                     if IsValid(presetNameEntry) then presetNameEntry:SetText(presetName) end
+                    RefreshVoicePackCombo()
                     surface.PlaySound("buttons/button14.wav")
                     notification.AddLegacy("Preset '" .. presetName .. "' loaded!", NOTIFY_GENERIC, 3)
                 else

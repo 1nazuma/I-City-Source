@@ -108,6 +108,10 @@ local function ForceApplyAppearance(ply, tbl, noModelChange)
 
     ply.CurAppearance = {}
     table.CopyFromTo(tbl, ply.CurAppearance)
+
+    if hg.VoicePacks and hg.VoicePacks.RefreshPlayerNWPack then
+        hg.VoicePacks.RefreshPlayerNWPack(ply)
+    end
 end
 
 

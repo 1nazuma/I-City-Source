@@ -490,6 +490,7 @@ function hg.Appearance.GetRandomAppearance()
 
 	local _, facemap = table.Random(hg.Appearance.FacemapsSlots[hg.Appearance.FacemapsModels[tMdl.mdl]])
 	randomAppearance.AFacemap = facemap
+	randomAppearance.AVoicePack = ""
 	return randomAppearance
 end
 
@@ -552,6 +553,14 @@ local function AppearanceValidater(tblAppearance)
 	local bValidAName = VaildFuncs.AName(tblAppearance.AName)
 	local bValidAColor = VaildFuncs.AColor(tblAppearance.AColor)
 	local bValidAAttachments = VaildFuncs.AAttachments(tblAppearance.AAttachments)
+	-- Legacy appearance JSON files may omit AVoicePack; sanitize without rejecting them
+	if tblAppearance.AVoicePack ~= nil then
+		if not isstring(tblAppearance.AVoicePack) or #tblAppearance.AVoicePack > 64 then
+			tblAppearance.AVoicePack = ""
+		elseif hg.VoicePacks and hg.VoicePacks.SanitizePackId then
+			tblAppearance.AVoicePack = hg.VoicePacks.SanitizePackId(tblAppearance.AVoicePack)
+		end
+	end
 	--print(bValidAModel,bValidAClothes,bValidAName,bValidAColor,bValidAAttachments)
 	if bValidAModel and bValidAClothes and bValidAName and bValidAColor and bValidAAttachments then return true end
 	return false

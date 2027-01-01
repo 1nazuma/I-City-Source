@@ -288,6 +288,22 @@ contextPhrases = {
 	}
 }
 
+hg = hg or {}
+hg.DefaultCitizenPhrases = phrases
+hg.DefaultContextPhrases = contextPhrases
+
+local PHRASE_CONTEXT_ORDER = {
+	"Scared",
+	"Yell",
+	"Cheer",
+	"Satisfied",
+	"Yell for help",
+	"Someone died",
+	"Die!"
+}
+
+hg.PhraseContextOrder = PHRASE_CONTEXT_ORDER
+
 if CLIENT then
 	local function randomPhrase()
 		RunConsoleCommand("hg_phrase")
@@ -306,16 +322,6 @@ if CLIENT then
 		net.SendToServer()
 	end)
 
-	local PHRASE_CONTEXT_ORDER = {
-		"Scared",
-		"Yell",
-		"Cheer",
-		"Satisfied",
-		"Yell for help",
-		"Someone died",
-		"Die!"
-	}
-
 	hook.Add("radialOptions", "4", function()
 		local organism = lply.organism or {}
 
@@ -325,12 +331,35 @@ if CLIENT then
 					if mouseClick == 1 or organism.pain > 60 then
 						randomPhrase()
 					else
-						if lply.PlayerClassName and lply:GetPlayerClass() and not lply:GetPlayerClass().CanUseDefaultPhrase then return end
+						local vp = hg.VoicePacks
+						local classOverrides = vp and vp.ShouldClassOverridePlayerPack and vp.ShouldClassOverridePlayerPack(lply)
+
+						if classOverrides ~= false then
+							if lply.PlayerClassName and lply:GetPlayerClass() and not lply:GetPlayerClass().CanUseDefaultPhrase then return end
+						end
+
+						local allowedList = (vp and vp.GetClientSupportedContexts) and vp.GetClientSupportedContexts(lply) or nil
+						local allowedSet = nil
+
+						if istable(allowedList) then
+							if #allowedList == 0 then
+								randomPhrase()
+
+								return
+							end
+
+							allowedSet = {}
+							for _, ctx in ipairs(allowedList) do
+								allowedSet[ctx] = true
+							end
+						end
+
 						local tbl = {}
 						local seen = {}
 
 						for _, context in ipairs(PHRASE_CONTEXT_ORDER) do
 							if not contextPhrases[1][context] then continue end
+							if allowedSet and not allowedSet[context] then continue end
 							seen[context] = true
 							if lply.organism.pain > 30 and (context == "Satisfied" or context == "Cheer") then continue end
 
@@ -344,6 +373,7 @@ if CLIENT then
 
 						for context in SortedPairs(contextPhrases[1]) do
 							if seen[context] then continue end
+							if allowedSet and not allowedSet[context] then continue end
 							if lply.organism.pain > 30 and (context == "Satisfied" or context == "Cheer") then continue end
 
 							tbl[#tbl + 1] = {
@@ -352,6 +382,12 @@ if CLIENT then
 								end,
 								[2] = (hg.Lang and hg.Lang.Exists("phrase." .. context)) and hg.L("phrase." .. context) or context
 							}
+						end
+
+						if #tbl == 0 then
+							randomPhrase()
+
+							return
 						end
 
 						hg.CreateRadialMenu(tbl)

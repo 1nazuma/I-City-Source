@@ -42,7 +42,14 @@ module[2] = function(owner, org, timeValue)
     if (org.intestines > 0.5 or org.stomach > 0.5) and not org.otrub and owner:IsPlayer() and org.satiety > 1 then
         if not org.randomPainSound or org.randomPainSound < CurTime() then
             org.randomPainSound = CurTime() + math.random(20,45)
-            owner:EmitSound("zcitysnd/"..(ThatPlyIsFemale(owner) and "female" or "male").."/pain_"..math.random(1,8)..".mp3")
+            local snd = "zcitysnd/"..(ThatPlyIsFemale(owner) and "female" or "male").."/pain_"..math.random(1,8)..".mp3"
+            local pitch = owner.VoicePitch or 100
+            if hg.VoicePacks and hg.VoicePacks.ResolveTraumaSound then
+                snd, pitch = hg.VoicePacks.ResolveTraumaSound(owner, "pain_heavy", snd)
+            end
+            local ent = hg.GetCurrentCharacter and hg.GetCurrentCharacter(owner) or owner
+            if not IsValid(ent) then ent = owner end
+            ent:EmitSound(snd, 75, pitch)
             org.painadd = org.painadd + 20
             -- owner:TakeDamage(5,owner,owner)
         end

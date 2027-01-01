@@ -236,7 +236,14 @@ if SERVER then
 			if not org.poison4notificate and ((org.poison4 or 0) + 20) < CurTime() then
 				org.poison4notificate = true
 				org.owner:Notify("I'm doing.. Something.. Wrong...", true, "poison4", 3)
-				org.owner:EmitSound( ( ThatPlyIsFemale(org.owner) and "vo/npc/female01/moan0"..math.random(5)..".wav" ) or "vo/npc/male01/moan0"..math.random(5)..".wav")
+				local snd = (ThatPlyIsFemale(org.owner) and "vo/npc/female01/moan0"..math.random(5)..".wav") or "vo/npc/male01/moan0"..math.random(5)..".wav"
+				local pitch = org.owner.VoicePitch or 100
+				if hg.VoicePacks and hg.VoicePacks.ResolveTraumaSound then
+					snd, pitch = hg.VoicePacks.ResolveTraumaSound(org.owner, "pain_heavy", snd)
+				end
+				local ent = hg.GetCurrentCharacter and hg.GetCurrentCharacter(org.owner) or org.owner
+				if not IsValid(ent) then ent = org.owner end
+				ent:EmitSound(snd, 75, pitch)
 				org.o2.regen = 0
 				--hg.organism.AmputateLimb(org, "larm") -- жестокие видеоигры
 				--hg.organism.AmputateLimb(org, "rarm")
@@ -269,7 +276,14 @@ if SERVER then
 		if (not org.poison4notificate) and ((org.poison4 + 20) < CurTime()) then
 			org.poison4notificate = true
 			org.owner:Notify("Breathing is... oddly harder...", true, "poison4", 3)
-			org.owner:EmitSound( ( ThatPlyIsFemale(org.owner) and "vo/npc/female01/moan0"..math.random(5)..".wav" ) or "vo/npc/male01/moan0"..math.random(5)..".wav")
+			local snd = (ThatPlyIsFemale(org.owner) and "vo/npc/female01/moan0"..math.random(5)..".wav") or "vo/npc/male01/moan0"..math.random(5)..".wav"
+			local pitch = org.owner.VoicePitch or 100
+			if hg.VoicePacks and hg.VoicePacks.ResolveTraumaSound then
+				snd, pitch = hg.VoicePacks.ResolveTraumaSound(org.owner, "pain_heavy", snd)
+			end
+			local ent = hg.GetCurrentCharacter and hg.GetCurrentCharacter(org.owner) or org.owner
+			if not IsValid(ent) then ent = org.owner end
+			ent:EmitSound(snd, 75, pitch)
 		end
 
 		if (org.poison4 + 30) < CurTime() then

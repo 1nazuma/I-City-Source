@@ -374,6 +374,7 @@ if SERVER then
         if CLIENT then return end
         local ply = wep:GetOwner()
         if not IsValid(ply) then return end
+        if hg.VoicePacks and hg.VoicePacks.HasActiveCustomPack and hg.VoicePacks.HasActiveCustomPack(ply) then return end
         ply.ReloadSND_CD = ply.ReloadSND_CD or 0
         if ply.ReloadSND_CD > CurTime() then return end
 

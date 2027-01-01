@@ -279,27 +279,31 @@ function SWEP:Throw(mul, time, nosound, throwPosAdjust, throwAngAdjust)
 	end
 
 	if SERVER and hasOwner and owner:IsPlayer() then
-		local playerClass = owner.PlayerClassName
-		if playerClass == "terrorist" or playerClass == "nationalguard" or
-		   playerClass == "commanderforces" or playerClass == "swat" then
-			timer.Simple(0.1, function()
-				if IsValid(owner) and hg and hg.GetPlayerClassPhrases then
-					local classPhrases = hg.GetPlayerClassPhrases(owner, "grenade_throw")
-					if classPhrases and #classPhrases > 0 then
-						local randomPhrase = classPhrases[math.random(#classPhrases)]
-						local ent_char = hg.GetCurrentCharacter(owner)
-						local muffed = owner.armors and owner.armors["face"] == "mask2"
-						
-						if IsValid(ent_char) then
-							ent_char:EmitSound(randomPhrase, muffed and 75 or 85, owner.VoicePitch or 100, 1, CHAN_AUTO, 0, muffed and 14 or 0)
-						else
-							owner:EmitSound(randomPhrase, muffed and 75 or 85, owner.VoicePitch or 100, 1, CHAN_AUTO, 0, muffed and 14 or 0)
+		if hg and hg.VoicePacks and hg.VoicePacks.HasActiveCustomPack and hg.VoicePacks.HasActiveCustomPack(owner) then
+			hg.VoicePacks.ScheduleGrenadeCallout(owner)
+		else
+			local playerClass = owner.PlayerClassName
+			if playerClass == "terrorist" or playerClass == "nationalguard" or
+			   playerClass == "commanderforces" or playerClass == "swat" then
+				timer.Simple(0.1, function()
+					if IsValid(owner) and hg and hg.GetPlayerClassPhrases then
+						local classPhrases = hg.GetPlayerClassPhrases(owner, "grenade_throw")
+						if classPhrases and #classPhrases > 0 then
+							local randomPhrase = classPhrases[math.random(#classPhrases)]
+							local ent_char = hg.GetCurrentCharacter(owner)
+							local muffed = owner.armors and owner.armors["face"] == "mask2"
+							
+							if IsValid(ent_char) then
+								ent_char:EmitSound(randomPhrase, muffed and 75 or 85, owner.VoicePitch or 100, 1, CHAN_AUTO, 0, muffed and 14 or 0)
+							else
+								owner:EmitSound(randomPhrase, muffed and 75 or 85, owner.VoicePitch or 100, 1, CHAN_AUTO, 0, muffed and 14 or 0)
+							end
+							
+							owner.lastPhr = randomPhrase
 						end
-						
-						owner.lastPhr = randomPhrase
 					end
-				end
-			end)
+				end)
+			end
 		end
 	end
 

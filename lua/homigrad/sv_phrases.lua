@@ -231,6 +231,12 @@ local f_laugh = {
 	"zbattle/laugh/f_laugh6.ogg",
 }
 
+hg = hg or {}
+hg.DefaultPainPhrases = painPhrases
+hg.DefaultBigPainPhrases = bigPainPhrases
+hg.DefaultMaleLaugh = laugh
+hg.DefaultFemaleLaugh = f_laugh
+
 local file, math, table, CurTime, timer, string = file, math, table, CurTime, timer, string
 
 local function GetPlayerClassPhrases(ply, phraseType)
@@ -291,6 +297,11 @@ net.Receive("hg_phrase", function(len, ply)
 	if (ply.phrCld or 0) > CurTime() then return end
 	local result = hook.Run("HG_CanDoPhrase", ply, cmd, args) -- return here true to reject phrase 
 	if result then return end
+
+	if hg.VoicePacks and hg.VoicePacks.HasActiveCustomPack and hg.VoicePacks.HasActiveCustomPack(ply) then
+		hg.VoicePacks.HandleVoluntaryPhrase(ply)
+		return
+	end
 
 	local playerClass = ply.PlayerClassName
 
@@ -363,14 +374,16 @@ net.Receive("hg_phrase", function(len, ply)
 		return
 	end
 
-	if SoundDuration(phrase) == 0 then return end
+	local dur = SoundDuration(phrase) or 0
+	local lowerPhrase = string.lower(phrase)
+	if dur == 0 and not string.EndsWith(lowerPhrase, ".ogg") and not string.EndsWith(lowerPhrase, ".mp3") then return end
 
 	ent:EmitSound(phrase, muffed and 65 or 75, ply.VoicePitch or 100, 1, CHAN_AUTO, 0, pitch and 56 or muffed and 14 or 0)
 
-	if string.match( phrase, ".ogg" ) then -- ogg doesn't return the right soundduration
-		ply.phrCld = CurTime() + 1
+	if string.match(phrase, "%.ogg") or (dur == 0 and string.match(phrase, "%.mp3")) then -- ogg doesn't return the right soundduration
+		ply.phrCld = CurTime() + 1.5
 	else
-		ply.phrCld = CurTime() + (SoundDuration(phrase) or 0)
+		ply.phrCld = CurTime() + dur
 	end
 	ply.lastPhr = phrase
 end)
@@ -397,6 +410,11 @@ hook.Add("PreHomigradDamage","BurnScream", function( ent, dmgInfo )
 	if dmgInfo:IsDamageType(DMG_BURN) and IsValid(ply) and ply:IsPlayer() 
 	and ply.organism and not ply.organism.otrub and ply:Alive() then
 		local phrase = "zcitysnd/"..(ThatPlyIsFemale(ply) and "fe" or "").."male/burn/death_burn"..mRandom(1,ThatPlyIsFemale(ply) and femaleCount or maleCount)..".mp3"
+		local burnPitch = ply.VoicePitch or 100
+
+		if hg.VoicePacks and hg.VoicePacks.ResolveTraumaSound then
+			phrase, burnPitch = hg.VoicePacks.ResolveTraumaSound(ply, "burn", phrase)
+		end
 
 		-- overrides
 		override_ply, override_phrase = hook.Run("HG_ReplaceBurnPhrase", ply, phrase)
@@ -404,12 +422,14 @@ hook.Add("PreHomigradDamage","BurnScream", function( ent, dmgInfo )
 			ply, phrase = override_ply, override_phrase
 		end
 
+		local burnDur = (hg.VoicePacks and hg.VoicePacks.GetSafeSoundDuration) and hg.VoicePacks.GetSafeSoundDuration(phrase) or (SoundDuration(phrase) or 1.5)
 		local burnMsg = (hg.Monologues and hg.Monologues.MakeToken) and hg.Monologues.MakeToken("sharp_pain", math.random(32)) or hg.sharp_pain[math.random(#hg.sharp_pain)]
 		ply:Notify(burnMsg,
-		SoundDuration(phrase), "ply_burn", 0.5, function(ply)
-			if hg.GetCurrentCharacter(ply):IsOnFire() then
-				hg.GetCurrentCharacter(ply):EmitSound(phrase)
-				ply.phrCld = CurTime() + (SoundDuration(phrase) or 0)
+		burnDur, "ply_burn", 0.5, function(ply)
+			local char = hg.GetCurrentCharacter(ply)
+			if IsValid(char) and char:IsOnFire() then
+				char:EmitSound(phrase, 80, burnPitch)
+				ply.phrCld = CurTime() + burnDur
 				ply.lastPhr = phrase
 			end
 		end, clr)
@@ -419,10 +439,17 @@ end)
 hook.Add("Org Think", "WhatsSoFunny",function(owner, org, timeValue)
 	if (owner.lastBerserkLaughSoundCD or 0) < CurTime() and not org.otrub and owner:IsBerserk() and mRandom(1, 50) == 1 then
 		local phrase = (ThatPlyIsFemale(owner) and table.Random(f_laugh)) or table.Random(laugh)
+		local laughPitch = owner.VoicePitch or 100
 
-		local muffed = owner.armors["face"] == "mask2"
+		if hg.VoicePacks and hg.VoicePacks.ResolveTraumaSound then
+			phrase, laughPitch = hg.VoicePacks.ResolveTraumaSound(owner, "laugh", phrase)
+		end
 
-		owner:EmitSound(phrase, muffed and 90 or 100,owner.VoicePitch or 100,1 * math.min(2, org.berserk),CHAN_AUTO,0, pitch and 56 or muffed and 16 or 0)
+		local muffed = owner.armors and owner.armors["face"] == "mask2"
+		local ent = hg.GetCurrentCharacter(owner)
+		if not IsValid(ent) then ent = owner end
+
+		ent:EmitSound(phrase, muffed and 90 or 100, laughPitch, 1 * math.min(2, org.berserk), CHAN_AUTO, 0, muffed and 16 or 0)
 
 		owner.lastBerserkLaughSoundCD = CurTime() + math.Rand(5, 15)
 		owner.lastPhr = phrase
@@ -450,13 +477,32 @@ concommand.Add("hg_phrase_context",function(ply, cmd, args)
 	result = hook.Run("HG_Phrase_Context", ply, cmd, args) -- return here true to reject phrase 
 	if result then return end
 
+	if hg.VoicePacks and hg.VoicePacks.HasActiveCustomPack and hg.VoicePacks.HasActiveCustomPack(ply) then
+		hg.VoicePacks.HandleContextPhrase(ply, args[1], tonumber(args[2]))
+		return
+	end
+
 	local phrase = contextPhrases[ThatPlyIsFemale(ply) and 2 or 1][args[1]]
 	if not phrase then return end
 
 	phrase = args[2] and phrase[tonumber(args[2])] or table.Random(phrase)
-	if SoundDuration(phrase) == 0 then return end
-	ply:EmitSound(phrase, nil, ply.VoicePitch or 100)
-	ply.phrCld = CurTime() + (SoundDuration(phrase) or 0)
+	if not phrase then return end
+
+	local muffed = ply.armors and ply.armors["face"] == "mask2" or false
+	local pitchFlag = nil
+	local override_ply, override_phrase, override_muffed, override_pitch = hook.Run("HG_ReplacePhrase", ply, phrase, muffed, pitchFlag)
+	if override_ply ~= nil then
+		phrase, muffed, pitchFlag = override_phrase, override_muffed, override_pitch
+	end
+
+	local dur = (hg.VoicePacks and hg.VoicePacks.GetSafeSoundDuration) and hg.VoicePacks.GetSafeSoundDuration(phrase) or (SoundDuration(phrase) or 1.5)
+	if dur <= 0 then return end
+
+	local ent = hg.GetCurrentCharacter(ply)
+	if not IsValid(ent) then ent = ply end
+
+	ent:EmitSound(phrase, muffed and 65 or 75, ply.VoicePitch or 100, 1, CHAN_AUTO, 0, pitchFlag and 56 or muffed and 14 or 0)
+	ply.phrCld = CurTime() + dur
 	ply.lastPhr = phrase
 end)
 
@@ -497,6 +543,7 @@ hook.Add("HarmDone", "killmazafaka", function(attacker, victim, amt)
 	if amt < 0.8 then return end
 	
 	local playerClass = attacker.PlayerClassName
+	if hg.VoicePacks and hg.VoicePacks.HasActiveCustomPack and hg.VoicePacks.HasActiveCustomPack(attacker) then return end
 	if playerClass == "terrorist" or playerClass == "nationalguard" or 
 	   playerClass == "commanderforces" or playerClass == "swat" then
 		timer.Simple(0.5, function()
@@ -516,6 +563,7 @@ hook.Add("HarmDone", "MateDead", function(attacker, victim, amt)
 	
 	for _, ply in player.Iterator() do
 		if IsValid(ply) and ply:Alive() and ply ~= victim and ply.PlayerClassName == victimClass then
+			if hg.VoicePacks and hg.VoicePacks.HasActiveCustomPack and hg.VoicePacks.HasActiveCustomPack(ply) then continue end
 			local distance = ply:GetPos():Distance(victim:GetPos())
 			if distance <= 1000 then
 				local tr = util.TraceLine({
@@ -544,6 +592,7 @@ hook.Add("HGReloading", "Perezaryad", function(wep)
 	if not IsValid(ply) then return end
 	
 	local playerClass = ply.PlayerClassName
+	if hg.VoicePacks and hg.VoicePacks.HasActiveCustomPack and hg.VoicePacks.HasActiveCustomPack(ply) then return end
 	if not (playerClass == "terrorist" or playerClass == "nationalguard" or playerClass == "swat") then return end
 	
 	ply.ClassReloadSND_CD = ply.ClassReloadSND_CD or 0

@@ -328,6 +328,15 @@ K.Actions = {
         EngineBind = "hg_monologues_menu"
     },
     {
+        Id = "voicepacks_menu",
+        Category = "utility",
+        TitleKey = "keybinds.act.voicepacks_menu",
+        DescKey = "keybinds.desc.voicepacks_menu",
+        Kind = "cmd_press",
+        Cmd = "hg_voicepacks",
+        EngineBind = "hg_voicepacks"
+    },
+    {
         Id = "suicide",
         Category = "utility",
         TitleKey = "keybinds.act.suicide",
@@ -463,7 +472,8 @@ K.BuiltinPresets = {
             ammo_menu = 0,
             attachments_menu = 0,
             equipment_menu = 0,
-            monologues_menu = 0
+            monologues_menu = 0,
+            voicepacks_menu = 0
         }
     }
 }

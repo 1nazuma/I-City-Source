@@ -85,6 +85,11 @@ local Selects = {
             hg.DrawMonologuesMenu(pp)
         end
     end},
+    {Id = "voicepacks", TitleKey = "menu.voicepacks", Title = "Voice Packs", Func = function(luaMenu, pp)
+        if hg.DrawVoicePacksMenu then
+            hg.DrawVoicePacksMenu(pp)
+        end
+    end},
     {Id = "keybinds", TitleKey = "menu.keybinds", Title = "Keybinds", Func = function(luaMenu, pp)
         if hg.DrawKeybindsMenu then
             hg.DrawKeybindsMenu(pp)
