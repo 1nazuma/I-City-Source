@@ -537,12 +537,11 @@ if CLIENT then
 		--]]
 
 		local owner = self:GetOwner()
-		-- A dropped weapon has no valid owner; keep its flashlight on.
-		-- Holstered weapons still have a player owner and are skipped there.
-		local ownerActive = not IsValid(owner) or (not owner:IsPlayer() or owner:GetActiveWeapon() == self)
+		-- Match the laser: draw the flashlight whenever this weapon is drawn,
+		-- including holstered weapons that remain on the player.
 		local nvgActiveForIR = (hg.IsNVGActiveForIR and hg.IsNVGActiveForIR(lply)) or lply.NVGEnabled
 		local isUnaidedPass = hg.NVG and hg.NVG._renderPass == "unaided"
-		if ownerActive and hg.FlashlightInRange(pos + ang:Forward() * 10, owner) and (self.lasertoggle == 2 or self.lasertoggle == 3) and attachmentData.supportFlashlight and (not attachmentData.nvgFlashlight or (nvgActiveForIR and not isUnaidedPass)) then
+		if hg.FlashlightInRange(pos + ang:Forward() * 10, owner) and (self.lasertoggle == 2 or self.lasertoggle == 3) and attachmentData.supportFlashlight and (not attachmentData.nvgFlashlight or (nvgActiveForIR and not isUnaidedPass)) then
 			if not self.flashlight or not self.flashlight:IsValid() then
 				self.flashlight = ProjectedTexture()
 				self.flashlightConfig = nil
