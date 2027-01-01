@@ -337,6 +337,8 @@ end
 
 local hg_nvg_monocular_mode = ConVarExists("hg_nvg_monocular_mode") and GetConVar("hg_nvg_monocular_mode")
     or CreateClientConVar("hg_nvg_monocular_mode", "dual", true, false, "NVG peripheral vision mode: dual (eye-relief unaided periphery) or classic (blackout mask).")
+local hg_nvg_fov_mode = ConVarExists("hg_nvg_fov_mode") and GetConVar("hg_nvg_fov_mode")
+    or CreateClientConVar("hg_nvg_fov_mode", "tube", true, false, "NVG FOV reduction scope: tube (inside NVG tubes only) or global (entire screen).")
 local hg_nvg_monocular_eye = ConVarExists("hg_nvg_monocular_eye") and GetConVar("hg_nvg_monocular_eye")
     or CreateClientConVar("hg_nvg_monocular_eye", "right", true, false, "Monocular NVG tube eye position: right, left, or center (auto-centers when aiming).")
 local hg_nvg_phosphor = ConVarExists("hg_nvg_phosphor") and GetConVar("hg_nvg_phosphor")
@@ -536,6 +538,13 @@ local function IsPeripheralModeActive(profile)
     return string.lower(hg_nvg_monocular_mode:GetString() or "dual") ~= "classic"
 end
 
+local function IsTubeOnlyFOVActive(profile)
+    if not IsPeripheralModeActive(profile) then
+        return false
+    end
+    return string.lower(hg_nvg_fov_mode:GetString() or "tube") ~= "global"
+end
+
 function NVG.GetIRLampGeometry(profile, baseViewFov, angles, isPeriphActive, isDualPass)
     local fov = math.Clamp(baseViewFov or 80, 45, 110)
     local tanHalfV = math.tan(math.rad(fov * 0.5)) * 0.75
@@ -723,7 +732,8 @@ hook.Add("HG_CalcView", "HG_NVG_CalcView", function(ply, origin, angles, fova, z
         lerpedFovPenalty = 0
     end
 
-    if istable(fova) and lerpedFovPenalty > 0 and not HasExternalNVGCalcViewHook() then
+    local tubeOnlyFov = IsTubeOnlyFOVActive(profile)
+    if not tubeOnlyFov and istable(fova) and lerpedFovPenalty > 0 and not HasExternalNVGCalcViewHook() then
         fova[1] = (fova[1] or 0) - lerpedFovPenalty
     end
 
@@ -1015,6 +1025,15 @@ local function UpdateCirclePoly(cx, cy, radius)
     return circlePoly
 end
 
+local function UpdateEllipsePoly(cx, cy, rx, ry)
+    for i = 0, CIRCLE_SEGMENTS - 1 do
+        local v = circlePoly[i + 1]
+        v.x = cx + cosTable[i] * rx
+        v.y = cy + sinTable[i] * ry
+    end
+    return circlePoly
+end
+
 local function EmitAnnulusBand(cx, cy, r0, r1, r0R, r0G, r0B, r0A, r1R, r1G, r1B, r1A, rimShadeBoost)
     for i = 0, CIRCLE_SEGMENTS - 1 do
         local c0, s0 = cosTable[i], sinTable[i]
@@ -1241,43 +1260,117 @@ local function EnsureThermalMaskRT()
     return rt, mat
 end
 
-local function IsHeldThermalWeapon(ent)
-    local owner = ent:GetOwner()
-    if not IsValid(owner) then return false end
-    if not (owner:IsPlayer() or owner:IsNPC() or owner:IsNextBot()) then return false end
-    if owner:IsPlayer() then
-        if not owner:Alive() then return false end
-    elseif owner.Health and owner:Health() <= 0 then
-        return false
+local SANDBOX_VM_WHITELIST = {
+    weapon_physgun = true,
+    gmod_tool = true,
+    gmod_camera = true,
+    weapon_crowbar = true,
+    weapon_pistol = true,
+    weapon_crossbow = true,
+    gmod_smoothcamera = true,
+    none = true,
+}
+
+local FUSION_WEAPON_COOL_RATE = 1 / 22
+local weaponHeat = setmetatable({}, { __mode = "k" })
+local cachedHotWeaponModels = {}
+local cachedWarmWeaponModels = {}
+local activeZoomInfo = { active = false, scaleX = 1, scaleY = 1 }
+
+local function GetWeaponHeat(wep, now)
+    local entry = weaponHeat[wep]
+    if not entry then return 0 end
+    local heat = entry.heat - (now - entry.t) * FUSION_WEAPON_COOL_RATE
+    if heat <= 0 then
+        weaponHeat[wep] = nil
+        return 0
     end
-    if not owner.GetActiveWeapon then return false end
-    return owner:GetActiveWeapon() == ent
+    return heat
 end
 
-local function GetRagdollHeat(ent, now)
-    local born = ent.GetCreationTime and ent:GetCreationTime()
-    if not born or born <= 0 then
-        born = ragdollSeen[ent]
-        if not born then
-            born = now
-            ragdollSeen[ent] = born
+function NVG.AddWeaponHeat(wep, customImpulse)
+    if not IsValid(wep) or not wep:IsWeapon() then return end
+    local now = CurTime()
+    local entry = weaponHeat[wep]
+    local curHeat = 0
+    if entry then
+        if now - (entry.lastShot or 0) < 0.008 then
+            return
+        end
+        curHeat = math.max(0, entry.heat - (now - entry.t) * FUSION_WEAPON_COOL_RATE)
+    else
+        entry = {}
+        weaponHeat[wep] = entry
+    end
+
+    local impulse = customImpulse
+    if impulse == nil then
+        local dmg = tonumber(wep.Primary and wep.Primary.Damage) or 28
+        impulse = math.Clamp(dmg / 420, 0.045, 0.14)
+    end
+
+    entry.heat = math.Clamp(curHeat + impulse, 0, 1)
+    entry.t = now
+    entry.lastShot = now
+end
+
+hook.Add("EntityFireBullets", "HG_NVG_TrackWeaponHeat", function(ent)
+    if not IsValid(ent) then return end
+    local resolvedWep = nil
+    if ent:IsWeapon() then
+        resolvedWep = ent
+    elseif ent.GetActiveWeapon then
+        local aw = ent:GetActiveWeapon()
+        if IsValid(aw) and aw:IsWeapon() then
+            resolvedWep = aw
         end
     end
-    return math.Clamp(1 - (now - born) / FUSION_RAGDOLL_COOL_TIME, 0, 1)
+    if IsValid(resolvedWep) then
+        NVG.AddWeaponHeat(resolvedWep)
+    end
+end)
+
+local function ComputeTubeZoomRect(profile, sw, sh)
+    if not IsTubeOnlyFOVActive(profile) or lerpedFovPenalty <= 0.05 then
+        return false, 0, 0, sw, sh, 1, 1
+    end
+
+    local view = render.GetViewSetup(true)
+    local outerFov = math.Clamp((view and view.fov) or ((hgFovCvar and hgFovCvar:GetFloat()) or 90), 35, 130)
+    local lp = IsValid(lply) and lply or LocalPlayer()
+    local wep = IsValid(lp) and lp.GetActiveWeapon and lp:GetActiveWeapon() or nil
+    local isMagScope = IsValid(wep) and isfunction(wep.HasAttachment) and wep:HasAttachment("sight", "optic") and not wep.viewmode1
+    local adsDamp = isMagScope and (1 - 0.55 * monoAdsLerp) or (1 - 0.15 * monoAdsLerp)
+    local effPenalty = lerpedFovPenalty * math.Clamp(adsDamp, 0.35, 1)
+    local tubeFov = math.Clamp(outerFov - effPenalty, 30, outerFov)
+    local tanOuter = math.tan(math.rad(outerFov * 0.5))
+    local tanTube = math.tan(math.rad(tubeFov * 0.5))
+    local s = (tanTube > 0.001) and math.Clamp(tanOuter / tanTube, 1, 1.65) or 1
+    local halfExtraW = math.floor(sw * (s - 1) * 0.5 + 0.5)
+    local halfExtraH = math.floor(sh * (s - 1) * 0.5 + 0.5)
+    if halfExtraW <= 0 and halfExtraH <= 0 then
+        return false, 0, 0, sw, sh, 1, 1
+    end
+
+    local zoomW = sw + halfExtraW * 2
+    local zoomH = sh + halfExtraH * 2
+    return true, -halfExtraW, -halfExtraH, zoomW, zoomH, zoomW / sw, zoomH / sh
 end
 
 local function CollectThermalTargets(ply)
     local now = CurTime()
+    hgThirdPersonCvar = hgThirdPersonCvar or GetConVar("hg_thirdperson")
+    local isThirdPerson = (GetViewEntity() ~= ply) or (hgThirdPersonCvar and hgThirdPersonCvar:GetBool())
+
     if now >= nextFusionScan or cachedScanPly ~= ply then
         nextFusionScan = now + FUSION_SCAN_INTERVAL
         cachedScanPly = ply
 
         for i = #cachedHotEnts, 1, -1 do cachedHotEnts[i] = nil end
-        for i = #cachedHotWeapons, 1, -1 do cachedHotWeapons[i] = nil end
+        for i = #cachedHotWeaponModels, 1, -1 do cachedHotWeaponModels[i] = nil end
         for i = #cachedWarmEnts, 1, -1 do cachedWarmEnts[i] = nil end
+        for i = #cachedWarmWeaponModels, 1, -1 do cachedWarmWeaponModels[i] = nil end
 
-        hgThirdPersonCvar = hgThirdPersonCvar or GetConVar("hg_thirdperson")
-        local isThirdPerson = (GetViewEntity() ~= ply) or (hgThirdPersonCvar and hgThirdPersonCvar:GetBool())
         local eyePos = ply:EyePos()
         local wepSeen = {}
         local ragOwnerFn = hg and isfunction(hg.RagdollOwner) and hg.RagdollOwner or nil
@@ -1285,7 +1378,39 @@ local function CollectThermalTargets(ply)
         local allEnts = ents.GetAll()
         for i = 1, #allEnts do
             local ent = allEnts[i]
-            if not IsValid(ent) or ent:EntIndex() <= 0 or ent:GetNoDraw() then continue end
+            if not IsValid(ent) or ent:EntIndex() <= 0 then continue end
+
+            if ent:IsWeapon() then
+                if wepSeen[ent] then continue end
+                if eyePos:DistToSqr(ent:GetPos()) > FUSION_MAX_DIST_SQR then continue end
+                local heat = GetWeaponHeat(ent, now)
+                if heat <= 0.03 then continue end
+                wepSeen[ent] = true
+
+                local isLocal1PWeapon = (not isThirdPerson) and (ent:GetOwner() == ply or (IsValid(ply.FakeRagdoll) and ply.GetActiveWeapon and ply:GetActiveWeapon() == ent))
+                if not isLocal1PWeapon and ent:GetNoDraw() then continue end
+
+                local bodyMdl = IsValid(ent.worldModel) and ent.worldModel or ent
+                local barrelMdl = istable(ent.modelAtt) and IsValid(ent.modelAtt["barrel"]) and ent.modelAtt["barrel"] or nil
+                local bodyHeat = heat * (isLocal1PWeapon and (1 - 0.50 * monoAdsLerp) or 1)
+
+                if IsValid(bodyMdl) and bodyHeat > 0.03 then
+                    cachedWarmWeaponModels[#cachedWarmWeaponModels + 1] = { mdl = bodyMdl, heat = bodyHeat, noSetup = isLocal1PWeapon }
+                end
+                if IsValid(barrelMdl) then
+                    local barrelHeat = math.min(1, heat * 1.45)
+                    cachedWarmWeaponModels[#cachedWarmWeaponModels + 1] = { mdl = barrelMdl, heat = barrelHeat, noSetup = isLocal1PWeapon }
+                    if barrelHeat >= 0.58 and (not isLocal1PWeapon or monoAdsLerp < 0.35) then
+                        cachedHotWeaponModels[#cachedHotWeaponModels + 1] = { mdl = barrelMdl, noSetup = isLocal1PWeapon }
+                    end
+                end
+                if IsValid(bodyMdl) and heat >= 0.72 and (not isLocal1PWeapon or monoAdsLerp < 0.25) then
+                    cachedHotWeaponModels[#cachedHotWeaponModels + 1] = { mdl = bodyMdl, noSetup = isLocal1PWeapon }
+                end
+                continue
+            end
+
+            if ent:GetNoDraw() then continue end
 
             local mdl = ent:GetModel()
             if not mdl or mdl == "" then continue end
@@ -1304,11 +1429,6 @@ local function CollectThermalTargets(ply)
                 if IsValid(owner) and owner:IsPlayer() and owner:Alive() then
                     if owner ~= ply or isThirdPerson then
                         cachedHotEnts[#cachedHotEnts + 1] = ent
-                        local wep = owner.GetActiveWeapon and owner:GetActiveWeapon()
-                        if IsValid(wep) and not wepSeen[wep] and IsHeldThermalWeapon(wep) then
-                            wepSeen[wep] = true
-                            cachedHotWeapons[#cachedHotWeapons + 1] = wep
-                        end
                     end
                 else
                     local heat = GetRagdollHeat(ent, now)
@@ -1331,39 +1451,28 @@ local function CollectThermalTargets(ply)
             if ent:IsPlayer() then
                 if ent:Alive() then
                     cachedHotEnts[#cachedHotEnts + 1] = ent
-                    local wep = ent.GetActiveWeapon and ent:GetActiveWeapon()
-                    if IsValid(wep) and not wepSeen[wep] and IsHeldThermalWeapon(wep) then
-                        wepSeen[wep] = true
-                        cachedHotWeapons[#cachedHotWeapons + 1] = wep
-                    end
                 end
             elseif ent:IsNPC() or ent:IsNextBot() then
                 if not ent.Health or ent:Health() > 0 then
                     cachedHotEnts[#cachedHotEnts + 1] = ent
-                    local wep = ent.GetActiveWeapon and ent:GetActiveWeapon()
-                    if IsValid(wep) and not wepSeen[wep] and IsHeldThermalWeapon(wep) then
-                        wepSeen[wep] = true
-                        cachedHotWeapons[#cachedHotWeapons + 1] = wep
-                    end
-                end
-            elseif ent:IsWeapon() then
-                if not wepSeen[ent] and IsHeldThermalWeapon(ent) then
-                    wepSeen[ent] = true
-                    cachedHotWeapons[#cachedHotWeapons + 1] = ent
                 end
             end
         end
     end
 
-    local localFakeWeapon = nil
-    if IsValid(ply.FakeRagdoll) and ply.GetActiveWeapon then
-        local wep = ply:GetActiveWeapon()
-        if IsValid(wep) then
-            localFakeWeapon = wep
+    local localFirstPersonBody = nil
+    if not isThirdPerson and ply:Alive() then
+        if IsValid(ply.FakeRagdoll) then
+            localFirstPersonBody = ply.FakeRagdoll
+        else
+            local activeWep = ply.GetActiveWeapon and ply:GetActiveWeapon()
+            if not (IsValid(activeWep) and SANDBOX_VM_WHITELIST[activeWep:GetClass()]) then
+                localFirstPersonBody = ply
+            end
         end
     end
 
-    return cachedHotEnts, cachedHotWeapons, cachedWarmEnts, localFakeWeapon
+    return cachedHotEnts, cachedHotWeaponModels, cachedWarmEnts, cachedWarmWeaponModels, localFirstPersonBody
 end
 
 local function SetColorModParams(tex, addr, addg, addb, brightness, contrast, colour)
@@ -1380,32 +1489,24 @@ local function SetColorModParams(tex, addr, addg, addb, brightness, contrast, co
     matColorMod:SetFloat("$pp_colour_inv", 0)
 end
 
-local function DrawLocalFakeWeapon(wep)
-    local drewWM = false
-    local wm = wep.worldModel
-    if IsValid(wm) then
-        wm:SetupBones()
-        wm:DrawModel()
-        drewWM = true
+local function DrawLocalFirstPersonBody(body)
+    if not body:GetBoneMatrix(0) then
+        body:SetupBones()
     end
-
-    if istable(wep.modelAtt) then
-        for _, model in pairs(wep.modelAtt) do
-            if IsValid(model) then
-                model:SetupBones()
-                model:DrawModel()
-            end
+    local hb = body:LookupBone("ValveBiped.Bip01_Head1")
+    if hb and isfunction(hg.CollapseBoneSubtree) then
+        local hm = body:GetBoneMatrix(hb)
+        if hm and hm:GetScale():LengthSqr() > 0.01 then
+            hg.CollapseBoneSubtree(body, hb, true)
         end
     end
-
-    if not drewWM then
-        wep:SetupBones()
-        wep:DrawModel()
-    end
+    body:DrawModel()
 end
 
-local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
-    if not IsValid(ply) or not NVG.IsFusionActive(nvgEnt) then return end
+local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit, zoomInfo)
+    if not IsValid(ply) or not NVG.IsFusionActive(nvgEnt) then
+        return false
+    end
 
     local pal = ResolveFusionPalette(nvgEnt)
     local mode = NVG.GetFusionMode(nvgEnt)
@@ -1414,12 +1515,17 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
     local cotiX, cotiY, cotiR = ComputeCOTICircle(profile, sw, sh)
     local useInnerCircle = (cotiX ~= nil and cotiR ~= nil and cotiR > 8)
     local ringStyle = string.lower(hg_nvg_fusion_ring:GetString() or "reticle")
+    local isZoomed = (zoomInfo and zoomInfo.active == true) and true or false
+    local deferRing = isZoomed and useInnerCircle and ringStyle ~= "off"
 
-    local hotEnts, hotWeapons, warmEnts, localFakeWeapon = CollectThermalTargets(ply)
-    local hasHot = (#hotEnts > 0) or (#hotWeapons > 0) or IsValid(localFakeWeapon)
-    local hasWarm = (#warmEnts > 0)
+    local hotEnts, hotWeaponModels, warmEnts, warmWeaponModels, localFirstPersonBody = CollectThermalTargets(ply)
+    local hasHot = (#hotEnts > 0) or (#hotWeaponModels > 0) or IsValid(localFirstPersonBody)
+    local hasWarm = (#warmEnts > 0) or (#warmWeaponModels > 0)
     if not hasHot and not hasWarm then
         if useInnerCircle and ringStyle ~= "off" then
+            if deferRing then
+                return true, cotiX, cotiY, cotiR, pal, intensity
+            end
             if tubeBit then
                 render.SetStencilWriteMask(0)
                 render.SetStencilTestMask(tubeBit)
@@ -1431,10 +1537,15 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
             end
             DrawCOTIBoundaryRing(cotiX, cotiY, cotiR, pal, intensity)
         end
-        return
+        return false
     end
 
-    if not isfunction(cam.Start3D) then return end
+    if not isfunction(cam.Start3D) then
+        if deferRing then
+            return true, cotiX, cotiY, cotiR, pal, intensity
+        end
+        return false
+    end
 
     local view = render.GetViewSetup(true)
     local viewOrigin = (view and view.origin) or EyePos()
@@ -1448,9 +1559,16 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
     end
 
     local clipBit = useInnerCircle and FUSION_COTI_BIT or tubeBit
+    local preCotiX, preCotiY, preCotiRx, preCotiRy = cotiX, cotiY, cotiR, cotiR
+    if isZoomed and useInnerCircle then
+        preCotiX = sw * 0.5 + (cotiX - sw * 0.5) / zoomInfo.scaleX
+        preCotiY = sh * 0.5 + (cotiY - sh * 0.5) / zoomInfo.scaleY
+        preCotiRx = cotiR / zoomInfo.scaleX
+        preCotiRy = cotiR / zoomInfo.scaleY
+    end
 
     local ok, err = pcall(function()
-        -- Step 0: Write Stencil Bit 3 (0x08) for the single-eye COTI inner projection circle
+        -- Step 0: Write Stencil Bit 3 (0x08) for the single-eye COTI inner projection circle (pre-zoom ellipse when zoomed)
         if useInnerCircle then
             render.OverrideColorWriteEnable(true, false)
             render.OverrideAlphaWriteEnable(true, false)
@@ -1472,13 +1590,17 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
 
             draw.NoTexture()
             surface.SetDrawColor(255, 255, 255, 255)
-            surface.DrawPoly(UpdateCirclePoly(cotiX, cotiY, cotiR))
+            if isZoomed then
+                surface.DrawPoly(UpdateEllipsePoly(preCotiX, preCotiY, preCotiRx, preCotiRy))
+            else
+                surface.DrawPoly(UpdateCirclePoly(cotiX, cotiY, cotiR))
+            end
 
             render.OverrideColorWriteEnable(false, false)
             render.OverrideAlphaWriteEnable(false, false)
         end
 
-        -- Step A: Warm / cooling entities (dead ragdolls + running vehicles)
+        -- Step A: Warm / cooling entities (dead ragdolls + running vehicles + heated weapons/barrels)
         if hasWarm and matDebugWhite then
             render.SetStencilWriteMask(0)
             if clipBit then
@@ -1509,6 +1631,18 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
                         render.SetBlend(math.Clamp(warmBaseBlend * info.heat * intensity, 0, 0.75))
                         ent:SetupBones()
                         ent:DrawModel()
+                    end
+                end
+
+                for i = 1, #warmWeaponModels do
+                    local item = warmWeaponModels[i]
+                    local mdl = item.mdl
+                    if IsValid(mdl) then
+                        render.SetBlend(math.Clamp(warmBaseBlend * item.heat * intensity, 0, 0.75))
+                        if not item.noSetup then
+                            mdl:SetupBones()
+                        end
+                        mdl:DrawModel()
                     end
                 end
             end)
@@ -1555,16 +1689,19 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
                     end
                 end
 
-                for i = 1, #hotWeapons do
-                    local ent = hotWeapons[i]
-                    if IsValid(ent) and ent ~= localFakeWeapon then
-                        ent:SetupBones()
-                        ent:DrawModel()
+                for i = 1, #hotWeaponModels do
+                    local item = hotWeaponModels[i]
+                    local mdl = item.mdl
+                    if IsValid(mdl) then
+                        if not item.noSetup then
+                            mdl:SetupBones()
+                        end
+                        mdl:DrawModel()
                     end
                 end
 
-                if IsValid(localFakeWeapon) then
-                    DrawLocalFakeWeapon(localFakeWeapon)
+                if IsValid(localFirstPersonBody) then
+                    DrawLocalFirstPersonBody(localFirstPersonBody)
                 end
             end)
             cam.IgnoreZ(false)
@@ -1669,7 +1806,8 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
                 render.SetStencilFailOperation(STENCIL_KEEP)
                 render.SetStencilZFailOperation(STENCIL_KEEP)
 
-                local rInner = math.Clamp(sh / 580, 1.4, 4.0)
+                local scaleDiv = isZoomed and zoomInfo.scaleY or 1
+                local rInner = math.Clamp(sh / 580, 1.4, 4.0) / scaleDiv
                 local rOuter = rInner * 1.95
                 local baseCore = (mode == "outline") and 122 or ((mode == "highlight") and 96 or 74)
                 local baseHalo = (mode == "outline") and 36 or ((mode == "highlight") and 28 or 22)
@@ -1697,8 +1835,8 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
             end
         end
 
-        -- Step D3: Framed COTI boundary ring (strictly clipped to outer NVG tube)
-        if useInnerCircle and ringStyle ~= "off" then
+        -- Step D3: Framed COTI boundary ring (deferred until after zoom blit when tube zoom is active)
+        if not deferRing and useInnerCircle and ringStyle ~= "off" then
             render.SetStencilWriteMask(0)
             if tubeBit then
                 render.SetStencilTestMask(tubeBit)
@@ -1750,6 +1888,11 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
     if not ok then
         ErrorNoHalt("[hg.NVG] Thermal fusion pass error: " .. tostring(err) .. "\n")
     end
+
+    if deferRing then
+        return true, cotiX, cotiY, cotiR, pal, intensity
+    end
+    return false
 end
 
 local function ApplyNVGPostFX(nvgEnt, ply, profile, stencilRef)
@@ -1761,7 +1904,40 @@ local function ApplyNVGPostFX(nvgEnt, ply, profile, stencilRef)
     NVG.BlurScreen(profile.blurDensity or (IsValid(nvgEnt) and nvgEnt.BlurAmmout) or 0.02, profile.blurAlpha or 58)
     NVG.ApplyColorModify(nvgEnt, profile, effGate)
 
-    RenderThermalFusion(nvgEnt, ply, profile, stencilRef)
+    local doZoom, zoomX, zoomY, zoomW, zoomH, scaleX, scaleY = false, 0, 0, 0, 0, 1, 1
+    if stencilRef ~= nil then
+        doZoom, zoomX, zoomY, zoomW, zoomH, scaleX, scaleY = ComputeTubeZoomRect(profile, ScrW(), ScrH())
+    end
+    activeZoomInfo.active = doZoom
+    activeZoomInfo.scaleX = scaleX
+    activeZoomInfo.scaleY = scaleY
+
+    local deferRing, cotiX, cotiY, cotiR, pal, intensity = RenderThermalFusion(nvgEnt, ply, profile, stencilRef, activeZoomInfo)
+
+    if doZoom and stencilRef ~= nil and matColorMod then
+        texScreenEffect = texScreenEffect or render.GetScreenEffectTexture(0)
+        if texScreenEffect then
+            render.SetStencilEnable(false)
+            render.CopyRenderTargetToTexture(texScreenEffect)
+
+            render.SetStencilEnable(true)
+            render.SetStencilWriteMask(0)
+            render.SetStencilTestMask(stencilRef)
+            render.SetStencilReferenceValue(stencilRef)
+            render.SetStencilCompareFunction(STENCIL_EQUAL)
+            render.SetStencilPassOperation(STENCIL_KEEP)
+            render.SetStencilFailOperation(STENCIL_KEEP)
+            render.SetStencilZFailOperation(STENCIL_KEEP)
+
+            SetColorModParams(texScreenEffect, 0, 0, 0, 0, 1, 1)
+            render.SetMaterial(matColorMod)
+            render.DrawScreenQuadEx(zoomX, zoomY, zoomW, zoomH)
+        end
+
+        if deferRing then
+            DrawCOTIBoundaryRing(cotiX, cotiY, cotiR, pal, intensity)
+        end
+    end
 
     local bloomDarken = profile.bloomDarken or 0.42
     local bloomMul = profile.bloomMul or 0.92

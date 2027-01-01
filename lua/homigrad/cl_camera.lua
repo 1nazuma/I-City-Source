@@ -357,6 +357,16 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 
 
 
+	if not IsValid(follow) and ply == lply and ply:Alive() then
+		local nwRag = IsValid(ply.FakeRagdoll) and ply.FakeRagdoll or ply:GetNWEntity("FakeRagdoll")
+		if IsValid(nwRag) then
+			if ply.FakeRagdoll ~= nwRag then
+				pcall(hook.Run, "RagdollEntityCreated", ply, nwRag, "FakeRagdoll")
+			end
+			follow = IsValid(follow) and follow or nwRag
+		end
+	end
+
 	if IsValid(follow) then
 		return hg.CalcViewFake(ply, origin, angles, fov, znear, zfar)
 	end

@@ -1,6 +1,10 @@
  
 local att, ent, oldEntView
 follow = follow or nil
+local function GetLP()
+	lply = IsValid(lply) and lply or LocalPlayer()
+	return lply
+end
 local vecZero, vecFull, angZero = Vector(0, 0, 0), Vector(1, 1, 1), Angle(0, 0, 0)
 local vecPochtiZero = Vector(0.1, 0.1, 0.1)
 local view = {}
@@ -215,26 +219,29 @@ local lerpasad = 0
 local hg_allow_gopro = GetConVar("hg_allow_gopro_pos")
 CalcView = function(ply, origin, angles, fov, znear, zfar)
 	if GetViewEntity() ~= (ply or LocalPlayer()) then return end
+	local lp = GetLP()
 	local oldorigin = -(-origin)
 	local oldangles = -(-angles)
 	fov = hg_fov:GetInt()
 	lerpfovadd2 = LerpFT(0.1, lerpfovadd2, zooming and -25 or 0)
 	
-	if not lply:Alive() then
+	if IsValid(lp) and lp:Alive() then
+		fakeTimer = nil
+	else
 		fakeTimer = fakeTimer or CurTime() + 30
 	end
 	
-	if not lply:Alive() and follow and ((fakeTimer < CurTime()) or lply:KeyPressed(IN_RELOAD) or lply:KeyPressed(IN_ATTACK) or lply:KeyPressed(IN_ATTACK2)) then
+	if IsValid(lp) and not lp:Alive() and follow and ((fakeTimer < CurTime()) or lp:KeyPressed(IN_RELOAD) or lp:KeyPressed(IN_ATTACK) or lp:KeyPressed(IN_ATTACK2)) then
 		follow = nil
 
 		return
 	end
 	
-	if not lply:Alive() and not follow then
+	if IsValid(lp) and not lp:Alive() and not follow then
 		return hook.Run("HG_CalcView", ply, origin, angles, fov, znear, zfar)
 	end
 
-	if LocalPlayer().lean and math.abs(LocalPlayer().lean) < 0.01 then
+	if IsValid(lp) and lp.lean and math.abs(lp.lean) < 0.01 then
 		oldlean = 0
 		lean_lerp = 0
 	end
@@ -253,7 +260,7 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 	end
 
 
-	if not lply:Alive() and hg.DeathCam and hg.DeathCamAvailable(ply) then return hg.DeathCam(ply,origin,angles,fov,znear,zfar) end
+	if IsValid(lp) and not lp:Alive() and hg.DeathCam and hg.DeathCamAvailable(ply) then return hg.DeathCam(ply,origin,angles,fov,znear,zfar) end
 
 	if not IsValid(ply) then return end
 	if not IsValid(follow) then return end
@@ -263,7 +270,7 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 	vpang[3] = 0
 
 	view.fov = GetConVar("hg_fov"):GetInt()
-	firstPerson = GetViewEntity() == lply
+	firstPerson = GetViewEntity() == lp
 	
 	if not firstPerson then return end
 
@@ -323,7 +330,7 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 
 	hg.cam_things(ply, view, angleZero)
 	
-	if hg_thirdperson:GetBool() or hg.RagdollCombatInUse(ply) or (fakeTimer and fakeTimer > CurTime()) then
+	if hg_thirdperson:GetBool() or hg.RagdollCombatInUse(ply) or (not ply:Alive() and fakeTimer and fakeTimer > CurTime()) then
 		if hg_firstperson_death:GetBool() then
 			deathlerp = LerpFT(0.05,deathlerp,1)
 			local angdeath = LerpAngle(deathlerp,deathLocalAng,att_Ang)
@@ -442,6 +449,9 @@ net.Receive("Player Ragdoll", function()
 	--print(ragdoll)
 
 	ply.ragdoll_index = ragdoll_index
+	if IsValid(ply) and IsValid(ragdoll) and ply.FakeRagdoll ~= ragdoll then
+		pcall(hook.Run, "RagdollEntityCreated", ply, ragdoll, "FakeRagdoll")
+	end
 end)
 
 hook.Add("NetworkEntityCreated", "HG_GiveRenderOverride", function(ragdoll)
@@ -467,6 +477,19 @@ hook.Add("NetworkEntityCreated", "HG_GiveRenderOverride", function(ragdoll)
 
 				hook.Run("RagdollPerdiction",ragdoll,v)
 				break
+			end
+		end
+
+		for _, p in player.Iterator() do
+			if not IsValid(p) then continue end
+			local isFakeMatch = (p:GetNWEntity("FakeRagdoll") == ragdoll)
+				or (p.ragdoll_index and p.ragdoll_index > 0 and p.ragdoll_index == ragdoll:EntIndex())
+			if isFakeMatch then
+				if p.FakeRagdoll ~= ragdoll then
+					pcall(hook.Run, "RagdollEntityCreated", p, ragdoll, "FakeRagdoll")
+				end
+			elseif p:GetNWEntity("RagdollDeath") == ragdoll and not IsValid(p.FakeRagdoll) then
+				pcall(hook.Run, "RagdollEntityCreated", p, ragdoll, "RagdollDeath")
 			end
 		end
 	end
@@ -505,7 +528,7 @@ hook.Add("RagdollEntityCreated", "RagdollFinder", function(ply, ent, key)
 	
 	ragdoll = IsValid(ragdoll) and ragdoll
 	
-	if ply == lply then
+	if ply == GetLP() then
 		follow = ragdoll
 
 		if follow and hg.IsChanged(follow,1,tblfollow) then
@@ -624,26 +647,31 @@ local function funcrag(ply, name, oldval, ragdoll)
 	--ply.onetime = false
 end
 
-hook.Add("PlayerInitialSpawn","asdfgacke",function(ply)
-	ply:SetNWVarProxy("RagdollDeath",funcrag)
-	ply:SetNWVarProxy("FakeRagdoll", funcrag)
+hook.Add("EntityNetworkedVarChanged", "HG_Fake_NWVarChanged", function(ent, name, oldval, newval)
+	if not IsValid(ent) or not ent:IsPlayer() then return end
+	if name == "FakeRagdoll" or name == "RagdollDeath" then
+		funcrag(ent, name, oldval, newval)
+	end
 end)
 
-hook.Add("InitPostEntity","fuckyou",function()
-	for i, ply in player.Iterator() do
-		ply:SetNWVarProxy("RagdollDeath",funcrag)
-		ply:SetNWVarProxy("FakeRagdoll", funcrag)
+hook.Add("InitPostEntity", "HG_Fake_InitPostEntity", function()
+	local lp = GetLP()
+	if IsValid(lp) and lp:Alive() then
+		fakeTimer = nil
+	end
+	for _, ply in player.Iterator() do
+		local nwFake = ply:GetNWEntity("FakeRagdoll")
+		if IsValid(nwFake) and ply.FakeRagdoll ~= nwFake then
+			funcrag(ply, "FakeRagdoll", NULL, nwFake)
+		end
 	end
 end)
 
 hook.Add("Player Getup", "Fake", function(ply)
-	if ply == lply then
+	if ply == GetLP() then
 		ply.bGetUp = true
 		fakeTimer = nil
 	end
-
-	ply:SetNWVarProxy("RagdollDeath", funcrag)
-	ply:SetNWVarProxy("FakeRagdoll", funcrag)
 end)
 
 function hg.RagdollOwner(ragdoll)
@@ -653,7 +681,7 @@ function hg.RagdollOwner(ragdoll)
 end
 
 hook.Add("Player_Death", "Fake", function(ply)		
-	if ply ~= lply then return end
+	if ply ~= GetLP() then return end
 	
 	fakeTimer = CurTime() + 5
 
@@ -683,7 +711,7 @@ hook.Add("Player Spawn", "fuckingremoveragdoll", function(ply)
 		ply.FakeRagdoll = nil
 	end
 	
-	if ply == lply then
+	if ply == GetLP() then
 		fakeTimer = nil
 		follow = nil
 	end

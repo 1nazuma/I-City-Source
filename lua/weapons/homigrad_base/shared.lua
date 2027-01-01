@@ -657,6 +657,9 @@ function SWEP:Shoot(override)
     end
 	
 	self:PrimaryShoot()
+	if CLIENT and hg and hg.NVG and isfunction(hg.NVG.AddWeaponHeat) then
+		hg.NVG.AddWeaponHeat(self)
+	end
 	self:PrimaryShootPost()
 end
 

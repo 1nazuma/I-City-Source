@@ -189,6 +189,10 @@ hg.settings:AddOpt("View","hg_nvg_monocular_mode", "settings.opt.hg_nvg_monocula
 	{"dual", "settings.nvg_mono.dual"},
 	{"classic", "settings.nvg_mono.classic"}
 })
+hg.settings:AddOpt("View","hg_nvg_fov_mode", "settings.opt.hg_nvg_fov_mode", false, false, "combo", {
+	{"tube", "settings.nvg_fov_mode.tube"},
+	{"global", "settings.nvg_fov_mode.global"}
+})
 hg.settings:AddOpt("View","hg_nvg_monocular_eye", "settings.opt.hg_nvg_monocular_eye", false, false, "combo", {
 	{"right", "settings.nvg_eye.right"},
 	{"left", "settings.nvg_eye.left"},
