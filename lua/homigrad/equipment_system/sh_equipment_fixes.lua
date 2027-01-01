@@ -192,25 +192,36 @@ if SERVER then
         if not istable(armors) then armors = ply:GetNetVar("Armor", {}) end
         if not istable(armors) then return true end
 
-        local targetOldSet = {}
-        for slot in pairs(slots) do
-            local placements = isnumber(slot) and NEW_TO_OLD[slot]
-            if placements then
-                for i = 1, #placements do
-                    targetOldSet[placements[i]] = true
-                end
+    local targetOldSet = {}
+    for slot in pairs(slots) do
+        local placements = isnumber(slot) and NEW_TO_OLD[slot]
+        if placements then
+            for i = 1, #placements do
+                targetOldSet[placements[i]] = true
             end
         end
+    end
 
-        if not next(targetOldSet) then return true end
+    if not next(targetOldSet) then return true end
 
-        local toDrop = {}
-        local seen = {}
-        for plc, oldName in pairs(armors) do
-            if not isstring(oldName) or oldName == "__zc_new_nvg__" then continue end
-            local conflict = targetOldSet[plc] == true
+    -- 新 NVG 只占用 EYES 槽。旧系统把夜视仪和面罩一起放在 "face" 槽里，
+    -- 所以这里不能因为 NVG 占用 EYES 就把旧 face 槽里的普通面罩(mask1/2/3)
+    -- 全部挤掉。只有旧系统夜视仪(nightvision1，带 NVGRender)才是真正冲突。
+    -- 如果装备本身还显式占用 FACE(例如新面罩/封闭头盔)，仍按原逻辑全部清理。
+    local eyesOnlyConflictsOldFaceNVG = slots[SLOT_EYES] == true and slots[SLOT_FACE] ~= true
 
-            if not conflict and hg.armor and hg.armor[plc] and hg.armor[plc][oldName] then
+    local toDrop = {}
+    local seen = {}
+    for plc, oldName in pairs(armors) do
+        if not isstring(oldName) or oldName == "__zc_new_nvg__" then continue end
+        local conflict = targetOldSet[plc] == true
+
+        if conflict and plc == "face" and eyesOnlyConflictsOldFaceNVG then
+            local faceData = hg.armor and hg.armor.face and hg.armor.face[oldName]
+            conflict = istable(faceData) and faceData.NVGRender ~= nil
+        end
+
+        if not conflict and hg.armor and hg.armor[plc] and hg.armor[plc][oldName] then
                 local restr = hg.armor[plc][oldName].restricted
                 if istable(restr) then
                     for i = 1, #restr do
@@ -541,42 +552,18 @@ else
         end
     end)
 
-    -- Non-destructive shallow-copy ICF IR sentinel (never mutates GetNetVar("Armor") table)
-    local sentinelReady = false
-    local function EnsureNVGSentinel()
-        if sentinelReady then return end
-        if not hg.armor or not istable(hg.armor.face) then return end
-        if not hg.armor.face[NVG_SENTINEL] then
-            hg.armor.face[NVG_SENTINEL] = {
-                NVGRender = function() end,
-                model = "",
-                mass = 0,
-            }
-        end
-        sentinelReady = true
-    end
-
-    hook.Add("Think", "ZC_NewNVG_IRCompat", function()
+    hook.Add("Think", "ZC_ClearLegacyNVGSentinel", function()
         local ply = LocalPlayer()
         if not IsValid(ply) or not ply.GetNetVar then return end
-
-        local rawArmors = ply:GetNetVar("Armor", {})
-        if not istable(rawArmors) then return end
-
-        local on = hg.IsNewNVGActive(ply)
-        if on and rawArmors["face"] == nil then
-            EnsureNVGSentinel()
-            if not istable(ply.armors) or ply.armors["face"] ~= NVG_SENTINEL or ply.armors == rawArmors then
-                local copy = {}
-                for k, v in pairs(rawArmors) do
-                    copy[k] = v
-                end
-                copy["face"] = NVG_SENTINEL
-                ply.armors = copy
+        if istable(ply.armors) and ply.armors["face"] == NVG_SENTINEL then
+            local rawArmors = ply:GetNetVar("Armor", {})
+            if istable(rawArmors) then
+                ply.armors = rawArmors
+            else
+                ply.armors["face"] = nil
             end
-        elseif istable(ply.armors) and ply.armors["face"] == NVG_SENTINEL then
-            ply.armors = rawArmors
         end
+        hook.Remove("Think", "ZC_ClearLegacyNVGSentinel")
     end)
 
     -- Remote players' IR illuminators (visible only when local player wears active NVG)
