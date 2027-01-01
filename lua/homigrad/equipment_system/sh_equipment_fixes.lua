@@ -865,6 +865,12 @@ else
         if not istable(list) or #list < 1 then return end
 
         local scroll = panel.scroll
+
+        -- 该窗口已经原生列出新装备（例如核心自带的旧菜单）时不要重复追加。
+        for _, child in ipairs(scroll:GetChildren()) do
+            if IsValid(child) and child.__zcNewEquipRow then return end
+        end
+
         local btnPaint = RemorseFallbackPaint
         for _, child in ipairs(scroll:GetChildren()) do
             if IsValid(child) and isfunction(child.Paint) then
@@ -899,29 +905,30 @@ else
                 RunConsoleCommand("hg_drop_new_equipment", eqIndex)
             end
 
+            but.__zcNewEquipRow = true
             scroll:AddItem(but)
         end
     end
 
-    hook.Add("InitPostEntity", "ZC_EquipWindowRemorseCompat", function()
-        local tbl = hook.GetTable and hook.GetTable().radialOptions
-        local hasRemorse = (ConVarExists and ConVarExists("hg_oldradialmenu")) or (istable(tbl) and tbl["7_modern"])
-        if not hasRemorse then return end
+    -- REMORSE UI 在 timer.Simple(0, InstallPatch) 里才创建 hg_oldradialmenu 并
+    -- 注册 7_modern 轮盘钩子，可能晚于 InitPostEntity。以前只在 InitPostEntity
+    -- 检测一次，会误判成“没有 REMORSE UI”，导致它的装备窗口只画出旧护甲、
+    -- 新系统装备一行都不补（列表为空）。这里改为常驻 Think 惰性处理：
+    -- 对任何已经建好的装备窗口（原版菜单或 REMORSE 窗口）都检查一次，
+    -- 窗口里已有带标记的新装备行就跳过，没有则补上。
+    hook.Add("Think", "ZC_EquipWindowRemorseAugment", function()
+        local panel = hg and hg.armorMenuPanel
+        if not IsValid(panel) or panel.__zcAugmented then return end
+        if not isfunction(panel.RefreshTbl) or not IsValid(panel.scroll) then return end
 
-        hook.Add("Think", "ZC_EquipWindowRemorseAugment", function()
-            local panel = hg and hg.armorMenuPanel
-            if not IsValid(panel) or panel.__zcAugmented then return end
-            panel.__zcAugmented = true
+        panel.__zcAugmented = true
 
-            local oldRefresh = panel.RefreshTbl
-            if isfunction(oldRefresh) then
-                panel.RefreshTbl = function(self, ...)
-                    oldRefresh(self, ...)
-                    pcall(AppendRemorseEquipmentRows, self)
-                end
-            end
+        local oldRefresh = panel.RefreshTbl
+        panel.RefreshTbl = function(self, ...)
+            oldRefresh(self, ...)
+            pcall(AppendRemorseEquipmentRows, self)
+        end
 
-            pcall(AppendRemorseEquipmentRows, panel)
-        end)
+        pcall(AppendRemorseEquipmentRows, panel)
     end)
 end

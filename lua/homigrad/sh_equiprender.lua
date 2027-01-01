@@ -677,6 +677,9 @@ if CLIENT then
 						RunConsoleCommand("hg_drop_new_equipment", eqIndex)
 					end
 
+					-- 标记：这是新装备行。核心的装备窗口增强据此避免重复追加。
+					but.__zcNewEquipRow = true
+
 					scroll:AddItem(but)
 				end
 			end
