@@ -48,16 +48,44 @@ ENT.Brightness = .02
 ENT.BlurAmmout = 0.02
 
 function ENT:SetupDataTables()
-    -- 直接注册，不依赖 BaseClass.SetupDataTables 的继承查找。
-    -- Equiped 来自 ent_zcity_equipment_base；Enabled / BlurAfterNVG 属于 NVG。
-    self:NetworkVar( "Bool", "Equiped" )
-    self:NetworkVar( "Bool", "Enabled" )
-    self:NetworkVar( "Float", "BlurAfterNVG" )
+    -- 状态改用下面的普通方法 + NWBool/NWFloat。
+    -- 后加入客户端的实体会在脚本完成注册前由网络创建，这种情况下
+    -- SetupDataTables 不会被调用，NetworkVar 生成的 GetEnabled /
+    -- GetBlurAfterNVG / GetEquiped 就会缺失。普通方法不依赖该时机。
+end
+
+function ENT:GetEnabled()
+    return self:GetNWBool("zc_nvg_enabled", false)
+end
+
+function ENT:SetEnabled(enabled)
+    enabled = enabled and true or false
     if SERVER then
-        self:SetEquiped(false)
-        self:SetEnabled(false)
-        self:SetBlurAfterNVG(0)
+        self:SetNWBool("zc_nvg_enabled", enabled)
     end
+    return enabled
+end
+
+function ENT:GetBlurAfterNVG()
+    return self:GetNWFloat("zc_nvg_blur", 0)
+end
+
+function ENT:SetBlurAfterNVG(value)
+    if SERVER then
+        self:SetNWFloat("zc_nvg_blur", tonumber(value) or 0)
+    end
+end
+
+function ENT:GetEquiped()
+    return self:GetNWBool("zc_equiped", false)
+end
+
+function ENT:SetEquiped(equiped)
+    equiped = equiped and true or false
+    if SERVER then
+        self:SetNWBool("zc_equiped", equiped)
+    end
+    return equiped
 end
 local color_black = Color(0,0,0)
 local hookadded = false
