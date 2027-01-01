@@ -1092,21 +1092,24 @@ local function DrawCOTIBoundaryRing(cx, cy, r, pal, intensity)
     local ringStyle = string.lower(hg_nvg_fusion_ring:GetString() or "reticle")
     if ringStyle == "off" or not housingMat then return end
 
-    local coreAlpha = math.Clamp(math.floor(((ringStyle == "reticle") and 120 or 82) * intensity), 35, 210)
-    local tickAlpha = math.min(235, math.floor(coreAlpha * 1.35))
+    local px = math.Clamp(ScrH() / 1080, 0.85, 2.0)
+    local coreHalf = 0.85 * px
+    local featherOuter = 2.15 * px
+    local coreAlpha = math.Clamp(math.floor(((ringStyle == "reticle") and 168 or 118) * intensity), 55, 235)
+    local tickAlpha = math.min(250, math.floor(coreAlpha * 1.30))
     local isReticle = (ringStyle == "reticle")
     local quadCount = isReticle and (3 * CIRCLE_SEGMENTS + 4) or (3 * CIRCLE_SEGMENTS)
 
     render.SetMaterial(housingMat)
     local ok, err = pcall(function()
         mesh.Begin(MATERIAL_QUADS, quadCount)
-        EmitAnnulusBand(cx, cy, r - 1.8, r - 0.6, pal.r, pal.g, pal.b, 0,         pal.r, pal.g, pal.b, coreAlpha)
-        EmitAnnulusBand(cx, cy, r - 0.6, r + 0.6, pal.r, pal.g, pal.b, coreAlpha, pal.r, pal.g, pal.b, coreAlpha)
-        EmitAnnulusBand(cx, cy, r + 0.6, r + 1.8, pal.r, pal.g, pal.b, coreAlpha, pal.r, pal.g, pal.b, 0)
+        EmitAnnulusBand(cx, cy, r - featherOuter, r - coreHalf, pal.r, pal.g, pal.b, 0,         pal.r, pal.g, pal.b, coreAlpha)
+        EmitAnnulusBand(cx, cy, r - coreHalf,     r + coreHalf, pal.r, pal.g, pal.b, coreAlpha, pal.r, pal.g, pal.b, coreAlpha)
+        EmitAnnulusBand(cx, cy, r + coreHalf,     r + featherOuter, pal.r, pal.g, pal.b, coreAlpha, pal.r, pal.g, pal.b, 0)
 
         if isReticle then
-            local tickLen = math.max(4, r * 0.045)
-            local halfT = 0.9
+            local tickLen = math.max(5 * px, r * 0.052)
+            local halfT = 1.0 * px
             local rOuter = r
             local rInner = math.max(1, r - tickLen)
             local dirs = {
@@ -1117,21 +1120,21 @@ local function DrawCOTIBoundaryRing(cx, cy, r, pal, intensity)
             }
             for i = 1, 4 do
                 local d = dirs[i]
-                local dx, dy, px, py = d[1], d[2], d[3] * halfT, d[4] * halfT
+                local dx, dy, pxDir, pyDir = d[1], d[2], d[3] * halfT, d[4] * halfT
 
-                mesh.Position(Vector(cx + dx * rOuter - px, cy + dy * rOuter - py, 0))
+                mesh.Position(Vector(cx + dx * rOuter - pxDir, cy + dy * rOuter - pyDir, 0))
                 mesh.Color(pal.r, pal.g, pal.b, tickAlpha)
                 mesh.AdvanceVertex()
 
-                mesh.Position(Vector(cx + dx * rOuter + px, cy + dy * rOuter + py, 0))
+                mesh.Position(Vector(cx + dx * rOuter + pxDir, cy + dy * rOuter + pyDir, 0))
                 mesh.Color(pal.r, pal.g, pal.b, tickAlpha)
                 mesh.AdvanceVertex()
 
-                mesh.Position(Vector(cx + dx * rInner + px, cy + dy * rInner + py, 0))
+                mesh.Position(Vector(cx + dx * rInner + pxDir, cy + dy * rInner + pyDir, 0))
                 mesh.Color(pal.r, pal.g, pal.b, tickAlpha)
                 mesh.AdvanceVertex()
 
-                mesh.Position(Vector(cx + dx * rInner - px, cy + dy * rInner - py, 0))
+                mesh.Position(Vector(cx + dx * rInner - pxDir, cy + dy * rInner - pyDir, 0))
                 mesh.Color(pal.r, pal.g, pal.b, tickAlpha)
                 mesh.AdvanceVertex()
             end
@@ -1145,14 +1148,33 @@ local function DrawCOTIBoundaryRing(cx, cy, r, pal, intensity)
     end
 end
 
+local OUTLINE_RING_INNER = {
+    {  1.0000,  0.0000 },
+    {  0.7071,  0.7071 },
+    {  0.0000,  1.0000 },
+    { -0.7071,  0.7071 },
+    { -1.0000,  0.0000 },
+    { -0.7071, -0.7071 },
+    {  0.0000, -1.0000 },
+    {  0.7071, -0.7071 },
+}
+
+local OUTLINE_RING_OUTER = {
+    {  0.9239,  0.3827 },
+    {  0.3827,  0.9239 },
+    { -0.3827,  0.9239 },
+    { -0.9239,  0.3827 },
+    { -0.9239, -0.3827 },
+    { -0.3827, -0.9239 },
+    {  0.3827, -0.9239 },
+    {  0.9239, -0.3827 },
+}
+
 local matColorMod = Material("pp/colour")
 local matDebugWhite = Material("models/debug/debugwhite")
 local thermalMaskRT
 local thermalMaskMat
-local thermalMaskW = 0
-local thermalMaskH = 0
 local thermalMaskFailed = false
-local thermalMaskFailKey = ""
 local ragdollSeen = setmetatable({}, { __mode = "k" })
 local nextFusionScan = 0
 local cachedScanPly
@@ -1175,23 +1197,19 @@ local function ResolveFusionPalette(nvgEnt)
 end
 
 local function EnsureThermalMaskRT()
-    local halfW = math.max(64, math.floor(ScrW() * 0.5))
-    local halfH = math.max(64, math.floor(ScrH() * 0.5))
-    local resKey = halfW .. "x" .. halfH
-
-    if thermalMaskRT and thermalMaskMat and thermalMaskW == halfW and thermalMaskH == halfH then
+    if thermalMaskRT and thermalMaskMat then
         return thermalMaskRT, thermalMaskMat
     end
-    if thermalMaskFailed and thermalMaskFailKey == resKey then
+    if thermalMaskFailed then
         return nil, nil
     end
 
     local ok, rt, mat = pcall(function()
         local newRT = GetRenderTargetEx(
-            "_hg_nvg_tmask_" .. resKey,
-            halfW,
-            halfH,
-            RT_SIZE_NO_CHANGE,
+            "_hg_nvg_tmask_full",
+            ScrW(),
+            ScrH(),
+            RT_SIZE_FULL_FRAME_BUFFER,
             MATERIAL_RT_DEPTH_NONE,
             bit.bor(4, 8, 256, 512),
             0,
@@ -1199,7 +1217,7 @@ local function EnsureThermalMaskRT()
         )
         if not newRT then return nil, nil end
 
-        local newMat = CreateMaterial("hg_nvg_tmask_mat_" .. resKey, "UnlitGeneric", {
+        local newMat = CreateMaterial("hg_nvg_tmask_mat_full", "UnlitGeneric", {
             ["$basetexture"] = newRT:GetName(),
             ["$additive"] = "1",
             ["$vertexcolor"] = "1",
@@ -1211,7 +1229,6 @@ local function EnsureThermalMaskRT()
 
     if not ok or not rt or not mat then
         thermalMaskFailed = true
-        thermalMaskFailKey = resKey
         if not ok then
             ErrorNoHalt("[hg.NVG] Thermal fusion mask RT creation failed: " .. tostring(rt) .. "\n")
         end
@@ -1220,10 +1237,7 @@ local function EnsureThermalMaskRT()
 
     thermalMaskRT = rt
     thermalMaskMat = mat
-    thermalMaskW = halfW
-    thermalMaskH = halfH
     thermalMaskFailed = false
-    thermalMaskFailKey = ""
     return rt, mat
 end
 
@@ -1363,6 +1377,7 @@ local function SetColorModParams(tex, addr, addg, addb, brightness, contrast, co
     matColorMod:SetFloat("$pp_colour_mulr", 0)
     matColorMod:SetFloat("$pp_colour_mulg", 0)
     matColorMod:SetFloat("$pp_colour_mulb", 0)
+    matColorMod:SetFloat("$pp_colour_inv", 0)
 end
 
 local function DrawLocalFakeWeapon(wep)
@@ -1562,7 +1577,7 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
                 error(silErr)
             end
 
-            -- Step C: GPU silhouette dilate into half-res RT + identity HDR restore
+            -- Step C: Capture full-res silhouette mask without touching active render target + restore HDR image
             texScreenEffect = texScreenEffect or render.GetScreenEffectTexture(0)
             local maskRT, maskMat = EnsureThermalMaskRT()
             local matchMask = clipBit and bit.bor(clipBit, FUSION_THERMAL_BIT) or FUSION_THERMAL_BIT
@@ -1577,7 +1592,7 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
                 render.SetStencilFailOperation(STENCIL_KEEP)
                 render.SetStencilZFailOperation(STENCIL_KEEP)
 
-                -- Clear black across the entire tubeBit so bright NVG outside cotiR never blurs inward
+                -- Clear black across the entire tubeBit so bright NVG outside cotiR never bleeds inward
                 draw.NoTexture()
                 if tubeBit then
                     render.SetStencilTestMask(tubeBit)
@@ -1597,10 +1612,9 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
                 surface.SetDrawColor(255, 255, 255, 255)
                 surface.DrawRect(0, 0, sw, sh)
 
+                -- Copy silhouette mask directly; never call render.BlurRenderTarget on the main backbuffer
                 render.SetStencilEnable(false)
                 render.CopyRenderTargetToTexture(maskRT)
-                local blurRadius = (mode == "outline") and 1.8 or ((mode == "highlight") and 1.6 or 2.1)
-                render.BlurRenderTarget(maskRT, blurRadius, blurRadius, 1)
 
                 render.SetStencilEnable(true)
                 render.SetStencilWriteMask(0)
@@ -1645,7 +1659,7 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
                 render.DrawScreenQuad()
             end
 
-            -- Step D2: Glowing ENVG-B silhouette outline strictly outside target body & inside clipBit (COTI circle)
+            -- Step D2: 16-tap interleaved 2-ring ENVG-B silhouette outline strictly outside body & inside clipBit
             if maskMat then
                 render.SetStencilWriteMask(0)
                 render.SetStencilTestMask(matchMask)
@@ -1655,18 +1669,30 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
                 render.SetStencilFailOperation(STENCIL_KEEP)
                 render.SetStencilZFailOperation(STENCIL_KEEP)
 
-                local outlineGain = (mode == "outline") and (2.35 * intensity) or ((mode == "highlight") and (1.85 * intensity) or (1.35 * intensity))
-                local fullPasses = math.floor(outlineGain)
-                local fracPass = outlineGain - fullPasses
+                local rInner = math.Clamp(sh / 580, 1.4, 4.0)
+                local rOuter = rInner * 1.95
+                local baseCore = (mode == "outline") and 122 or ((mode == "highlight") and 96 or 74)
+                local baseHalo = (mode == "outline") and 36 or ((mode == "highlight") and 28 or 22)
+                local coreAlpha = math.Clamp(math.floor(baseCore * intensity), 18, 240)
+                local haloAlpha = math.Clamp(math.floor(baseHalo * intensity), 6, 125)
 
+                local oldClip = isfunction(DisableClipping) and DisableClipping(true) or false
                 surface.SetMaterial(maskMat)
-                surface.SetDrawColor(pal.r, pal.g, pal.b, 255)
-                for _ = 1, fullPasses do
-                    surface.DrawTexturedRect(0, 0, sw, sh)
+
+                surface.SetDrawColor(pal.r, pal.g, pal.b, haloAlpha)
+                for i = 1, 8 do
+                    local d = OUTLINE_RING_OUTER[i]
+                    surface.DrawTexturedRect(d[1] * rOuter, d[2] * rOuter, sw, sh)
                 end
-                if fracPass > 0.02 then
-                    surface.SetDrawColor(pal.r, pal.g, pal.b, math.Clamp(math.floor(fracPass * 255), 0, 255))
-                    surface.DrawTexturedRect(0, 0, sw, sh)
+
+                surface.SetDrawColor(pal.r, pal.g, pal.b, coreAlpha)
+                for i = 1, 8 do
+                    local d = OUTLINE_RING_INNER[i]
+                    surface.DrawTexturedRect(d[1] * rInner, d[2] * rInner, sw, sh)
+                end
+
+                if isfunction(DisableClipping) then
+                    DisableClipping(oldClip)
                 end
             end
         end
