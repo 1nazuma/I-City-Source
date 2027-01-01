@@ -219,6 +219,20 @@ hg.settings:AddOpt("View","hg_nvg_fusion_palette", "settings.opt.hg_nvg_fusion_p
 	{"red", "settings.nvg_fusion_pal.red"}
 })
 hg.settings:AddOpt("View","hg_nvg_fusion_intensity", "settings.opt.hg_nvg_fusion_intensity", true, nil, "int")
+hg.settings:AddOpt("View","hg_nvg_fusion_eye", "settings.opt.hg_nvg_fusion_eye", false, false, "combo", {
+	{"right", "settings.nvg_fusion_eye.right"},
+	{"left", "settings.nvg_fusion_eye.left"},
+	{"right_fixed", "settings.nvg_fusion_eye.right_fixed"},
+	{"left_fixed", "settings.nvg_fusion_eye.left_fixed"},
+	{"center", "settings.nvg_fusion_eye.center"},
+	{"full", "settings.nvg_fusion_eye.full"}
+})
+hg.settings:AddOpt("View","hg_nvg_fusion_radius", "settings.opt.hg_nvg_fusion_radius", true, nil, "int")
+hg.settings:AddOpt("View","hg_nvg_fusion_ring", "settings.opt.hg_nvg_fusion_ring", false, false, "combo", {
+	{"reticle", "settings.nvg_fusion_ring.reticle"},
+	{"thin", "settings.nvg_fusion_ring.thin"},
+	{"off", "settings.nvg_fusion_ring.off"}
+})
 --hg_hints
 --hg_leancam_mul
   --hg_newfakecam
