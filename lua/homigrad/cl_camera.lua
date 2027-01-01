@@ -589,7 +589,8 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 	view.angles[3] = view.angles[3] + GetViewPunchAngles4()[3]
 
 	wep = ply:GetActiveWeapon()
-	if IsValid(wep) and whitelist[wep:GetClass()] then return end
+	local inStandupBlend = IsValid(ply.OldRagdoll) or (ply.gettingup and (ply.gettingup + 1) > CurTime())
+	if IsValid(wep) and whitelist[wep:GetClass()] and not inStandupBlend then return end
 	result = hook_Run("PostPostHGCalcView", ply, view)
 	if result then
 		return result

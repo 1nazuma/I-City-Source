@@ -205,6 +205,17 @@ local hg_cshs_fake = CreateConVar("hg_cshs_fake", "0", FCVAR_ARCHIVE, "Toggle C'
 local hg_firstperson_death = CreateClientConVar("hg_firstperson_death", "0", true, false, "Toggle first-person death camera view", 0, 1)
 local hg_firstperson_ragdoll = CreateConVar("hg_firstperson_ragdoll", "0", FCVAR_ARCHIVE, "Toggle first-person ragdoll camera view", 0, 1)
 local hg_fov = CreateClientConVar("hg_fov", "70", true, false, "Change first-person field of view", 75, 100)
+local fov_desired_cvar = GetConVar("fov_desired")
+local sandboxFovWhitelist = {
+	weapon_physgun = true,
+	gmod_tool = true,
+	gmod_camera = true,
+	weapon_crowbar = true,
+	weapon_pistol = true,
+	weapon_crossbow = true,
+	gmod_smoothcamera = true,
+	none = true
+}
 local hg_gopro = CreateClientConVar("hg_gopro", "0", true, false, "Toggle GoPro-like camera view", 0, 1)
 local hg_thirdperson = CreateConVar("hg_thirdperson", "0", FCVAR_REPLICATED, "Toggle third-person camera view", 0, 1)
 
@@ -375,7 +386,15 @@ CalcView = function(ply, origin, angles, fov, znear, zfar)
 	view.angles[3] = view.angles[3] + GetViewPunchAngles4()[3]
 	view.angles:RotateAroundAxis(view.angles:Up(),-LookX)
 	view.angles:RotateAroundAxis(view.angles:Right(),-LookY)
-	view.fov = math.Clamp(hg_fov:GetFloat(),75,100) + lerpfovadd + lerpfovadd2
+	local activeWep = ply:GetActiveWeapon()
+	local useDesiredFov = IsValid(activeWep) and sandboxFovWhitelist[activeWep:GetClass()]
+	fov_desired_cvar = fov_desired_cvar or GetConVar("fov_desired")
+	local baseRagFov = useDesiredFov
+		and math.Clamp((fov_desired_cvar and fov_desired_cvar:GetFloat()) or 90, 70, 110)
+		or math.Clamp(hg_fov:GetFloat(), 75, 100)
+	local fova = {0}
+	hook.Run("HG_CalcView", ply, view.origin, view.angles, fova, znear, zfar)
+	view.fov = baseRagFov + (fova[1] or 0) + lerpfovadd + lerpfovadd2
 	view.znear = 1
 
 	if ply.gettingup and (ply.gettingup + 1 - CurTime()) > 0 then

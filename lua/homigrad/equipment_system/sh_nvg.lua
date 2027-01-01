@@ -1277,6 +1277,18 @@ local cachedHotWeaponModels = {}
 local cachedWarmWeaponModels = {}
 local activeZoomInfo = { active = false, scaleX = 1, scaleY = 1 }
 
+local function GetRagdollHeat(ent, now)
+    local born = ent.GetCreationTime and ent:GetCreationTime()
+    if not born or born <= 0 then
+        born = ragdollSeen[ent]
+        if not born then
+            born = now
+            ragdollSeen[ent] = born
+        end
+    end
+    return math.Clamp(1 - (now - born) / FUSION_RAGDOLL_COOL_TIME, 0, 1)
+end
+
 local function GetWeaponHeat(wep, now)
     local entry = weaponHeat[wep]
     if not entry then return 0 end
@@ -1375,6 +1387,25 @@ local function CollectThermalTargets(ply)
         local wepSeen = {}
         local ragOwnerFn = hg and isfunction(hg.RagdollOwner) and hg.RagdollOwner or nil
 
+        local oldRagSet = {}
+        local liveRagOwner = {}
+        for _, p in player.Iterator() do
+            if IsValid(p) then
+                if IsValid(p.OldRagdoll) then oldRagSet[p.OldRagdoll] = true end
+                local nwOld = p:GetNWEntity("FakeRagdollOld")
+                if IsValid(nwOld) then oldRagSet[nwOld] = true end
+                if p:Alive() then
+                    if IsValid(p.FakeRagdoll) then liveRagOwner[p.FakeRagdoll] = p end
+                    local nwFake = p:GetNWEntity("FakeRagdoll")
+                    if IsValid(nwFake) then liveRagOwner[nwFake] = p end
+                    if p.ragdoll_index and p.ragdoll_index > 0 then
+                        local idxEnt = Entity(p.ragdoll_index)
+                        if IsValid(idxEnt) then liveRagOwner[idxEnt] = p end
+                    end
+                end
+            end
+        end
+
         local allEnts = ents.GetAll()
         for i = 1, #allEnts do
             local ent = allEnts[i]
@@ -1425,7 +1456,8 @@ local function CollectThermalTargets(ply)
 
             local isRagdoll = (ent.GetClass and ent:GetClass() == "prop_ragdoll") or (ent.IsRagdoll and ent:IsRagdoll())
             if isRagdoll then
-                local owner = ragOwnerFn and ragOwnerFn(ent) or nil
+                if oldRagSet[ent] then continue end
+                local owner = liveRagOwner[ent] or (ragOwnerFn and ragOwnerFn(ent)) or nil
                 if IsValid(owner) and owner:IsPlayer() and owner:Alive() then
                     if owner ~= ply or isThirdPerson then
                         cachedHotEnts[#cachedHotEnts + 1] = ent
@@ -1518,7 +1550,14 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit, zoomInfo)
     local isZoomed = (zoomInfo and zoomInfo.active == true) and true or false
     local deferRing = isZoomed and useInnerCircle and ringStyle ~= "off"
 
-    local hotEnts, hotWeaponModels, warmEnts, warmWeaponModels, localFirstPersonBody = CollectThermalTargets(ply)
+    local scanOk, hotEnts, hotWeaponModels, warmEnts, warmWeaponModels, localFirstPersonBody = pcall(CollectThermalTargets, ply)
+    if not scanOk then
+        ErrorNoHalt("[hg.NVG] Thermal target scan error: " .. tostring(hotEnts) .. "\n")
+        if deferRing then
+            return true, cotiX, cotiY, cotiR, pal, intensity
+        end
+        return false
+    end
     local hasHot = (#hotEnts > 0) or (#hotWeaponModels > 0) or IsValid(localFirstPersonBody)
     local hasWarm = (#warmEnts > 0) or (#warmWeaponModels > 0)
     if not hasHot and not hasWarm then
@@ -2684,13 +2723,14 @@ function NVG.PreRenderScene(ply, view, renderView)
     if not rt or not mat then return false end
 
     RestoreIRLamps()
-    EnsureLocalNVGLamp(nvgEnt, ply, profile, true, renderView.origin, renderView.angles, renderView.fov)
+    local sceneFov = (view and view.fov) or renderView.fov
+    EnsureLocalNVGLamp(nvgEnt, ply, profile, true, renderView.origin, renderView.angles, sceneFov)
 
     nvgView.w = rt:Width()
     nvgView.h = rt:Height()
     nvgView.origin = renderView.origin
     nvgView.angles = renderView.angles
-    nvgView.fov = renderView.fov
+    nvgView.fov = sceneFov
     nvgView.znear = renderView.znear
     nvgView.zfar = renderView.zfar
 
