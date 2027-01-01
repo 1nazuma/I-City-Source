@@ -782,8 +782,19 @@ local function renderscene(pos, angle, fov)
 	--if GlobalRenderOverideTickOFF then GlobalRenderOverideTickOFF = nil return end
 	--lply:DrawModel()
 
-	render_RenderView(renderView)
+	local nvgDualPass = hg.NVG and isfunction(hg.NVG.PreRenderScene) and hg.NVG.PreRenderScene(lply, view, renderView) or false
+	if nvgDualPass then
+		viewOverride = view
+	end
+
+	local ok, err = pcall(render_RenderView, renderView)
 	lply.norender = nil
+	if nvgDualPass and hg.NVG and isfunction(hg.NVG.PostRenderScene) then
+		hg.NVG.PostRenderScene()
+	end
+	if not ok then
+		ErrorNoHalt("[cl_camera] render_RenderView error: " .. tostring(err) .. "\n")
+	end
 	
 	if invert then
 		render.SetRenderTarget( oldrt )

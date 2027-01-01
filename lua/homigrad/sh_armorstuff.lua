@@ -710,17 +710,23 @@ hg.armor.face = {
 		custommat = Material("overlays/nvg_scene_opticf2.png"),
 		NVGRender = function()
 			 
+			local irScale = (hg.NVG and isfunction(hg.NVG.GetIRBrightnessScale)) and hg.NVG.GetIRBrightnessScale() or 1
 			if not IsValid(lply.EZNVGlamp) then
 				lply.EZNVGlamp = ProjectedTexture()
 				lply.EZNVGlamp:SetTexture("effects/flashlight001")
-				lply.EZNVGlamp:SetBrightness(.06)
+				lply.EZNVGlamp:SetBrightness(0.22 * irScale)
 				lply.EZNVGlamp:SetEnableShadows(false)
-				lply.EZNVGlamp:SetHorizontalFOV(82)
-				lply.EZNVGlamp:SetVerticalFOV(42)
-				lply.EZNVGlamp:SetFarZ(1200)
-				lply.EZNVGlamp:SetConstantAttenuation(.15)
-				lply.EZNVGlamp:SetLinearAttenuation(.35)
+				lply.EZNVGlamp:SetHorizontalFOV(96)
+				lply.EZNVGlamp:SetVerticalFOV(54)
+				lply.EZNVGlamp:SetFarZ(2600)
+				lply.EZNVGlamp:SetConstantAttenuation(0.10)
+				lply.EZNVGlamp:SetLinearAttenuation(0)
+				lply._ezNvgIRScale = irScale
 			else
+				if lply._ezNvgIRScale ~= irScale then
+					lply.EZNVGlamp:SetBrightness(0.22 * irScale)
+					lply._ezNvgIRScale = irScale
+				end
 				local Ang = EyeAngles()
 				lply.EZNVGlamp:SetPos(lply:EyePos())
 				lply.EZNVGlamp:SetAngles(Ang)

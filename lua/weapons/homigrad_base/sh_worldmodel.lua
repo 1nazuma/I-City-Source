@@ -732,7 +732,9 @@ function SWEP:WorldModel_Transform_Holstered()
 			addAngle[2] = math.Clamp(-dotforward / 3, -1, 10) + math.abs(math.Clamp(dotright / 1, -3, 3))
 			addAngle[1] = math.Clamp(dotright / 3, -10, 10)
 			
-			self.addAngle = LerpAngleFT(0.05, self.addAngle, addAngle)
+			if not (hg.NVG and hg.NVG._renderPass == "unaided") then
+				self.addAngle = LerpAngleFT(0.05, self.addAngle, addAngle)
+			end
 		else
 			addAngle:Zero()
 		end
@@ -913,6 +915,24 @@ hook.Add("PostDrawTranslucentRenderables", "huyCock333", function()
 
 		local underbarrel = wep.attachments.underbarrel
 		if (underbarrel and not table_IsEmpty(underbarrel) and string_find(underbarrel[1] or "", "laser")) or wep.laser then
+			if hg.NVG and hg.NVG._renderPass == "unaided" and hg.NVG.ResolveWeaponIRState then
+				local showWhiteLaser, showNVGLaser, showWhiteFlash, showNVGFlash = hg.NVG.ResolveWeaponIRState(wep)
+				if showNVGLaser or showNVGFlash then
+					if showWhiteLaser or showWhiteFlash then
+						local origToggle = wep.lasertoggle
+						local savedIR = wep.hg_td_irFlashlight
+						wep.hg_td_irFlashlight = nil
+						wep.lasertoggle = (showWhiteLaser and 1 or 0) + (showWhiteFlash and 2 or 0)
+						local ok, err = pcall(wep.DrawLaser, wep)
+						wep.lasertoggle = origToggle
+						wep.hg_td_irFlashlight = savedIR
+						if not ok then
+							ErrorNoHalt("[hg.NVG] Mixed tactical draw error: " .. tostring(err) .. "\n")
+						end
+					end
+					continue
+				end
+			end
 			wep:DrawLaser()
 		else
 			removeFlashlights(wep)

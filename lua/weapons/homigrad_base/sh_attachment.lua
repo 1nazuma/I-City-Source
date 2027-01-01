@@ -538,7 +538,9 @@ if CLIENT then
 
 		local owner = self:GetOwner()
 		local ownerActive = IsValid(owner) and (not owner:IsPlayer() or owner:GetActiveWeapon() == self)
-		if ownerActive and hg.FlashlightInRange(pos + ang:Forward() * 10, owner) and (self.lasertoggle == 2 or self.lasertoggle == 3) and attachmentData.supportFlashlight and (not attachmentData.nvgFlashlight or (lply.NVGEnabled)) then
+		local nvgActiveForIR = (hg.IsNVGActiveForIR and hg.IsNVGActiveForIR(lply)) or lply.NVGEnabled
+		local isUnaidedPass = hg.NVG and hg.NVG._renderPass == "unaided"
+		if ownerActive and hg.FlashlightInRange(pos + ang:Forward() * 10, owner) and (self.lasertoggle == 2 or self.lasertoggle == 3) and attachmentData.supportFlashlight and (not attachmentData.nvgFlashlight or (nvgActiveForIR and not isUnaidedPass)) then
 			if not self.flashlight or not self.flashlight:IsValid() then
 				self.flashlight = ProjectedTexture()
 				self.flashlightConfig = nil

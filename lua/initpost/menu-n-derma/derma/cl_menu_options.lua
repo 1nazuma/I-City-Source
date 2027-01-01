@@ -196,6 +196,12 @@ hg.settings:AddOpt("View","hg_nvg_phosphor", "settings.opt.hg_nvg_phosphor", fal
 	{"amber", "settings.nvg_phosphor.amber"}
 })
 hg.settings:AddOpt("View","hg_nvg_autogate", "settings.opt.hg_nvg_autogate", nil, nil, "bool")
+hg.settings:AddOpt("View","hg_nvg_ir_isolation", "settings.opt.hg_nvg_ir_isolation", false, false, "combo", {
+	{"1", "settings.nvg_ir_iso.full"},
+	{"2", "settings.nvg_ir_iso.half"},
+	{"0", "settings.nvg_ir_iso.off"}
+})
+hg.settings:AddOpt("View","hg_nvg_ir_brightness", "settings.opt.hg_nvg_ir_brightness", true, nil, "int")
 --hg_hints
 --hg_leancam_mul
   --hg_newfakecam

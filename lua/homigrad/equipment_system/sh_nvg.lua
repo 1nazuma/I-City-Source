@@ -4,6 +4,7 @@ hg.NVG = hg.NVG or {}
 local NVG = hg.NVG
 local SLOT_EYES = ZC_ARMOR_SLOT_EYES or 6
 local NVG_SENTINEL = "__zc_new_nvg__"
+NVG.RemoteIRLamps = NVG.RemoteIRLamps or {}
 
 local hg_nvg_fov_scale = ConVarExists("hg_nvg_fov_scale") and GetConVar("hg_nvg_fov_scale")
     or CreateConVar("hg_nvg_fov_scale", "1", bit.bor(FCVAR_ARCHIVE, FCVAR_REPLICATED), "Scale per-NVG FOV reduction when active (0 = disabled, 1 = default).", 0, 1.5)
@@ -16,7 +17,7 @@ NVG.DeviceProfiles = {
         autoGate = 1.0,
         peripheralDim = 0.0,
         tubeRadius = 0.345,
-        irFarZ = 1100,
+        irFarZ = 2400,
         overlay = "overlays/narrow.png",
         overlayFlags = "mips",
         aspectOverlay = true,
@@ -38,7 +39,7 @@ NVG.DeviceProfiles = {
         peripheralDim = 0.24,
         tubeRadius = 0.402,
         tubeSep = 0.232,
-        irFarZ = 1250,
+        irFarZ = 2600,
         overlay = "overlays/custom_lens.png",
         addg = 0.10,
         addb = 0.17,
@@ -56,7 +57,7 @@ NVG.DeviceProfiles = {
         peripheralDim = 0.28,
         tubeRadius = 0.388,
         tubeSep = 0.222,
-        irFarZ = 1200,
+        irFarZ = 2400,
         overlay = "overlays/custom_lens2.png",
         overlayFlags = "smooth",
         addg = 0.10,
@@ -78,7 +79,7 @@ NVG.DeviceProfiles = {
         outerRadius = 0.362,
         outerSep = 0.502,
         outerDrop = 0.012,
-        irFarZ = 1400,
+        irFarZ = 2800,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
@@ -99,7 +100,7 @@ NVG.DeviceProfiles = {
         outerRadius = 0.362,
         outerSep = 0.502,
         outerDrop = 0.012,
-        irFarZ = 1400,
+        irFarZ = 2800,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
@@ -120,8 +121,8 @@ NVG.DeviceProfiles = {
         outerRadius = 0.362,
         outerSep = 0.502,
         outerDrop = 0.012,
-        irFarZ = 900,
-        passiveBrightness = 0.05,
+        irFarZ = 2200,
+        passiveBrightness = 0.20,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
@@ -144,8 +145,8 @@ NVG.DeviceProfiles = {
         outerRadius = 0.362,
         outerSep = 0.502,
         outerDrop = 0.012,
-        irFarZ = 1200,
-        passiveBrightness = 0.06,
+        irFarZ = 2600,
+        passiveBrightness = 0.22,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
@@ -165,7 +166,7 @@ NVG.DeviceProfiles = {
         aperture = "sealed",
         monocular = false,
         autoGate = 0.28,
-        irFarZ = 1100,
+        irFarZ = 2200,
         overlay = "overlays/binocular.png",
         overlayFlags = "mips",
         aspectOverlay = true,
@@ -189,7 +190,7 @@ local DEFAULT_PROFILE = {
     peripheralDim = 0.26,
     tubeRadius = 0.402,
     tubeSep = 0.232,
-    irFarZ = 1200,
+    irFarZ = 2400,
     overlay = "overlays/nvg_scene_opticf2.png",
     addg = 0.15,
     addb = 0.17,
@@ -316,6 +317,14 @@ local hg_nvg_fast_postfx = ConVarExists("hg_nvg_fast_postfx") and GetConVar("hg_
     or CreateClientConVar("hg_nvg_fast_postfx", "1", true, false, "Use GPU procedural film grain and single-pass lens blur for higher NVG FPS.", 0, 1)
 local hg_nvg_autogate = ConVarExists("hg_nvg_autogate") and GetConVar("hg_nvg_autogate")
     or CreateClientConVar("hg_nvg_autogate", "1", true, false, "Enable automatic NVG tube brightness gating in bright environments.", 0, 1)
+local hg_nvg_ir_isolation = ConVarExists("hg_nvg_ir_isolation") and GetConVar("hg_nvg_ir_isolation")
+    or CreateClientConVar("hg_nvg_ir_isolation", "1", true, false, "Isolate IR lasers and illuminators strictly inside NVG tubes (0 = off, 1 = full res, 2 = half res).", 0, 2)
+local hg_nvg_ir_brightness = ConVarExists("hg_nvg_ir_brightness") and GetConVar("hg_nvg_ir_brightness")
+    or CreateClientConVar("hg_nvg_ir_brightness", "1", true, false, "Brightness multiplier for built-in NVG IR illuminators.", 0.25, 2.5)
+
+function NVG.GetIRBrightnessScale()
+    return math.Clamp(hg_nvg_ir_brightness:GetFloat(), 0.25, 2.5)
+end
 
 local colormodify01 = {
     ["$pp_colour_addr"] = 0,
@@ -378,7 +387,7 @@ local function IsPeripheralModeActive(profile)
     return string.lower(hg_nvg_monocular_mode:GetString() or "dual") ~= "classic"
 end
 
-function NVG.GetIRLampGeometry(profile, baseViewFov, angles, isPeriphActive)
+function NVG.GetIRLampGeometry(profile, baseViewFov, angles, isPeriphActive, isDualPass)
     local fov = math.Clamp(baseViewFov or 80, 45, 110)
     local tanHalfV = math.tan(math.rad(fov * 0.5)) * 0.75
     local ap = profile and profile.aperture
@@ -390,36 +399,40 @@ function NVG.GetIRLampGeometry(profile, baseViewFov, angles, isPeriphActive)
         local midY = sh * 0.5 - vp.x * 6
         local cx = ComputeMonocularCenterX(sw, sh, midX)
         local lampAng = angles and util.AimVector(angles, fov, cx, midY, sw, sh):Angle() or EyeAngles()
-        local cone = math.Clamp(math.deg(2 * math.atan(((profile and profile.tubeRadius) or 0.345) * 1.80 * tanHalfV)), 30, 42)
-        return cone, cone, (profile and profile.irFarZ) or 1100, lampAng
+        local rMul = isDualPass and 2.35 or 1.80
+        local minCone = isDualPass and 48 or 30
+        local maxCone = isDualPass and 62 or 42
+        local cone = math.Clamp(math.deg(2 * math.atan(((profile and profile.tubeRadius) or 0.345) * rMul * tanHalfV)), minCone, maxCone)
+        return cone, cone, (profile and profile.irFarZ) or 2400, lampAng
     elseif isPeriphActive and ap == "bino" then
         local r = (profile and profile.tubeRadius) or 0.402
         local sep = (profile and profile.tubeSep) or 0.232
-        local a_sh = (sep + r) * 0.90
-        local b_sh = math.sqrt(math.max(0.02, r * r - sep * sep)) * 0.95
-        local hFov = math.Clamp(math.deg(2 * math.atan(a_sh * 2 * tanHalfV)), 50, 68)
-        local vFov = math.Clamp(math.deg(2 * math.atan(b_sh * 2 * tanHalfV)), 34, 46)
-        return hFov, vFov, (profile and profile.irFarZ) or 1250, angles
+        local a_sh = (sep + r) * (isDualPass and 1.15 or 0.90)
+        local b_sh = math.sqrt(math.max(0.02, r * r - sep * sep)) * (isDualPass and 1.18 or 0.95)
+        local hFov = math.Clamp(math.deg(2 * math.atan(a_sh * 2 * tanHalfV)), isDualPass and 64 or 50, isDualPass and 82 or 68)
+        local vFov = math.Clamp(math.deg(2 * math.atan(b_sh * 2 * tanHalfV)), isDualPass and 44 or 34, isDualPass and 56 or 46)
+        return hFov, vFov, (profile and profile.irFarZ) or 2600, angles
     elseif isPeriphActive and ap == "quad" then
         local ir = (profile and profile.innerRadius) or 0.392
         local isep = (profile and profile.innerSep) or 0.195
         local oor = (profile and profile.outerRadius) or 0.362
         local osep = (profile and profile.outerSep) or 0.502
-        local a_sh = (osep + oor) * 0.90
-        local b_sh = math.sqrt(math.max(0.02, ir * ir - isep * isep)) * 0.96
-        local hFov = math.Clamp(math.deg(2 * math.atan(a_sh * 2 * tanHalfV)), 68, 88)
-        local vFov = math.Clamp(math.deg(2 * math.atan(b_sh * 2 * tanHalfV)), 36, 48)
-        return hFov, vFov, (profile and profile.irFarZ) or 1400, angles
+        local a_sh = (osep + oor) * (isDualPass and 1.12 or 0.90)
+        local b_sh = math.sqrt(math.max(0.02, ir * ir - isep * isep)) * (isDualPass and 1.18 or 0.96)
+        local hFov = math.Clamp(math.deg(2 * math.atan(a_sh * 2 * tanHalfV)), isDualPass and 82 or 68, isDualPass and 104 or 88)
+        local vFov = math.Clamp(math.deg(2 * math.atan(b_sh * 2 * tanHalfV)), isDualPass and 46 or 36, isDualPass and 60 or 48)
+        return hFov, vFov, (profile and profile.irFarZ) or 2800, angles
     end
 
     local hFov = math.Clamp(fov * 0.80, 50, 76)
     local vFov = math.Clamp(fov * 0.60, 38, 56)
-    return hFov, vFov, (profile and profile.irFarZ) or 1150, angles
+    return hFov, vFov, (profile and profile.irFarZ) or 2400, angles
 end
 
 function NVG.GetIRLampConeForClass(cls, baseFov)
     local prof = NVG.DeviceProfiles[cls] or DEFAULT_PROFILE
-    local hFov, vFov, farZ = NVG.GetIRLampGeometry(prof, baseFov, nil, IsPeripheralModeActive(prof))
+    local isDualPass = hg_nvg_ir_isolation:GetInt() > 0
+    local hFov, vFov, farZ = NVG.GetIRLampGeometry(prof, baseFov, nil, IsPeripheralModeActive(prof), isDualPass)
     return hFov, vFov, farZ
 end
 
@@ -513,6 +526,19 @@ local function UpdateAutoGate(ply, profile)
     return effGate, currentAutoGate
 end
 
+local function ComputeNVGLampBrightness(nvgEnt, profile, cfg)
+    local gateStrength = (profile and profile.autoGate) or 1.0
+    local userScale = NVG.GetIRBrightnessScale()
+
+    if cfg ~= nil then
+        local baseBright = math.max(tonumber(cfg.brightness) or 0.2, 0.2) * 2.75
+        return baseBright * (1 - currentAutoGate * gateStrength * 0.35) * userScale
+    end
+
+    local baseBright = (profile and profile.passiveBrightness) or (IsValid(nvgEnt) and tonumber(nvgEnt.Brightness)) or 0.20
+    return baseBright * (1 - currentAutoGate * gateStrength * 0.55) * userScale
+end
+
 -- ============================================================================
 -- Per-NVG Smooth Dynamic FOV Penalty & Monocular IR Lamp Alignment
 -- ============================================================================
@@ -569,16 +595,16 @@ hook.Add("HG_CalcView", "HG_NVG_CalcView", function(ply, origin, angles, fova, z
         hgFovCvar = hgFovCvar or GetConVar("hg_fov")
         local baseViewFov = math.max(45, math.Clamp((hgFovCvar and hgFovCvar:GetFloat()) or 90, 75, 100) - lerpedFovPenalty)
         local cfg = IsValid(nvgEnt) and isfunction(nvgEnt.GetNVGIRLightConfig) and nvgEnt:GetNVGIRLightConfig() or nil
-        local baseBright = (cfg and cfg.brightness) or (profile and profile.passiveBrightness) or (IsValid(nvgEnt) and tonumber(nvgEnt.Brightness)) or 0.06
-        local gateStrength = (profile and profile.autoGate) or 1.0
-        local gatedBright = baseBright * (1 - currentAutoGate * gateStrength * 0.80)
-        local hFov, vFov, farZ, lampAng = NVG.GetIRLampGeometry(profile, baseViewFov, angles, IsPeripheralModeActive(profile))
+        local gatedBright = ComputeNVGLampBrightness(nvgEnt, profile, cfg)
+        local isDualPass = hg_nvg_ir_isolation:GetInt() > 0
+        local hFov, vFov, farZ, lampAng = NVG.GetIRLampGeometry(profile, baseViewFov, angles, IsPeripheralModeActive(profile), isDualPass)
 
         lp.NVGLamp:SetBrightness(gatedBright)
         lp.NVGLamp:SetHorizontalFOV(hFov)
         lp.NVGLamp:SetVerticalFOV(vFov)
         lp.NVGLamp:SetFarZ(farZ)
-        lp.NVGLamp:SetLinearAttenuation((cfg and cfg.linear_attenuation) or 0.35)
+        lp.NVGLamp:SetConstantAttenuation((cfg and tonumber(cfg.attenuation)) or 0.10)
+        lp.NVGLamp:SetLinearAttenuation((cfg and tonumber(cfg.linear_attenuation)) or 0)
         lp.NVGLamp:SetAngles(lampAng or angles)
         lp.NVGLamp:Update()
     end
@@ -1140,6 +1166,11 @@ local function RenderMultiTubeDualVision(nvgEnt, ply, profile)
         -- Clip all NVG post-FX strictly inside ref=1 (zero RT copy, zero HDR tonemap shift outside)
         render.SetStencilPassOperation(STENCIL_KEEP)
         render.SetStencilCompareFunction(STENCIL_EQUAL)
+        if NVG._nvgRTValidFrame == FrameNumber() and NVG._nvgRTMat then
+            surface.SetDrawColor(255, 255, 255, 255)
+            surface.SetMaterial(NVG._nvgRTMat)
+            surface.DrawTexturedRect(0, 0, sw, sh)
+        end
         ApplyNVGPostFX(nvgEnt, ply, profile, 1)
 
         -- Natural eye-relief peripheral shadow on dual/quad tubes (mono leaves outside 100% untouched)
@@ -1191,6 +1222,10 @@ local function RenderMultiTubeDualVision(nvgEnt, ply, profile)
 
     if not ok then
         ErrorNoHalt("[hg.NVG] Multi-tube stencil pass error: " .. tostring(err) .. "\n")
+    end
+
+    if NVG._renderPass == "unaided" and isfunction(NVG.PostRenderScene) then
+        NVG.PostRenderScene()
     end
 end
 
@@ -1271,7 +1306,7 @@ local function ShouldUseLamp(nvgEnt, profile)
     return profile and profile.passiveLamp == true
 end
 
-local function EnsureLocalNVGLamp(nvgEnt, owner, profile)
+local function EnsureLocalNVGLamp(nvgEnt, owner, profile, preScene, origin, angles, fov)
     if not IsValid(owner) then return true end
 
     if not ShouldUseLamp(nvgEnt, profile) then
@@ -1282,19 +1317,21 @@ local function EnsureLocalNVGLamp(nvgEnt, owner, profile)
         return true
     end
 
-    if IsValid(owner.NVGLamp) then
+    local cfg = IsValid(nvgEnt) and isfunction(nvgEnt.GetNVGIRLightConfig) and nvgEnt:GetNVGIRLightConfig() or nil
+    hgFovCvar = hgFovCvar or GetConVar("hg_fov")
+    local baseViewFov = fov or math.max(45, math.Clamp((hgFovCvar and hgFovCvar:GetFloat()) or 90, 75, 100) - lerpedFovPenalty)
+    local gatedBright = ComputeNVGLampBrightness(nvgEnt, profile, cfg)
+    local isDualPass = preScene == true or hg_nvg_ir_isolation:GetInt() > 0
+    local useAng = angles or EyeAngles()
+    local usePos = origin or owner:EyePos()
+    local hFov, vFov, farZ, lampAng = NVG.GetIRLampGeometry(profile, baseViewFov, useAng, IsPeripheralModeActive(profile), isDualPass)
+
+    local existed = IsValid(owner.NVGLamp)
+    local lamp = existed and owner.NVGLamp or ProjectedTexture()
+    if not IsValid(lamp) then
         return true
     end
 
-    local cfg = IsValid(nvgEnt) and isfunction(nvgEnt.GetNVGIRLightConfig) and nvgEnt:GetNVGIRLightConfig() or nil
-    hgFovCvar = hgFovCvar or GetConVar("hg_fov")
-    local baseViewFov = math.max(45, math.Clamp((hgFovCvar and hgFovCvar:GetFloat()) or 90, 75, 100) - lerpedFovPenalty)
-    local baseBright = (cfg and cfg.brightness) or (profile and profile.passiveBrightness) or (IsValid(nvgEnt) and tonumber(nvgEnt.Brightness)) or 0.06
-    local gateStrength = (profile and profile.autoGate) or 1.0
-    local gatedBright = baseBright * (1 - currentAutoGate * gateStrength * 0.80)
-    local hFov, vFov, farZ, eyeAng = NVG.GetIRLampGeometry(profile, baseViewFov, EyeAngles(), IsPeripheralModeActive(profile))
-
-    local lamp = ProjectedTexture()
     lamp:SetTexture((cfg and cfg.texture) or "effects/flashlight001")
     lamp:SetBrightness(gatedBright)
     lamp:SetEnableShadows((cfg and cfg.shadows) == true)
@@ -1305,15 +1342,289 @@ local function EnsureLocalNVGLamp(nvgEnt, owner, profile)
     lamp:SetHorizontalFOV(hFov)
     lamp:SetVerticalFOV(vFov)
     lamp:SetFarZ(farZ)
-    lamp:SetNearZ((cfg and cfg.near_z) or 15)
-    lamp:SetConstantAttenuation((cfg and cfg.attenuation) or 0.15)
-    lamp:SetLinearAttenuation((cfg and cfg.linear_attenuation) or 0.35)
-    lamp:SetPos(owner:EyePos())
-    lamp:SetAngles(eyeAng or EyeAngles())
+    lamp:SetNearZ((cfg and tonumber(cfg.near_z)) or 15)
+    lamp:SetConstantAttenuation((cfg and tonumber(cfg.attenuation)) or 0.10)
+    lamp:SetLinearAttenuation((cfg and tonumber(cfg.linear_attenuation)) or 0)
+    lamp:SetPos(usePos)
+    lamp:SetAngles(lampAng or useAng)
     lamp:Update()
 
     owner.NVGLamp = lamp
+    if preScene then
+        return true
+    end
+    return existed
+end
+
+-- ============================================================================
+-- Dual-Pass Optical IR Isolation Engine
+-- ============================================================================
+local tubeRTs = {}
+local tubeMats = {}
+local tubeRTFailed = {}
+local mutedLamps = {}
+local inPreRender = false
+local nvgView = {
+    x = 0,
+    y = 0,
+    drawhud = false,
+    drawviewmodel = false,
+    dopostprocess = false,
+    drawmonitors = false,
+    bloomtone = false,
+}
+
+function NVG.ResolveWeaponIRState(wep)
+    if not IsValid(wep) or not wep.shouldTransmit then
+        return false, false, false, false
+    end
+
+    local state = wep.lasertoggle or 0
+    if state == 0 then
+        return false, false, false, false
+    end
+
+    local owner = wep:GetOwner()
+    if IsValid(owner) and owner.GetActiveWeapon and owner:GetActiveWeapon() ~= wep and wep.shouldntDrawHolstered then
+        return false, false, false, false
+    end
+
+    local u = wep.attachments and wep.attachments.underbarrel
+    local attData
+    if u and not table.IsEmpty(u) and hg.attachments and hg.attachments.underbarrel then
+        attData = hg.attachments.underbarrel[u[1]]
+    end
+    if not attData then
+        attData = wep.laserData
+    end
+    if not attData or (not attData.nvgLaser and not attData.nvgFlashlight) then
+        return false, false, false, false
+    end
+
+    local laserOn = bit.band(state, 1) == 1
+    local flashOn = bit.band(state, 2) == 2
+
+    local laserModeNW = wep:GetNWInt("hg_td_laserMode", 0)
+    local flashModeNW = wep:GetNWInt("hg_td_flashlightMode", 0)
+
+    local function resolve(enable, modeNW, canWhite, canNVG)
+        if not enable then return false, false end
+        if modeNW == 1 then
+            return canWhite, false
+        elseif modeNW == 2 then
+            return false, canNVG
+        else
+            if canNVG then
+                return false, true
+            else
+                return canWhite, false
+            end
+        end
+    end
+
+    local canWhiteLaser = attData.whiteLaser or not attData.nvgLaser
+    local canNVGLaser = attData.nvgLaser and true or false
+    local canWhiteFlash = attData.whiteFlashlight or not attData.nvgFlashlight
+    local canNVGFlash = attData.nvgFlashlight and true or false
+
+    local showWhiteLaser, showNVGLaser = resolve(laserOn, laserModeNW, canWhiteLaser, canNVGLaser)
+    local showWhiteFlash, showNVGFlash = resolve(flashOn, flashModeNW, canWhiteFlash, canNVGFlash)
+
+    return showWhiteLaser, showNVGLaser, showWhiteFlash, showNVGFlash
+end
+
+local function HasAnyActiveIRSource(ply, nvgEnt, profile)
+    if ShouldUseLamp(nvgEnt, profile) or IsValid(ply.NVGLamp) or IsValid(ply.EZNVGlamp) then
+        return true
+    end
+
+    if istable(NVG.RemoteIRLamps) and next(NVG.RemoteIRLamps) ~= nil then
+        return true
+    end
+
+    local weaponsList = hg.weapons
+    if istable(weaponsList) then
+        for i = 1, #weaponsList do
+            local wep = weaponsList[i]
+            if not IsValid(wep) then continue end
+            if IsValid(wep.hg_td_irFlashlight) then
+                return true
+            end
+            local _, showNVGLaser, _, showNVGFlash = NVG.ResolveWeaponIRState(wep)
+            if showNVGLaser or showNVGFlash then
+                return true
+            end
+        end
+    end
+
     return false
+end
+
+local function EnsureTubeRT(isoMode)
+    local mode = (isoMode == 2) and 2 or 1
+    if tubeRTs[mode] and tubeMats[mode] then
+        return tubeRTs[mode], tubeMats[mode]
+    end
+    if tubeRTFailed[mode] then
+        return nil, nil
+    end
+
+    local rtName = (mode == 2) and "_hg_nvg_dualpass_rt_half" or "_hg_nvg_dualpass_rt_full"
+    local matName = (mode == 2) and "hg_nvg_dualpass_mat_half" or "hg_nvg_dualpass_mat_full"
+    local sizeMode = (mode == 2) and RT_SIZE_HALF_FRAME_BUFFER or RT_SIZE_FULL_FRAME_BUFFER
+
+    local ok, rt, mat = pcall(function()
+        local newRT = GetRenderTargetEx(
+            rtName,
+            ScrW(),
+            ScrH(),
+            sizeMode,
+            MATERIAL_RT_DEPTH_SEPARATE,
+            bit.bor(4, 8, 256, 512),
+            0,
+            IMAGE_FORMAT_BGR888
+        )
+        if not newRT then return nil, nil end
+
+        local newMat = CreateMaterial(matName, "UnlitGeneric", {
+            ["$basetexture"] = newRT:GetName(),
+            ["$ignorez"] = "1",
+        })
+        return newRT, newMat
+    end)
+
+    if not ok or not rt or not mat then
+        tubeRTFailed[mode] = true
+        if not ok then
+            ErrorNoHalt("[hg.NVG] Dual-pass RT creation failed: " .. tostring(rt) .. "\n")
+        end
+        return nil, nil
+    end
+
+    tubeRTs[mode] = rt
+    tubeMats[mode] = mat
+    return rt, mat
+end
+
+local function MuteSingleLamp(lamp)
+    if not IsValid(lamp) or not isfunction(lamp.SetBrightness) or not isfunction(lamp.Update) then
+        return
+    end
+    local b = isfunction(lamp.GetBrightness) and lamp:GetBrightness() or 0
+    if b > 0 then
+        mutedLamps[#mutedLamps + 1] = { lamp = lamp, brightness = b }
+        lamp:SetBrightness(0)
+        lamp:Update()
+    end
+end
+
+local function RestoreIRLamps()
+    for i = #mutedLamps, 1, -1 do
+        local entry = mutedLamps[i]
+        mutedLamps[i] = nil
+        local lamp = entry.lamp
+        if IsValid(lamp) and isfunction(lamp.SetBrightness) and isfunction(lamp.Update) then
+            lamp:SetBrightness(entry.brightness)
+            lamp:Update()
+        end
+    end
+end
+
+local function MuteIRLamps(ply)
+    RestoreIRLamps()
+
+    if IsValid(ply) then
+        MuteSingleLamp(ply.NVGLamp)
+        MuteSingleLamp(ply.EZNVGlamp)
+    end
+
+    if istable(NVG.RemoteIRLamps) then
+        for _, entry in pairs(NVG.RemoteIRLamps) do
+            if istable(entry) then
+                MuteSingleLamp(entry.lamp)
+            end
+        end
+    end
+
+    local weaponsList = hg.weapons
+    if istable(weaponsList) then
+        for i = 1, #weaponsList do
+            local wep = weaponsList[i]
+            if not IsValid(wep) then continue end
+            MuteSingleLamp(wep.hg_td_irFlashlight)
+
+            local u = wep.attachments and wep.attachments.underbarrel
+            local attData
+            if u and not table.IsEmpty(u) and hg.attachments and hg.attachments.underbarrel then
+                attData = hg.attachments.underbarrel[u[1]]
+            end
+            if not attData then
+                attData = wep.laserData
+            end
+            if attData and attData.nvgFlashlight and not attData.whiteFlashlight then
+                MuteSingleLamp(wep.flashlight)
+            end
+        end
+    end
+end
+
+function NVG.PostRenderScene()
+    NVG._renderPass = nil
+    RestoreIRLamps()
+end
+
+function NVG.PreRenderScene(ply, view, renderView)
+    if inPreRender then return false end
+    local isoMode = hg_nvg_ir_isolation:GetInt()
+    if isoMode <= 0 then return false end
+    if not IsValid(ply) or not NVG.IsActiveForIR(ply) then return false end
+
+    local nvgEnt, profile = NVG.GetActiveDevice(ply)
+    if not IsValid(nvgEnt) or not IsPeripheralModeActive(profile) then return false end
+    if not HasAnyActiveIRSource(ply, nvgEnt, profile) then return false end
+
+    local rt, mat = EnsureTubeRT(isoMode)
+    if not rt or not mat then return false end
+
+    RestoreIRLamps()
+    EnsureLocalNVGLamp(nvgEnt, ply, profile, true, renderView.origin, renderView.angles, renderView.fov)
+
+    nvgView.w = rt:Width()
+    nvgView.h = rt:Height()
+    nvgView.origin = renderView.origin
+    nvgView.angles = renderView.angles
+    nvgView.fov = renderView.fov
+    nvgView.znear = renderView.znear
+    nvgView.zfar = renderView.zfar
+
+    inPreRender = true
+    NVG._renderPass = "nvg"
+
+    local renderOk, renderErr = false, nil
+    local pushOk, pushErr = pcall(function()
+        render.PushRenderTarget(rt, 0, 0, nvgView.w, nvgView.h)
+        renderOk, renderErr = pcall(function()
+            render.Clear(0, 0, 0, 255, true, true)
+            render.SetWriteDepthToDestAlpha(false)
+            render.RenderView(nvgView)
+        end)
+        render.PopRenderTarget()
+    end)
+
+    inPreRender = false
+
+    if not pushOk or not renderOk then
+        ErrorNoHalt("[hg.NVG] Dual-pass RenderView error: " .. tostring(pushOk and renderErr or pushErr) .. "\n")
+        NVG._renderPass = nil
+        NVG._nvgRTValidFrame = nil
+        return false
+    end
+
+    NVG._nvgRTValidFrame = FrameNumber()
+    NVG._nvgRTMat = mat
+    MuteIRLamps(ply)
+    NVG._renderPass = "unaided"
+    return true
 end
 
 local function DispatchNVGDraw(nvgEnt, ply, profile)

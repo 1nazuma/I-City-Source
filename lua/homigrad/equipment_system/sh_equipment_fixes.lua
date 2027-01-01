@@ -579,6 +579,8 @@ else
     -- Remote players' IR illuminators (visible only when local player wears active NVG)
     local NVG_IR_REMOTE_INTERVAL = 0.033
     local nvgIRRemoteLights = {}
+    hg.NVG = hg.NVG or {}
+    hg.NVG.RemoteIRLamps = nvgIRRemoteLights
     local nvgIRRemoteNextUpdate = 0
 
     local hgThirdPersonCvar
@@ -694,15 +696,18 @@ else
                     if remoteFOV and remoteFOV > 0 then fov = remoteFOV end
                 end
 
-                if entry.config ~= config then
+                local irScale = (hg.NVG and isfunction(hg.NVG.GetIRBrightnessScale)) and hg.NVG.GetIRBrightnessScale() or 1
+                local remoteBright = math.max(tonumber(config.brightness) or 0.2, 0.2) * 2.5 * irScale
+                if entry.config ~= config or entry.irScale ~= irScale then
                     lamp:SetTexture(config.texture or "effects/flashlight001")
-                    lamp:SetBrightness(tonumber(config.brightness) or 0.2)
+                    lamp:SetBrightness(remoteBright)
                     lamp:SetEnableShadows(config.shadows == true)
                     if config.color then lamp:SetColor(config.color) end
                     lamp:SetNearZ(tonumber(config.near_z) or 15)
-                    lamp:SetConstantAttenuation(tonumber(config.attenuation) or 0.15)
-                    lamp:SetLinearAttenuation(tonumber(config.linear_attenuation) or 0.35)
+                    lamp:SetConstantAttenuation(tonumber(config.attenuation) or 0.10)
+                    lamp:SetLinearAttenuation(tonumber(config.linear_attenuation) or 0)
                     entry.config = config
+                    entry.irScale = irScale
                 end
 
                 local eyePos = ply:EyePos()

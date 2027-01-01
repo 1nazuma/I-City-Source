@@ -1098,8 +1098,10 @@ function hg.DoTPIK(ply, ent, pass)
         ent.dirtymatrixrh = nil
     end]=]
 
-    ply.lerp_lh = math.Approach(ply.lerp_lh or 0, lhik2 and 1 or 0, FrameTime() * 2.0 * game.GetTimeScale())-- LerpFT(0.1, ply.lerp_lh or 1, lhik2 and 1 or 0)
-    ply.lerp_rh = math.Approach(ply.lerp_rh or 0, rhik2 and 1 or 0, FrameTime() * 2.0 * game.GetTimeScale())-- LerpFT(0.1, ply.lerp_rh or 1, rhik2 and 1 or 0)
+    if not (hg.NVG and hg.NVG._renderPass == "unaided") then
+        ply.lerp_lh = math.Approach(ply.lerp_lh or 0, lhik2 and 1 or 0, FrameTime() * 2.0 * game.GetTimeScale())-- LerpFT(0.1, ply.lerp_lh or 1, lhik2 and 1 or 0)
+        ply.lerp_rh = math.Approach(ply.lerp_rh or 0, rhik2 and 1 or 0, FrameTime() * 2.0 * game.GetTimeScale())-- LerpFT(0.1, ply.lerp_rh or 1, rhik2 and 1 or 0)
+    end
 
     local lerp_lh = math.ease.InOutSine(ply.lerp_lh)
     local lerp_rh = math.ease.InOutSine(ply.lerp_rh)
@@ -1157,8 +1159,10 @@ function hg.DoTPIK(ply, ent, pass)
                 mask = MASK_SOLID_BRUSHONLY,
             })
             
-            ply.lerpedsegmenthit = LerpFT(0.1, ply.lerpedsegmenthit or 0, (1 - tr.Fraction))
-            ply.oldhitnormal = LerpAngleFT(0.1, ply.oldhitnormal or tr.HitNormal:Angle(), tr.Hit and tr.HitNormal:Angle() or ply.oldhitnormal or Angle())
+            if not (hg.NVG and hg.NVG._renderPass == "unaided") then
+                ply.lerpedsegmenthit = LerpFT(0.1, ply.lerpedsegmenthit or 0, (1 - tr.Fraction))
+                ply.oldhitnormal = LerpAngleFT(0.1, ply.oldhitnormal or tr.HitNormal:Angle(), tr.Hit and tr.HitNormal:Angle() or ply.oldhitnormal or Angle())
+            end
             
             if ply.lerpedsegmenthit > 0.01 and ply.oldhitnormal then
                 local hitnormal = ply.oldhitnormal:Forward()
