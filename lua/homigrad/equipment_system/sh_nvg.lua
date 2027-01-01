@@ -328,6 +328,17 @@ local function ComputeMonocularCenterX(sw, sh, midX)
     return midX + hipOffset * (1 - monoAdsLerp)
 end
 
+local function IsPeripheralModeActive(profile)
+    if not profile then
+        return false
+    end
+    local ap = profile.aperture
+    if ap ~= "mono" and ap ~= "bino" and ap ~= "quad" then
+        return false
+    end
+    return string.lower(hg_nvg_monocular_mode:GetString() or "dual") ~= "classic"
+end
+
 function NVG.GetIRLampGeometry(profile, baseViewFov, angles, isPeriphActive)
     local fov = math.Clamp(baseViewFov or 80, 45, 110)
     local tanHalfV = math.tan(math.rad(fov * 0.5)) * 0.75
@@ -371,17 +382,6 @@ function NVG.GetIRLampConeForClass(cls, baseFov)
     local prof = NVG.DeviceProfiles[cls] or DEFAULT_PROFILE
     local hFov, vFov, farZ = NVG.GetIRLampGeometry(prof, baseFov, nil, IsPeripheralModeActive(prof))
     return hFov, vFov, farZ
-end
-
-local function IsPeripheralModeActive(profile)
-    if not profile then
-        return false
-    end
-    local ap = profile.aperture
-    if ap ~= "mono" and ap ~= "bino" and ap ~= "quad" then
-        return false
-    end
-    return string.lower(hg_nvg_monocular_mode:GetString() or "dual") ~= "classic"
 end
 
 local function ResolvePhosphorTint(profile)
