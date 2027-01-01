@@ -34,6 +34,15 @@ Files placed directly inside `sound/icity_voicepacks/<pack_id>/` automatically m
 | `trauma` | `burn` | `fire`, `burn_scream` | On fire burn scream |
 | `trauma` | `laugh` | `berserk`, `insane_laugh` | Berserk state laugh |
 | `trauma` | `mumble` | `braindead`, `concussion`, `slurred` | Brain damage >= 0.1 |
+| `organism` | `breath` | `breathing`, `pant`, `breath_loop` | Heavy breathing loop |
+| `organism` | `inhale` | `breath_in`, `hold_breath` | Hold-breath inhale / poison gasp |
+| `organism` | `exhale` | `breath_out`, `release_breath` | Hold-breath exhale |
+| `organism` | `cough` | `coughing` | Random event cough |
+| `organism` | `cough_blood` | `blood_cough`, `choke_blood` | Blood cough / vomit choke |
+| `organism` | `sneeze` | `sneezing` | Random event sneeze |
+| `organism` | `wheeze` | `hypoxia_wheeze`, `gasp` | Hypoxia wheezing |
+| `organism` | `drown` | `drowning`, `underwater_choke` | Underwater drowning gasp |
+| `organism` | `freezing` | `shiver`, `cold_shiver` | Hypothermia shivering |
 
 ## 2. Optional Lua Registration (`lua/icity_voicepacks/<pack_id>.lua`)
 

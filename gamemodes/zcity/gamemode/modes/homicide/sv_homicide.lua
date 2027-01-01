@@ -392,6 +392,8 @@ MODE.Types.wildwest = {
 				v:SetNetVar("Accessories", Appearance)
 				local sex = ThatPlyIsFemale(v) and 2 or 1
 				local tbl = v.CurAppearance
+				if not istable(tbl) then continue end
+				tbl.AClothes = istable(tbl.AClothes) and tbl.AClothes or {}
 				tbl.AClothes["main"] = "formal"
 				tbl.AClothes["pants"] = "formal"
 				tbl.AClothes["boots"] = "formal"

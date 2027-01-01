@@ -10,6 +10,14 @@ function Player:SetPlayerClass(value, data)
 	if old and old.Off then old.Off(self) end
 	self.PlayerClassName = value
 	self:PlayerClassEvent("On", data) -- WHO WRITE THIS SHIT
+	if value ~= "none" and hg.Appearance and hg.Appearance.ReapplyCustomModelOnly then
+		hg.Appearance.ReapplyCustomModelOnly(self)
+		timer.Simple(0.12, function()
+			if IsValid(self) and self.PlayerClassName == value and hg.Appearance and hg.Appearance.ReapplyCustomModelOnly then
+				hg.Appearance.ReapplyCustomModelOnly(self)
+			end
+		end)
+	end
 	net.Start("setupclass")
 		net.WriteEntity(self)
 		net.WriteString(value)

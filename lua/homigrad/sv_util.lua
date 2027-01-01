@@ -1698,7 +1698,11 @@ hook.Add("Org Think", "BodyTemperature", function(owner, org, timeValue) -- пе
 		if org.FreezeSndCD < CurTime() then
 			org.FreezeSndCD = CurTime() + math.random(10, 35)
 
-			ent:EmitSound("zcitysnd/"..(ThatPlyIsFemale(ent) and "fe" or "").."male/freezing_"..math.random(1,8)..".mp3",65)
+			local freezeSnd = "zcitysnd/"..(ThatPlyIsFemale(ent) and "fe" or "").."male/freezing_"..math.random(1,8)..".mp3"
+			if hg.VoicePacks and hg.VoicePacks.ResolveOrganismSound then
+				freezeSnd = hg.VoicePacks.ResolveOrganismSound(owner, ent, "freezing", freezeSnd)
+			end
+			ent:EmitSound(freezeSnd, 65)
 		end
 	end
 	

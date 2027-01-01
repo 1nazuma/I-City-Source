@@ -14,6 +14,8 @@ VP.ClientConVars.PitchMode = ConVarExists("hg_voicepack_pitch_mode") and GetConV
     or CreateClientConVar("hg_voicepack_pitch_mode", "auto", true, false, "Voice pitch mode: auto or custom.")
 VP.ClientConVars.Pitch = ConVarExists("hg_voicepack_pitch") and GetConVar("hg_voicepack_pitch")
     or CreateClientConVar("hg_voicepack_pitch", "100", true, false, "Custom voice pitch (85-115).", VP.MIN_PITCH, VP.MAX_PITCH)
+VP.ClientConVars.OrgFallback = ConVarExists("hg_voicepack_organism_fallback") and GetConVar("hg_voicepack_organism_fallback")
+    or CreateClientConVar("hg_voicepack_organism_fallback", "auto", true, false, "Organism physiological sound fallback (auto, citizen_male, citizen_female, or voice pack ID).")
 
 local matGradL = Material("vgui/gradient-l")
 local matGradD = Material("vgui/gradient-d")
@@ -82,10 +84,16 @@ function VP.SyncToServer()
 
     local pitch = math.Clamp(math.Round(VP.ClientConVars.Pitch:GetInt() or 100), VP.MIN_PITCH, VP.MAX_PITCH)
 
+    local orgFallback = VP.SanitizePackId(VP.ClientConVars.OrgFallback:GetString())
+    if orgFallback == "" or orgFallback == "default" then
+        orgFallback = "auto"
+    end
+
     net.Start("hg_voicepack_sync")
         net.WriteString(packId)
         net.WriteString(pitchMode)
         net.WriteInt(pitch, 16)
+        net.WriteString(orgFallback)
     net.SendToServer()
 end
 
@@ -106,6 +114,10 @@ end, "ICity_VP_PitchModeSync")
 cvars.AddChangeCallback("hg_voicepack_pitch", function()
     VP.SyncToServer()
 end, "ICity_VP_PitchSync")
+
+cvars.AddChangeCallback("hg_voicepack_organism_fallback", function()
+    VP.SyncToServer()
+end, "ICity_VP_OrgFallbackSync")
 
 function VP.StopPreview()
     local lp = LocalPlayer()
@@ -275,6 +287,50 @@ local function GetSourceBadge(pack)
     return L("voicepacks.badge.builtin", "Built-in"), Color(75, 125, 85, 225)
 end
 
+local function TruncateTextToWidth(text, fontName, maxW)
+    if not isstring(text) or text == "" then
+        return ""
+    end
+
+    if maxW <= 8 then
+        return ""
+    end
+
+    surface.SetFont(fontName)
+    if surface.GetTextSize(text) <= maxW then
+        return text
+    end
+
+    local ell = "..."
+    local ellW = surface.GetTextSize(ell)
+    local targetW = maxW - ellW
+    if targetW <= 0 then
+        return ""
+    end
+
+    local chars = {}
+    for _, cp in utf8.codes(text) do
+        chars[#chars + 1] = utf8.char(cp)
+    end
+
+    local lo, hi = 0, #chars
+    while lo < hi do
+        local mid = math.floor((lo + hi + 1) / 2)
+        local candidate = table.concat(chars, "", 1, mid)
+        if surface.GetTextSize(candidate) <= targetW then
+            lo = mid
+        else
+            hi = mid - 1
+        end
+    end
+
+    if lo <= 0 then
+        return ell
+    end
+
+    return table.concat(chars, "", 1, lo) .. ell
+end
+
 local function OpenCreatorGuideModal()
     local frame = vgui.Create("ZFrame")
     frame:SetSize(math.min(ScrW() * 0.72, ScreenScale(360)), math.min(ScrH() * 0.74, ScreenScaleH(310)))
@@ -326,6 +382,10 @@ Supported slot folder names:
   burn/            (alias: fire, burn_scream)
   laugh/           (alias: berserk)
   mumble/          (alias: braindead, concussion)
+  -- Organism physiological slots --
+  breath/  inhale/  exhale/
+  cough/   cough_blood/  sneeze/
+  wheeze/  drown/   freezing/
 
 === OPTIONAL LUA METADATA (lua/icity_voicepacks/<pack_id>.lua) ===
 hg.VoicePacks.Register("my_pack", {
@@ -447,10 +507,10 @@ function hg.DrawVoicePacksMenu(parent, isStandalone)
     packScroll:DockMargin(6, 2, 6, 4)
     StyleZScrollBar(packScroll)
 
-    -- Bottom pitch & action controls inside sidebar
+    -- Bottom pitch, organism fallback & action controls inside sidebar
     local bottomBox = vgui.Create("DPanel", leftPane)
     bottomBox:Dock(BOTTOM)
-    bottomBox:SetTall(ScreenScaleH(98))
+    bottomBox:SetTall(math.max(ScreenScale(68), 146))
     bottomBox:DockMargin(6, 2, 6, 6)
     bottomBox.Paint = function(self, w, h)
         surface.SetDrawColor(clrInset)
@@ -461,27 +521,27 @@ function hg.DrawVoicePacksMenu(parent, isStandalone)
 
     local pitchTitle = vgui.Create("DPanel", bottomBox)
     pitchTitle:Dock(TOP)
-    pitchTitle:SetTall(ScreenScaleH(16))
-    pitchTitle:DockMargin(6, 4, 6, 2)
+    pitchTitle:SetTall(math.max(ScreenScale(9), 18))
+    pitchTitle:DockMargin(6, 4, 6, 1)
     pitchTitle.Paint = function(self, w, h)
         local pack = VP.GetPack(selectedPackId)
         local txt = L("voicepacks.pitch.title", "Voice Pitch")
         if pack and pack.LockPitch then
             txt = txt .. " (" .. L("voicepacks.pitch.locked", "Locked 100%") .. ")"
         end
-        draw.SimpleText(txt, "ZCity_Tiny", 0, h * 0.5, clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(TruncateTextToWidth(txt, "ZCity_Tiny", w), "ZCity_Tiny", 0, h * 0.5, clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
 
     local pitchModeBtn = vgui.Create("DButton", bottomBox)
     pitchModeBtn:Dock(TOP)
-    pitchModeBtn:SetTall(ScreenScaleH(16))
-    pitchModeBtn:DockMargin(6, 0, 6, 3)
+    pitchModeBtn:SetTall(math.max(ScreenScale(10), 20))
+    pitchModeBtn:DockMargin(6, 0, 6, 2)
     pitchModeBtn:SetText("")
 
     local pitchRow = vgui.Create("DPanel", bottomBox)
     pitchRow:Dock(TOP)
-    pitchRow:SetTall(ScreenScaleH(18))
-    pitchRow:DockMargin(6, 0, 6, 4)
+    pitchRow:SetTall(math.max(ScreenScale(11), 22))
+    pitchRow:DockMargin(6, 0, 6, 3)
     pitchRow.Paint = function() end
 
     local pitchResetBtn = vgui.Create("DButton", pitchRow)
@@ -531,9 +591,65 @@ function hg.DrawVoicePacksMenu(parent, isStandalone)
         surface.PlaySound("shitty/tap_depress.wav")
     end
 
+    local orgFbLabel = vgui.Create("DPanel", bottomBox)
+    orgFbLabel:Dock(TOP)
+    orgFbLabel:SetTall(math.max(ScreenScale(8), 16))
+    orgFbLabel:DockMargin(6, 2, 6, 1)
+    orgFbLabel.Paint = function(self, w, h)
+        draw.SimpleText(TruncateTextToWidth(L("voicepacks.org_fallback.title", "Organism Fallback"), "ZCity_Tiny", w), "ZCity_Tiny", 0, h * 0.5, clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+    end
+
+    local orgFbCombo = vgui.Create("DComboBox", bottomBox)
+    orgFbCombo:Dock(TOP)
+    orgFbCombo:SetTall(math.max(ScreenScale(10), 22))
+    orgFbCombo:DockMargin(6, 0, 6, 4)
+    orgFbCombo:SetSortItems(false)
+    orgFbCombo:SetFont("ZCity_Tiny")
+    orgFbCombo:SetTextColor(color_white)
+
+    local function RefreshOrgFallbackCombo()
+        if not IsValid(orgFbCombo) then return end
+
+        local cur = VP.SanitizePackId(VP.ClientConVars.OrgFallback:GetString())
+        if cur == "" or cur == "default" then cur = "auto" end
+
+        orgFbCombo:Clear()
+        local autoLbl = L("voicepacks.org_fallback.auto", "Follow Character Gender")
+        local maleLbl = L("voicepacks.org_fallback.male", "Force HL2 Male")
+        local femLbl = L("voicepacks.org_fallback.female", "Force HL2 Female")
+
+        orgFbCombo:AddChoice(autoLbl, "auto", cur == "auto")
+        orgFbCombo:AddChoice(maleLbl, "citizen_male", cur == "citizen_male")
+        orgFbCombo:AddChoice(femLbl, "citizen_female", cur == "citizen_female")
+
+        local matched = (cur == "auto" or cur == "citizen_male" or cur == "citizen_female")
+        for _, pack in ipairs(VP.GetOrderedPacks()) do
+            if pack.Id == "default" or pack.Id == "citizen_male" or pack.Id == "citizen_female" then continue end
+            if pack.GroupCounts and (pack.GroupCounts.organism or 0) > 0 then
+                orgFbCombo:AddChoice(VP.GetPackDisplayName(pack), pack.Id, cur == pack.Id)
+                if cur == pack.Id then matched = true end
+            end
+        end
+
+        if not matched then
+            orgFbCombo:SetText(autoLbl)
+        end
+    end
+
+    orgFbCombo.OnSelect = function(self, idx, text, data)
+        local chosen = isstring(data) and data or "auto"
+        RunConsoleCommand("hg_voicepack_organism_fallback", chosen)
+        timer.Simple(0.05, function()
+            VP.SyncToServer()
+        end)
+        surface.PlaySound("shitty/tap_depress.wav")
+    end
+
+    RefreshOrgFallbackCombo()
+
     local utilRow = vgui.Create("DPanel", bottomBox)
     utilRow:Dock(BOTTOM)
-    utilRow:SetTall(ScreenScaleH(18))
+    utilRow:SetTall(math.max(ScreenScale(11), 22))
     utilRow:DockMargin(6, 0, 6, 5)
     utilRow.Paint = function() end
 
@@ -579,14 +695,25 @@ function hg.DrawVoicePacksMenu(parent, isStandalone)
 
     local detailHeader = vgui.Create("DPanel", rightPane)
     detailHeader:Dock(TOP)
-    detailHeader:SetTall(ScreenScaleH(54))
+    detailHeader:SetTall(math.max(ScreenScale(32), 68))
     detailHeader:DockMargin(8, 8, 8, 4)
     detailHeader.Paint = function(self, w, h)
         surface.SetDrawColor(clrEditorBottom)
         surface.DrawRect(0, 0, w, h)
         surface.SetDrawColor(clrCrimson)
         surface.DrawRect(0, h - 2, w, 2)
+    end
 
+    local detailActions = vgui.Create("DPanel", detailHeader)
+    detailActions:Dock(RIGHT)
+    detailActions:SetWide(ScreenScale(148))
+    detailActions:DockMargin(6, 6, 8, 8)
+    detailActions.Paint = function() end
+
+    local detailInfo = vgui.Create("DPanel", detailHeader)
+    detailInfo:Dock(FILL)
+    detailInfo:DockMargin(12, 6, 8, 8)
+    detailInfo.Paint = function(self, w, h)
         local pack = VP.GetPack(selectedPackId)
         if not pack then return end
 
@@ -594,25 +721,28 @@ function hg.DrawVoicePacksMenu(parent, isStandalone)
         local desc = VP.GetPackDisplayDesc(pack)
         local author = (pack.Author and pack.Author ~= "") and ("  |  " .. pack.Author) or ""
 
-        draw.SimpleText(name, "ZCity_setiings_fine", 12, 10, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-        draw.SimpleText(desc .. author, "ZCity_Tiny", 12, 34, clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-    end
+        surface.SetFont("ZCity_setiings_fine")
+        local _, titleH = surface.GetTextSize("Ag")
+        local maxTextW = math.max(20, w - 4)
+        local drawName = TruncateTextToWidth(name, "ZCity_setiings_fine", maxTextW)
+        local drawDesc = TruncateTextToWidth(desc .. author, "ZCity_Tiny", maxTextW)
 
-    local detailActions = vgui.Create("DPanel", detailHeader)
-    detailActions:Dock(RIGHT)
-    detailActions:SetWide(ScreenScale(165))
-    detailActions:DockMargin(4, 6, 8, 8)
-    detailActions.Paint = function() end
+        local titleY = math.max(2, math.floor((h - (titleH + 4 + draw.GetFontHeight("ZCity_Tiny"))) * 0.5))
+        local descY = titleY + titleH + 4
+
+        draw.SimpleText(drawName, "ZCity_setiings_fine", 0, titleY, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+        draw.SimpleText(drawDesc, "ZCity_Tiny", 0, descY, clrSubText, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+    end
 
     local equipBtn = vgui.Create("DButton", detailActions)
     equipBtn:Dock(TOP)
-    equipBtn:SetTall(ScreenScaleH(18))
+    equipBtn:SetTall(math.max(ScreenScale(11), 22))
     equipBtn:DockMargin(0, 0, 0, 4)
     equipBtn:SetText("")
 
     local previewBar = vgui.Create("DPanel", detailActions)
     previewBar:Dock(BOTTOM)
-    previewBar:SetTall(ScreenScaleH(16))
+    previewBar:SetTall(math.max(ScreenScale(10), 20))
     previewBar.Paint = function() end
 
     local previewRandBtn = vgui.Create("DButton", previewBar)
@@ -645,13 +775,13 @@ function hg.DrawVoicePacksMenu(parent, isStandalone)
 
     local coverageBar = vgui.Create("DPanel", rightPane)
     coverageBar:Dock(TOP)
-    coverageBar:SetTall(ScreenScaleH(18))
+    coverageBar:SetTall(math.max(ScreenScale(11), 22))
     coverageBar:DockMargin(8, 0, 8, 4)
     coverageBar.Paint = function(self, w, h)
         local pack = VP.GetPack(selectedPackId)
         local isFem = IsValid(LocalPlayer()) and ThatPlyIsFemale and ThatPlyIsFemale(LocalPlayer()) or false
         local refPack = (pack and pack.IsDynamicGender) and VP.GetPack(isFem and "citizen_female" or "citizen_male") or pack
-        local gc = refPack and refPack.GroupCounts or {chatter = 0, emotion = 0, tactical = 0, trauma = 0}
+        local gc = refPack and refPack.GroupCounts or {chatter = 0, emotion = 0, tactical = 0, trauma = 0, organism = 0}
 
         local x = 0
         for _, grp in ipairs(VP.Groups) do
@@ -659,25 +789,27 @@ function hg.DrawVoicePacksMenu(parent, isStandalone)
             local total = VP.GroupTotals[grp.Id] or 0
             local text = L(grp.TitleKey, grp.Id) .. " " .. have .. "/" .. total
             surface.SetFont("ZCity_Tiny")
-            local tw = surface.GetTextSize(text) + 16
+            local tw = surface.GetTextSize(text) + 14
             local col = have > 0 and Color(40, 82, 52, 215) or Color(48, 42, 42, 185)
             surface.SetDrawColor(col)
             surface.DrawRect(x, 0, tw, h)
             surface.SetDrawColor(have > 0 and clrOk or clrInsetBorder)
             surface.DrawRect(x, h - 2, tw, 2)
             draw.SimpleText(text, "ZCity_Tiny", x + tw * 0.5, (h - 2) * 0.5, have > 0 and color_white or clrDimText, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-            x = x + tw + 6
+            x = x + tw + 5
         end
 
         if pack and not VP.CanPlayerUsePack(LocalPlayer(), pack.Id) then
-            local lockTxt = L("voicepacks.locked_tactical", "Disabled by server ConVar")
-            draw.SimpleText(lockTxt, "ZCity_Tiny", w - 4, h * 0.5, clrDanger, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+            local lockTxt = TruncateTextToWidth(L("voicepacks.locked_tactical", "Disabled by server ConVar"), "ZCity_Tiny", math.max(0, w - x - 8))
+            if lockTxt ~= "" then
+                draw.SimpleText(lockTxt, "ZCity_Tiny", w - 4, h * 0.5, clrDanger, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+            end
         end
     end
 
     local tabBar = vgui.Create("DPanel", rightPane)
     tabBar:Dock(TOP)
-    tabBar:SetTall(ScreenScaleH(18))
+    tabBar:SetTall(math.max(ScreenScale(11), 22))
     tabBar:DockMargin(8, 0, 8, 4)
     tabBar.Paint = function() end
 
@@ -725,11 +857,14 @@ function hg.DrawVoicePacksMenu(parent, isStandalone)
         tabDefs[#tabDefs + 1] = {Id = grp.Id, LabelKey = grp.TitleKey, Fallback = grp.Id}
     end
 
+    local tabButtons = {}
     for _, tdef in ipairs(tabDefs) do
         local tb = vgui.Create("DButton", tabBar)
         tb:Dock(LEFT)
         tb:DockMargin(0, 0, 4, 0)
-        tb:SetWide(ScreenScale(46))
+        surface.SetFont("ZCity_Tiny")
+        local label = L(tdef.LabelKey, tdef.Fallback)
+        tb:SetWide(math.max(ScreenScale(34), surface.GetTextSize(label) + ScreenScale(10)))
         tb:SetText("")
         tb.Paint = function(self, w, h)
             PaintZFlatButton(self, w, h, L(tdef.LabelKey, tdef.Fallback), activeGroupFilter == tdef.Id, false)
@@ -738,6 +873,32 @@ function hg.DrawVoicePacksMenu(parent, isStandalone)
             activeGroupFilter = tdef.Id
             surface.PlaySound("shitty/tap_depress.wav")
             RebuildDetail()
+        end
+        tabButtons[#tabButtons + 1] = {Btn = tb, Def = tdef}
+    end
+
+    tabBar.PerformLayout = function(self, w, h)
+        local gap = 4
+        local desired = {}
+        local totalDesired = 0
+        surface.SetFont("ZCity_Tiny")
+        for i, entry in ipairs(tabButtons) do
+            local label = L(entry.Def.LabelKey, entry.Def.Fallback)
+            local dw = math.max(ScreenScale(32), surface.GetTextSize(label) + ScreenScale(10))
+            desired[i] = dw
+            totalDesired = totalDesired + dw
+        end
+
+        local avail = math.max(100, w - gap * (#tabButtons - 1))
+        if totalDesired > avail then
+            local scale = avail / totalDesired
+            for i, entry in ipairs(tabButtons) do
+                entry.Btn:SetWide(math.max(24, math.floor(desired[i] * scale)))
+            end
+        else
+            for i, entry in ipairs(tabButtons) do
+                entry.Btn:SetWide(desired[i])
+            end
         end
     end
 
@@ -825,23 +986,36 @@ function hg.DrawVoicePacksMenu(parent, isStandalone)
 
             local sec = vgui.Create("DPanel", linesScroll)
             sec:Dock(TOP)
-            sec:DockMargin(0, 0, 0, 6)
-            sec:SetTall(ScreenScaleH(20))
+            sec:DockMargin(0, 0, 0, 5)
+            sec:SetTall(math.max(ScreenScale(13), 24))
+            local btnW = ScreenScale(26)
             sec.Paint = function(self, w, h)
                 surface.SetDrawColor(count > 0 and clrHeader or Color(38, 34, 34, 155))
                 surface.DrawRect(0, 0, w, h)
                 surface.SetDrawColor(count > 0 and clrCrimsonBorder or clrRowBevel)
                 surface.DrawRect(0, h - 2, w, 2)
 
+                surface.SetFont("ZCity_Tiny")
                 local title = L(slot.TitleKey, slot.Id) .. "  [" .. slot.Id .. "/]  (" .. count .. ")"
-                draw.SimpleText(title, "ZCity_Tiny", 8, (h - 2) * 0.5, count > 0 and color_white or clrDimText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-                draw.SimpleText(L(slot.DescKey, ""), "ZCity_Tiny", w - 8, (h - 2) * 0.5, clrSubText, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+                local descRightX = (count > 0) and (w - btnW - 14) or (w - 8)
+                local maxTitleW = math.max(40, descRightX - 12)
+                local drawTitle = TruncateTextToWidth(title, "ZCity_Tiny", maxTitleW)
+                draw.SimpleText(drawTitle, "ZCity_Tiny", 8, (h - 2) * 0.5, count > 0 and color_white or clrDimText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+
+                local titleW = surface.GetTextSize(drawTitle)
+                local maxDescW = descRightX - (18 + titleW)
+                if maxDescW > 36 then
+                    local descText = TruncateTextToWidth(L(slot.DescKey, ""), "ZCity_Tiny", maxDescW)
+                    if descText ~= "" then
+                        draw.SimpleText(descText, "ZCity_Tiny", descRightX, (h - 2) * 0.5, clrSubText, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+                    end
+                end
             end
 
             if count > 0 then
                 local randSlotBtn = vgui.Create("DButton", sec)
                 randSlotBtn:Dock(RIGHT)
-                randSlotBtn:SetWide(ScreenScale(28))
+                randSlotBtn:SetWide(btnW)
                 randSlotBtn:DockMargin(4, 2, 4, 4)
                 randSlotBtn:SetText("")
                 randSlotBtn.Paint = function(self, w, h)
@@ -856,7 +1030,7 @@ function hg.DrawVoicePacksMenu(parent, isStandalone)
                     local sndPath = list[i]
                     local row = vgui.Create("DPanel", linesScroll)
                     row:Dock(TOP)
-                    row:SetTall(ScreenScaleH(16))
+                    row:SetTall(math.max(ScreenScale(10), 19))
                     row:DockMargin(10, 0, 0, 2)
                     row.Paint = function(self, w, h)
                         surface.SetDrawColor(clrRow)
@@ -899,6 +1073,7 @@ function hg.DrawVoicePacksMenu(parent, isStandalone)
         local count = VP.ScanAllDirectories()
         surface.PlaySound("buttons/button14.wav")
         notification.AddLegacy(Lf("voicepacks.toast.rescanned", "Rescanned voice packs ({1} workshop packs found).", count), NOTIFY_GENERIC, 2.5)
+        RefreshOrgFallbackCombo()
         RebuildPackList()
         RebuildDetail()
     end

@@ -159,12 +159,30 @@ function Gib_Input(rag, bone, force)
 
 		local ent = ents_Create("prop_dynamic")
 		ent:SetModel(headboom_mdl)
-		local att = rag:GetAttachment(3)
-		local pos, ang = LocalToWorld(ThatPlyIsFemale(rag) and headpos_female or headpos_male, headang, att.Pos, att.Ang)
-		ent:SetPos(pos)
-		ent:SetAngles(ang)
-		--ent:AddEffects(EF_FOLLOWBONE)
-		ent:SetParent(rag, 3)--rag:LookupBone("ValveBiped.Bip01_Head1"))
+		local attIdx = 3
+		local att = rag:GetAttachment(attIdx)
+		if not att then
+			attIdx = rag:LookupAttachment("eyes") or 0
+			if attIdx > 0 then
+				att = rag:GetAttachment(attIdx)
+			end
+		end
+
+		local pos, ang
+		if att then
+			pos, ang = LocalToWorld(ThatPlyIsFemale(rag) and headpos_female or headpos_male, headang, att.Pos, att.Ang)
+			ent:SetPos(pos)
+			ent:SetAngles(ang)
+			ent:SetParent(rag, attIdx)
+		else
+			local neckBone = rag:LookupBone("ValveBiped.Bip01_Neck1")
+			local neckMat = neckBone and rag:GetBoneMatrix(neckBone)
+			pos = neckMat and neckMat:GetTranslation() or (rag:GetPos() + Vector(0, 0, 50))
+			ang = neckMat and neckMat:GetAngles() or rag:GetAngles()
+			ent:SetPos(pos)
+			ent:SetAngles(ang)
+			ent:SetParent(rag)
+		end
 		ent:Spawn()
 
 		SpawnMeatGore(ent, pos, nil, force) --модельки поменять и будет эпик

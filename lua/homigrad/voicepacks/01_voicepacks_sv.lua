@@ -17,6 +17,7 @@ function VP.RefreshPlayerNWPack(ply)
 
     local effective = VP.GetEffectivePackId(ply)
     ply:SetNWString("ICityVoicePack", effective)
+    ply:SetNWString("ICityVoiceOrgFallback", VP.GetEffectiveOrgFallbackId(ply))
 end
 
 local function RefreshAllPlayersNWPack()
@@ -51,15 +52,22 @@ net.Receive("hg_voicepack_sync", function(len, ply)
     local rawPackId = net.ReadString() or ""
     local rawPitchMode = net.ReadString() or "auto"
     local rawPitch = net.ReadInt(16) or 100
+    local rawOrgFallback = net.ReadString() or "auto"
 
     local packId = VP.SanitizePackId(string.sub(rawPackId, 1, VP.MAX_ID_LEN))
     if packId == "" then
         packId = "default"
     end
 
+    local orgFb = VP.SanitizePackId(string.sub(rawOrgFallback, 1, VP.MAX_ID_LEN))
+    if orgFb == "" or orgFb == "default" then
+        orgFb = "auto"
+    end
+
     ply._icityRequestedPackId = packId
     ply._icityVoicePitchMode = (rawPitchMode == "custom") and "custom" or "auto"
     ply._icityVoiceCustomPitch = mClamp(math.Round(rawPitch), VP.MIN_PITCH, VP.MAX_PITCH)
+    ply._icityOrgFallbackPackId = orgFb
 
     VP.RefreshPlayerNWPack(ply)
 end)

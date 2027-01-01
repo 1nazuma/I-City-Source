@@ -70,6 +70,197 @@ hg.Appearance.GenerateRandomName = GenerateRandomName
 local access = {}
 --["STEAM_0:1:163575696"] = true -- distac our custom model creator
 local hg_appearance_access_for_all = ConVarExists("hg_appearance_access_for_all") and GetConVar("hg_appearance_access_for_all") or CreateConVar("hg_appearance_access_for_all", 1, {FCVAR_REPLICATED, FCVAR_NEVER_AS_STRING, FCVAR_ARCHIVE}, "Toggle free items in appearance for everyone", 0, 1)
+local hg_appearance_custom_model_mode = ConVarExists("hg_appearance_custom_model_mode") and GetConVar("hg_appearance_custom_model_mode") or CreateConVar("hg_appearance_custom_model_mode", "1", bit.bor(FCVAR_REPLICATED, FCVAR_ARCHIVE, FCVAR_NOTIFY), "Custom playermodel policy: 0=Off, 1=Sandbox only, 2=Sandbox+rounds, 3=All human modes", 0, 3)
+
+hg.Appearance.CustomModelModeConVar = hg_appearance_custom_model_mode
+
+hg.Appearance.CustomModelBlacklist = hg.Appearance.CustomModelBlacklist or {
+	["models/player/skeleton.mdl"] = true,
+	["models/player/charple.mdl"] = true,
+	["models/player/corpse1.mdl"] = true,
+	["models/player/zombie_classic.mdl"] = true,
+	["models/player/zombie_fast.mdl"] = true,
+	["models/player/zombie_soldier.mdl"] = true,
+	["models/player/soldier_stripped.mdl"] = true
+}
+hg.Appearance.ExtraAllowedCustomModels = hg.Appearance.ExtraAllowedCustomModels or {}
+hg.Appearance.WhitelistOnlyCustomModels = hg.Appearance.WhitelistOnlyCustomModels or false
+
+local function NormalizeModelPath(mdlPath)
+	if not isstring(mdlPath) then return "" end
+	return string.lower(string.Trim(string.gsub(mdlPath, "\\", "/")))
+end
+
+function hg.Appearance.BlockCustomModel(mdlPath)
+	local norm = NormalizeModelPath(mdlPath)
+	if norm == "" then return false end
+	hg.Appearance.CustomModelBlacklist[norm] = true
+	return true
+end
+
+function hg.Appearance.AllowCustomModel(mdlPath, displayName)
+	local norm = NormalizeModelPath(mdlPath)
+	if norm == "" then return false end
+	hg.Appearance.CustomModelBlacklist[norm] = nil
+	hg.Appearance.ExtraAllowedCustomModels[norm] = displayName or string.StripExtension(string.GetFileFromFilename(norm) or norm)
+	return true
+end
+
+if SERVER then
+	local cfgPath = "zcity/custom_models_config.json"
+	if file.Exists(cfgPath, "DATA") then
+		local raw = util.JSONToTable(file.Read(cfgPath, "DATA") or "")
+		if istable(raw) then
+			if isbool(raw.whitelist_only) then
+				hg.Appearance.WhitelistOnlyCustomModels = raw.whitelist_only
+			end
+			if istable(raw.blacklist) then
+				for _, m in ipairs(raw.blacklist) do
+					hg.Appearance.BlockCustomModel(m)
+				end
+			end
+			if istable(raw.whitelist) then
+				for _, m in ipairs(raw.whitelist) do
+					hg.Appearance.AllowCustomModel(m)
+				end
+			end
+		end
+	end
+end
+
+function hg.Appearance.GuessModelFemale(mdlPath)
+	local norm = NormalizeModelPath(mdlPath)
+	if norm == "" then return false end
+	if string.find(norm, "female", 1, true)
+		or string.find(norm, "alyx", 1, true)
+		or string.find(norm, "mossman", 1, true)
+		or string.find(norm, "chell", 1, true)
+		or string.find(norm, "/f/", 1, true)
+		or string.find(norm, "woman", 1, true)
+		or string.find(norm, "girl", 1, true) then
+		return true
+	end
+	return false
+end
+
+function hg.Appearance.IsAllowedCustomModel(mdlPath)
+	local norm = NormalizeModelPath(mdlPath)
+	if norm == "" or #norm > 160 or not string.EndsWith(norm, ".mdl") then
+		return false
+	end
+	if string.find(norm, "..", 1, true) then
+		return false
+	end
+	if hg.Appearance.CustomModelBlacklist[norm] then
+		return false
+	end
+
+	local inExtra = hg.Appearance.ExtraAllowedCustomModels[norm] ~= nil
+	if hg.Appearance.WhitelistOnlyCustomModels and not inExtra then
+		return false
+	end
+
+	local inPlayerManager = false
+	if not inExtra and player_manager and player_manager.AllValidModels then
+		for _, v in pairs(player_manager.AllValidModels()) do
+			if NormalizeModelPath(v) == norm then
+				inPlayerManager = true
+				break
+			end
+		end
+	end
+
+	if not inExtra and not inPlayerManager then
+		return false
+	end
+
+	if not util.IsValidModel(mdlPath) and not util.IsValidModel(norm) then
+		return false
+	end
+
+	return true
+end
+
+function hg.Appearance.GetValidCustomModels()
+	local out = {}
+	local seen = {}
+
+	if not hg.Appearance.WhitelistOnlyCustomModels and player_manager and player_manager.AllValidModels then
+		for name, mdlPath in pairs(player_manager.AllValidModels()) do
+			local norm = NormalizeModelPath(mdlPath)
+			if norm == "" or seen[norm] then continue end
+			if hg.Appearance.CustomModelBlacklist[norm] then continue end
+			if not util.IsValidModel(mdlPath) then continue end
+
+			seen[norm] = true
+			out[#out + 1] = {
+				Name = tostring(name),
+				Model = mdlPath,
+				Norm = norm
+			}
+		end
+	end
+
+	for norm, disp in pairs(hg.Appearance.ExtraAllowedCustomModels) do
+		if seen[norm] or hg.Appearance.CustomModelBlacklist[norm] then continue end
+		if not util.IsValidModel(norm) then continue end
+
+		seen[norm] = true
+		out[#out + 1] = {
+			Name = tostring(disp),
+			Model = norm,
+			Norm = norm
+		}
+	end
+
+	table.sort(out, function(a, b)
+		return string.lower(a.Name) < string.lower(b.Name)
+	end)
+
+	return out
+end
+
+local CUSTOM_MODEL_LORE_LOCKED = {
+	["Gordon"] = true,
+	["headcrabzombie"] = true,
+	["Combine"] = true,
+	["Metrocop"] = true
+}
+
+function hg.Appearance.GetCustomModelPolicyMode()
+	return hg_appearance_custom_model_mode and hg_appearance_custom_model_mode:GetInt() or 1
+end
+
+function hg.Appearance.CanUseCustomModelNow(ply, isFactionContext)
+	local mode = hg.Appearance.GetCustomModelPolicyMode()
+	if mode <= 0 then
+		return false
+	end
+
+	if IsValid(ply) and CUSTOM_MODEL_LORE_LOCKED[ply.PlayerClassName or ""] then
+		return false
+	end
+
+	local gm = engine.ActiveGamemode()
+	if gm == "sandbox" then
+		return true
+	end
+
+	if mode == 1 then
+		return false
+	end
+
+	local hasFaction = isFactionContext == true
+	if not hasFaction and IsValid(ply) and ply.PlayerClassName and ply.PlayerClassName ~= "" and ply.PlayerClassName ~= "none" and ply.PlayerClassName ~= "default" then
+		hasFaction = true
+	end
+
+	if mode == 2 then
+		return not hasFaction
+	end
+
+	return true
+end
 if SERVER then
 	cvars.AddChangeCallback("hg_appearance_access_for_all", function(convar_name, value_old, value_new) SetGlobalBool("hg_appearance_access_for_all", hg_appearance_access_for_all:GetBool()) end)
 	SetGlobalBool("hg_appearance_access_for_all", hg_appearance_access_for_all:GetBool())
@@ -491,6 +682,12 @@ function hg.Appearance.GetRandomAppearance()
 	local _, facemap = table.Random(hg.Appearance.FacemapsSlots[hg.Appearance.FacemapsModels[tMdl.mdl]])
 	randomAppearance.AFacemap = facemap
 	randomAppearance.AVoicePack = ""
+	randomAppearance.AUseCustomModel = false
+	randomAppearance.ACustomModel = ""
+	randomAppearance.ACustomSkin = 0
+	randomAppearance.ACustomBodygroups = ""
+	randomAppearance.ACustomSex = 0
+	randomAppearance.ACustomAccessories = false
 	return randomAppearance
 end
 
@@ -561,6 +758,30 @@ local function AppearanceValidater(tblAppearance)
 			tblAppearance.AVoicePack = hg.VoicePacks.SanitizePackId(tblAppearance.AVoicePack)
 		end
 	end
+	-- Legacy appearance JSON files may omit custom model fields; sanitize safely
+	if tblAppearance.AUseCustomModel ~= nil then
+		tblAppearance.AUseCustomModel = tblAppearance.AUseCustomModel == true
+	end
+	if tblAppearance.ACustomModel ~= nil then
+		if not isstring(tblAppearance.ACustomModel) or #tblAppearance.ACustomModel > 160 then
+			tblAppearance.ACustomModel = ""
+		end
+	end
+	if tblAppearance.ACustomSkin ~= nil then
+		tblAppearance.ACustomSkin = math.Clamp(math.floor(tonumber(tblAppearance.ACustomSkin) or 0), 0, 64)
+	end
+	if tblAppearance.ACustomBodygroups ~= nil then
+		if not isstring(tblAppearance.ACustomBodygroups) or #tblAppearance.ACustomBodygroups > 32 then
+			tblAppearance.ACustomBodygroups = ""
+		end
+	end
+	if tblAppearance.ACustomSex ~= nil then
+		local sx = math.floor(tonumber(tblAppearance.ACustomSex) or 0)
+		tblAppearance.ACustomSex = (sx == 1 or sx == 2) and sx or 0
+	end
+	if tblAppearance.ACustomAccessories ~= nil then
+		tblAppearance.ACustomAccessories = tblAppearance.ACustomAccessories == true
+	end
 	--print(bValidAModel,bValidAClothes,bValidAName,bValidAColor,bValidAAttachments)
 	if bValidAModel and bValidAClothes and bValidAName and bValidAColor and bValidAAttachments then return true end
 	return false
@@ -568,6 +789,17 @@ end
 
 hg.Appearance.AppearanceValidater = AppearanceValidater
 function ThatPlyIsFemale(ply)
+	if not IsValid(ply) then return false end
+
+	if ply.GetNWInt then
+		local sexOv = ply:GetNWInt("ICitySexOverride", 0)
+		if sexOv == 2 then
+			return true
+		elseif sexOv == 1 then
+			return false
+		end
+	end
+
 	ply.CahceModel = ply.CahceModel or ""
 	if ply.CahceModel == ply:GetModel() then return ply.bSex end
 	local tSubModels = ply:GetSubModels()
@@ -585,7 +817,10 @@ function ThatPlyIsFemale(ply)
 			return true
 		end
 	end
-	return false
+
+	local guess = hg.Appearance and hg.Appearance.GuessModelFemale and hg.Appearance.GuessModelFemale(ply:GetModel()) or false
+	ply.bSex = guess
+	return guess
 end
 
 local plymeta = FindMetaTable("Player")

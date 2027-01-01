@@ -768,7 +768,11 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 
 				end
 
-				ply:EmitSound("snds_jack_hmcd_breathing/" .. (ThatPlyIsFemale(ent) and "f" or "m") .. math.random(4) .. ".wav", min(heartbeat * 2 / ( muffed and 2.5 or 4), 45), pitch + pitchadd + math.Rand(-2, 2), vol, CHAN_AUTO, 0, muffed and 16 or 0)
+				local breathSnd = "snds_jack_hmcd_breathing/" .. (ThatPlyIsFemale(ent) and "f" or "m") .. math.random(4) .. ".wav"
+				if hg.VoicePacks and hg.VoicePacks.ResolveOrganismSound then
+					breathSnd = hg.VoicePacks.ResolveOrganismSound(ply, ent, "breath", breathSnd)
+				end
+				ply:EmitSound(breathSnd, min(heartbeat * 2 / ( muffed and 2.5 or 4), 45), pitch + pitchadd + math.Rand(-2, 2), vol, CHAN_AUTO, 0, muffed and 16 or 0)
 			elseif org.breathed and sin >= 0.1 then
 				org.breathed = false
 			end
@@ -834,11 +838,19 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 				end
 				
 				if org.timeValue and org.o2.curregen <= org.timeValue * 0.5 and org.o2[1] < 20 then
-					ply:EmitSound("zcitysnd/real_sonar/"..(ThatPlyIsFemale(ent) and "fe" or "").."male_wheeze"..math.random(5)..".mp3", 40, nil, nil, nil, nil, 1)
+					local wheezeSnd = "zcitysnd/real_sonar/"..(ThatPlyIsFemale(ent) and "fe" or "").."male_wheeze"..math.random(5)..".mp3"
+					if hg.VoicePacks and hg.VoicePacks.ResolveOrganismSound then
+						wheezeSnd = hg.VoicePacks.ResolveOrganismSound(ply, ent, "wheeze", wheezeSnd)
+					end
+					ply:EmitSound(wheezeSnd, 40, nil, nil, nil, nil, 1)
 				end
 			else
 				if org.o2[1] < 15 then
-					ply:EmitSound("zcitysnd/real_sonar/"..(ThatPlyIsFemale(ent) and "fe" or "").."male_drown"..math.random(5)..".mp3", 60)
+					local drownSnd = "zcitysnd/real_sonar/"..(ThatPlyIsFemale(ent) and "fe" or "").."male_drown"..math.random(5)..".mp3"
+					if hg.VoicePacks and hg.VoicePacks.ResolveOrganismSound then
+						drownSnd = hg.VoicePacks.ResolveOrganismSound(ply, ent, "drown", drownSnd)
+					end
+					ply:EmitSound(drownSnd, 60)
 				end
 			end
 		end

@@ -440,6 +440,65 @@ function PANEL:PostInit()
     end
     local funpos1x
     local funpos3x
+    local activeTab = (self.AppearanceTable.AUseCustomModel == true) and "custom" or "zcity"
+    local previewingCustomNow = false
+    local zcFloatingButtons = {}
+    local customLeftPanel, customRightPanel
+    local RefreshCustomUIState, RebuildCustomModelControls, SetActiveTab
+    local lastCustomModelBuilt = nil
+    local isUpdatingCustomUI = false
+
+    local function EnsureCustomFields(tbl)
+        if not istable(tbl) then return end
+        if tbl.AUseCustomModel == nil then tbl.AUseCustomModel = false end
+        if not isstring(tbl.ACustomModel) then tbl.ACustomModel = "" end
+        if tbl.ACustomSkin == nil then tbl.ACustomSkin = 0 end
+        if not isstring(tbl.ACustomBodygroups) then tbl.ACustomBodygroups = "" end
+        if tbl.ACustomSex == nil then tbl.ACustomSex = 0 end
+        if tbl.ACustomAccessories == nil then tbl.ACustomAccessories = false end
+    end
+
+    EnsureCustomFields(self.AppearanceTable)
+
+    local function ApplyPreviewBodygroups(ent, bgStr)
+        if not IsValid(ent) then return end
+        local str = isstring(bgStr) and bgStr or ""
+        for _, bg in ipairs(ent:GetBodyGroups() or {}) do
+            local idx = bg.id
+            local ch = tonumber(string.sub(str, idx + 1, idx + 1)) or 0
+            local maxVal = math.max(0, (bg.num or 1) - 1)
+            ent:SetBodygroup(idx, math.Clamp(math.floor(ch), 0, maxVal))
+        end
+    end
+
+    local function SetCustomBodygroupDigit(tbl, bgId, newVal)
+        local maxIdx = math.max(bgId + 1, #(tbl.ACustomBodygroups or ""))
+        local digits = {}
+        for i = 1, maxIdx do
+            local ch = string.sub(tbl.ACustomBodygroups or "", i, i)
+            digits[i] = (ch ~= "" and tonumber(ch)) and ch or "0"
+        end
+        digits[bgId + 1] = tostring(math.Clamp(math.floor(newVal), 0, 9))
+        tbl.ACustomBodygroups = table.concat(digits)
+    end
+
+    local function PickPreviewIdleSequence(ent)
+        for _, seqName in ipairs({"idle_all_01", "idle_suitcase", "idle_subtle", "idle"}) do
+            local seq = ent:LookupSequence(seqName)
+            if seq and seq > 0 then
+                return seq
+            end
+        end
+        return 0
+    end
+
+    local function ApL(key, fallback)
+        if hg.Lang and hg.Lang.Exists(key) then
+            return hg.Lang.Get(key)
+        end
+        return fallback or key
+    end
+
     function viewer:LayoutEntity( Entity )
         if not IsValid(main) or not main.AppearanceTable then return end
 
@@ -459,20 +518,52 @@ function PANEL:PostInit()
         Entity.Angles = Entity.Angles or Angle(0,0,0)
         Entity.Angles = LerpAngle(FrameTime() * 8, Entity.Angles, Angle(lookY * 2, targetYaw, 0))
         local tbl = main.AppearanceTable
-        tMdl = APmodule.PlayerModels[1][tbl.AModel] or APmodule.PlayerModels[2][tbl.AModel]
-        if not tMdl then return end
+        EnsureCustomFields(tbl)
+
+        local hasValidCustom = tbl.ACustomModel ~= "" and util.IsValidModel(tbl.ACustomModel)
+        previewingCustomNow = hasValidCustom and ((activeTab == "custom") or tbl.AUseCustomModel == true)
 
         Entity:SetNWVector("PlayerColor",Vector(tbl.AColor.r / 255, tbl.AColor.g / 255, tbl.AColor.b / 255))
         Entity:SetAngles(Entity.Angles)
+        self:SetCamPos( Vector( 100, 0, math.Clamp(55 * (self.OffsetY or 1) + (self.CustomZOffset or 0), 8, 78) ) )
+
+        if previewingCustomNow then
+            if Entity:GetModel() ~= tbl.ACustomModel then
+                Entity:SetModel(tbl.ACustomModel)
+                self:SetModel(tbl.ACustomModel)
+                lastCustomModelBuilt = nil
+            end
+
+            Entity:SetSequence(PickPreviewIdleSequence(Entity))
+            Entity:SetSubMaterial()
+            local maxSkin = math.max(0, (Entity:SkinCount() or 1) - 1)
+            Entity:SetSkin(math.Clamp(math.floor(tonumber(tbl.ACustomSkin) or 0), 0, maxSkin))
+            ApplyPreviewBodygroups(Entity, tbl.ACustomBodygroups)
+
+            if lastCustomModelBuilt ~= tbl.ACustomModel then
+                lastCustomModelBuilt = tbl.ACustomModel
+                if RebuildCustomModelControls then
+                    RebuildCustomModelControls(Entity)
+                end
+            end
+
+            if IsValid(Entity) and Entity:LookupBone("ValveBiped.Bip01_Head1") then
+                funpos1x = lookX * 25
+                funpos3x = -lookX * 75
+            end
+            return
+        end
+
         Entity:SetSequence(Entity:LookupSequence("idle_suitcase"))
         Entity:SetSubMaterial()
-        self:SetCamPos( Vector( 100, 0, math.Clamp(55 * (self.OffsetY or 1) + (self.CustomZOffset or 0), 8, 78) ) )
+        tMdl = APmodule.PlayerModels[1][tbl.AModel] or APmodule.PlayerModels[2][tbl.AModel]
+        if not tMdl then return end
+
         if Entity:GetModel() ~= tMdl.mdl then
             Entity:SetModel(tMdl.mdl)
             self:SetModel(tMdl.mdl)
             tbl.AFacemap = "Default"
         end
-        --print(tMdl.mdl)
 
         local mats = Entity:GetMaterials()
         local clothesTbl = tbl.AClothes or {}
@@ -516,6 +607,11 @@ function PANEL:PostInit()
         if not IsValid(main) or not main.AppearanceTable then return end
 
         local tbl = main.AppearanceTable
+        if previewingCustomNow and not tbl.ACustomAccessories then
+            Entity:SetupBones()
+            return
+        end
+
         tbl.AAttachments = tbl.AAttachments or {}
         Entity.PredictedAccessories = tbl.AAttachments
         for k,attach in ipairs(tbl.AAttachments) do
@@ -529,6 +625,50 @@ function PANEL:PostInit()
     function viewer:PaintOver(w,h)
         --surface.SetDrawColor(colors.highlightText)
         --surface.DrawOutlinedRect(0,0,w,h,1)
+    end
+
+    local topModeBar = vgui.Create("DPanel", viewer)
+    topModeBar:Dock(TOP)
+    topModeBar:DockMargin(ScreenScale(100), ScreenScale(4), ScreenScale(100), ScreenScale(2))
+    topModeBar:SetTall(math.max(ScreenScale(15), 26))
+    function topModeBar:Paint(w, h)
+        draw.RoundedBox(4, 0, 0, w, h, Color(18, 18, 24, 225))
+        surface.SetDrawColor(colors.scrollbarBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    end
+
+    local tabZCityBtn = vgui.Create("DButton", topModeBar)
+    tabZCityBtn:Dock(LEFT)
+    tabZCityBtn:SetFont("ZCity_Tiny")
+    tabZCityBtn:SetText(ApL("appearance.tab.zcity", "Z-City Character"))
+    tabZCityBtn:SetTextColor(colors.mainText)
+    function tabZCityBtn:Paint(w, h)
+        local isSel = (activeTab == "zcity")
+        draw.RoundedBox(4, 2, 2, w - 4, h - 4, isSel and Color(155, 0, 0, 215) or (self:IsHovered() and Color(50, 50, 65, 220) or Color(30, 30, 40, 180)))
+    end
+    function tabZCityBtn:DoClick()
+        if SetActiveTab then SetActiveTab("zcity") end
+        surface.PlaySound("shitty/tap_depress.wav")
+    end
+
+    local tabCustomBtn = vgui.Create("DButton", topModeBar)
+    tabCustomBtn:Dock(RIGHT)
+    tabCustomBtn:SetFont("ZCity_Tiny")
+    tabCustomBtn:SetText(ApL("appearance.tab.custom", "Custom Model"))
+    tabCustomBtn:SetTextColor(colors.mainText)
+    function tabCustomBtn:Paint(w, h)
+        local isSel = (activeTab == "custom")
+        draw.RoundedBox(4, 2, 2, w - 4, h - 4, isSel and Color(155, 0, 0, 215) or (self:IsHovered() and Color(50, 50, 65, 220) or Color(30, 30, 40, 180)))
+    end
+    function tabCustomBtn:DoClick()
+        if SetActiveTab then SetActiveTab("custom") end
+        surface.PlaySound("shitty/tap_depress.wav")
+    end
+
+    function topModeBar:PerformLayout(w, h)
+        local half = math.floor(w * 0.5)
+        tabZCityBtn:SetWide(half)
+        tabCustomBtn:SetWide(w - half)
     end
 
     local upPanel = vgui.Create("DPanel",viewer)
@@ -626,8 +766,20 @@ function PANEL:PostInit()
             chosen = cvar and cvar:GetString() or "default"
         end
 
-        local appMdl = APmodule.PlayerModels[1][main.AppearanceTable.AModel] or APmodule.PlayerModels[2][main.AppearanceTable.AModel]
-        local isFem = appMdl and appMdl.sex or false
+        local isFem = false
+        if main.AppearanceTable.AUseCustomModel and main.AppearanceTable.ACustomModel ~= "" then
+            local sx = math.floor(tonumber(main.AppearanceTable.ACustomSex) or 0)
+            if sx == 2 then
+                isFem = true
+            elseif sx == 1 then
+                isFem = false
+            elseif APmodule.GuessModelFemale then
+                isFem = APmodule.GuessModelFemale(main.AppearanceTable.ACustomModel)
+            end
+        else
+            local appMdl = APmodule.PlayerModels[1][main.AppearanceTable.AModel] or APmodule.PlayerModels[2][main.AppearanceTable.AModel]
+            isFem = appMdl and appMdl.sex or false
+        end
         hg.VoicePacks.PreviewRandomFromPack(chosen, isFem)
     end
 
@@ -705,6 +857,7 @@ function PANEL:PostInit()
             if IsValid(NameEntry) then NameEntry:SetText(rnd.AName or "") end
             if IsValid(modelSelector) then modelSelector:SetText(rnd.AModel or "Male 01") end
             RefreshVoicePackCombo()
+            if RefreshCustomUIState then RefreshCustomUIState() end
             surface.PlaySound("buttons/button14.wav")
             notification.AddLegacy((hg.Lang and hg.Lang.Exists("appearance.randomized")) and hg.L("appearance.randomized") or "Randomized appearance!", NOTIFY_HINT, 2)
         end
@@ -875,7 +1028,9 @@ function PANEL:PostInit()
                     if IsValid(NameEntry) then NameEntry:SetText(loadedPreset.AName or "") end
                     if IsValid(modelSelector) then modelSelector:SetText(loadedPreset.AModel or "Male 01") end
                     if IsValid(presetNameEntry) then presetNameEntry:SetText(presetName) end
+                    EnsureCustomFields(loadedPreset)
                     RefreshVoicePackCombo()
+                    if RefreshCustomUIState then RefreshCustomUIState() end
                     surface.PlaySound("buttons/button14.wav")
                     notification.AddLegacy("Preset '" .. presetName .. "' loaded!", NOTIFY_GENERIC, 3)
                 else
@@ -1419,6 +1574,365 @@ function PANEL:PostInit()
         end
     end
     --backViewButton:
+    zcFloatingButtons = {
+        hatSelector,
+        faceSelector,
+        bodySelector,
+        bodyMatSelector,
+        legsMatSelector,
+        bootsMatSelector,
+        glovesSelector,
+        faceMatSelector
+    }
+
+    -- Custom Playermodel Page (Left browser + Right tuning panel)
+    customLeftPanel = vgui.Create("DPanel", viewer)
+    customLeftPanel:Dock(LEFT)
+    customLeftPanel:SetWide(math.max(ScreenScale(120), math.min(ScreenScale(165), main:GetWide() * 0.27)))
+    customLeftPanel:DockMargin(ScreenScale(6), ScreenScale(6), ScreenScale(4), ScreenScale(6))
+    function customLeftPanel:Paint(w, h)
+        draw.RoundedBox(4, 0, 0, w, h, Color(22, 22, 30, 225))
+        surface.SetDrawColor(colors.scrollbarBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    end
+
+    local customEnableBtn = vgui.Create("DButton", customLeftPanel)
+    customEnableBtn:Dock(TOP)
+    customEnableBtn:SetTall(math.max(ScreenScale(15), 26))
+    customEnableBtn:DockMargin(6, 6, 6, 3)
+    customEnableBtn:SetFont("ZCity_Tiny")
+    customEnableBtn:SetText("")
+    function customEnableBtn:Paint(w, h)
+        local enabled = IsValid(main) and main.AppearanceTable and main.AppearanceTable.AUseCustomModel == true
+        local bg = enabled and Color(32, 130, 52, 235) or Color(55, 50, 58, 225)
+        draw.RoundedBox(4, 0, 0, w, h, self:IsHovered() and Color(bg.r + 18, bg.g + 18, bg.b + 18, 245) or bg)
+        surface.SetDrawColor(enabled and Color(70, 200, 95, 255) or colors.scrollbarBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+        local txt = enabled and ApL("appearance.custom.enabled", "Custom Model: ON") or ApL("appearance.custom.disabled", "Custom Model: OFF")
+        draw.SimpleText(txt, "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    end
+    function customEnableBtn:DoClick()
+        if not IsValid(main) or not main.AppearanceTable then return end
+        main.AppearanceTable.AUseCustomModel = not main.AppearanceTable.AUseCustomModel
+        surface.PlaySound("buttons/button14.wav")
+    end
+
+    local customPolicyBadge = vgui.Create("DPanel", customLeftPanel)
+    customPolicyBadge:Dock(TOP)
+    customPolicyBadge:SetTall(math.max(ScreenScale(12), 20))
+    customPolicyBadge:DockMargin(6, 0, 6, 4)
+    function customPolicyBadge:Paint(w, h)
+        local mode = APmodule.GetCustomModelPolicyMode and APmodule.GetCustomModelPolicyMode() or 1
+        local modeText = ApL("settings.custom_mdl." .. tostring(mode), "Mode " .. tostring(mode))
+        draw.RoundedBox(3, 0, 0, w, h, Color(30, 28, 38, 220))
+        draw.SimpleText(ApL("appearance.custom.policy", "Policy: ") .. modeText, "ZCity_Tiny", w * 0.5, h * 0.5, mode > 0 and Color(225, 190, 110) or Color(220, 90, 90), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    end
+
+    local customSearchEntry = vgui.Create("DTextEntry", customLeftPanel)
+    customSearchEntry:Dock(TOP)
+    customSearchEntry:SetTall(math.max(ScreenScale(12), 22))
+    customSearchEntry:DockMargin(6, 0, 6, 4)
+    customSearchEntry:SetFont("ZCity_Tiny")
+    customSearchEntry:SetPlaceholderText(ApL("appearance.custom.search", "Search playermodels..."))
+    customSearchEntry:SetUpdateOnType(true)
+    function customSearchEntry:Paint(w, h)
+        draw.RoundedBox(4, 0, 0, w, h, Color(16, 16, 22, 240))
+        surface.SetDrawColor(colors.scrollbarBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+        self:DrawTextEntryText(colors.mainText, colors.selectionBG, colors.mainText)
+        if self:GetValue() == "" and not self:HasFocus() then
+            draw.SimpleText(self:GetPlaceholderText() or "", "ZCity_Tiny", 6, h * 0.5, Color(130, 130, 145), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        end
+    end
+
+    local customMdlScroll = CreateStyledScrollPanel(customLeftPanel)
+    customMdlScroll:Dock(FILL)
+    customMdlScroll:DockMargin(6, 0, 6, 6)
+
+    local customMdlLayout = vgui.Create("DIconLayout", customMdlScroll)
+    customMdlLayout:Dock(TOP)
+    customMdlLayout:SetSpaceX(4)
+    customMdlLayout:SetSpaceY(4)
+
+    local allCustomModels = APmodule.GetValidCustomModels and APmodule.GetValidCustomModels() or {}
+    local function PopulateCustomModelGrid(filterText)
+        customMdlLayout:Clear()
+        local q = string.lower(string.Trim(filterText or ""))
+        local iconSize = math.max(ScreenScale(28), 54)
+        local shown = 0
+
+        for _, entry in ipairs(allCustomModels) do
+            if q ~= "" then
+                local hay = string.lower(entry.Name .. " " .. entry.Norm)
+                if not string.find(hay, q, 1, true) then
+                    continue
+                end
+            end
+
+            shown = shown + 1
+            if shown > 240 then break end
+
+            local cell = vgui.Create("DPanel", customMdlLayout)
+            cell:SetSize(iconSize, iconSize)
+            function cell:Paint(w, h)
+                local isSel = IsValid(main) and main.AppearanceTable and string.lower(main.AppearanceTable.ACustomModel or "") == entry.Norm
+                draw.RoundedBox(4, 0, 0, w, h, isSel and Color(155, 0, 0, 185) or Color(32, 32, 42, 230))
+                surface.SetDrawColor(isSel and Color(220, 70, 70) or colors.scrollbarBorder)
+                surface.DrawOutlinedRect(0, 0, w, h, 1)
+            end
+
+            local ico = vgui.Create("SpawnIcon", cell)
+            ico:Dock(FILL)
+            ico:DockMargin(2, 2, 2, 2)
+            ico:SetModel(entry.Model)
+            ico:SetTooltip(entry.Name .. "\n" .. entry.Model)
+            ico.DoClick = function()
+                if not IsValid(main) or not main.AppearanceTable then return end
+                main.AppearanceTable.ACustomModel = entry.Model
+                main.AppearanceTable.AUseCustomModel = true
+                main.AppearanceTable.ACustomSkin = 0
+                main.AppearanceTable.ACustomBodygroups = ""
+                lastCustomModelBuilt = nil
+                surface.PlaySound("buttons/button14.wav")
+            end
+        end
+
+        customMdlLayout:Layout()
+    end
+
+    customSearchEntry.OnValueChange = function(_, val)
+        PopulateCustomModelGrid(val)
+    end
+    PopulateCustomModelGrid("")
+
+    customRightPanel = vgui.Create("DPanel", viewer)
+    customRightPanel:Dock(RIGHT)
+    customRightPanel:SetWide(math.max(ScreenScale(118), math.min(ScreenScale(158), main:GetWide() * 0.26)))
+    customRightPanel:DockMargin(ScreenScale(4), ScreenScale(6), ScreenScale(6), ScreenScale(6))
+    function customRightPanel:Paint(w, h)
+        draw.RoundedBox(4, 0, 0, w, h, Color(22, 22, 30, 225))
+        surface.SetDrawColor(colors.scrollbarBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+    end
+
+    local sexLabel = vgui.Create("DLabel", customRightPanel)
+    sexLabel:Dock(TOP)
+    sexLabel:SetTall(math.max(ScreenScale(10), 18))
+    sexLabel:DockMargin(8, 6, 8, 2)
+    sexLabel:SetFont("ZCity_Tiny")
+    sexLabel:SetTextColor(colors.mainText)
+    sexLabel:SetText(ApL("appearance.custom.sex", "Voice / Hitbox Gender:"))
+
+    local sexRow = vgui.Create("DPanel", customRightPanel)
+    sexRow:Dock(TOP)
+    sexRow:SetTall(math.max(ScreenScale(12), 22))
+    sexRow:DockMargin(6, 0, 6, 4)
+    sexRow.Paint = function() end
+
+    local sexBtns = {}
+    for _, sdef in ipairs({
+        {Val = 0, Key = "appearance.custom.sex_auto", Fallback = "Auto"},
+        {Val = 1, Key = "appearance.custom.sex_male", Fallback = "Male"},
+        {Val = 2, Key = "appearance.custom.sex_female", Fallback = "Female"}
+    }) do
+        local sb = vgui.Create("DButton", sexRow)
+        sb:Dock(LEFT)
+        sb:DockMargin(0, 0, 3, 0)
+        sb:SetFont("ZCity_Tiny")
+        sb:SetText("")
+        function sb:Paint(w, h)
+            local cur = IsValid(main) and main.AppearanceTable and math.floor(tonumber(main.AppearanceTable.ACustomSex) or 0) or 0
+            local sel = (cur == sdef.Val)
+            draw.RoundedBox(3, 0, 0, w, h, sel and Color(155, 0, 0, 220) or Color(38, 38, 50, 225))
+            surface.SetDrawColor(sel and Color(220, 70, 70) or colors.scrollbarBorder)
+            surface.DrawOutlinedRect(0, 0, w, h, 1)
+            draw.SimpleText(ApL(sdef.Key, sdef.Fallback), "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        end
+        function sb:DoClick()
+            if not IsValid(main) or not main.AppearanceTable then return end
+            main.AppearanceTable.ACustomSex = sdef.Val
+            surface.PlaySound("shitty/tap_depress.wav")
+        end
+        sexBtns[#sexBtns + 1] = sb
+    end
+    sexRow.PerformLayout = function(self, w, h)
+        local bw = math.floor((w - 6) / 3)
+        for i, sb in ipairs(sexBtns) do
+            sb:SetWide(i == 3 and (w - bw * 2 - 6) or bw)
+        end
+    end
+
+    local customAccToggle = vgui.Create("DButton", customRightPanel)
+    customAccToggle:Dock(TOP)
+    customAccToggle:SetTall(math.max(ScreenScale(13), 22))
+    customAccToggle:DockMargin(6, 0, 6, 4)
+    customAccToggle:SetText("")
+    function customAccToggle:Paint(w, h)
+        local on = IsValid(main) and main.AppearanceTable and main.AppearanceTable.ACustomAccessories == true
+        draw.RoundedBox(3, 0, 0, w, h, on and Color(35, 110, 60, 230) or Color(38, 38, 50, 225))
+        surface.SetDrawColor(on and Color(70, 190, 100) or colors.scrollbarBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+        local txt = on and ApL("appearance.custom.acc_on", "ZC Accessories: ON") or ApL("appearance.custom.acc_off", "ZC Accessories: OFF")
+        draw.SimpleText(txt, "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    end
+    function customAccToggle:DoClick()
+        if not IsValid(main) or not main.AppearanceTable then return end
+        main.AppearanceTable.ACustomAccessories = not main.AppearanceTable.ACustomAccessories
+        surface.PlaySound("shitty/tap_depress.wav")
+    end
+
+    local customColorMixer = vgui.Create("DColorMixer", customRightPanel)
+    customColorMixer:Dock(TOP)
+    customColorMixer:SetTall(math.max(ScreenScale(54), 108))
+    customColorMixer:DockMargin(6, 0, 6, 4)
+    customColorMixer:SetPalette(false)
+    customColorMixer:SetAlphaBar(false)
+    customColorMixer:SetWangs(false)
+    if main.AppearanceTable.AColor then
+        customColorMixer:SetColor(main.AppearanceTable.AColor)
+    end
+    customColorMixer.ValueChanged = function(self, col)
+        if isUpdatingCustomUI or not IsValid(main) or not main.AppearanceTable then return end
+        main.AppearanceTable.AColor = Color(col.r, col.g, col.b)
+    end
+
+    local bgHeader = vgui.Create("DLabel", customRightPanel)
+    bgHeader:Dock(TOP)
+    bgHeader:SetTall(math.max(ScreenScale(10), 18))
+    bgHeader:DockMargin(8, 2, 8, 2)
+    bgHeader:SetFont("ZCity_Tiny")
+    bgHeader:SetTextColor(colors.mainText)
+    bgHeader:SetText(ApL("appearance.custom.skin_bg", "Skin & Bodygroups"))
+
+    local customBgScroll = CreateStyledScrollPanel(customRightPanel)
+    customBgScroll:Dock(FILL)
+    customBgScroll:DockMargin(6, 0, 6, 6)
+
+    RebuildCustomModelControls = function(ent)
+        if not IsValid(customBgScroll) or not IsValid(main) or not main.AppearanceTable then return end
+        customBgScroll:Clear()
+
+        if not IsValid(ent) then return end
+        local tbl = main.AppearanceTable
+        EnsureCustomFields(tbl)
+
+        local skinCount = ent:SkinCount() or 1
+        if skinCount > 1 then
+            local row = vgui.Create("DPanel", customBgScroll)
+            row:Dock(TOP)
+            row:SetTall(math.max(ScreenScale(13), 22))
+            row:DockMargin(0, 0, 0, 3)
+            function row:Paint(w, h)
+                draw.RoundedBox(3, 0, 0, w, h, Color(32, 32, 42, 225))
+                local cur = math.Clamp(math.floor(tonumber(tbl.ACustomSkin) or 0), 0, skinCount - 1)
+                draw.SimpleText(ApL("appearance.custom.skin", "Skin") .. ": " .. cur .. "/" .. (skinCount - 1), "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            end
+
+            local prevBtn = vgui.Create("DButton", row)
+            prevBtn:Dock(LEFT)
+            prevBtn:SetWide(ScreenScale(14))
+            prevBtn:SetText("<")
+            prevBtn:SetFont("ZCity_Tiny")
+            prevBtn.DoClick = function()
+                local cur = math.floor(tonumber(tbl.ACustomSkin) or 0)
+                tbl.ACustomSkin = (cur - 1 + skinCount) % skinCount
+                surface.PlaySound("shitty/tap_depress.wav")
+            end
+
+            local nextBtn = vgui.Create("DButton", row)
+            nextBtn:Dock(RIGHT)
+            nextBtn:SetWide(ScreenScale(14))
+            nextBtn:SetText(">")
+            nextBtn:SetFont("ZCity_Tiny")
+            nextBtn.DoClick = function()
+                local cur = math.floor(tonumber(tbl.ACustomSkin) or 0)
+                tbl.ACustomSkin = (cur + 1) % skinCount
+                surface.PlaySound("shitty/tap_depress.wav")
+            end
+        end
+
+        for _, bg in ipairs(ent:GetBodyGroups() or {}) do
+            if (bg.num or 0) <= 1 then continue end
+            local bgId = bg.id
+            local bgNum = bg.num
+            local bgName = tostring(bg.name or ("BG " .. bgId))
+
+            local row = vgui.Create("DPanel", customBgScroll)
+            row:Dock(TOP)
+            row:SetTall(math.max(ScreenScale(13), 22))
+            row:DockMargin(0, 0, 0, 3)
+            function row:Paint(w, h)
+                draw.RoundedBox(3, 0, 0, w, h, Color(32, 32, 42, 225))
+                local cur = tonumber(string.sub(tbl.ACustomBodygroups or "", bgId + 1, bgId + 1)) or 0
+                cur = math.Clamp(math.floor(cur), 0, bgNum - 1)
+                draw.SimpleText(bgName .. ": " .. cur .. "/" .. (bgNum - 1), "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            end
+
+            local prevBtn = vgui.Create("DButton", row)
+            prevBtn:Dock(LEFT)
+            prevBtn:SetWide(ScreenScale(14))
+            prevBtn:SetText("<")
+            prevBtn:SetFont("ZCity_Tiny")
+            prevBtn.DoClick = function()
+                local cur = tonumber(string.sub(tbl.ACustomBodygroups or "", bgId + 1, bgId + 1)) or 0
+                SetCustomBodygroupDigit(tbl, bgId, (cur - 1 + bgNum) % bgNum)
+                surface.PlaySound("shitty/tap_depress.wav")
+            end
+
+            local nextBtn = vgui.Create("DButton", row)
+            nextBtn:Dock(RIGHT)
+            nextBtn:SetWide(ScreenScale(14))
+            nextBtn:SetText(">")
+            nextBtn:SetFont("ZCity_Tiny")
+            nextBtn.DoClick = function()
+                local cur = tonumber(string.sub(tbl.ACustomBodygroups or "", bgId + 1, bgId + 1)) or 0
+                SetCustomBodygroupDigit(tbl, bgId, (cur + 1) % bgNum)
+                surface.PlaySound("shitty/tap_depress.wav")
+            end
+        end
+    end
+
+    RefreshCustomUIState = function()
+        if not IsValid(main) or not main.AppearanceTable then return end
+        EnsureCustomFields(main.AppearanceTable)
+        lastCustomModelBuilt = nil
+        if IsValid(customColorMixer) and main.AppearanceTable.AColor then
+            isUpdatingCustomUI = true
+            customColorMixer:SetColor(main.AppearanceTable.AColor)
+            isUpdatingCustomUI = false
+        end
+        if IsValid(viewer.Entity) and activeTab == "custom" then
+            RebuildCustomModelControls(viewer.Entity)
+        end
+    end
+
+    SetActiveTab = function(tabName)
+        activeTab = (tabName == "custom") and "custom" or "zcity"
+        local isCustom = (activeTab == "custom")
+
+        if IsValid(upPanel) then
+            upPanel:SetVisible(not isCustom)
+        end
+        for _, btn in ipairs(zcFloatingButtons) do
+            if IsValid(btn) then
+                btn:SetVisible(not isCustom)
+            end
+        end
+        if IsValid(customLeftPanel) then
+            customLeftPanel:SetVisible(isCustom)
+        end
+        if IsValid(customRightPanel) then
+            customRightPanel:SetVisible(isCustom)
+        end
+
+        CloseAllAccessoryMenus()
+        if isCustom and RefreshCustomUIState then
+            RefreshCustomUIState()
+        end
+        viewer:InvalidateLayout(true)
+    end
+
+    SetActiveTab(activeTab)
 
     local oldClose = self.Close
     function self:Close()

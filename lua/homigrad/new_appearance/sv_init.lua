@@ -44,24 +44,98 @@ local function CheckAttachments(ply,tbl)
     return tbl
 end
 
+local function ApplyCustomBodygroupsString(ent, bgStr)
+    if not IsValid(ent) then return end
+    local bodygroups = ent:GetBodyGroups() or {}
+    local str = isstring(bgStr) and bgStr or ""
+
+    for _, bg in ipairs(bodygroups) do
+        local idx = bg.id
+        local ch = tonumber(string.sub(str, idx + 1, idx + 1)) or 0
+        local maxVal = math.max(0, (bg.num or 1) - 1)
+        ent:SetBodygroup(idx, math.Clamp(math.floor(ch), 0, maxVal))
+    end
+end
+
+local function ComputeCustomSexOverride(tbl)
+    local sx = math.floor(tonumber(tbl.ACustomSex) or 0)
+    if sx == 1 or sx == 2 then
+        return sx
+    end
+
+    if APmodule.GuessModelFemale and APmodule.GuessModelFemale(tbl.ACustomModel or "") then
+        return 2
+    end
+
+    return 1
+end
+
 local function ForceApplyAppearance(ply, tbl, noModelChange)
+    local useCustom = tbl.AUseCustomModel == true
+        and isstring(tbl.ACustomModel) and tbl.ACustomModel ~= ""
+        and APmodule.IsAllowedCustomModel and APmodule.IsAllowedCustomModel(tbl.ACustomModel)
+        and APmodule.CanUseCustomModelNow and APmodule.CanUseCustomModelNow(ply, false)
+
+    local clr = tbl.AColor or Color(255, 255, 255)
+    local pVec = Vector((clr.r or 255) / 255, (clr.g or 255) / 255, (clr.b or 255) / 255)
+
+    if useCustom then
+        if tbl.ACustomModel ~= ply:GetModel() and not noModelChange then
+            ply:SetModel(tbl.ACustomModel)
+        end
+
+        if ply.SetPlayerColor then
+            ply:SetPlayerColor(pVec)
+        end
+        ply:SetNWVector("PlayerColor", pVec)
+        ply:SetSubMaterial()
+
+        local maxSkin = math.max(0, (ply:SkinCount() or 1) - 1)
+        ply:SetSkin(math.Clamp(math.floor(tonumber(tbl.ACustomSkin) or 0), 0, maxSkin))
+        ApplyCustomBodygroupsString(ply, tbl.ACustomBodygroups)
+
+        ply:SetNWString("PlayerName", tbl.AName)
+        ply:SetNWBool("ICityCustomModel", true)
+        ply:SetNWInt("ICitySexOverride", ComputeCustomSexOverride(tbl))
+        ply.CahceModel = nil
+
+        if tbl.ACustomAccessories then
+            ply:SetNetVar("Accessories", tbl.AAttachments)
+        else
+            ply:SetNetVar("Accessories", "none")
+        end
+
+        ply.CurAppearance = {}
+        table.CopyFromTo(tbl, ply.CurAppearance)
+
+        if hg.VoicePacks and hg.VoicePacks.RefreshPlayerNWPack then
+            hg.VoicePacks.RefreshPlayerNWPack(ply)
+        end
+
+        return
+    end
+
+    ply:SetNWBool("ICityCustomModel", false)
+    ply:SetNWInt("ICitySexOverride", 0)
+    ply.CahceModel = nil
+
     local tMdl = APmodule.PlayerModels[1][tbl.AModel] or APmodule.PlayerModels[2][tbl.AModel] or tbl.AModel
     local mdl = istable(tMdl) and tMdl.mdl or tMdl
     if mdl ~= ply:GetModel() and not noModelChange then
         ply:SetModel(mdl)
     end
 
-    local clr = tbl.AColor
     if ply.SetPlayerColor then
-        ply:SetPlayerColor(Vector(clr.r / 255,clr.g / 255,clr.b / 255))
+        ply:SetPlayerColor(pVec)
     end
-    ply:SetNWVector( "PlayerColor", Vector(clr.r / 255,clr.g / 255,clr.b / 255) )
+    ply:SetNWVector( "PlayerColor", pVec )
 
     ply:SetSubMaterial()
 
     local mats = ply:GetMaterials()
     --PrintTable(mats)
     if istable(tMdl) then
+        local clothesTbl = istable(tbl.AClothes) and tbl.AClothes or {}
         for k, v in pairs(tMdl.submatSlots) do
             --print(k)
             local slot = 1
@@ -69,8 +143,8 @@ local function ForceApplyAppearance(ply, tbl, noModelChange)
                 --print(mats[i], v,mats[i] == v, i)
                 if mats[i] == v then slot = i-1 break end
             end
-            ply:SetSubMaterial(slot, hg.Appearance.Clothes[tMdl.sex and 2 or 1][tbl.AClothes[k]] or hg.Appearance.Clothes[tMdl.sex and 2 or 1]["normal"] )
-            ply:SetNWString("Colthes" .. k,tbl.AClothes[k] or "normal")
+            ply:SetSubMaterial(slot, hg.Appearance.Clothes[tMdl.sex and 2 or 1][clothesTbl[k]] or hg.Appearance.Clothes[tMdl.sex and 2 or 1]["normal"] )
+            ply:SetNWString("Colthes" .. k, clothesTbl[k] or "normal")
             --print("true")
         end
     end
@@ -82,12 +156,6 @@ local function ForceApplyAppearance(ply, tbl, noModelChange)
 
     ply:SetNWString("PlayerName", tbl.AName)
     ply:SetBodyGroups( "00000000000000000000" )
-    --print(mdl)
-    --if mdl == "models/zcity/m/male_09.mdl" and ply:SteamID() == "STEAM_0:1:163575696" then
-    --    timer.Simple(0,function()
-    --    ply:SetBodygroup( 1,7 )
-    --    end)
-    --end
 
     local bodygroups = ply:GetBodyGroups()
     tbl.ABodygroups = tbl.ABodygroups or {}
@@ -95,7 +163,6 @@ local function ForceApplyAppearance(ply, tbl, noModelChange)
         if not v.name then continue end
         if not tbl.ABodygroups[v.name] then continue end
         if not hg.Appearance.Bodygroups[v.name] then continue end
-        --PrintTable(hg.Appearance.Bodygroups[v.name][tMdl.sex and 2 or 1])
         for i = 0, #v.submodels do
             local b = v.submodels[i]
             if not hg.Appearance.Bodygroups[v.name][tMdl.sex and 2 or 1][tbl.ABodygroups[v.name]] then continue end
@@ -112,6 +179,45 @@ local function ForceApplyAppearance(ply, tbl, noModelChange)
     if hg.VoicePacks and hg.VoicePacks.RefreshPlayerNWPack then
         hg.VoicePacks.RefreshPlayerNWPack(ply)
     end
+end
+
+function APmodule.ReapplyCustomModelOnly(ply)
+    if not IsValid(ply) or not ply:IsPlayer() or not ply.CurAppearance then
+        return false
+    end
+
+    local tbl = ply.CurAppearance
+    if not tbl.AUseCustomModel or not isstring(tbl.ACustomModel) or tbl.ACustomModel == "" then
+        return false
+    end
+
+    if not (APmodule.IsAllowedCustomModel and APmodule.IsAllowedCustomModel(tbl.ACustomModel)) then
+        return false
+    end
+
+    if not (APmodule.CanUseCustomModelNow and APmodule.CanUseCustomModelNow(ply, true)) then
+        return false
+    end
+
+    if tbl.ACustomModel ~= ply:GetModel() then
+        ply:SetModel(tbl.ACustomModel)
+    end
+
+    ply:SetSubMaterial()
+    local maxSkin = math.max(0, (ply:SkinCount() or 1) - 1)
+    ply:SetSkin(math.Clamp(math.floor(tonumber(tbl.ACustomSkin) or 0), 0, maxSkin))
+    ApplyCustomBodygroupsString(ply, tbl.ACustomBodygroups)
+    ply:SetNWBool("ICityCustomModel", true)
+    ply:SetNWInt("ICitySexOverride", ComputeCustomSexOverride(tbl))
+    ply.CahceModel = nil
+
+    if tbl.ACustomAccessories then
+        ply:SetNetVar("Accessories", tbl.AAttachments)
+    else
+        ply:SetNetVar("Accessories", "none")
+    end
+
+    return true
 end
 
 
@@ -186,6 +292,23 @@ function ApplyAppearanceRagdoll(ent, ply)
     if not Appearance then return end
     ent:SetNWString("PlayerName", ply:GetNWString("PlayerName", Appearance.AName))
     ent:SetNetVar("Accessories", ply:GetNetVar("Accessories",""))
+
+    if ply.GetNWBool then
+        ent:SetNWBool("ICityCustomModel", ply:GetNWBool("ICityCustomModel", false))
+    end
+    if ply.GetNWInt then
+        ent:SetNWInt("ICitySexOverride", ply:GetNWInt("ICitySexOverride", 0))
+    end
+    ent.CahceModel = nil
+
+    if IsValid(ply) and ply.GetSkin and ent.SetSkin then
+        ent:SetSkin(ply:GetSkin() or 0)
+    end
+    if IsValid(ply) and ply.GetBodyGroups and ent.SetBodygroup then
+        for _, bg in ipairs(ply:GetBodyGroups() or {}) do
+            ent:SetBodygroup(bg.id, ply:GetBodygroup(bg.id))
+        end
+    end
 
     local tMdl = APmodule.PlayerModels[1][ent:GetModel()] or APmodule.PlayerModels[2][ent:GetModel()] or ent:GetModel()
     if istable(tMdl) then

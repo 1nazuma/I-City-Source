@@ -33,7 +33,8 @@ VP.Groups = {
     {Id = "chatter", TitleKey = "voicepacks.group.chatter"},
     {Id = "emotion", TitleKey = "voicepacks.group.emotion"},
     {Id = "tactical", TitleKey = "voicepacks.group.tactical"},
-    {Id = "trauma", TitleKey = "voicepacks.group.trauma"}
+    {Id = "trauma", TitleKey = "voicepacks.group.trauma"},
+    {Id = "organism", TitleKey = "voicepacks.group.organism"}
 }
 
 VP.Slots = {
@@ -56,13 +57,23 @@ VP.Slots = {
     {Id = "pain_heavy", Group = "trauma", TitleKey = "voicepacks.slot.pain_heavy", DescKey = "voicepacks.slot_desc.pain_heavy", Aliases = {"moan", "agony", "severe_pain"}},
     {Id = "burn", Group = "trauma", TitleKey = "voicepacks.slot.burn", DescKey = "voicepacks.slot_desc.burn", Aliases = {"fire", "burn_scream"}},
     {Id = "laugh", Group = "trauma", TitleKey = "voicepacks.slot.laugh", DescKey = "voicepacks.slot_desc.laugh", Aliases = {"berserk", "insane_laugh"}},
-    {Id = "mumble", Group = "trauma", TitleKey = "voicepacks.slot.mumble", DescKey = "voicepacks.slot_desc.mumble", Aliases = {"braindead", "concussion", "slurred"}}
+    {Id = "mumble", Group = "trauma", TitleKey = "voicepacks.slot.mumble", DescKey = "voicepacks.slot_desc.mumble", Aliases = {"braindead", "concussion", "slurred"}},
+
+    {Id = "breath", Group = "organism", TitleKey = "voicepacks.slot.breath", DescKey = "voicepacks.slot_desc.breath", Aliases = {"breathing", "pant", "breath_loop"}},
+    {Id = "inhale", Group = "organism", TitleKey = "voicepacks.slot.inhale", DescKey = "voicepacks.slot_desc.inhale", Aliases = {"breath_in", "hold_breath"}},
+    {Id = "exhale", Group = "organism", TitleKey = "voicepacks.slot.exhale", DescKey = "voicepacks.slot_desc.exhale", Aliases = {"breath_out", "release_breath"}},
+    {Id = "cough", Group = "organism", TitleKey = "voicepacks.slot.cough", DescKey = "voicepacks.slot_desc.cough", Aliases = {"coughing"}},
+    {Id = "cough_blood", Group = "organism", TitleKey = "voicepacks.slot.cough_blood", DescKey = "voicepacks.slot_desc.cough_blood", Aliases = {"blood_cough", "choke_blood"}},
+    {Id = "sneeze", Group = "organism", TitleKey = "voicepacks.slot.sneeze", DescKey = "voicepacks.slot_desc.sneeze", Aliases = {"sneezing"}},
+    {Id = "wheeze", Group = "organism", TitleKey = "voicepacks.slot.wheeze", DescKey = "voicepacks.slot_desc.wheeze", Aliases = {"hypoxia_wheeze", "gasp"}},
+    {Id = "drown", Group = "organism", TitleKey = "voicepacks.slot.drown", DescKey = "voicepacks.slot_desc.drown", Aliases = {"drowning", "underwater_choke"}},
+    {Id = "freezing", Group = "organism", TitleKey = "voicepacks.slot.freezing", DescKey = "voicepacks.slot_desc.freezing", Aliases = {"shiver", "cold_shiver"}}
 }
 
 VP.SlotById = {}
 VP.ContextToSlot = {}
 VP.FolderAliasToSlot = {}
-VP.GroupTotals = {chatter = 0, emotion = 0, tactical = 0, trauma = 0}
+VP.GroupTotals = {chatter = 0, emotion = 0, tactical = 0, trauma = 0, organism = 0}
 
 for _, slot in ipairs(VP.Slots) do
     VP.SlotById[slot.Id] = slot
@@ -196,7 +207,7 @@ end
 
 local function RecomputePackStats(pack)
     local total = 0
-    local groupCounts = {chatter = 0, emotion = 0, tactical = 0, trauma = 0}
+    local groupCounts = {chatter = 0, emotion = 0, tactical = 0, trauma = 0, organism = 0}
 
     for _, slot in ipairs(VP.Slots) do
         local list = pack.Slots[slot.Id]
@@ -448,7 +459,16 @@ local function RegisterBuiltinPacks()
         mumble = {
             "vo/episode_1/npc/male01/cit_behindyousfx01.wav",
             "vo/episode_1/npc/male01/cit_behindyousfx02.wav"
-        }
+        },
+        breath = BuildRangeList("snds_jack_hmcd_breathing/m", ".wav", 1, 4),
+        inhale = BuildRangeList("breathing/inhale/male/inhale_0", ".wav", 1, 4),
+        exhale = BuildRangeList("breathing/exhale/male/exhale_0", ".wav", 1, 5),
+        cough = BuildRangeList("zcitysnd/male/cough_", ".mp3", 1, 6),
+        cough_blood = BuildRangeList("zcitysnd/real_sonar/male_cough", ".mp3", 1, 4),
+        sneeze = BuildRangeList("zcitysnd/male/sneez_", ".mp3", 1, 4),
+        wheeze = BuildRangeList("zcitysnd/real_sonar/male_wheeze", ".mp3", 1, 5),
+        drown = BuildRangeList("zcitysnd/real_sonar/male_drown", ".mp3", 1, 5),
+        freezing = BuildRangeList("zcitysnd/male/freezing_", ".mp3", 1, 8)
     }
     MergeSoundList(maleSlots.pain_heavy, BuildRangeList("zcitysnd/male/pain_", ".mp3", 1, 8))
 
@@ -486,7 +506,16 @@ local function RegisterBuiltinPacks()
         mumble = {
             "vo/episode_1/npc/female01/cit_behindyousfx01.wav",
             "vo/episode_1/npc/female01/cit_behindyousfx02.wav"
-        }
+        },
+        breath = BuildRangeList("snds_jack_hmcd_breathing/f", ".wav", 1, 4),
+        inhale = BuildRangeList("breathing/inhale/female/inhale_0", ".wav", 1, 5),
+        exhale = BuildRangeList("breathing/exhale/female/exhale_0", ".wav", 1, 5),
+        cough = BuildRangeList("zcitysnd/female/cough_", ".mp3", 1, 6),
+        cough_blood = BuildRangeList("zcitysnd/real_sonar/female_cough", ".mp3", 1, 4),
+        sneeze = BuildRangeList("zcitysnd/female/sneez_", ".mp3", 1, 4),
+        wheeze = BuildRangeList("zcitysnd/real_sonar/female_wheeze", ".mp3", 1, 5),
+        drown = BuildRangeList("zcitysnd/real_sonar/female_drown", ".mp3", 1, 5),
+        freezing = BuildRangeList("zcitysnd/female/freezing_", ".mp3", 1, 8)
     }
     MergeSoundList(femaleSlots.pain_heavy, BuildRangeList("zcitysnd/female/pain_", ".mp3", 1, 8))
 
@@ -776,6 +805,96 @@ function VP.HasActiveCustomPack(ply)
     local id = VP.GetEffectivePackId(ply)
 
     return id ~= "default" and VP.Packs[id] ~= nil
+end
+
+function VP.GetEffectiveOrgFallbackId(ply)
+    if not IsValid(ply) then
+        return "auto"
+    end
+
+    local raw = ""
+    if SERVER then
+        raw = ply._icityOrgFallbackPackId or "auto"
+    else
+        raw = ply:GetNWString("ICityVoiceOrgFallback", "")
+        if raw == "" and ply == LocalPlayer() then
+            local cvar = GetConVar("hg_voicepack_organism_fallback")
+            if cvar then
+                raw = cvar:GetString() or "auto"
+            end
+        end
+    end
+
+    local id = VP.SanitizePackId(raw)
+    if id == "" or id == "auto" or id == "default" then
+        return "auto"
+    end
+
+    if not VP.Packs[id] or not VP.CanPlayerUsePack(ply, id) then
+        return "auto"
+    end
+
+    return id
+end
+
+function VP.ResolveOrganismSound(plyOrNil, entOrNil, slotId, defaultSound)
+    local ply = nil
+    if IsValid(plyOrNil) and plyOrNil:IsPlayer() then
+        ply = plyOrNil
+    elseif IsValid(entOrNil) then
+        if entOrNil:IsPlayer() then
+            ply = entOrNil
+        elseif hg.RagdollOwner then
+            local owner = hg.RagdollOwner(entOrNil)
+            if IsValid(owner) and owner:IsPlayer() then
+                ply = owner
+            end
+        end
+    end
+
+    local targetEnt = IsValid(entOrNil) and entOrNil or ply
+
+    if VP.ConVars.Enable and not VP.ConVars.Enable:GetBool() then
+        return defaultSound
+    end
+
+    if IsValid(ply) and VP.IsLoreLockedClass(ply) then
+        return defaultSound
+    end
+
+    if IsValid(ply) then
+        local activeId = VP.GetEffectivePackId(ply)
+        if activeId ~= "default" and VP.Packs[activeId] and VP.Packs[activeId].Slots then
+            local slots = VP.Packs[activeId].Slots
+            local list = slots[slotId]
+            if (not list or #list == 0) and slotId == "cough_blood" then
+                list = slots["cough"]
+            end
+
+            if list and #list > 0 then
+                return list[math.random(#list)]
+            end
+        end
+
+        local fbId = VP.GetEffectiveOrgFallbackId(ply)
+        if fbId == "auto" then
+            fbId = (IsValid(targetEnt) and ThatPlyIsFemale and ThatPlyIsFemale(targetEnt)) and "citizen_female" or "citizen_male"
+        end
+
+        local fbPack = VP.Packs[fbId]
+        if fbPack and fbPack.Slots then
+            local fbList = fbPack.Slots[slotId]
+            if (not fbList or #fbList == 0) and slotId == "cough_blood" then
+                fbList = fbPack.Slots["cough"]
+            end
+
+            if fbList and #fbList > 0 then
+                return fbList[math.random(#fbList)]
+            end
+        end
+    end
+
+    return defaultSound
 end
 
 function VP.GetPreviewSlots(packId, isFemale)

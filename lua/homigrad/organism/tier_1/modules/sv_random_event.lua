@@ -10,7 +10,11 @@ end
 
 local RandomEvents = {
     ["Sneeze"] = function(owner, org)
-        owner:EmitSound(ThatPlyIsFemale(owner) and "zcitysnd/female/sneez_" .. math.random(1, 4) .. ".mp3" or "zcitysnd/male/sneez_" .. math.random(1, 4) .. ".mp3", nil, 100)
+        local snd = ThatPlyIsFemale(owner) and "zcitysnd/female/sneez_" .. math.random(1, 4) .. ".mp3" or "zcitysnd/male/sneez_" .. math.random(1, 4) .. ".mp3"
+        if hg.VoicePacks and hg.VoicePacks.ResolveOrganismSound then
+            snd = hg.VoicePacks.ResolveOrganismSound(owner, owner, "sneeze", snd)
+        end
+        owner:EmitSound(snd, nil, 100)
 
         if org then
             org.pendingPunches = {
@@ -39,7 +43,11 @@ local RandomEvents = {
         end
     end,
     ["Cough"] = function(owner, org)
-        owner:EmitSound(ThatPlyIsFemale(owner) and "zcitysnd/female/cough_" .. math.random(1, 6) .. ".mp3" or "zcitysnd/male/cough_" .. math.random(1, 6) .. ".mp3", 75, 100, 1)
+        local snd = ThatPlyIsFemale(owner) and "zcitysnd/female/cough_" .. math.random(1, 6) .. ".mp3" or "zcitysnd/male/cough_" .. math.random(1, 6) .. ".mp3"
+        if hg.VoicePacks and hg.VoicePacks.ResolveOrganismSound then
+            snd = hg.VoicePacks.ResolveOrganismSound(owner, owner, "cough", snd)
+        end
+        owner:EmitSound(snd, 75, 100, 1)
 
         if org then
             org.pendingPunches = {

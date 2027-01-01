@@ -82,6 +82,12 @@ if not game.IsDedicated() then
 	hg.settings:AddOpt("Server-side settings","hg_ragdollcombat", "settings.opt.hg_ragdollcombat")
 	hg.settings:AddOpt("Server-side settings","hg_movement_stamina_debuff", "settings.opt.hg_movement_stamina_debuff")
 	hg.settings:AddOpt("Server-side settings","hg_appearance_access_for_all", "settings.opt.hg_appearance_access_for_all", nil, nil, "bool")
+	hg.settings:AddOpt("Server-side settings","hg_appearance_custom_model_mode", "settings.opt.hg_appearance_custom_model_mode", nil, nil, "combo", {
+		{"0", "settings.custom_mdl.0"},
+		{"1", "settings.custom_mdl.1"},
+		{"2", "settings.custom_mdl.2"},
+		{"3", "settings.custom_mdl.3"}
+	})
 	hg.settings:AddOpt("Server-side settings","hg_voicepack_enable", "settings.opt.hg_voicepack_enable", nil, nil, "bool")
 	hg.settings:AddOpt("Server-side settings","hg_voicepack_allow_builtin_tactical", "settings.opt.hg_voicepack_allow_builtin_tactical", nil, nil, "bool")
 	hg.settings:AddOpt("Server-side settings","hg_voicepack_override_human_classes", "settings.opt.hg_voicepack_override_human_classes", nil, nil, "bool")

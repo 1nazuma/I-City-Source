@@ -272,6 +272,14 @@ function CLASS.On(self, data)
     if not (isDefenseMode and isCommander) then
         local Appearance = self.CurAppearance or GetRandomAppearance(self)
 
+        if self:GetNWBool("ICityCustomModel", false) and not (hg.Appearance and hg.Appearance.CanUseCustomModelNow and hg.Appearance.CanUseCustomModelNow(self, true)) then
+            local fallbackMdl = Appearance and (hg.Appearance.PlayerModels[1][Appearance.AModel] or hg.Appearance.PlayerModels[2][Appearance.AModel])
+            self:SetModel(istable(fallbackMdl) and fallbackMdl.mdl or "models/zcity/m/male_01.mdl")
+            self:SetNWBool("ICityCustomModel", false)
+            self:SetNWInt("ICitySexOverride", 0)
+            self.CahceModel = nil
+        end
+
         self:SetPlayerColor(Color(0, 60, 10):ToVector())
         self:SetNetVar("Accessories", "")
         self:SetSubMaterial()

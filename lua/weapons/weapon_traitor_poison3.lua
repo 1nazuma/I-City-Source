@@ -131,7 +131,13 @@ if SERVER then
 		if (not org.poison3notificate) and ((org.poison3 + 20) < CurTime()) then
 			org.poison3notificate = true
 			org.owner:Notify("It's getting difficult to breathe... for some reason...", true, "cyanide2", 3)
-			org.owner:EmitSound(ThatPlyIsFemale(org.owner) and "breathing/inhale/female/inhale_0"..math.random(5)..".wav" or "breathing/inhale/male/inhale_0"..math.random(4)..".wav",65)	
+			local snd = ThatPlyIsFemale(org.owner) and "breathing/inhale/female/inhale_0"..math.random(5)..".wav" or "breathing/inhale/male/inhale_0"..math.random(4)..".wav"
+			if hg.VoicePacks and hg.VoicePacks.ResolveOrganismSound then
+				snd = hg.VoicePacks.ResolveOrganismSound(org.owner, org.owner, "inhale", snd)
+			end
+			local ent = hg.GetCurrentCharacter and hg.GetCurrentCharacter(org.owner) or org.owner
+			if not IsValid(ent) then ent = org.owner end
+			ent:EmitSound(snd, 65)
 		end
 
 		if (org.poison3 + 30) < CurTime() then

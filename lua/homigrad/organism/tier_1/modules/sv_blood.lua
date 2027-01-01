@@ -259,7 +259,12 @@ function hg.organism.Vomit(owner, snd)
 
 	owner:SetNetVar("vomiting", CurTime() + 1.5)
 
-	ent:EmitSound(snd or "zcitysnd/real_sonar/"..(ThatPlyIsFemale(ent) and "female" or "male").."_cough"..math.random(4)..".mp3")
+	local defaultCough = "zcitysnd/real_sonar/"..(ThatPlyIsFemale(ent) and "female" or "male").."_cough"..math.random(4)..".mp3"
+	local coughSnd = snd
+	if not coughSnd then
+		coughSnd = (hg.VoicePacks and hg.VoicePacks.ResolveOrganismSound) and hg.VoicePacks.ResolveOrganismSound(owner, ent, "cough_blood", defaultCough) or defaultCough
+	end
+	ent:EmitSound(coughSnd)
 	if not on_spine then ent:EmitSound("vomit/vomit5.mp3") end
 	
 	if owner.armors and owner.armors.face and hg.armor.face[owner.armors.face].voice_change then
@@ -280,7 +285,12 @@ end
 function hg.organism.CoughBlood(org)
 	local ply = org.owner
 	local phr = "zcitysnd/real_sonar/" .. (ThatPlyIsFemale(ply) and "female" or "male") .. "_cough" .. math.random(4) .. ".mp3"
-	ply:EmitSound(phr)
+	if hg.VoicePacks and hg.VoicePacks.ResolveOrganismSound then
+		phr = hg.VoicePacks.ResolveOrganismSound(ply, ply, "cough_blood", phr)
+	end
+	local char = hg.GetCurrentCharacter and hg.GetCurrentCharacter(ply) or ply
+	if not IsValid(char) then char = ply end
+	char:EmitSound(phr)
 	ply.phrCld = CurTime() + 2
 	ply.lastPhr = phr
 

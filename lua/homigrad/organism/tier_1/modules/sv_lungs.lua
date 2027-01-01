@@ -55,6 +55,22 @@ local function insta_send_holdingbreath(org)
 	net.Send(org.owner)
 end
 
+local function EmitLungBreath(ply, isExhale)
+	local fem = ThatPlyIsFemale(ply)
+	local defaultSnd = isExhale
+		and (fem and ("breathing/exhale/female/exhale_0" .. math.random(5) .. ".wav") or ("breathing/exhale/male/exhale_0" .. math.random(5) .. ".wav"))
+		or (fem and ("breathing/inhale/female/inhale_0" .. math.random(5) .. ".wav") or ("breathing/inhale/male/inhale_0" .. math.random(4) .. ".wav"))
+
+	if hg.VoicePacks and hg.VoicePacks.ResolveOrganismSound then
+		defaultSnd = hg.VoicePacks.ResolveOrganismSound(ply, ply, isExhale and "exhale" or "inhale", defaultSnd)
+	end
+
+	local ent = hg.GetCurrentCharacter and hg.GetCurrentCharacter(ply) or ply
+	if not IsValid(ent) then ent = ply end
+
+	ent:EmitSound(defaultSnd, 65)
+end
+
 local function togglebreath(ply, toggle)
 	local org = ply.organism
 	
@@ -62,12 +78,12 @@ local function togglebreath(ply, toggle)
 		if toggle then
 			if not ply.organism.holdingbreath then
 				ply.organism.holdingbreath = true
-				ply:EmitSound(ThatPlyIsFemale(ply) and "breathing/inhale/female/inhale_0"..math.random(5)..".wav" or "breathing/inhale/male/inhale_0"..math.random(4)..".wav",65)	
+				EmitLungBreath(ply, false)
 				insta_send_holdingbreath(ply.organism)
 			end
 		else
 			if ply.organism.holdingbreath then
-				ply:EmitSound(ThatPlyIsFemale(ply) and "breathing/exhale/female/exhale_0"..math.random(5)..".wav" or "breathing/exhale/male/exhale_0"..math.random(5)..".wav",65)
+				EmitLungBreath(ply, true)
 				ply.organism.holdingbreath = false
 				ply.releasebreathe = nil
 				insta_send_holdingbreath(ply.organism)
@@ -75,13 +91,13 @@ local function togglebreath(ply, toggle)
 		end
 	else
 		if ply.organism.holdingbreath then
-			ply:EmitSound(ThatPlyIsFemale(ply) and "breathing/exhale/female/exhale_0"..math.random(5)..".wav" or "breathing/exhale/male/exhale_0"..math.random(5)..".wav",65)
+			EmitLungBreath(ply, true)
 			ply.organism.holdingbreath = false
 			ply.releasebreathe = nil
 			insta_send_holdingbreath(ply.organism)
 		else
 			ply.organism.holdingbreath = true
-			ply:EmitSound(ThatPlyIsFemale(ply) and "breathing/inhale/female/inhale_0"..math.random(5)..".wav" or "breathing/inhale/male/inhale_0"..math.random(4)..".wav",65)	
+			EmitLungBreath(ply, false)
 			insta_send_holdingbreath(ply.organism)
 		end
 	end
