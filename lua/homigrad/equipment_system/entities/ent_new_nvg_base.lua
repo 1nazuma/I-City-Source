@@ -86,11 +86,12 @@ function ENT:Think()
         hook.Add("Post Pre Post Processing","renderblurNvg",function()
             local color = color_black
             color.a = bluring*55
-            if IsValid(lply) and not lply:IsLocal() then
+            local curLp = IsValid(lply) and lply or LocalPlayer()
+            if IsValid(curLp) and GetViewEntity() == curLp then
                 draw.RoundedBox(0,-1,-1,ScrW()+2, ScrH()+2,color)
             end
             bluring = LerpFT( 0.1, bluring, BlurAfterNVG)
-            if BlurAfterNVG <= 0.01 or (IsValid(lply) and IsValid(lply.EZNVGlamp)) then
+            if BlurAfterNVG <= 0.01 or (IsValid(curLp) and (IsValid(curLp.NVGLamp) or IsValid(curLp.EZNVGlamp))) then
                 hook.Remove("Post Pre Post Processing","renderblurNvg")
                 hookadded = false
             end
@@ -120,7 +121,11 @@ function ENT:Enable(ply)
 	end)
 end
 
-ENT.DrawOverlay = hg.RenderNVGOverlay
+function ENT:DrawOverlay(ply)
+    if hg and isfunction(hg.RenderNVGOverlay) then
+        return hg.RenderNVGOverlay(self, ply)
+    end
+end
 --\\ Balistic settings                              -- soon can be enchanced, per plate material, durability and other stuff
 
 --\\ HitBoxSets Hitbox Creation

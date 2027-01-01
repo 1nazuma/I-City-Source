@@ -184,10 +184,14 @@ if CLIENT then
         ent_new_armor_thermal_tatm_spit7 = true,
     }
 
+    local hg_thirdperson = GetConVar("hg_thirdperson")
+
     hook.Add("Post Pre Post Processing", "renderEquipmentOverlay", function()
         local ply = IsValid(lply) and lply or LocalPlayer()
         if not IsValid(ply) or not ply:Alive() then return end
-        if GetViewEntity() ~= ply or ply:ShouldDrawLocalPlayer() then return end
+        if GetViewEntity() ~= ply then return end
+        hg_thirdperson = hg_thirdperson or GetConVar("hg_thirdperson")
+        if hg_thirdperson and hg_thirdperson:GetBool() then return end
         if not ply.GetEquipmentBySlot then return end
 
         local frame = FrameNumber()

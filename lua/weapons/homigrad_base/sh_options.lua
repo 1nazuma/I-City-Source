@@ -482,4 +482,87 @@ if CLIENT then
             wep._hgFiremodeToastUntil = CurTime() + 1.4
         end
     end)
+
+    -- Bridge REMORSE UI localized Weapon Menu labels <-> canonical English for ICF radial wrappers
+    local SENTINEL_LABELS = {
+        { "radial.reset_posture", "Reset Posture" },
+        { "radial.change_posture", "Change Posture\nRMB - Menu" },
+        { "radial.inspect", "Inspect" },
+        { "radial.unload", "Unload" },
+        { "radial.toggle_laser", "Toggle Laser" },
+    }
+
+    local function BuildSentinelReverseMap()
+        local map = {}
+        if not hg.Lang or not hg.Lang.Exists then return map end
+        for i = 1, #SENTINEL_LABELS do
+            local key, canonical = SENTINEL_LABELS[i][1], SENTINEL_LABELS[i][2]
+            if hg.Lang.Exists(key) then
+                local loc = hg.L(key)
+                if isstring(loc) and loc ~= "" and loc ~= canonical then
+                    map[loc] = canonical
+                end
+            end
+        end
+        return map
+    end
+
+    local function MapRadialTableLabels(tbl, mapFn)
+        if not istable(tbl) then return tbl end
+        local changed = false
+        local out = {}
+        for i = 1, #tbl do
+            local opt = tbl[i]
+            if istable(opt) and isstring(opt[2]) then
+                local nextLabel = mapFn(opt[2])
+                if nextLabel ~= opt[2] then
+                    local copy = {}
+                    for k, v in pairs(opt) do
+                        copy[k] = v
+                    end
+                    copy[2] = nextLabel
+                    out[i] = copy
+                    changed = true
+                else
+                    out[i] = opt
+                end
+            else
+                out[i] = opt
+            end
+        end
+        return changed and out or tbl
+    end
+
+    hook.Add("InitPostEntity", "!00_ICity_RemorseICFRadialBridge", function()
+        if not ConVarExists("hg_oldradialmenu") then return end
+
+        timer.Simple(0, function()
+            if not isfunction(hg.CreateRadialMenu) or hg._icityRemorseInnerWrapped then return end
+            hg._icityRemorseInnerWrapped = true
+            local innerPrev = hg.CreateRadialMenu
+            hg.CreateRadialMenu = function(tbl, ...)
+                if istable(tbl) and isfunction(hg.TranslateRadialLabel) then
+                    tbl = MapRadialTableLabels(tbl, hg.TranslateRadialLabel)
+                end
+                return innerPrev(tbl, ...)
+            end
+        end)
+
+        timer.Simple(0.05, function()
+            if not isfunction(hg.CreateRadialMenu) or hg._icityRemorseOuterWrapped then return end
+            hg._icityRemorseOuterWrapped = true
+            local outerPrev = hg.CreateRadialMenu
+            hg.CreateRadialMenu = function(tbl, ...)
+                if istable(tbl) then
+                    local rev = BuildSentinelReverseMap()
+                    if next(rev) then
+                        tbl = MapRadialTableLabels(tbl, function(txt)
+                            return rev[txt] or txt
+                        end)
+                    end
+                end
+                return outerPrev(tbl, ...)
+            end
+        end)
+    end)
 end

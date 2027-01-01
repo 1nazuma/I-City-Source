@@ -240,7 +240,7 @@ end
 
 hg.radialOptions = hg.radialOptions or {}
 local colBlack = Color(0, 0, 0, 152)
-local colOption = Color(40, 0, 55, 152)
+local colOption = Color(14, 14, 18, 172)
 local colWhite = Color(255, 255, 255, 255)
 local colWhiteTransparent = Color(176, 40, 40, 100)
 local colTransparent = Color(0, 0, 0, 0)
@@ -317,8 +317,32 @@ local function TranslateRadialLabel(txt)
 	return txt
 end
 
+hg.TranslateRadialLabel = TranslateRadialLabel
+
+local ROOT_MENU_TOKEN = { __isRoot = true }
 local radialMenuStack = {}
 local isInSubRadial = false
+
+local function GetRadialSigPrefix(opt)
+	if not istable(opt) then return "" end
+	local raw = opt[2]
+	if isfunction(raw) then return "<fn>" end
+	if not isstring(raw) then return "" end
+	local prefix = string.match(raw, "^([^:\n]+)") or raw
+	return string.lower(string.Trim(prefix))
+end
+
+local function OptionMenuSignature(tbl)
+	if not istable(tbl) or #tbl == 0 then return "" end
+	return #tbl .. "|" .. GetRadialSigPrefix(tbl[1]) .. "|" .. GetRadialSigPrefix(tbl[#tbl])
+end
+
+local function IsInPlaceSubMenuRefresh(prevTbl, nextTbl)
+	if not isInSubRadial then return false end
+	if not istable(prevTbl) or not istable(nextTbl) then return false end
+	if #prevTbl == 0 or #prevTbl ~= #nextTbl then return false end
+	return OptionMenuSignature(prevTbl) == OptionMenuSignature(nextTbl)
+end
 
 local colBack = Color(0,0,0)
 local surface, draw, hook, IsColor, IsValid, math, input = surface, draw, hook, IsColor, IsValid, math, input
@@ -328,8 +352,14 @@ local function CreateRadialMenu(options_arg, bAutoClose, bFromBack)
 	if not options_arg then
 		table.Empty(radialMenuStack)
 		isInSubRadial = false
-	elseif not bFromBack and istable(prevOptions) and #prevOptions > 0 and prevOptions ~= options_arg then
-		radialMenuStack[#radialMenuStack + 1] = prevOptions
+	elseif not bFromBack then
+		if not IsInPlaceSubMenuRefresh(prevOptions, options_arg) then
+			if not isInSubRadial then
+				radialMenuStack[#radialMenuStack + 1] = ROOT_MENU_TOKEN
+			elseif istable(prevOptions) and #prevOptions > 0 and prevOptions ~= options_arg then
+				radialMenuStack[#radialMenuStack + 1] = prevOptions
+			end
+		end
 		isInSubRadial = true
 	else
 		isInSubRadial = true
@@ -367,7 +397,7 @@ local function CreateRadialMenu(options_arg, bAutoClose, bFromBack)
 	menuPanel:AlphaTo(255,0.2)
 	menuPanel.bAutoClose = bAutoClose
 	menuPanel.isSubMenu = options_arg ~= nil
-	if not options_arg then input.SetCursorPos(sizeX / 2, sizeY / 2) end
+	if not options_arg and not bFromBack then input.SetCursorPos(sizeX / 2, sizeY / 2) end
 
 	function menuPanel:Close()
 		if not IsValid(self) or self.zcsoClosing then return end
@@ -531,32 +561,73 @@ local function CreateRadialMenu(options_arg, bAutoClose, bFromBack)
 	end
 end
 
+local function PopRadialSubMenu()
+	local prev = table.remove(radialMenuStack)
+	local createFn = hg.CreateRadialMenu or CreateRadialMenu
+	if prev == nil or prev == ROOT_MENU_TOKEN then
+		table.Empty(radialMenuStack)
+		isInSubRadial = false
+		createFn(nil, false, true)
+	else
+		isInSubRadial = true
+		createFn(prev, false, true)
+	end
+end
+
+local function LabelIndicatesRMB(txt)
+	if not isstring(txt) or txt == "" then return false end
+	local low = string.lower(txt)
+	return string.find(low, "rmb", 1, true) ~= nil
+		or string.find(txt, "右键", 1, true) ~= nil
+		or string.find(low, "пкм", 1, true) ~= nil
+end
+
+local function OptionHandlesRMB(option, func)
+	if not istable(option) or option[3] then return false end
+	if option.allowRMB == true then return true end
+	if LabelIndicatesRMB(option[2]) or LabelIndicatesRMB(TranslateRadialLabel(option[2])) then
+		return true
+	end
+	if debug and isfunction(debug.getinfo) and isfunction(func) then
+		local info = debug.getinfo(func, "u")
+		if info and ((info.nparams or 0) >= 1 or info.isvararg) then
+			return true
+		end
+	end
+	return false
+end
+
 local function PressRadialMenu(mouseClick)
 	if IsValid(menuPanel) and menuPanel.zcsoClosing then return end
 	local options = hg.radialOptions
 
 	hook_Run("RadialMenuPressed")
 
-	if IsValid(menuPanel) and (not isMouseOnRadial or (mouseClick == 2 and isInSubRadial and #radialMenuStack > 0)) then
-		if isInSubRadial and #radialMenuStack > 0 and (mouseClick == 2 or not isMouseOnRadial) then
-			local prev = table.remove(radialMenuStack)
-			isInSubRadial = #radialMenuStack > 0
-			local createFn = hg.CreateRadialMenu or CreateRadialMenu
-			createFn(prev, false, true)
+	if not IsValid(menuPanel) then return end
 
-			return
+	if not isMouseOnRadial then
+		if isInSubRadial and #radialMenuStack > 0 then
+			PopRadialSubMenu()
+		else
+			menuPanel:Close()
 		end
 
-		menuPanel:Close()
+		return
+	end
+
+	local opt = options[current_option]
+	local func = opt and opt[1]
+
+	if mouseClick == 2 and not OptionHandlesRMB(opt, func) then
+		if isInSubRadial and #radialMenuStack > 0 then
+			PopRadialSubMenu()
+		end
 
 		return
 	end
 
 	local needed_mouseclick
-	if IsValid(menuPanel) and options[current_option] and isMouseOnRadial then
-		local func = options[current_option][1]
-		if isfunction(func) then needed_mouseclick = func(mouseClick, current_option_select) end
-	end
+	if isfunction(func) then needed_mouseclick = func(mouseClick, current_option_select) end
 
 	if needed_mouseclick ~= -1 and IsValid(menuPanel) and mouseClick ~= (needed_mouseclick or 2) and not menuPanel.bAutoClose then
 		menuPanel:Close()
@@ -565,6 +636,10 @@ end
 
 hg.CreateRadialMenu = CreateRadialMenu
 hg.PressRadialMenu = PressRadialMenu
+
+local function IsBuiltinRadialBackend()
+	return (hg.PressRadialMenu or PressRadialMenu) == PressRadialMenu
+end
 
 hook.Add("OnShowZCityPause", "HG_RadialMenu_EscClose", function()
 	if IsValid(MENUPANELHUYHUY) and not MENUPANELHUYHUY.zcsoClosing then
@@ -613,7 +688,7 @@ function hg.ToggleRadialMenu(buttonCode)
 	local createFn = hg.CreateRadialMenu or CreateRadialMenu
 	local pressFn = hg.PressRadialMenu or PressRadialMenu
 
-	if createFn == CreateRadialMenu then
+	if IsBuiltinRadialBackend() then
 		if not IsValid(MENUPANELHUYHUY) then
 			createFn()
 		else
@@ -636,8 +711,7 @@ function hg.OpenRadialMenu(buttonCode)
 		return
 	end
 
-	local createFn = hg.CreateRadialMenu or CreateRadialMenu
-	if createFn == CreateRadialMenu then
+	if IsBuiltinRadialBackend() then
 		if not IsValid(MENUPANELHUYHUY) then
 			hg.ToggleRadialMenu(buttonCode)
 		end
@@ -651,9 +725,8 @@ end
 
 function hg.CloseOrSelectRadialMenu(buttonCode)
 	local pressFn = hg.PressRadialMenu or PressRadialMenu
-	local createFn = hg.CreateRadialMenu or CreateRadialMenu
 
-	if createFn == CreateRadialMenu then
+	if IsBuiltinRadialBackend() then
 		if IsValid(MENUPANELHUYHUY) then
 			pressFn(1)
 		end
@@ -697,7 +770,7 @@ hook.Add( "PlayerBindPress", "PlayerBindPressExample2huy", function( ply, bind, 
 			local createFn = hg.CreateRadialMenu or CreateRadialMenu
 			local pressFn = hg.PressRadialMenu or PressRadialMenu
 
-			if createFn == CreateRadialMenu then
+			if IsBuiltinRadialBackend() then
 				if pressed and not IsValid(MENUPANELHUYHUY) then
 					createFn()
 				else

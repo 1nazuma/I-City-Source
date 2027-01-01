@@ -648,7 +648,10 @@ else
         local wanted = {}
         for _, ply in ipairs(player.GetAll()) do
             local cfg = GetRemoteNVGIRConfig(ply)
-            if cfg then wanted[ply] = cfg end
+            if cfg then
+                local nvg = ply.GetEquipmentBySlot and ply:GetEquipmentBySlot(SLOT_EYES)
+                wanted[ply] = { cfg = cfg, cls = IsValid(nvg) and nvg:GetClass() or nil }
+            end
         end
 
         for ply, entry in pairs(nvgIRRemoteLights) do
@@ -658,7 +661,9 @@ else
             end
         end
 
-        for ply, config in pairs(wanted) do
+        for ply, info in pairs(wanted) do
+            local config = info.cfg
+            local nvgClass = info.cls
             local entry = nvgIRRemoteLights[ply]
             if not entry or not IsValid(entry.lamp) then
                 local lamp = ProjectedTexture()
@@ -682,15 +687,26 @@ else
                     lamp:SetEnableShadows(config.shadows == true)
                     if config.color then lamp:SetColor(config.color) end
                     lamp:SetNearZ(tonumber(config.near_z) or 15)
-                    lamp:SetConstantAttenuation(tonumber(config.attenuation) or 0.1)
+                    lamp:SetConstantAttenuation(tonumber(config.attenuation) or 0.15)
+                    lamp:SetLinearAttenuation(tonumber(config.linear_attenuation) or 0.35)
                     entry.config = config
                 end
 
                 local eyePos = ply:EyePos()
                 local eyeAngles = ply:EyeAngles()
                 if isvector(eyePos) and isangle(eyeAngles) then
-                    lamp:SetFOV(fov + (tonumber(config.fov_offset) or 10))
-                    lamp:SetFarZ((tonumber(config.far_z_scale) or 500000) / fov)
+                    if hg.NVG and isfunction(hg.NVG.GetIRLampConeForClass) then
+                        local hFov, vFov, farZ = hg.NVG.GetIRLampConeForClass(nvgClass, fov)
+                        lamp:SetHorizontalFOV(hFov)
+                        lamp:SetVerticalFOV(vFov)
+                        lamp:SetFarZ(farZ)
+                    else
+                        local hFov = math.Clamp(fov * 0.80, 50, 76)
+                        local vFov = math.Clamp(fov * 0.60, 38, 56)
+                        lamp:SetHorizontalFOV(hFov)
+                        lamp:SetVerticalFOV(vFov)
+                        lamp:SetFarZ(1200)
+                    end
                     lamp:SetPos(eyePos)
                     lamp:SetAngles(eyeAngles)
                     lamp:Update()

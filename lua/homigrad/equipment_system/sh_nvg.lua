@@ -16,6 +16,7 @@ NVG.DeviceProfiles = {
         autoGate = 1.0,
         peripheralDim = 0.0,
         tubeRadius = 0.345,
+        irFarZ = 1100,
         overlay = "overlays/narrow.png",
         overlayFlags = "mips",
         aspectOverlay = true,
@@ -37,6 +38,7 @@ NVG.DeviceProfiles = {
         peripheralDim = 0.24,
         tubeRadius = 0.402,
         tubeSep = 0.232,
+        irFarZ = 1250,
         overlay = "overlays/custom_lens.png",
         addg = 0.10,
         addb = 0.17,
@@ -54,6 +56,7 @@ NVG.DeviceProfiles = {
         peripheralDim = 0.28,
         tubeRadius = 0.388,
         tubeSep = 0.222,
+        irFarZ = 1200,
         overlay = "overlays/custom_lens2.png",
         overlayFlags = "smooth",
         addg = 0.10,
@@ -75,6 +78,7 @@ NVG.DeviceProfiles = {
         outerRadius = 0.362,
         outerSep = 0.502,
         outerDrop = 0.012,
+        irFarZ = 1400,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
@@ -95,6 +99,7 @@ NVG.DeviceProfiles = {
         outerRadius = 0.362,
         outerSep = 0.502,
         outerDrop = 0.012,
+        irFarZ = 1400,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
@@ -115,6 +120,8 @@ NVG.DeviceProfiles = {
         outerRadius = 0.362,
         outerSep = 0.502,
         outerDrop = 0.012,
+        irFarZ = 900,
+        passiveBrightness = 0.05,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
@@ -137,6 +144,8 @@ NVG.DeviceProfiles = {
         outerRadius = 0.362,
         outerSep = 0.502,
         outerDrop = 0.012,
+        irFarZ = 1200,
+        passiveBrightness = 0.06,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
@@ -156,6 +165,7 @@ NVG.DeviceProfiles = {
         aperture = "sealed",
         monocular = false,
         autoGate = 0.28,
+        irFarZ = 1100,
         overlay = "overlays/binocular.png",
         overlayFlags = "mips",
         aspectOverlay = true,
@@ -179,6 +189,7 @@ local DEFAULT_PROFILE = {
     peripheralDim = 0.26,
     tubeRadius = 0.402,
     tubeSep = 0.232,
+    irFarZ = 1200,
     overlay = "overlays/nvg_scene_opticf2.png",
     addg = 0.15,
     addb = 0.17,
@@ -315,6 +326,51 @@ local function ComputeMonocularCenterX(sw, sh, midX)
     local refW = math.min(sw, sh * (16 / 9))
     local hipOffset = eyeSign * (refW / 6)
     return midX + hipOffset * (1 - monoAdsLerp)
+end
+
+function NVG.GetIRLampGeometry(profile, baseViewFov, angles, isPeriphActive)
+    local fov = math.Clamp(baseViewFov or 80, 45, 110)
+    local tanHalfV = math.tan(math.rad(fov * 0.5)) * 0.75
+    local ap = profile and profile.aperture
+
+    if isPeriphActive and ap == "mono" then
+        local sw, sh = ScrW(), ScrH()
+        local vp = GetViewPunchAngles()
+        local midX = sw * 0.5 - vp.r * 6
+        local midY = sh * 0.5 - vp.x * 6
+        local cx = ComputeMonocularCenterX(sw, sh, midX)
+        local lampAng = angles and util.AimVector(angles, fov, cx, midY, sw, sh):Angle() or EyeAngles()
+        local cone = math.Clamp(math.deg(2 * math.atan(((profile and profile.tubeRadius) or 0.345) * 1.80 * tanHalfV)), 30, 42)
+        return cone, cone, (profile and profile.irFarZ) or 1100, lampAng
+    elseif isPeriphActive and ap == "bino" then
+        local r = (profile and profile.tubeRadius) or 0.402
+        local sep = (profile and profile.tubeSep) or 0.232
+        local a_sh = (sep + r) * 0.90
+        local b_sh = math.sqrt(math.max(0.02, r * r - sep * sep)) * 0.95
+        local hFov = math.Clamp(math.deg(2 * math.atan(a_sh * 2 * tanHalfV)), 50, 68)
+        local vFov = math.Clamp(math.deg(2 * math.atan(b_sh * 2 * tanHalfV)), 34, 46)
+        return hFov, vFov, (profile and profile.irFarZ) or 1250, angles
+    elseif isPeriphActive and ap == "quad" then
+        local ir = (profile and profile.innerRadius) or 0.392
+        local isep = (profile and profile.innerSep) or 0.195
+        local oor = (profile and profile.outerRadius) or 0.362
+        local osep = (profile and profile.outerSep) or 0.502
+        local a_sh = (osep + oor) * 0.90
+        local b_sh = math.sqrt(math.max(0.02, ir * ir - isep * isep)) * 0.96
+        local hFov = math.Clamp(math.deg(2 * math.atan(a_sh * 2 * tanHalfV)), 68, 88)
+        local vFov = math.Clamp(math.deg(2 * math.atan(b_sh * 2 * tanHalfV)), 36, 48)
+        return hFov, vFov, (profile and profile.irFarZ) or 1400, angles
+    end
+
+    local hFov = math.Clamp(fov * 0.80, 50, 76)
+    local vFov = math.Clamp(fov * 0.60, 38, 56)
+    return hFov, vFov, (profile and profile.irFarZ) or 1150, angles
+end
+
+function NVG.GetIRLampConeForClass(cls, baseFov)
+    local prof = NVG.DeviceProfiles[cls] or DEFAULT_PROFILE
+    local hFov, vFov, farZ = NVG.GetIRLampGeometry(prof, baseFov, nil, IsPeripheralModeActive(prof))
+    return hFov, vFov, farZ
 end
 
 local function IsPeripheralModeActive(profile)
@@ -474,44 +530,18 @@ hook.Add("HG_CalcView", "HG_NVG_CalcView", function(ply, origin, angles, fova, z
         hgFovCvar = hgFovCvar or GetConVar("hg_fov")
         local baseViewFov = math.max(45, math.Clamp((hgFovCvar and hgFovCvar:GetFloat()) or 90, 75, 100) - lerpedFovPenalty)
         local cfg = IsValid(nvgEnt) and isfunction(nvgEnt.GetNVGIRLightConfig) and nvgEnt:GetNVGIRLightConfig() or nil
-        local baseBright = (cfg and cfg.brightness) or 0.2
+        local baseBright = (cfg and cfg.brightness) or (profile and profile.passiveBrightness) or (IsValid(nvgEnt) and tonumber(nvgEnt.Brightness)) or 0.06
         local gateStrength = (profile and profile.autoGate) or 1.0
         local gatedBright = baseBright * (1 - currentAutoGate * gateStrength * 0.80)
+        local hFov, vFov, farZ, lampAng = NVG.GetIRLampGeometry(profile, baseViewFov, angles, IsPeripheralModeActive(profile))
 
         lp.NVGLamp:SetBrightness(gatedBright)
-
-        if profile and IsPeripheralModeActive(profile) and profile.aperture == "mono" then
-            local sw, sh = ScrW(), ScrH()
-            local vp = GetViewPunchAngles()
-            local midX = sw * 0.5 - vp.r * 6
-            local midY = sh * 0.5 - vp.x * 6
-            local cx = ComputeMonocularCenterX(sw, sh, midX)
-            local lampAng = util.AimVector(angles, baseViewFov, cx, midY, sw, sh):Angle()
-            local tanHalfH = math.tan(math.rad(baseViewFov * 0.5))
-            local coneFov = math.Clamp(math.deg(2 * math.atan(0.66 * tanHalfH)), 26, 36)
-
-            lp.NVGLamp:SetHorizontalFOV(coneFov)
-            lp.NVGLamp:SetVerticalFOV(coneFov)
-            lp.NVGLamp:SetFarZ(500000 / math.max(coneFov, 25))
-            lp.NVGLamp:SetAngles(lampAng)
-            lp.NVGLamp:Update()
-        elseif profile and IsPeripheralModeActive(profile) and profile.aperture == "bino" then
-            local hFov = math.Clamp(baseViewFov * 0.74, 48, 68)
-            local vFov = math.Clamp(baseViewFov * 0.52, 36, 48)
-
-            lp.NVGLamp:SetHorizontalFOV(hFov)
-            lp.NVGLamp:SetVerticalFOV(vFov)
-            lp.NVGLamp:SetFarZ(500000 / math.max(hFov, 35))
-            lp.NVGLamp:SetAngles(angles)
-            lp.NVGLamp:Update()
-        else
-            local wideFov = math.Clamp(baseViewFov + 10, 60, 125)
-            lp.NVGLamp:SetHorizontalFOV(wideFov)
-            lp.NVGLamp:SetVerticalFOV(wideFov)
-            lp.NVGLamp:SetFarZ(500000 / math.max(baseViewFov, 35))
-            lp.NVGLamp:SetAngles(angles)
-            lp.NVGLamp:Update()
-        end
+        lp.NVGLamp:SetHorizontalFOV(hFov)
+        lp.NVGLamp:SetVerticalFOV(vFov)
+        lp.NVGLamp:SetFarZ(farZ)
+        lp.NVGLamp:SetLinearAttenuation((cfg and cfg.linear_attenuation) or 0.35)
+        lp.NVGLamp:SetAngles(lampAng or angles)
+        lp.NVGLamp:Update()
     end
 end)
 
@@ -1220,9 +1250,10 @@ local function EnsureLocalNVGLamp(nvgEnt, owner, profile)
     local cfg = IsValid(nvgEnt) and isfunction(nvgEnt.GetNVGIRLightConfig) and nvgEnt:GetNVGIRLightConfig() or nil
     hgFovCvar = hgFovCvar or GetConVar("hg_fov")
     local baseViewFov = math.max(45, math.Clamp((hgFovCvar and hgFovCvar:GetFloat()) or 90, 75, 100) - lerpedFovPenalty)
-    local baseBright = (cfg and cfg.brightness) or 0.2
+    local baseBright = (cfg and cfg.brightness) or (profile and profile.passiveBrightness) or (IsValid(nvgEnt) and tonumber(nvgEnt.Brightness)) or 0.06
     local gateStrength = (profile and profile.autoGate) or 1.0
     local gatedBright = baseBright * (1 - currentAutoGate * gateStrength * 0.80)
+    local hFov, vFov, farZ, eyeAng = NVG.GetIRLampGeometry(profile, baseViewFov, EyeAngles(), IsPeripheralModeActive(profile))
 
     local lamp = ProjectedTexture()
     lamp:SetTexture((cfg and cfg.texture) or "effects/flashlight001")
@@ -1232,38 +1263,14 @@ local function EnsureLocalNVGLamp(nvgEnt, owner, profile)
         lamp:SetColor(cfg.color)
     end
 
-    local eyeAng = EyeAngles()
-    if profile and IsPeripheralModeActive(profile) and profile.aperture == "mono" then
-        local sw, sh = ScrW(), ScrH()
-        local vp = GetViewPunchAngles()
-        local midX = sw * 0.5 - vp.r * 6
-        local midY = sh * 0.5 - vp.x * 6
-        local cx = ComputeMonocularCenterX(sw, sh, midX)
-        local tanHalfH = math.tan(math.rad(baseViewFov * 0.5))
-        local coneFov = math.Clamp(math.deg(2 * math.atan(0.66 * tanHalfH)), 26, 36)
-
-        eyeAng = util.AimVector(eyeAng, baseViewFov, cx, midY, sw, sh):Angle()
-        lamp:SetHorizontalFOV(coneFov)
-        lamp:SetVerticalFOV(coneFov)
-        lamp:SetFarZ(((cfg and cfg.far_z_scale) or 500000) / math.max(coneFov, 25))
-    elseif profile and IsPeripheralModeActive(profile) and profile.aperture == "bino" then
-        local hFov = math.Clamp(baseViewFov * 0.74, 48, 68)
-        local vFov = math.Clamp(baseViewFov * 0.52, 36, 48)
-
-        lamp:SetHorizontalFOV(hFov)
-        lamp:SetVerticalFOV(vFov)
-        lamp:SetFarZ(((cfg and cfg.far_z_scale) or 500000) / math.max(hFov, 35))
-    else
-        local wideFov = math.Clamp(baseViewFov + ((cfg and cfg.fov_offset) or 10), 60, 125)
-        lamp:SetHorizontalFOV(wideFov)
-        lamp:SetVerticalFOV(wideFov)
-        lamp:SetFarZ(((cfg and cfg.far_z_scale) or 500000) / math.max(baseViewFov, 35))
-    end
-
+    lamp:SetHorizontalFOV(hFov)
+    lamp:SetVerticalFOV(vFov)
+    lamp:SetFarZ(farZ)
     lamp:SetNearZ((cfg and cfg.near_z) or 15)
-    lamp:SetConstantAttenuation((cfg and cfg.attenuation) or 0.1)
+    lamp:SetConstantAttenuation((cfg and cfg.attenuation) or 0.15)
+    lamp:SetLinearAttenuation((cfg and cfg.linear_attenuation) or 0.35)
     lamp:SetPos(owner:EyePos())
-    lamp:SetAngles(eyeAng)
+    lamp:SetAngles(eyeAng or EyeAngles())
     lamp:Update()
 
     owner.NVGLamp = lamp
