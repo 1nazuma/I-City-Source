@@ -769,6 +769,7 @@ hg.Lang.Register("zh-CN", {
     ["settings.opt.hg_voicepack_enable"] = "启用玩家自定义语音包",
     ["settings.opt.hg_voicepack_allow_builtin_tactical"] = "允许普通玩家选用内置战术阵营语音包",
     ["settings.opt.hg_voicepack_override_human_classes"] = "允许自定义语音包覆盖人类阵营职业语音",
+    ["settings.opt.hg_legacyfake"] = "开启旧版布娃娃(Fake)脊柱力量",
     ["appearance.voicepack"] = "语音:",
     ["appearance.voicepack_global"] = "跟随全局语音包",
     ["appearance.voicepack_studio"] = "工坊",

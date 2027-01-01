@@ -769,6 +769,7 @@ hg.Lang.Register("ru", {
     ["settings.opt.hg_voicepack_enable"] = "Включить пользовательские голосовые паки",
     ["settings.opt.hg_voicepack_allow_builtin_tactical"] = "Разрешить игрокам встроенные тактические паки",
     ["settings.opt.hg_voicepack_override_human_classes"] = "Переопределять голоса фракций людей",
+    ["settings.opt.hg_legacyfake"] = "Включить старую фиктивную прочность позвоночника",
     ["appearance.voicepack"] = "Голос:",
     ["appearance.voicepack_global"] = "Как в глобальных",
     ["appearance.voicepack_studio"] = "Паки",

@@ -456,8 +456,150 @@ local cmb_mdls = {
 	["models/romka/player/combine_soldier.mdl"] = true
 }
 
+-- Female torso hitbox calibration, migrated from Hardcore Medical.
+-- Only hitbox geometry is included here; no medical damage or drug logic.
+local FEMALE_TORSO_SCALE = 0.80
+
+local FEMALE_TORSO_BONES = {
+	["ValveBiped.Bip01_Spine"] = true,
+	["ValveBiped.Bip01_Spine1"] = true,
+	["ValveBiped.Bip01_Spine2"] = true,
+	["ValveBiped.Bip01_Spine4"] = true,
+	["ValveBiped.Bip01_Pelvis"] = true,
+}
+
+local FEMALE_TORSO_ORGANS = {
+	heart = true,
+	lungsL = true,
+	lungsR = true,
+	liver = true,
+	stomach = true,
+	intestines = true,
+	trachea = true,
+}
+
+local FEMALE_TORSO_STRUCTURE = {
+	chest = true,
+}
+
+-- Per-bone calibration offsets, added to the local hitbox position.
+local FEMALE_BONE_OFFSETS = {
+	["ValveBiped.Bip01_Pelvis"] = Vector(0, 0, 0.5),
+	["ValveBiped.Bip01_Spine"] = Vector(0, 0, 0.5),
+	["ValveBiped.Bip01_Spine2"] = Vector(-1.2, -0.5, 0),
+}
+
+if SERVER and not ConVarExists("hg_icity_female_hitbox_fix") then
+	CreateConVar(
+		"hg_icity_female_hitbox_fix",
+		"1",
+		bit.bor(FCVAR_ARCHIVE, FCVAR_NOTIFY, FCVAR_REPLICATED),
+		"Enable the female torso hitbox adjustment.",
+		0,
+		1
+	)
+end
+
+local function FemaleHitboxEnabled()
+	local cv = GetConVar("hg_icity_female_hitbox_fix")
+	return not cv or cv:GetBool()
+end
+
+local adjustedFemaleEntries
+
+local function RestoreFemaleTorso(organs)
+	if adjustedFemaleEntries then
+		for _, record in ipairs(adjustedFemaleEntries) do
+			record.entry[3] = record.pos
+			record.entry[5] = record.size
+		end
+	end
+	adjustedFemaleEntries = nil
+	if organs then organs._zcHcTorsoScaled = false end
+end
+
+local function ScaleFemaleTorso(organs, ent)
+	if not istable(organs) then return end
+	if not FemaleHitboxEnabled() then
+		if organs._zcHcTorsoScaled then RestoreFemaleTorso(organs) end
+		return
+	end
+	if organs._zcHcTorsoScaled then return end
+	if type(ThatPlyIsFemale) ~= "function" then return end
+	if not IsValid(ent) or not ThatPlyIsFemale(ent) then return end
+
+	local recorded = {}
+	local entries = {}
+	local function Record(entry)
+		if recorded[entry] then return end
+		recorded[entry] = true
+		entries[#entries + 1] = {
+			entry = entry,
+			pos = entry[3],
+			size = entry[5],
+		}
+	end
+
+	for bone, boneEntries in pairs(organs) do
+		if (FEMALE_TORSO_BONES[bone] or FEMALE_BONE_OFFSETS[bone]) and istable(boneEntries) then
+			local offset = FEMALE_BONE_OFFSETS[bone]
+			for _, entry in ipairs(boneEntries) do
+				local name = entry[1]
+				local scaleBox = FEMALE_TORSO_ORGANS[name] or FEMALE_TORSO_STRUCTURE[name]
+				if offset or scaleBox then
+					Record(entry)
+
+					if offset and isvector(entry[3]) then
+						entry[3] = entry[3] + offset
+					end
+
+					if scaleBox then
+						if isvector(entry[3]) then
+							entry[3] = Vector(entry[3].x, entry[3].y, entry[3].z * FEMALE_TORSO_SCALE)
+						end
+						if isvector(entry[5]) then
+							entry[5] = entry[5] * FEMALE_TORSO_SCALE
+						end
+					end
+				end
+			end
+		end
+	end
+
+	adjustedFemaleEntries = entries
+	organs._zcHcTorsoScaled = true
+end
+
 function hg.organism.GetHitBoxOrgans(model, ent)
-	return (ThatPlyIsFemale(ent) and female) or male
+	local organs = (ThatPlyIsFemale(ent) and female) or male
+	local org = hg.organism
+
+	-- Hardcore Medical's wrapper owns the female scaling/filtering when it is
+	-- loaded. Returning the raw table here prevents applying it twice.
+	if org and org._zcHcGetHitBoxOrgans then return organs end
+	if not IsValid(ent) or not istable(organs) then return organs end
+
+	ScaleFemaleTorso(organs, ent)
+
+	local missing = false
+	for bone in pairs(organs) do
+		local id = ent:LookupBone(bone)
+		if not id or id < 0 then
+			missing = true
+			break
+		end
+	end
+
+	if not missing then return organs end
+
+	local filtered = {}
+	for bone, entries in pairs(organs) do
+		local id = ent:LookupBone(bone)
+		if id and id >= 0 then
+			filtered[bone] = entries
+		end
+	end
+	return filtered
 end
 
 function hg.organism:HitBox(strBone, strName, nValue, vLocalPos, aLocalAng, vSize, cColor, bBool, nProtect)

@@ -769,6 +769,7 @@ hg.Lang.Register("en", {
     ["settings.opt.hg_voicepack_enable"] = "Enable custom player voice packs",
     ["settings.opt.hg_voicepack_allow_builtin_tactical"] = "Allow built-in tactical voice packs for players",
     ["settings.opt.hg_voicepack_override_human_classes"] = "Allow voice packs to override human faction classes",
+    ["settings.opt.hg_legacyfake"] = "Enable Legacy fake spine strength",
     ["appearance.voicepack"] = "Voice:",
     ["appearance.voicepack_global"] = "Follow Global Voice Pack",
     ["appearance.voicepack_studio"] = "Studio",
