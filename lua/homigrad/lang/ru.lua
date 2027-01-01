@@ -44,6 +44,7 @@ hg.Lang.Register("ru", {
     ["settings.opt.hg_hints"] = "Показывать подсказки",
     ["settings.opt.hg_gary"] = "Оружие по центру лёжа",
     ["settings.opt.hg_deathfadeout"] = "Затемнение при смерти",
+    ["settings.opt.hg_physbullets"] = "Включить физические пули",
     ["settings.opt.hg_toughnpcs"] = "Усиленные NPC",
     ["settings.opt.hg_thirdperson"] = "Вид от третьего лица (WIP)",
     ["settings.opt.hg_legacycam"] = "Старая камера",

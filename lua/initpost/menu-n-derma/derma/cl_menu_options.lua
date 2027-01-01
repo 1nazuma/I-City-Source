@@ -22,6 +22,29 @@ local hg_attachment_draw_distance = CreateClientConVar("hg_attachment_draw_dista
 local hg_flashlight_distance = CreateClientConVar("hg_flashlight_distance", 2048, true, false, "Do not render other players' flashlight projectors beyond this distance. 0 = unlimited.", 0, 8192)
 local hg_flashlight_shadows = CreateClientConVar("hg_flashlight_shadows", 1, true, false, "Render shadows from flashlight projected textures. Disabling can improve performance.", 0, 1)
 local hg_scope_always_render = CreateClientConVar("hg_scope_always_render", 0, true, false, "Render the magnified scope view even when not aiming (legacy behavior).", 0, 1)
+local hg_physbullets = CreateClientConVar("hg_physbullets", "0", false, false, "Use physical bullets on the server (server admin only).", 0, 1)
+
+local physBulletsServerValue = false
+
+cvars.AddChangeCallback("hg_physbullets", function()
+	local enabled = hg_physbullets:GetBool()
+	if enabled == physBulletsServerValue then return end
+	net.Start("hg_physbullets_set")
+	net.WriteBool(enabled)
+	net.SendToServer()
+end, "hg_physbullets_menu_request")
+
+net.Receive("hg_physbullets_state", function()
+	local enabled = net.ReadBool()
+	physBulletsServerValue = enabled
+	SetGlobalBool("PhysBullets_ReplaceDefault", enabled)
+	RunConsoleCommand("hg_physbullets", enabled and "1" or "0")
+end)
+
+hook.Add("InitPostEntity", "hg_physbullets_menu_sync", function()
+	net.Start("hg_physbullets_get")
+	net.SendToServer()
+end)
 
 xbars = 17
 ybars = 30
@@ -68,6 +91,7 @@ hg.settings:AddOpt("UI", "zchat_showtextboxinactive", "settings.opt.zchat_showte
 
 hg.settings:AddOpt("Gameplay","hg_old_notificate", "settings.opt.hg_old_notificate")
 hg.settings:AddOpt("Gameplay","hg_cheats", "settings.opt.hg_cheats")
+hg.settings:AddOpt("Gameplay","hg_physbullets", "settings.opt.hg_physbullets", nil, nil, "bool")
 hg.settings:AddOpt("Gameplay","hg_showthoughts", "settings.opt.hg_showthoughts")
 hg.settings:AddOpt("Gameplay","hg_hints", "settings.opt.hg_hints")
 hg.settings:AddOpt("Gameplay","hg_gary", "settings.opt.hg_gary")

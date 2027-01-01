@@ -44,6 +44,7 @@ hg.Lang.Register("zh-CN", {
     ["settings.opt.hg_hints"] = "显示交互提示",
     ["settings.opt.hg_gary"] = "倒地时武器居中",
     ["settings.opt.hg_deathfadeout"] = "死亡画面渐黑",
+    ["settings.opt.hg_physbullets"] = "开启物理子弹",
     ["settings.opt.hg_toughnpcs"] = "强化 NPC",
     ["settings.opt.hg_thirdperson"] = "第三人称视角 (开发中)",
     ["settings.opt.hg_legacycam"] = "旧版相机",

@@ -44,6 +44,7 @@ hg.Lang.Register("en", {
     ["settings.opt.hg_hints"] = "Show hints",
     ["settings.opt.hg_gary"] = "Center weapon in fake",
     ["settings.opt.hg_deathfadeout"] = "Death fade out",
+    ["settings.opt.hg_physbullets"] = "Enable Physical Bullets",
     ["settings.opt.hg_toughnpcs"] = "Tough NPCs",
     ["settings.opt.hg_thirdperson"] = "Thirdperson (WIP)",
     ["settings.opt.hg_legacycam"] = "Legacy camera",
