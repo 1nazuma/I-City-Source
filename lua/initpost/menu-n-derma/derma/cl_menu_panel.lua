@@ -17,7 +17,7 @@ local Selects = {
         soeBtn:SetText("SOE")
         soeBtn:SetContentAlignment(4)
         soeBtn:SizeToContents()
-        soeBtn:SetTall(ScreenScale(14))
+        soeBtn:SetTall(ScreenScaleH(18))
         soeBtn:SetMouseInputEnabled(false)
         soeBtn:SetTextColor(Color(225, 225, 225, 0))
         soeBtn.RColor = Color(225, 225, 225, 0)
@@ -33,7 +33,7 @@ local Selects = {
         stdBtn:SetText("STD")
         stdBtn:SetContentAlignment(4)
         stdBtn:SizeToContents()
-        stdBtn:SetTall(ScreenScale(14))
+        stdBtn:SetTall(ScreenScaleH(18))
         stdBtn:SetMouseInputEnabled(false)
         stdBtn:SetTextColor(Color(225, 225, 225, 0))
         stdBtn.RColor = Color(225, 225, 225, 0)
@@ -170,7 +170,7 @@ function PANEL:Init()
     local lDock = self.lDock
     lDock:Dock(LEFT)
     lDock:SetSize(ScreenScale(190), ScrH())
-    lDock:DockMargin(ScreenScale(0), ScreenScaleH(90), ScreenScale(10), ScreenScaleH(90))
+    lDock:DockMargin(ScreenScale(0), ScreenScaleH(90), ScreenScale(10), ScreenScaleH(64))
     lDock.Paint = function(this, w, h)
     end
 
@@ -233,6 +233,19 @@ function PANEL:Init()
     zteam:SetContentAlignment(4)
     zteam:SizeToContents()
 
+    local function LayoutBottomDock()
+        if not IsValid(bottomDock) then return end
+        local totalH = (IsValid(git) and git:GetTall() or 0)
+            + (IsValid(version) and version:GetTall() or 0)
+            + (IsValid(forkAuthors) and forkAuthors:GetTall() or 0)
+            + (IsValid(zteam) and zteam:GetTall() or 0)
+            + ScreenScaleH(4)
+        local bottomEdge = ScrH() - math.floor(ScrH() / 10) + ScreenScaleH(40)
+        bottomDock:SetSize(ScreenScale(190), totalH)
+        bottomDock:SetPos(ScreenScale(1), bottomEdge - totalH)
+    end
+    LayoutBottomDock()
+
     hook.Add("HG_LanguageChanged", self, function(pnl)
         if not IsValid(pnl) then return end
 
@@ -247,6 +260,8 @@ function PANEL:Init()
             zteam:SetText(hg.L("menu.original_authors", "uzelezz, Sadsalat, \nMr.Point, Zac90, Deka, Mannytko"))
             zteam:SizeToContents()
         end
+
+        LayoutBottomDock()
     end)
 end
 
@@ -270,7 +285,7 @@ function PANEL:Paint(w,h)
     surface.DrawTexturedRect(0,0,w,h)
     -- Draw the title at the full-screen panel level so the original large
     -- font is not clipped by the narrower left dock.
-    self.Title:Draw(ScreenScale(15), ScreenScaleH(90) + ScreenScale(50), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 255, TEXT_ALIGN_LEFT)
+    self.Title:Draw(ScreenScale(15), ScreenScaleH(82) + ScreenScale(46), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 255, TEXT_ALIGN_LEFT)
 end
 
 function PANEL:AddSelect( pParent, strTitle, tbl )
@@ -284,9 +299,9 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
     btn:SetMouseInputEnabled( true )
     btn:SizeToContents()
     btn:SetFont( "ZCity_Small" )
-    btn:SetTall( ScreenScale( 14 ) )
+    btn:SetTall(ScreenScaleH(18))
     btn:Dock(BOTTOM)
-    btn:DockMargin(ScreenScale(15),ScreenScale(1.2),0,0)
+    btn:DockMargin(ScreenScale(15), ScreenScaleH(1.5), 0, 0)
     btn.Func = tbl.Func
     btn.HoveredFunc = tbl.HoveredFunc
     local luaMenu = self 
@@ -396,7 +411,7 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
         end
 
         self:SizeToContents()
-        self:SetTall(ScreenScale(14))
+        self:SetTall(ScreenScaleH(18))
 
         if self.UpdateSubButtons then
             self:UpdateSubButtons()
