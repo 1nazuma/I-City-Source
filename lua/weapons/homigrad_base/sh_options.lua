@@ -332,13 +332,13 @@ if CLIENT then
 
                     return -1
                 end,
-                [2] = hg.L("radial.change_posture")
+                [2] = "Change Posture\nRMB - Menu"
             },
             [2] = {
                 [1] = function()
                     RunConsoleCommand("hg_change_posture", 0)
                 end,
-                [2] = hg.L("radial.reset_posture")
+                [2] = "Reset Posture"
             },
 			[3] = attmenu,
         }
@@ -374,7 +374,7 @@ if CLIENT then
                 [1] = function()
                     RunConsoleCommand("hg_inspect")
                 end,
-                [2] = hg.L("radial.inspect")
+                [2] = "Inspect"
             }
         end
 
@@ -395,7 +395,7 @@ if CLIENT then
                 [1] = function()
                     RunConsoleCommand("hg_unload_ammo", 0)
                 end,
-                [2] = hg.L("radial.unload")
+                [2] = "Unload"
             }
         elseif (wep:Clip1() == 0 or wep.AllwaysChangeAmmo) and wep.AmmoTypes and not wep.reload then
             local ammotypes = {}
@@ -420,7 +420,7 @@ if CLIENT then
                 [1] = function()
                     RunConsoleCommand("hmcd_togglelaser")
                 end,
-                [2] = hg.L("radial.toggle_laser")
+                [2] = "Toggle Laser"
             }
 		end
 
@@ -432,5 +432,54 @@ if CLIENT then
             end,
             [2] = hg.L("radial.weapon_menu")
         }
+    end)
+
+    -- Silent bottom-right HUD toast when ICF tactical laser/light mode changes (Auto / White / IR)
+    local TD_MODE_KEYS = {
+        [0] = { "weapons.td_toast.mode_auto", "AUTO" },
+        [1] = { "weapons.td_toast.mode_white", "WHITE" },
+        [2] = { "weapons.td_toast.mode_ir", "IR" },
+    }
+
+    local function GetTDModeText(mode)
+        local entry = TD_MODE_KEYS[mode] or TD_MODE_KEYS[0]
+        if hg and hg.Lang and hg.Lang.Exists(entry[1]) then
+            return hg.L(entry[1])
+        end
+        return entry[2]
+    end
+
+    local function GetTDToastText(prefixKey, prefixFallback, mode)
+        local prefix = (hg and hg.Lang and hg.Lang.Exists(prefixKey)) and hg.L(prefixKey) or prefixFallback
+        return string.Replace(prefix, "{1}", GetTDModeText(mode))
+    end
+
+    hook.Add("Think", "hg_td_mode_toast_watcher", function()
+        local ply = LocalPlayer()
+        if not IsValid(ply) or not ply:Alive() then return end
+
+        local wep = ply:GetActiveWeapon()
+        if not IsValid(wep) or not ishgweapon(wep) then return end
+
+        local curLaser = wep:GetNWInt("hg_td_laserMode", 0)
+        local curFlash = wep:GetNWInt("hg_td_flashlightMode", 0)
+
+        if wep._hgSeenLaserMode == nil then
+            wep._hgSeenLaserMode = curLaser
+            wep._hgSeenFlashMode = curFlash
+            return
+        end
+
+        if curLaser ~= wep._hgSeenLaserMode then
+            wep._hgSeenLaserMode = curLaser
+            wep._hgFiremodeToastText = GetTDToastText("weapons.td_toast.laser", "LASER: {1}", curLaser)
+            wep._hgFiremodeToastUntil = CurTime() + 1.4
+        end
+
+        if curFlash ~= wep._hgSeenFlashMode then
+            wep._hgSeenFlashMode = curFlash
+            wep._hgFiremodeToastText = GetTDToastText("weapons.td_toast.light", "LIGHT: {1}", curFlash)
+            wep._hgFiremodeToastUntil = CurTime() + 1.4
+        end
     end)
 end

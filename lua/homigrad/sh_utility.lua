@@ -1105,9 +1105,18 @@ local IsValid = IsValid
 			weight = weight + (game.GetAmmoForce(id) * count) / 1500
 		end
 
-		local armors = ply:GetNetVar("Armor",{})
-		ply.armors = armors
-		for plc,arm in pairs(armors) do
+		local rawArmors = ply:GetNetVar("Armor", {})
+		if CLIENT and ply == LocalPlayer() and istable(ply.armors) and ply.armors["face"] == "__zc_new_nvg__" then
+			local copy = {}
+			for k, v in pairs(rawArmors) do
+				copy[k] = v
+			end
+			copy["face"] = "__zc_new_nvg__"
+			ply.armors = copy
+		else
+			ply.armors = rawArmors
+		end
+		for plc,arm in pairs(rawArmors) do
 			if arm ~= "__zc_new_nvg__" and hg.armor and hg.armor[plc] and hg.armor[plc][arm] then
 				weight = weight + (hg.armor[plc][arm].mass or 1)
 			end

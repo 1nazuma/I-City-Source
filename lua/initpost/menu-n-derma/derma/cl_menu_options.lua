@@ -195,6 +195,7 @@ hg.settings:AddOpt("View","hg_nvg_phosphor", "settings.opt.hg_nvg_phosphor", fal
 	{"green", "settings.nvg_phosphor.green"},
 	{"amber", "settings.nvg_phosphor.amber"}
 })
+hg.settings:AddOpt("View","hg_nvg_autogate", "settings.opt.hg_nvg_autogate", nil, nil, "bool")
 --hg_hints
 --hg_leancam_mul
   --hg_newfakecam

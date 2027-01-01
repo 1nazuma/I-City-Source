@@ -740,8 +740,9 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 				local pitch = math.Clamp(heartbeat / 200 * 100, 100, 100) * math.Clamp((org.stamina and org.stamina[1] and (1 + (1 - org.stamina[1] / org.stamina.max) * 0.2) or 1), 1, 1.2)
 				local vol = math.Remap(heartbeat, 70, 300, 0, 0.25) + (org.stamina and org.stamina[1] and 1 - org.stamina[1] / org.stamina.max or 0)
 
-				if ent.armors then
-					muffed = ent.armors["face"] == "mask2" or ent.PlayerClassName == "Combine"
+				local rawArmors = (ent.GetNetVar and ent:GetNetVar("Armor", ent.armors)) or ent.armors
+				if rawArmors then
+					muffed = rawArmors["face"] == "mask2" or ent.PlayerClassName == "Combine"
 				end
 
 				if ply.PlayerClassName and muffedClasses[ply.PlayerClassName] then
@@ -833,8 +834,9 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 			if (ent:WaterLevel() < 3) then
 				local muffed
 
-				if ent.armors then
-					muffed = ent.armors["face"] == "mask2" or ent.PlayerClassName == "Combine"
+				local rawArmors = (ent.GetNetVar and ent:GetNetVar("Armor", ent.armors)) or ent.armors
+				if rawArmors then
+					muffed = rawArmors["face"] == "mask2" or ent.PlayerClassName == "Combine"
 				end
 				
 				if org.timeValue and org.o2.curregen <= org.timeValue * 0.5 and org.o2[1] < 20 then

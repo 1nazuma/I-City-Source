@@ -257,6 +257,66 @@ local incoentCol = Color(128,0,0)
 local taitorCol = Color(155,0,0)
 
 local menuPanel
+local RADIAL_LABEL_MAP = {
+	["Change Posture\nRMB - Menu"] = "radial.change_posture",
+	["Reset Posture"] = "radial.reset_posture",
+	["Inspect"] = "radial.inspect",
+	["Unload"] = "radial.unload",
+	["Toggle Laser"] = "radial.toggle_laser",
+	["Tactical Devices\nRMB - Menu"] = "radial.icf.tactical_devices",
+	["Laser: ON"] = "radial.icf.laser_on",
+	["Laser: OFF"] = "radial.icf.laser_off",
+	["Light: ON"] = "radial.icf.light_on",
+	["Light: OFF"] = "radial.icf.light_off",
+	["Laser Mode: Auto"] = "radial.icf.laser_mode_auto",
+	["Laser Mode: White"] = "radial.icf.laser_mode_white",
+	["Laser Mode: IR"] = "radial.icf.laser_mode_ir",
+	["Light Mode: Auto"] = "radial.icf.light_mode_auto",
+	["Light Mode: White"] = "radial.icf.light_mode_white",
+	["Light Mode: IR"] = "radial.icf.light_mode_ir",
+	["Fold Stock"] = "radial.icf.fold_stock",
+	["Extend Stock"] = "radial.icf.extend_stock",
+	["Deploy Bipod"] = "radial.icf.deploy_bipod",
+	["Fold Bipod"] = "radial.icf.fold_bipod",
+	["Switch to Pump-Action"] = "radial.icf.switch_pump",
+	["Switch to Semi-Auto"] = "radial.icf.switch_semi",
+}
+
+local RADIAL_FIREMODE_MAP = {
+	["Full Auto"] = "radial.icf.fm_auto",
+	["Semi-Auto"] = "radial.icf.fm_semi",
+	["2-Round Burst"] = "radial.icf.fm_burst2",
+	["3-Round Burst"] = "radial.icf.fm_burst3",
+}
+
+local function TranslateRadialLabel(txt)
+	if not isstring(txt) or txt == "" then return txt end
+	if not hg.Lang or not hg.Lang.Exists then return txt end
+
+	local directKey = RADIAL_LABEL_MAP[txt]
+	if directKey and hg.Lang.Exists(directKey) then
+		return hg.L(directKey)
+	end
+
+	local fmInner = string.match(txt, "^Fire Mode:\n(.+)\nRMB %- Menu$")
+	if fmInner then
+		local fmKey = RADIAL_FIREMODE_MAP[fmInner]
+		local locMode = (fmKey and hg.Lang.Exists(fmKey)) and hg.L(fmKey) or fmInner
+		if hg.Lang.Exists("radial.icf.firemode_menu") then
+			return string.Replace(hg.L("radial.icf.firemode_menu"), "{1}", locMode)
+		end
+		return txt
+	end
+
+	local baseName, suffix = string.match(txt, "^(.+)( %*)$")
+	local fmKey = RADIAL_FIREMODE_MAP[baseName or txt]
+	if fmKey and hg.Lang.Exists(fmKey) then
+		return hg.L(fmKey) .. (suffix or "")
+	end
+
+	return txt
+end
+
 local radialMenuStack = {}
 local isInSubRadial = false
 
@@ -435,7 +495,7 @@ local function CreateRadialMenu(options_arg, bAutoClose, bFromBack)
 		
 				surface.DrawTexturedRect(sizeW, sizeH, scrW * 0.1, scrH * 0.1)
 			else
-				local txt = option[2] --// Text
+				local txt = TranslateRadialLabel(option[2]) --// Text
 				if txt and not options_old then return end
 				if paining then
 					math.randomseed(math.Round(CurTime() / 5 + num, 0))

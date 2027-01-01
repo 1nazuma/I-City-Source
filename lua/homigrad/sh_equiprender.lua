@@ -129,11 +129,13 @@ if CLIENT then
 
 	function DrawArmors(ply, armors, ent)
 		if not IsValid(ply) or not armors then return end
+		local realArmors = (ply.GetNetVar and ply:GetNetVar("Armor", armors)) or armors
+		if not istable(realArmors) then return end
 		if blmodels[ply:GetModel()] then return end
 		local lply = LocalPlayer():Alive() and LocalPlayer() or LocalPlayer():GetNWEntity("spect")
 		islply = ((ply:IsRagdoll() and hg.RagdollOwner(ply)) or ply) == lply and (LocalPlayer():Alive() and (GetViewEntity() == lply) or (viewmode == 1))
 		
-		for placement, armor in pairs(armors) do
+		for placement, armor in pairs(realArmors) do
 			if armor == "__zc_new_nvg__" then continue end
 			if placement == "torso" and blVestmodels[ply:GetModel()] then continue end
 			local armorData = hg.armor[placement] and hg.armor[placement][armor]
@@ -277,7 +279,7 @@ if CLIENT then
 			--if cd > CurTime() then return end
 			--cd = CurTime() + 1
 			local armors = LocalPlayer().armors
-			if armors and armors["face"] and hg.armor.face[armors["face"]].NVGRender then
+			if armors and armors["face"] and armors["face"] ~= "__zc_new_nvg__" and hg.armor.face[armors["face"]] and hg.armor.face[armors["face"]].NVGRender then
 				BlurAfterNVG = 5
 				NVGEnabled = lply:GetNWBool("NVG_Enabled", false)
 			end
@@ -304,7 +306,7 @@ if CLIENT then
 	
 		lply.NVGEnabled = NVGEnabled or (hg.IsNewNVGActive and hg.IsNewNVGActive(lply) or false)
 
-		if armors and armors["face"] then
+		if armors and armors["face"] and armors["face"] ~= "__zc_new_nvg__" and hg.armor.face[armors["face"]] then
 
 			if hg.armor.face[armors["face"]].NVGRender and NVGEnabled then
 				hg.armor.face[armors["face"]].NVGRender()

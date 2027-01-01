@@ -219,7 +219,8 @@ function DrawAccesories(ply, ent, accessories,accessData, islply, force, setup, 
 
 	if not IsValid(model) then ply.modelAccess[accessories] = nil return end
 
-	if ply.armors and accessData["placement"] and ply.armors[accessData["placement"]] then
+	local eqArmor = ply.armors and accessData["placement"] and ply.armors[accessData["placement"]]
+	if eqArmor and eqArmor ~= "__zc_new_nvg__" then
 
 		return
 	end
@@ -429,7 +430,8 @@ hook.Add("RenderScreenspaceEffects","AppearanceShitty",function()
 		for k,accessoriess in ipairs(acsses) do
 			local accessData = hg.Accessories[accessoriess]
 			if not accessData then continue end
-			if ply.armors and accessData["placement"] and ply.armors[accessData["placement"]] then continue end
+			local eqArmor = ply.armors and accessData["placement"] and ply.armors[accessData["placement"]]
+			if eqArmor and eqArmor ~= "__zc_new_nvg__" then continue end
 			if accessData.ScreenSpaceEffects then
 				accessData.ScreenSpaceEffects()
 			end
@@ -437,7 +439,8 @@ hook.Add("RenderScreenspaceEffects","AppearanceShitty",function()
 	elseif acsses then
 		local accessData = hg.Accessories[acsses]
 		if not accessData then return end
-		if ply.armors and accessData["placement"] and ply.armors[accessData["placement"]] then return end
+		local eqArmor = ply.armors and accessData["placement"] and ply.armors[accessData["placement"]]
+		if eqArmor and eqArmor ~= "__zc_new_nvg__" then return end
 		if accessData.ScreenSpaceEffects then
 			accessData.ScreenSpaceEffects()
 		end

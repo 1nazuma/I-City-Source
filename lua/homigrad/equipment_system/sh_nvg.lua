@@ -11,7 +11,11 @@ local hg_nvg_fov_scale = ConVarExists("hg_nvg_fov_scale") and GetConVar("hg_nvg_
 NVG.DeviceProfiles = {
     ent_new_armor_nvg_tatm_pvs14 = {
         fovPenalty = 5,
+        aperture = "mono",
         monocular = true,
+        autoGate = 1.0,
+        peripheralDim = 0.0,
+        tubeRadius = 0.345,
         overlay = "overlays/narrow.png",
         overlayFlags = "mips",
         aspectOverlay = true,
@@ -20,85 +24,127 @@ NVG.DeviceProfiles = {
         addg = 0.20,
         addb = 0.05,
         blurDensity = 0.02,
+        blurAlpha = 55,
+        bloomDarken = 0.42,
+        bloomMul = 0.92,
+        grainAlpha = 24,
+    },
+    ent_new_armor_nvg_pvs31a = {
+        fovPenalty = 15,
+        aperture = "bino",
+        monocular = false,
+        autoGate = 1.0,
+        peripheralDim = 0.24,
+        tubeRadius = 0.402,
+        tubeSep = 0.232,
+        overlay = "overlays/custom_lens.png",
+        addg = 0.10,
+        addb = 0.17,
+        blurDensity = 0.02,
+        blurAlpha = 58,
+        bloomDarken = 0.42,
+        bloomMul = 0.92,
+        grainAlpha = 24,
+    },
+    ent_new_armor_nvg_tatm_n15 = {
+        fovPenalty = 17,
+        aperture = "bino",
+        monocular = false,
+        autoGate = 0.95,
+        peripheralDim = 0.28,
+        tubeRadius = 0.388,
+        tubeSep = 0.222,
+        overlay = "overlays/custom_lens2.png",
+        overlayFlags = "smooth",
+        addg = 0.10,
+        addb = 0.17,
+        blurDensity = 0.02,
         blurAlpha = 60,
         bloomDarken = 0.42,
         bloomMul = 0.95,
-        grainAlpha = 24,
+        grainAlpha = 25,
     },
     ent_new_armor_nvg_gpnvg18_blk = {
         fovPenalty = 12,
+        aperture = "quad",
         monocular = false,
+        autoGate = 1.0,
+        peripheralDim = 0.32,
+        innerRadius = 0.392,
+        innerSep = 0.195,
+        outerRadius = 0.362,
+        outerSep = 0.502,
+        outerDrop = 0.012,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
         blurDensity = 0.02,
-        blurAlpha = 65,
-        bloomDarken = 0.4,
-        bloomMul = 1,
-        grainAlpha = 25,
+        blurAlpha = 58,
+        bloomDarken = 0.42,
+        bloomMul = 0.92,
+        grainAlpha = 24,
     },
     ent_new_armor_nvg_gpnvg18_tan = {
         fovPenalty = 12,
+        aperture = "quad",
         monocular = false,
+        autoGate = 1.0,
+        peripheralDim = 0.32,
+        innerRadius = 0.392,
+        innerSep = 0.195,
+        outerRadius = 0.362,
+        outerSep = 0.502,
+        outerDrop = 0.012,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
         blurDensity = 0.02,
-        blurAlpha = 65,
-        bloomDarken = 0.4,
-        bloomMul = 1,
-        grainAlpha = 25,
+        blurAlpha = 58,
+        bloomDarken = 0.42,
+        bloomMul = 0.92,
+        grainAlpha = 24,
     },
     ent_new_nvg_base = {
         fovPenalty = 12,
+        aperture = "quad",
         monocular = false,
+        autoGate = 1.0,
+        peripheralDim = 0.32,
+        innerRadius = 0.392,
+        innerSep = 0.195,
+        outerRadius = 0.362,
+        outerSep = 0.502,
+        outerDrop = 0.012,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
         drawClosedHelmet = true,
         passiveLamp = true,
         blurDensity = 0.02,
-        blurAlpha = 65,
-        bloomDarken = 0.4,
-        bloomMul = 1,
-        grainAlpha = 25,
+        blurAlpha = 58,
+        bloomDarken = 0.42,
+        bloomMul = 0.92,
+        grainAlpha = 24,
     },
     nightvision1 = {
         fovPenalty = 12,
+        aperture = "quad",
         monocular = false,
+        autoGate = 1.0,
+        peripheralDim = 0.32,
+        innerRadius = 0.392,
+        innerSep = 0.195,
+        outerRadius = 0.362,
+        outerSep = 0.502,
+        outerDrop = 0.012,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
-        blurDensity = 0.2,
-        blurAlpha = 65,
-        bloomDarken = 0.4,
-        bloomMul = 1,
-        grainAlpha = 25,
-    },
-    ent_new_armor_nvg_pvs31a = {
-        fovPenalty = 15,
-        monocular = false,
-        overlay = "overlays/custom_lens.png",
-        addg = 0.10,
-        addb = 0.17,
-        blurDensity = 0.02,
-        blurAlpha = 65,
-        bloomDarken = 0.4,
-        bloomMul = 1,
-        grainAlpha = 25,
-    },
-    ent_new_armor_nvg_tatm_n15 = {
-        fovPenalty = 17,
-        monocular = false,
-        overlay = "overlays/custom_lens2.png",
-        overlayFlags = "smooth",
-        addg = 0.10,
-        addb = 0.17,
-        blurDensity = 0.02,
-        blurAlpha = 65,
-        bloomDarken = 0.4,
-        bloomMul = 1,
-        grainAlpha = 25,
+        blurDensity = 0.16,
+        blurAlpha = 58,
+        bloomDarken = 0.42,
+        bloomMul = 0.92,
+        grainAlpha = 24,
     },
     ent_new_armor_thermal_tatm_spit7 = {
         fovPenalty = 18,
@@ -107,30 +153,40 @@ NVG.DeviceProfiles = {
     },
     ent_new_armor_nvg_tatm_pnv10t = {
         fovPenalty = 20,
+        aperture = "sealed",
         monocular = false,
+        autoGate = 0.28,
         overlay = "overlays/binocular.png",
         overlayFlags = "mips",
+        aspectOverlay = true,
+        sourceW = 1920,
+        sourceH = 1080,
         addg = 0.20,
         addb = 0.00,
-        blurDensity = 0.02,
-        blurAlpha = 65,
-        bloomDarken = 0.4,
-        bloomMul = 1,
-        grainAlpha = 25,
+        blurDensity = 0.03,
+        blurAlpha = 68,
+        bloomDarken = 0.38,
+        bloomMul = 1.08,
+        grainAlpha = 30,
     },
 }
 
 local DEFAULT_PROFILE = {
     fovPenalty = 14,
+    aperture = "bino",
     monocular = false,
+    autoGate = 0.9,
+    peripheralDim = 0.26,
+    tubeRadius = 0.402,
+    tubeSep = 0.232,
     overlay = "overlays/nvg_scene_opticf2.png",
     addg = 0.15,
     addb = 0.17,
     blurDensity = 0.02,
-    blurAlpha = 65,
-    bloomDarken = 0.4,
-    bloomMul = 1,
-    grainAlpha = 25,
+    blurAlpha = 60,
+    bloomDarken = 0.42,
+    bloomMul = 0.95,
+    grainAlpha = 24,
 }
 
 local WRAPPABLE_CLASSES = {
@@ -144,13 +200,19 @@ local WRAPPABLE_CLASSES = {
 
 local function ResolveEntityProfile(ent, cls)
     local base = NVG.DeviceProfiles[cls] or DEFAULT_PROFILE
-    if IsValid(ent) and (ent.NVGFOVPenalty ~= nil or ent.NVGMonocular ~= nil) then
+    if IsValid(ent) and (ent.NVGFOVPenalty ~= nil or ent.NVGMonocular ~= nil or ent.NVGAperture ~= nil) then
         local custom = table.Copy(base)
         if ent.NVGFOVPenalty ~= nil then
             custom.fovPenalty = tonumber(ent.NVGFOVPenalty) or base.fovPenalty
         end
         if ent.NVGMonocular ~= nil then
             custom.monocular = ent.NVGMonocular == true
+            if custom.monocular then
+                custom.aperture = "mono"
+            end
+        end
+        if isstring(ent.NVGAperture) then
+            custom.aperture = ent.NVGAperture
         end
         return custom
     end
@@ -195,13 +257,15 @@ if not CLIENT then
 end
 
 local hg_nvg_monocular_mode = ConVarExists("hg_nvg_monocular_mode") and GetConVar("hg_nvg_monocular_mode")
-    or CreateClientConVar("hg_nvg_monocular_mode", "dual", true, false, "Monocular NVG vision mode: dual (one eye unaided, one eye NVG) or classic (blackout).")
+    or CreateClientConVar("hg_nvg_monocular_mode", "dual", true, false, "NVG peripheral vision mode: dual (eye-relief unaided periphery) or classic (blackout mask).")
 local hg_nvg_monocular_eye = ConVarExists("hg_nvg_monocular_eye") and GetConVar("hg_nvg_monocular_eye")
     or CreateClientConVar("hg_nvg_monocular_eye", "right", true, false, "Monocular NVG tube eye position: right, left, or center (auto-centers when aiming).")
 local hg_nvg_phosphor = ConVarExists("hg_nvg_phosphor") and GetConVar("hg_nvg_phosphor")
     or CreateClientConVar("hg_nvg_phosphor", "device", true, false, "NVG phosphor color: device, white, green, or amber.")
 local hg_nvg_fast_postfx = ConVarExists("hg_nvg_fast_postfx") and GetConVar("hg_nvg_fast_postfx")
     or CreateClientConVar("hg_nvg_fast_postfx", "1", true, false, "Use GPU procedural film grain and single-pass lens blur for higher NVG FPS.", 0, 1)
+local hg_nvg_autogate = ConVarExists("hg_nvg_autogate") and GetConVar("hg_nvg_autogate")
+    or CreateClientConVar("hg_nvg_autogate", "1", true, false, "Enable automatic NVG tube brightness gating in bright environments.", 0, 1)
 
 local colormodify01 = {
     ["$pp_colour_addr"] = 0,
@@ -228,9 +292,9 @@ local colormodify02 = {
 }
 
 local PHOSPHOR_TINTS = {
-    white = { addr = 0.05, addg = 0.14, addb = 0.19, rimR = 135, rimG = 195, rimB = 225 },
-    green = { addr = 0.00, addg = 0.20, addb = 0.04, rimR = 85,  rimG = 215, rimB = 110 },
-    amber = { addr = 0.18, addg = 0.13, addb = 0.01, rimR = 235, rimG = 175, rimB = 75  },
+    white = { addr = 0.05, addg = 0.14, addb = 0.19, rimR = 145, rimG = 200, rimB = 225 },
+    green = { addr = 0.00, addg = 0.20, addb = 0.04, rimR = 95,  rimG = 210, rimB = 115 },
+    amber = { addr = 0.18, addg = 0.13, addb = 0.01, rimR = 230, rimG = 175, rimB = 85  },
 }
 
 local function GetEyeSign()
@@ -243,8 +307,12 @@ local function GetEyeSign()
     return 1
 end
 
-local function IsDualVisionActive(profile)
-    if not profile or not profile.monocular then
+local function IsPeripheralModeActive(profile)
+    if not profile then
+        return false
+    end
+    local ap = profile.aperture
+    if ap ~= "mono" and ap ~= "bino" and ap ~= "quad" then
         return false
     end
     return string.lower(hg_nvg_monocular_mode:GetString() or "dual") ~= "classic"
@@ -260,10 +328,84 @@ local function ResolvePhosphorTint(profile)
     local r = (profile and profile.addr) or 0
     local g = (profile and profile.addg) or 0.15
     local b = (profile and profile.addb) or 0.17
-    local rimR = math.Clamp(math.floor(40 + r * 950), 25, 240)
-    local rimG = math.Clamp(math.floor(60 + g * 800), 40, 240)
-    local rimB = math.Clamp(math.floor(60 + b * 800), 40, 240)
+    local rimR = math.Clamp(math.floor(40 + r * 950), 30, 235)
+    local rimG = math.Clamp(math.floor(60 + g * 800), 45, 235)
+    local rimB = math.Clamp(math.floor(60 + b * 800), 45, 235)
     return r, g, b, rimR, rimG, rimB
+end
+
+-- ============================================================================
+-- Zero-Stall CPU Lightmap Auto-Gating (Never uses render.ReadPixel)
+-- ============================================================================
+local nextGateSample = 0
+local rawSceneLuma = 0
+local rawTargetGate = 0
+local currentAutoGate = 0
+
+local function LightVecLuma(v)
+    if not isvector(v) then return 0 end
+    return v.x * 0.2126 + v.y * 0.7152 + v.z * 0.0722
+end
+
+local function SamplePointLuminance(pos, dir)
+    local sum = 0
+    if isfunction(render.ComputeLighting) then
+        sum = sum + LightVecLuma(render.ComputeLighting(pos, dir))
+    end
+    if isfunction(render.ComputeDynamicLighting) then
+        sum = sum + LightVecLuma(render.ComputeDynamicLighting(pos, dir))
+    end
+    return sum
+end
+
+local function UpdateAutoGate(ply, profile)
+    local now = CurTime()
+    if now >= nextGateSample then
+        nextGateSample = now + 0.05
+
+        local eyePos = ply:EyePos()
+        local aimVec = EyeVector()
+        local backDir = -aimVec
+
+        local lumaEye = SamplePointLuminance(eyePos, aimVec)
+        local tr = util.TraceLine({
+            start = eyePos,
+            endpos = eyePos + aimVec * 1800,
+            filter = ply,
+            mask = MASK_VISIBLE,
+        })
+
+        local midPos = (eyePos + tr.HitPos) * 0.5
+        local hitPos = tr.HitPos - tr.Normal * 8
+        local lumaMid = SamplePointLuminance(midPos, backDir)
+        local lumaHit = SamplePointLuminance(hitPos, tr.HitNormal or backDir)
+
+        local lumaSky = 0
+        if tr.HitSky then
+            lumaSky = 0.65
+            if isfunction(util.GetSunInfo) then
+                local sun = util.GetSunInfo()
+                if sun and sun.direction and (sun.obstruction or 0) > 0 then
+                    local dot = math.max(0, sun.direction:Dot(aimVec))
+                    lumaSky = lumaSky + dot * dot * sun.obstruction * 1.15
+                end
+            end
+        end
+
+        rawSceneLuma = math.max(lumaEye, lumaMid, lumaHit, lumaSky)
+        rawTargetGate = math.Clamp((rawSceneLuma - 0.18) / 0.85, 0, 1)
+    end
+
+    local desired = hg_nvg_autogate:GetBool() and rawTargetGate or 0
+    local rate = (desired > currentAutoGate) and 0.22 or 0.09
+    currentAutoGate = LerpFT(rate, currentAutoGate, desired)
+    if currentAutoGate < 0.004 then
+        currentAutoGate = 0
+    end
+
+    local strength = (profile and profile.autoGate) or 1.0
+    local effGate = currentAutoGate * strength
+    return effGate, currentAutoGate
 end
 
 -- ============================================================================
@@ -320,7 +462,7 @@ hook.Add("HG_CalcView", "HG_NVG_CalcView", function(ply, origin, angles, fova, z
 
     if IsValid(lp.NVGLamp) and isvector(origin) and isangle(angles) then
         lp.NVGLamp:SetPos(origin)
-        if IsDualVisionActive(profile) then
+        if profile and profile.monocular and IsPeripheralModeActive(profile) then
             local eyeSign = GetEyeSign()
             local yawOffset = -eyeSign * 5.5 * (1 - monoAdsLerp * 0.94)
             local baseFovCvar = GetConVar("hg_fov")
@@ -345,7 +487,7 @@ hook.Add("HG_CalcView", "HG_NVG_CalcView", function(ply, origin, angles, fova, z
 end)
 
 -- ============================================================================
--- High-FPS Single-Pass Blur & Baked GPU Procedural Film-Grain Texture
+-- High-FPS Single-Pass Blur & Seamless Organic Film-Grain Texture
 -- ============================================================================
 local blurMat2 = Material("pp/blurscreen")
 local blurDynamic = 0
@@ -365,7 +507,7 @@ function NVG.BlurScreen(density, alpha)
     surface.SetMaterial(blurMat2)
 
     if hg_nvg_fast_postfx:GetBool() then
-        blurMat2:SetFloat("$blur", math.max(0.01, d * 1.6 * blurDynamic))
+        blurMat2:SetFloat("$blur", math.max(0.01, d * 1.5 * blurDynamic))
         blurMat2:Recompute()
         render.UpdateScreenEffectTexture()
         surface.DrawTexturedRect(0, 0, sw, sh)
@@ -394,7 +536,8 @@ local function EnsureGrainMaterial()
     end
 
     local ok, mat = pcall(function()
-        local rt = GetRenderTargetEx("_hg_nvg_grain_256", 256, 256, RT_SIZE_NO_CHANGE, MATERIAL_RT_DEPTH_NONE, bit.bor(256, 512), 0, IMAGE_FORMAT_RGBA8888)
+        -- No CLAMPS/CLAMPT flags so wrapped random UV tiling is seamless
+        local rt = GetRenderTargetEx("_hg_nvg_grain_organic_256", 256, 256, RT_SIZE_NO_CHANGE, MATERIAL_RT_DEPTH_NONE, bit.bor(256, 512), 0, IMAGE_FORMAT_RGBA8888)
         if not rt then
             return nil
         end
@@ -404,16 +547,11 @@ local function EnsureGrainMaterial()
             cam.Start2D()
             render.Clear(128, 128, 128, 0, true, false)
 
-            -- Subtle horizontal micro-scanlines
-            for y = 0, 255, 2 do
-                surface.SetDrawColor(25, 25, 25, 28)
-                surface.DrawRect(0, y, 256, 1)
-            end
-
-            -- Baked phosphor scintillation grain (one-time startup pass)
-            for _ = 1, 3200 do
-                local bright = math.random(0, 255)
-                local dotA = (bright > 180 or bright < 70) and math.random(120, 230) or math.random(55, 130)
+            -- Seamless zero-mean analog phosphor micro-specks (no horizontal scanline banding)
+            for i = 1, 9000 do
+                local isLight = (i % 2 == 0)
+                local bright = isLight and math.random(190, 255) or math.random(0, 65)
+                local dotA = math.random(35, 145)
                 surface.SetDrawColor(bright, bright, bright, dotA)
                 surface.DrawRect(math.random(0, 255), math.random(0, 255), 1, 1)
             end
@@ -428,7 +566,7 @@ local function EnsureGrainMaterial()
         end
 
         grainRT = rt
-        return CreateMaterial("hg_nvg_grain_mat", "UnlitGeneric", {
+        return CreateMaterial("hg_nvg_grain_organic_mat", "UnlitGeneric", {
             ["$basetexture"] = rt:GetName(),
             ["$translucent"] = "1",
             ["$vertexalpha"] = "1",
@@ -448,17 +586,17 @@ end
 
 function NVG.DrawGrain(alpha)
     local sw, sh = ScrW(), ScrH()
-    local a = math.Clamp(alpha or 25, 0, 255)
+    local a = math.Clamp(alpha or 24, 0, 255)
 
     if hg_nvg_fast_postfx:GetBool() then
         local mat = EnsureGrainMaterial()
         if mat then
             local u0 = math.random()
             local v0 = math.random()
-            local uSpan = sw / 192
-            local vSpan = sh / 192
+            local uSpan = (sw / 256) * (math.random(0, 1) == 0 and 1 or -1)
+            local vSpan = (sh / 256) * (math.random(0, 1) == 0 and 1 or -1)
 
-            surface.SetDrawColor(255, 255, 255, math.Clamp(math.floor(a * 1.45), 0, 255))
+            surface.SetDrawColor(255, 255, 255, math.Clamp(math.floor(a * 1.15), 0, 255))
             surface.SetMaterial(mat)
             surface.DrawTexturedRectUV(0, 0, sw, sh, u0, v0, u0 + uSpan, v0 + vSpan)
             return
@@ -473,29 +611,70 @@ function NVG.DrawGrain(alpha)
     end
 end
 
-function NVG.ApplyColorModify(nvgEnt, profile)
+function NVG.ApplyColorModify(nvgEnt, profile, effGate)
     local addr, addg, addb = ResolvePhosphorTint(profile)
     local brightnessOffset = 0
     if IsValid(nvgEnt) and isfunction(nvgEnt.GetNVGViewBrightness) then
         brightnessOffset = (nvgEnt:GetNVGViewBrightness() - 0.5) * 0.4
     end
 
-    colormodify01["$pp_colour_addr"] = addr
-    colormodify01["$pp_colour_addg"] = addg
-    colormodify01["$pp_colour_addb"] = addb
-    colormodify01["$pp_colour_brightness"] = 0.01 + brightnessOffset
+    local g = math.Clamp(effGate or 0, 0, 1)
+    local tintScale = 1 - 0.28 * g
+    local brightGate = -0.14 * g
 
-    colormodify02["$pp_colour_addr"] = addr
-    colormodify02["$pp_colour_addg"] = addg
-    colormodify02["$pp_colour_addb"] = addb
-    colormodify02["$pp_colour_brightness"] = -0.10 + brightnessOffset
+    colormodify01["$pp_colour_addr"] = addr * tintScale
+    colormodify01["$pp_colour_addg"] = addg * tintScale
+    colormodify01["$pp_colour_addb"] = addb * tintScale
+    colormodify01["$pp_colour_brightness"] = 0.01 + brightnessOffset + brightGate
+
+    colormodify02["$pp_colour_addr"] = addr * tintScale
+    colormodify02["$pp_colour_addg"] = addg * tintScale
+    colormodify02["$pp_colour_addb"] = addb * tintScale
+    colormodify02["$pp_colour_brightness"] = -0.10 + brightnessOffset + brightGate * 0.7
 
     DrawColorModify(colormodify01)
     DrawColorModify(colormodify02)
 end
 
+local function ApplyNVGPostFX(nvgEnt, ply, profile)
+    local effGate, rawGate = 0, 0
+    if IsValid(ply) then
+        effGate, rawGate = UpdateAutoGate(ply, profile)
+    end
+
+    NVG.BlurScreen(profile.blurDensity or (IsValid(nvgEnt) and nvgEnt.BlurAmmout) or 0.02, profile.blurAlpha or 58)
+    NVG.ApplyColorModify(nvgEnt, profile, effGate)
+
+    local bloomDarken = profile.bloomDarken or 0.42
+    local bloomMul = profile.bloomMul or 0.92
+    local grainAlpha = profile.grainAlpha or 24
+
+    if hg_nvg_autogate:GetBool() then
+        local strength = (profile and profile.autoGate) or 1.0
+        if strength < 0.5 then
+            -- Legacy Gen-2 tubes (PNV-10T) dazzle & bloom noticeably in bright light
+            local dazzle = math.Clamp((rawGate - 0.35) / 0.65, 0, 1)
+            bloomDarken = Lerp(dazzle, bloomDarken, 0.26)
+            bloomMul = Lerp(dazzle, bloomMul, 1.35)
+        else
+            -- Modern auto-gated tubes stay crisp under bright lights
+            bloomDarken = Lerp(effGate, bloomDarken, 0.72)
+            bloomMul = Lerp(effGate, bloomMul, 0.30)
+        end
+
+        if rawSceneLuma < 0.05 then
+            grainAlpha = grainAlpha + (1 - rawSceneLuma / 0.05) * 9
+        else
+            grainAlpha = grainAlpha * (1 - effGate * 0.40)
+        end
+    end
+
+    DrawBloom(bloomDarken, bloomMul, 4, 4, 1, 0, 10, 12, 8)
+    NVG.DrawGrain(grainAlpha)
+end
+
 -- ============================================================================
--- Dedicated Unaided Backbuffer RT & BO6 Monocular Dual-Vision Compositor
+-- Dedicated Unaided Backbuffer RT & Multi-Tube Optical Compositor
 -- ============================================================================
 local unaidedRT
 local unaidedMat
@@ -543,13 +722,19 @@ local circlePoly = {}
 local cosTable = {}
 local sinTable = {}
 local shadeTable = {}
+local glintTable = {}
+
+local GLINT_ANGLE = -math.pi * 0.65
 
 for i = 0, CIRCLE_SEGMENTS do
     local ang = (i / CIRCLE_SEGMENTS) * math.pi * 2
     cosTable[i] = math.cos(ang)
     sinTable[i] = math.sin(ang)
-    -- Subtle top-left cylindrical ambient rim highlight on the physical polymer housing
+    -- Subtle top-left ambient cylindrical shading on the matte polymer housing
     shadeTable[i] = 0.5 + 0.5 * math.sin(ang + math.pi * 0.35)
+    -- Ultra-subtle directional upper-left glass glint (~65° arc, NOT a 360° neon ring)
+    local dCos = math.max(0, math.cos(ang - GLINT_ANGLE))
+    glintTable[i] = dCos * dCos * dCos * dCos
     if i < CIRCLE_SEGMENTS then
         circlePoly[i + 1] = { x = 0, y = 0 }
     end
@@ -589,92 +774,246 @@ local function EmitAnnulusBand(cx, cy, r0, r1, r0R, r0G, r0B, r0A, r1R, r1G, r1B
     end
 end
 
-local function DrawMonocularHousing(cx, cy, rInner, rimR, rimG, rimB)
+local function ComputeOverlapFade(circles, selfIdx, px, py)
+    if #circles <= 1 then return 1 end
+    local minFade = 1
+    for j = 1, #circles do
+        if j ~= selfIdx then
+            local o = circles[j]
+            local dx = px - o.x
+            local dy = py - o.y
+            local dist = math.sqrt(dx * dx + dy * dy)
+            local fade = math.Clamp((dist - o.r * 0.88) / (o.r * 0.14), 0, 1)
+            if fade < minFade then
+                minFade = fade
+            end
+        end
+    end
+    return minFade
+end
+
+local function EmitInnerVignetteBands(circles, idx, rimR, rimG, rimB)
+    local c = circles[idx]
+    local cx, cy, r = c.x, c.y, c.r
+
+    local bands = {
+        { r * 0.76, r * 0.91, 4, 7, 6, 0,   4, 7, 6, 28  },
+        { r * 0.91, r * 0.97, 3, 5, 5, 28,  3, 5, 5, 92  },
+        { r * 0.97, r * 1.00, 3, 4, 4, 92,  3, 4, 4, 205 },
+    }
+
+    for b = 1, #bands do
+        local bd = bands[b]
+        local r0, r1 = bd[1], bd[2]
+        local cr0, cg0, cb0, ca0 = bd[3], bd[4], bd[5], bd[6]
+        local cr1, cg1, cb1, ca1 = bd[7], bd[8], bd[9], bd[10]
+
+        for i = 0, CIRCLE_SEGMENTS - 1 do
+            local c0, s0 = cosTable[i], sinTable[i]
+            local c1, s1 = cosTable[i + 1], sinTable[i + 1]
+
+            local p00x, p00y = cx + c0 * r0, cy + s0 * r0
+            local p01x, p01y = cx + c0 * r1, cy + s0 * r1
+            local p11x, p11y = cx + c1 * r1, cy + s1 * r1
+            local p10x, p10y = cx + c1 * r0, cy + s1 * r0
+
+            local f00 = ComputeOverlapFade(circles, idx, p00x, p00y)
+            local f01 = ComputeOverlapFade(circles, idx, p01x, p01y)
+            local f11 = ComputeOverlapFade(circles, idx, p11x, p11y)
+            local f10 = ComputeOverlapFade(circles, idx, p10x, p10y)
+
+            mesh.Position(Vector(p00x, p00y, 0))
+            mesh.Color(cr0, cg0, cb0, math.floor(ca0 * f00))
+            mesh.AdvanceVertex()
+
+            mesh.Position(Vector(p01x, p01y, 0))
+            mesh.Color(cr1, cg1, cb1, math.floor(ca1 * f01))
+            mesh.AdvanceVertex()
+
+            mesh.Position(Vector(p11x, p11y, 0))
+            mesh.Color(cr1, cg1, cb1, math.floor(ca1 * f11))
+            mesh.AdvanceVertex()
+
+            mesh.Position(Vector(p10x, p10y, 0))
+            mesh.Color(cr0, cg0, cb0, math.floor(ca0 * f10))
+            mesh.AdvanceVertex()
+        end
+    end
+
+    -- Ultra-subtle directional upper-left specular glass glint (max alpha 16)
+    local gr0, gr1 = r * 0.955, r * 0.978
+    for i = 0, CIRCLE_SEGMENTS - 1 do
+        local c0, s0 = cosTable[i], sinTable[i]
+        local c1, s1 = cosTable[i + 1], sinTable[i + 1]
+        local g0 = math.floor(16 * glintTable[i])
+        local g1 = math.floor(16 * glintTable[i + 1])
+
+        local p00x, p00y = cx + c0 * gr0, cy + s0 * gr0
+        local p01x, p01y = cx + c0 * gr1, cy + s0 * gr1
+        local p11x, p11y = cx + c1 * gr1, cy + s1 * gr1
+        local p10x, p10y = cx + c1 * gr0, cy + s1 * gr0
+
+        local f0 = ComputeOverlapFade(circles, idx, p01x, p01y)
+        local f1 = ComputeOverlapFade(circles, idx, p11x, p11y)
+
+        mesh.Position(Vector(p00x, p00y, 0))
+        mesh.Color(rimR, rimG, rimB, 0)
+        mesh.AdvanceVertex()
+
+        mesh.Position(Vector(p01x, p01y, 0))
+        mesh.Color(rimR, rimG, rimB, math.floor(g0 * f0))
+        mesh.AdvanceVertex()
+
+        mesh.Position(Vector(p11x, p11y, 0))
+        mesh.Color(rimR, rimG, rimB, math.floor(g1 * f1))
+        mesh.AdvanceVertex()
+
+        mesh.Position(Vector(p10x, p10y, 0))
+        mesh.Color(rimR, rimG, rimB, 0)
+        mesh.AdvanceVertex()
+    end
+end
+
+local function BuildApertureCircles(profile, sw, sh, vp)
+    local midX = sw * 0.5 - vp.r * 6
+    local midY = sh * 0.5 - vp.x * 6
+    local ap = profile.aperture
+
+    if ap == "mono" then
+        local eyeSign = GetEyeSign()
+        local cx = midX + eyeSign * sh * 0.105 * (1 - monoAdsLerp * 0.94)
+        return {
+            { x = cx, y = midY, r = sh * (profile.tubeRadius or 0.345) },
+        }
+    elseif ap == "bino" then
+        local r = sh * (profile.tubeRadius or 0.402)
+        local sep = sh * (profile.tubeSep or 0.232)
+        return {
+            { x = midX - sep, y = midY, r = r },
+            { x = midX + sep, y = midY, r = r },
+        }
+    elseif ap == "quad" then
+        local ir = sh * (profile.innerRadius or 0.392)
+        local isep = sh * (profile.innerSep or 0.195)
+        local oor = sh * (profile.outerRadius or 0.362)
+        local osep = sh * (profile.outerSep or 0.502)
+        local drop = sh * (profile.outerDrop or 0.012)
+        return {
+            { x = midX - osep, y = midY + drop, r = oor },
+            { x = midX - isep, y = midY,        r = ir  },
+            { x = midX + isep, y = midY,        r = ir  },
+            { x = midX + osep, y = midY + drop, r = oor },
+        }
+    end
+
+    return {}
+end
+
+local function DrawMultiTubeHousingOuter(circles, profile, midX, midY)
     if not housingMat then return end
 
     render.SetMaterial(housingMat)
     local ok, err = pcall(function()
-        mesh.Begin(MATERIAL_QUADS, 6 * CIRCLE_SEGMENTS + 1)
+        mesh.Begin(MATERIAL_QUADS, #circles * 5 * CIRCLE_SEGMENTS + 1)
 
-        -- 1. Subtle internal optical tube edge vignette
-        EmitAnnulusBand(cx, cy, rInner * 0.80, rInner * 0.955, 4, 10, 6, 0, 4, 10, 6, 78, nil)
-        -- 2. Subtle phosphor-tinted internal glass rim reflection
-        EmitAnnulusBand(cx, cy, rInner * 0.955, rInner * 0.972, rimR, rimG, rimB, 56, 8, 10, 10, 190, nil)
-        -- 3. Crisp inner objective aperture bezel
-        EmitAnnulusBand(cx, cy, rInner * 0.972, rInner * 1.005, 6, 7, 8, 190, 7, 8, 9, 255, 6)
-        -- 4. Solid polymer PVS-14 tube body & rubber eyecup wall (covers stencil seam at 1.075 * rInner)
-        EmitAnnulusBand(cx, cy, rInner * 1.005, rInner * 1.135, 7, 8, 9, 255, 6, 7, 8, 255, 11)
-        -- 5. Near-eye defocused rubber eyecup inner feather
-        EmitAnnulusBand(cx, cy, rInner * 1.135, rInner * 1.185, 6, 7, 8, 255, 6, 7, 8, 115, 4)
-        -- 6. Near-eye defocused bokeh outer feather into naked-eye world
-        EmitAnnulusBand(cx, cy, rInner * 1.185, rInner * 1.245, 5, 6, 7, 115, 5, 6, 7, 0, nil)
+        for idx = 1, #circles do
+            local c = circles[idx]
+            local r = c.r
+            -- Cosine-feathered matte-dark near-eye defocused housing & rubber eyecup bokeh
+            EmitAnnulusBand(c.x, c.y, r * 0.985, r * 1.025, 5, 6, 7, 215, 5, 6, 7, 255, 4)
+            EmitAnnulusBand(c.x, c.y, r * 1.025, r * 1.085, 5, 6, 7, 255, 5, 6, 7, 252, 7)
+            EmitAnnulusBand(c.x, c.y, r * 1.085, r * 1.155, 4, 5, 6, 252, 4, 5, 6, 165, 4)
+            EmitAnnulusBand(c.x, c.y, r * 1.155, r * 1.235, 4, 5, 6, 165, 3, 4, 5, 62,  nil)
+            EmitAnnulusBand(c.x, c.y, r * 1.235, r * 1.325, 3, 4, 5, 62,  3, 4, 5, 0,   nil)
+        end
 
-        -- Helmet J-arm silhouette connecting top of monocular tube toward brow mount
-        local armHalfBottom = rInner * 0.24
-        local armHalfTop = rInner * 0.40
-        local armYBottom = cy - rInner * 1.09
-        local armYTop = math.min(0, armYBottom - rInner * 0.42)
+        -- Soft top helmet-mount bridge shadow connecting goggle body toward brow mount
+        local topRef = circles[1]
+        local bridgeX = (#circles == 1) and topRef.x or midX
+        local armHalfBottom = (#circles == 1) and (topRef.r * 0.24) or (topRef.r * 0.56)
+        local armHalfTop = (#circles == 1) and (topRef.r * 0.42) or (topRef.r * 0.92)
+        local armYBottom = midY - topRef.r * 0.96
+        local armYTop = math.min(0, armYBottom - topRef.r * 0.55)
+        local armAlpha = (profile.aperture == "quad") and 145 or 165
 
-        mesh.Position(Vector(cx - armHalfTop, armYTop, 0))
-        mesh.Color(6, 7, 8, 0)
+        mesh.Position(Vector(bridgeX - armHalfTop, armYTop, 0))
+        mesh.Color(4, 5, 6, 0)
         mesh.AdvanceVertex()
 
-        mesh.Position(Vector(cx + armHalfTop, armYTop, 0))
-        mesh.Color(6, 7, 8, 0)
+        mesh.Position(Vector(bridgeX + armHalfTop, armYTop, 0))
+        mesh.Color(4, 5, 6, 0)
         mesh.AdvanceVertex()
 
-        mesh.Position(Vector(cx + armHalfBottom, armYBottom, 0))
-        mesh.Color(8, 9, 11, 175)
+        mesh.Position(Vector(bridgeX + armHalfBottom, armYBottom, 0))
+        mesh.Color(5, 6, 7, armAlpha)
         mesh.AdvanceVertex()
 
-        mesh.Position(Vector(cx - armHalfBottom, armYBottom, 0))
-        mesh.Color(8, 9, 11, 175)
+        mesh.Position(Vector(bridgeX - armHalfBottom, armYBottom, 0))
+        mesh.Color(5, 6, 7, armAlpha)
         mesh.AdvanceVertex()
 
         mesh.End()
     end)
 
     if not ok then
-        ErrorNoHalt("[hg.NVG] Housing mesh error: " .. tostring(err) .. "\n")
+        ErrorNoHalt("[hg.NVG] Outer housing mesh error: " .. tostring(err) .. "\n")
     end
 end
 
-local function RenderMonocularDualVision(nvgEnt, ply, profile)
+local function DrawMultiTubeVignetteInner(circles, rimR, rimG, rimB)
+    if not housingMat then return end
+
+    render.SetMaterial(housingMat)
+    local ok, err = pcall(function()
+        mesh.Begin(MATERIAL_QUADS, #circles * 4 * CIRCLE_SEGMENTS)
+
+        for idx = 1, #circles do
+            EmitInnerVignetteBands(circles, idx, rimR, rimG, rimB)
+        end
+
+        mesh.End()
+    end)
+
+    if not ok then
+        ErrorNoHalt("[hg.NVG] Inner vignette mesh error: " .. tostring(err) .. "\n")
+    end
+end
+
+local function RenderMultiTubeDualVision(nvgEnt, ply, profile)
     local sw, sh = ScrW(), ScrH()
     local rt, mat = GetUnaidedSceneRT(sw, sh)
     if not rt or not mat then
-        -- Graceful fallback if GPU RT allocation fails
-        NVG.BlurScreen(profile.blurDensity or 0.02, profile.blurAlpha or 60)
-        NVG.ApplyColorModify(nvgEnt, profile)
-        DrawBloom(profile.bloomDarken or 0.42, profile.bloomMul or 0.95, 4, 4, 1, 0, 10, 12, 8)
-        NVG.DrawGrain(profile.grainAlpha or 24)
+        ApplyNVGPostFX(nvgEnt, ply, profile)
         return
     end
 
     -- 1. Single VRAM blit of the natural, full-color 3D scene (zero extra RenderView passes!)
     render.CopyRenderTargetToTexture(rt)
 
-    -- 2. Apply BO6 NVG phosphor pass across backbuffer
-    NVG.BlurScreen(profile.blurDensity or 0.02, profile.blurAlpha or 55)
-    NVG.ApplyColorModify(nvgEnt, profile)
-    DrawBloom(profile.bloomDarken or 0.42, profile.bloomMul or 0.95, 4, 4, 1, 0, 10, 12, 8)
-    NVG.DrawGrain(profile.grainAlpha or 24)
+    -- 2. Apply auto-gated BO6 NVG phosphor pass across backbuffer
+    ApplyNVGPostFX(nvgEnt, ply, profile)
 
-    -- 3. Monocular aperture position (dominant-eye offset smoothly centers on ADS + viewpunch inertia)
-    local eyeSign = GetEyeSign()
+    -- 3. Build aperture circle union (1 = mono, 2 = bino ∞, 4 = quad panoramic OOOO)
     local vp = GetViewPunchAngles()
-    local cx = sw * 0.5 + eyeSign * sh * 0.105 * (1 - monoAdsLerp * 0.94) - vp.r * 6
-    local cy = sh * 0.5 - vp.x * 6
-    local rInner = sh * 0.342
-    local rStencil = rInner * 1.075
+    local circles = BuildApertureCircles(profile, sw, sh, vp)
+    if #circles == 0 then
+        return
+    end
 
-    -- 4. Stencil-restore full-color naked-eye peripheral vision outside the monocular tube
+    local midX = sw * 0.5 - vp.r * 6
+    local midY = sh * 0.5 - vp.x * 6
+    local _, _, _, rimR, rimG, rimB = ResolvePhosphorTint(profile)
+    local periphDim = math.Clamp(profile.peripheralDim or 0, 0, 0.85)
+
+    -- 4. Protected two-reference stencil union (ref=1 outer seam, ref=2 clear lens union)
     local ok, err = pcall(function()
         render.ClearStencil()
         render.SetStencilEnable(true)
         render.SetStencilWriteMask(255)
         render.SetStencilTestMask(255)
-        render.SetStencilReferenceValue(77)
+
+        -- Pass A: write ref=1 at outer stencil seam (r * 1.045)
+        render.SetStencilReferenceValue(1)
         render.SetStencilCompareFunction(STENCIL_ALWAYS)
         render.SetStencilPassOperation(STENCIL_REPLACE)
         render.SetStencilFailOperation(STENCIL_KEEP)
@@ -685,17 +1024,55 @@ local function RenderMonocularDualVision(nvgEnt, ply, profile)
 
         draw.NoTexture()
         surface.SetDrawColor(255, 255, 255, 255)
-        surface.DrawPoly(UpdateCirclePoly(cx, cy, rStencil))
+        for idx = 1, #circles do
+            local c = circles[idx]
+            surface.DrawPoly(UpdateCirclePoly(c.x, c.y, c.r * 1.045))
+        end
 
         render.OverrideColorWriteEnable(false, false)
         render.OverrideAlphaWriteEnable(false, false)
 
+        -- Restore full-color naked-eye peripheral vision outside the goggle pods
         render.SetStencilPassOperation(STENCIL_KEEP)
         render.SetStencilCompareFunction(STENCIL_NOTEQUAL)
 
         surface.SetDrawColor(255, 255, 255, 255)
         surface.SetMaterial(mat)
         surface.DrawTexturedRect(0, 0, sw, sh)
+
+        -- Natural eye-relief peripheral shadow on dual/quad tubes (mono stays completely clear)
+        if periphDim > 0 then
+            draw.NoTexture()
+            surface.SetDrawColor(0, 0, 0, math.floor(periphDim * 255))
+            surface.DrawRect(0, 0, sw, sh)
+        end
+
+        -- Pass B: write ref=2 at clear inner lens union (r * 0.992)
+        render.SetStencilReferenceValue(2)
+        render.SetStencilCompareFunction(STENCIL_ALWAYS)
+        render.SetStencilPassOperation(STENCIL_REPLACE)
+
+        render.OverrideColorWriteEnable(true, false)
+        render.OverrideAlphaWriteEnable(true, false)
+
+        draw.NoTexture()
+        surface.SetDrawColor(255, 255, 255, 255)
+        for idx = 1, #circles do
+            local c = circles[idx]
+            surface.DrawPoly(UpdateCirclePoly(c.x, c.y, c.r * 0.992))
+        end
+
+        render.OverrideColorWriteEnable(false, false)
+        render.OverrideAlphaWriteEnable(false, false)
+
+        -- Outer bokeh housing draws only outside the clear inner lens union (no seam walls across overlaps!)
+        render.SetStencilPassOperation(STENCIL_KEEP)
+        render.SetStencilCompareFunction(STENCIL_NOTEQUAL)
+        DrawMultiTubeHousingOuter(circles, profile, midX, midY)
+
+        -- Soft internal optical vignette & ultra-faint directional glass glint inside lens union
+        render.SetStencilCompareFunction(STENCIL_EQUAL)
+        DrawMultiTubeVignetteInner(circles, rimR, rimG, rimB)
     end)
 
     -- Unconditional state restoration even if drawing threw an error
@@ -709,16 +1086,12 @@ local function RenderMonocularDualVision(nvgEnt, ply, profile)
     render.SetStencilZFailOperation(STENCIL_KEEP)
 
     if not ok then
-        ErrorNoHalt("[hg.NVG] Monocular stencil pass error: " .. tostring(err) .. "\n")
+        ErrorNoHalt("[hg.NVG] Multi-tube stencil pass error: " .. tostring(err) .. "\n")
     end
-
-    -- 5. Hardware-interpolated physical PVS-14 tube housing & rubber eyecup ring
-    local _, _, _, rimR, rimG, rimB = ResolvePhosphorTint(profile)
-    DrawMonocularHousing(cx, cy, rInner, rimR, rimG, rimB)
 end
 
 -- ============================================================================
--- Full-Frame Multi-Tube / Classic Overlay Renderer
+-- Full-Frame Sealed / Classic Overlay Renderer
 -- ============================================================================
 local overlayMatCache = {}
 
@@ -737,10 +1110,7 @@ local function GetOverlayMaterial(nvgEnt, profile)
 end
 
 local function RenderFullFrameNVG(nvgEnt, ply, profile)
-    NVG.BlurScreen(profile.blurDensity or (IsValid(nvgEnt) and nvgEnt.BlurAmmout) or 0.02, profile.blurAlpha or 65)
-    NVG.ApplyColorModify(nvgEnt, profile)
-    DrawBloom(profile.bloomDarken or 0.4, profile.bloomMul or 1, 4, 4, 1, 0, 12, 12, 6)
-    NVG.DrawGrain(profile.grainAlpha or 25)
+    ApplyNVGPostFX(nvgEnt, ply, profile)
 
     local overlayMaterial = GetOverlayMaterial(nvgEnt, profile)
     if not overlayMaterial then return end
@@ -816,7 +1186,8 @@ local function EnsureLocalNVGLamp(nvgEnt, owner, profile)
     local baseFov = owner:GetFOV()
     if not baseFov or baseFov <= 0 then baseFov = 90 end
 
-    local lampFov = IsDualVisionActive(profile) and math.Clamp(baseFov * 0.52, 38, 48) or math.Clamp(baseFov + ((cfg and cfg.fov_offset) or 10), 60, 125)
+    local narrowMono = profile and profile.monocular and IsPeripheralModeActive(profile)
+    local lampFov = narrowMono and math.Clamp(baseFov * 0.52, 38, 48) or math.Clamp(baseFov + ((cfg and cfg.fov_offset) or 10), 60, 125)
     local lamp = ProjectedTexture()
     lamp:SetTexture((cfg and cfg.texture) or "effects/flashlight001")
     lamp:SetBrightness((cfg and cfg.brightness) or 0.2)
@@ -851,8 +1222,8 @@ local function DispatchNVGDraw(nvgEnt, ply, profile)
         return
     end
 
-    if IsDualVisionActive(profile) then
-        RenderMonocularDualVision(nvgEnt, ply, profile)
+    if IsPeripheralModeActive(profile) then
+        RenderMultiTubeDualVision(nvgEnt, ply, profile)
     else
         RenderFullFrameNVG(nvgEnt, ply, profile)
     end
@@ -900,9 +1271,9 @@ local function WrapNVGTable(tbl, cls)
         end
 
         local profile = ResolveEntityProfile(self, cls)
-        local dualActive = IsDualVisionActive(profile)
+        local periphActive = IsPeripheralModeActive(profile)
         local customPhosphor = string.lower(hg_nvg_phosphor:GetString() or "device") ~= "device"
-        if not hg_nvg_fast_postfx:GetBool() and not customPhosphor and not dualActive then
+        if not hg_nvg_fast_postfx:GetBool() and not hg_nvg_autogate:GetBool() and not customPhosphor and not periphActive then
             return orig(self, ply)
         end
 
