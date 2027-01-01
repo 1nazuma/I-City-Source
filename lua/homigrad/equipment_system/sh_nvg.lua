@@ -8,6 +8,8 @@ NVG.RemoteIRLamps = NVG.RemoteIRLamps or {}
 
 local hg_nvg_fov_scale = ConVarExists("hg_nvg_fov_scale") and GetConVar("hg_nvg_fov_scale")
     or CreateConVar("hg_nvg_fov_scale", "1", bit.bor(FCVAR_ARCHIVE, FCVAR_REPLICATED), "Scale per-NVG FOV reduction when active (0 = disabled, 1 = default).", 0, 1.5)
+local hg_nvg_thermal_fusion = ConVarExists("hg_nvg_thermal_fusion") and GetConVar("hg_nvg_thermal_fusion")
+    or CreateConVar("hg_nvg_thermal_fusion", "1", bit.bor(FCVAR_ARCHIVE, FCVAR_REPLICATED, FCVAR_NOTIFY), "COTI Thermal Fusion policy (0 = disabled, 1 = modern NVGs + custom entities, 2 = custom ENT.NVGThermalFusion entities only).", 0, 2)
 
 NVG.DeviceProfiles = {
     ent_new_armor_nvg_tatm_pvs14 = {
@@ -18,6 +20,7 @@ NVG.DeviceProfiles = {
         peripheralDim = 0.0,
         tubeRadius = 0.345,
         irFarZ = 2400,
+        supportsFusion = true,
         overlay = "overlays/narrow.png",
         overlayFlags = "mips",
         aspectOverlay = true,
@@ -40,6 +43,7 @@ NVG.DeviceProfiles = {
         tubeRadius = 0.402,
         tubeSep = 0.232,
         irFarZ = 2600,
+        supportsFusion = true,
         overlay = "overlays/custom_lens.png",
         addg = 0.10,
         addb = 0.17,
@@ -58,6 +62,7 @@ NVG.DeviceProfiles = {
         tubeRadius = 0.388,
         tubeSep = 0.222,
         irFarZ = 2400,
+        supportsFusion = true,
         overlay = "overlays/custom_lens2.png",
         overlayFlags = "smooth",
         addg = 0.10,
@@ -80,6 +85,7 @@ NVG.DeviceProfiles = {
         outerSep = 0.502,
         outerDrop = 0.012,
         irFarZ = 2800,
+        supportsFusion = true,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
@@ -101,6 +107,7 @@ NVG.DeviceProfiles = {
         outerSep = 0.502,
         outerDrop = 0.012,
         irFarZ = 2800,
+        supportsFusion = true,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
@@ -123,6 +130,7 @@ NVG.DeviceProfiles = {
         outerDrop = 0.012,
         irFarZ = 2200,
         passiveBrightness = 0.20,
+        supportsFusion = true,
         overlay = "overlays/nvg_scene_opticf2.png",
         addg = 0.15,
         addb = 0.17,
@@ -191,6 +199,7 @@ local DEFAULT_PROFILE = {
     tubeRadius = 0.402,
     tubeSep = 0.232,
     irFarZ = 2400,
+    supportsFusion = true,
     overlay = "overlays/nvg_scene_opticf2.png",
     addg = 0.15,
     addb = 0.17,
@@ -303,6 +312,27 @@ end
 
 hg.IsNVGActiveForIR = NVG.IsActiveForIR
 
+function NVG.SupportsThermalFusion(ent)
+    local policy = hg_nvg_thermal_fusion:GetInt()
+    if policy <= 0 or not IsValid(ent) then
+        return false
+    end
+
+    local cls = ent:GetClass()
+    local prof = NVG.DeviceProfiles[cls] or DEFAULT_PROFILE
+    if (prof and prof.thermal == true) or ent.NVGIsThermal == true or ent.NVGThermalFusion == false then
+        return false
+    end
+    if ent.NVGThermalFusion == true then
+        return true
+    end
+    if policy == 2 then
+        return false
+    end
+
+    return (prof and prof.supportsFusion == true) and true or false
+end
+
 if not CLIENT then
     return
 end
@@ -321,10 +351,82 @@ local hg_nvg_ir_isolation = ConVarExists("hg_nvg_ir_isolation") and GetConVar("h
     or CreateClientConVar("hg_nvg_ir_isolation", "1", true, false, "Isolate IR lasers and illuminators strictly inside NVG tubes (0 = off, 1 = full res, 2 = half res).", 0, 2)
 local hg_nvg_ir_brightness = ConVarExists("hg_nvg_ir_brightness") and GetConVar("hg_nvg_ir_brightness")
     or CreateClientConVar("hg_nvg_ir_brightness", "1", true, false, "Brightness multiplier for built-in NVG IR illuminators.", 0.25, 2.5)
+local hg_nvg_fusion_enabled = ConVarExists("hg_nvg_fusion_enabled") and GetConVar("hg_nvg_fusion_enabled")
+    or CreateClientConVar("hg_nvg_fusion_enabled", "0", true, false, "Enable COTI / ENVG-B thermal fusion overlay on supported NVGs.", 0, 1)
+local hg_nvg_fusion_mode = ConVarExists("hg_nvg_fusion_mode") and GetConVar("hg_nvg_fusion_mode")
+    or CreateClientConVar("hg_nvg_fusion_mode", "outline", true, false, "COTI thermal fusion mode: outline, highlight, or full.")
+local hg_nvg_fusion_palette = ConVarExists("hg_nvg_fusion_palette") and GetConVar("hg_nvg_fusion_palette")
+    or CreateClientConVar("hg_nvg_fusion_palette", "amber", true, false, "COTI thermal fusion palette: amber, white, or red.")
+local hg_nvg_fusion_intensity = ConVarExists("hg_nvg_fusion_intensity") and GetConVar("hg_nvg_fusion_intensity")
+    or CreateClientConVar("hg_nvg_fusion_intensity", "1", true, false, "COTI thermal fusion brightness/glow intensity multiplier.", 0.4, 1.8)
+
+local FUSION_MODES_ORDER = { "outline", "highlight", "full" }
+local VALID_FUSION_MODES = { outline = true, highlight = true, full = true }
 
 function NVG.GetIRBrightnessScale()
     return math.Clamp(hg_nvg_ir_brightness:GetFloat(), 0.25, 2.5)
 end
+
+function NVG.GetFusionMode(nvgEnt)
+    local raw = string.lower(hg_nvg_fusion_mode:GetString() or "")
+    if VALID_FUSION_MODES[raw] then
+        return raw
+    end
+    if IsValid(nvgEnt) and isstring(nvgEnt.NVGFusionDefaultMode) then
+        local def = string.lower(nvgEnt.NVGFusionDefaultMode)
+        if VALID_FUSION_MODES[def] then
+            return def
+        end
+    end
+    return "outline"
+end
+
+function NVG.IsFusionActive(nvgEnt)
+    if not NVG.SupportsThermalFusion(nvgEnt) then
+        return false
+    end
+    if IsValid(nvgEnt) and nvgEnt.NVGFusionAlwaysOn == true then
+        return true
+    end
+    return hg_nvg_fusion_enabled:GetBool()
+end
+
+function NVG.ToggleFusion()
+    local nextOn = not hg_nvg_fusion_enabled:GetBool()
+    RunConsoleCommand("hg_nvg_fusion_enabled", nextOn and "1" or "0")
+    if surface and isfunction(surface.PlaySound) then
+        surface.PlaySound("buttons/lightswitch2.wav")
+    end
+    return nextOn
+end
+
+function NVG.CycleFusionMode(autoEnable)
+    local cur = NVG.GetFusionMode()
+    local nextIdx = 1
+    for i = 1, #FUSION_MODES_ORDER do
+        if FUSION_MODES_ORDER[i] == cur then
+            nextIdx = (i % #FUSION_MODES_ORDER) + 1
+            break
+        end
+    end
+    local nextMode = FUSION_MODES_ORDER[nextIdx]
+    RunConsoleCommand("hg_nvg_fusion_mode", nextMode)
+    if autoEnable and not hg_nvg_fusion_enabled:GetBool() then
+        RunConsoleCommand("hg_nvg_fusion_enabled", "1")
+    end
+    if surface and isfunction(surface.PlaySound) then
+        surface.PlaySound("buttons/lightswitch2.wav")
+    end
+    return nextMode
+end
+
+concommand.Add("hg_nvg_toggle_fusion", function()
+    NVG.ToggleFusion()
+end)
+
+concommand.Add("hg_nvg_cycle_fusion_mode", function()
+    NVG.CycleFusionMode(false)
+end)
 
 local colormodify01 = {
     ["$pp_colour_addr"] = 0,
@@ -787,6 +889,8 @@ local function DrawStencilBloom(darken, multiply, sizex, sizey, passes, colorMul
     render.PopRenderTarget()
 
     render.SetStencilEnable(true)
+    render.SetStencilWriteMask(0)
+    render.SetStencilTestMask(stencilRef)
     render.SetStencilReferenceValue(stencilRef)
     render.SetStencilCompareFunction(STENCIL_EQUAL)
     render.SetStencilPassOperation(STENCIL_KEEP)
@@ -808,6 +912,522 @@ local function DrawStencilBloom(darken, multiply, sizex, sizey, passes, colorMul
     render.DrawScreenQuad()
 end
 
+-- ============================================================================
+-- COTI / ENVG-B Thermal Fusion Overlay (Depth-Occluded, Bitwise Tube-Clipped)
+-- ============================================================================
+local FUSION_PALETTES = {
+    amber = { r = 255, g = 132, b = 28,  addR = 0.56, addG = 0.24, addB = 0.03, ragR = 1.0, ragG = 0.50, ragB = 0.12 },
+    white = { r = 255, g = 250, b = 238, addR = 0.52, addG = 0.50, addB = 0.46, ragR = 1.0, ragG = 0.98, ragB = 0.92 },
+    red   = { r = 255, g = 62,  b = 42,  addR = 0.58, addG = 0.10, addB = 0.06, ragR = 1.0, ragG = 0.26, ragB = 0.18 },
+}
+
+local FUSION_THERMAL_BIT = 4 -- 0x04 (preserves 0x01 tube & 0x02 inner clear lens)
+local FUSION_MAX_DIST_SQR = 3200 * 3200
+local FUSION_SCAN_INTERVAL = 0.08
+local FUSION_RAGDOLL_COOL_TIME = 20
+
+local matColorMod = Material("pp/colour")
+local matDebugWhite = Material("models/debug/debugwhite")
+local thermalMaskRT
+local thermalMaskMat
+local thermalMaskFailed = false
+local ragdollSeen = setmetatable({}, { __mode = "k" })
+local nextFusionScan = 0
+local cachedScanPly
+local cachedHotEnts = {}
+local cachedHotWeapons = {}
+local cachedWarmEnts = {}
+
+local function ResolveFusionPalette(nvgEnt)
+    local mode = string.lower(hg_nvg_fusion_palette:GetString() or "")
+    if FUSION_PALETTES[mode] then
+        return FUSION_PALETTES[mode]
+    end
+    if IsValid(nvgEnt) and isstring(nvgEnt.NVGFusionPalette) then
+        local entPal = string.lower(nvgEnt.NVGFusionPalette)
+        if FUSION_PALETTES[entPal] then
+            return FUSION_PALETTES[entPal]
+        end
+    end
+    return FUSION_PALETTES.amber
+end
+
+local function EnsureThermalMaskRT()
+    if thermalMaskRT and thermalMaskMat then
+        return thermalMaskRT, thermalMaskMat
+    end
+    if thermalMaskFailed then
+        return nil, nil
+    end
+
+    local ok, rt, mat = pcall(function()
+        local newRT = GetRenderTargetEx(
+            "_hg_nvg_thermal_mask_rt",
+            ScrW(),
+            ScrH(),
+            RT_SIZE_HALF_FRAME_BUFFER,
+            MATERIAL_RT_DEPTH_NONE,
+            bit.bor(4, 8, 256, 512),
+            0,
+            IMAGE_FORMAT_BGR888
+        )
+        if not newRT then return nil, nil end
+
+        local newMat = CreateMaterial("hg_nvg_thermal_mask_mat", "UnlitGeneric", {
+            ["$basetexture"] = newRT:GetName(),
+            ["$additive"] = "1",
+            ["$vertexcolor"] = "1",
+            ["$vertexalpha"] = "1",
+            ["$ignorez"] = "1",
+        })
+        return newRT, newMat
+    end)
+
+    if not ok or not rt or not mat then
+        thermalMaskFailed = true
+        if not ok then
+            ErrorNoHalt("[hg.NVG] Thermal fusion mask RT creation failed: " .. tostring(rt) .. "\n")
+        end
+        return nil, nil
+    end
+
+    thermalMaskRT = rt
+    thermalMaskMat = mat
+    return rt, mat
+end
+
+local function IsHeldThermalWeapon(ent)
+    local owner = ent:GetOwner()
+    if not IsValid(owner) then return false end
+    if not (owner:IsPlayer() or owner:IsNPC() or owner:IsNextBot()) then return false end
+    if owner:IsPlayer() then
+        if not owner:Alive() then return false end
+    elseif owner.Health and owner:Health() <= 0 then
+        return false
+    end
+    if not owner.GetActiveWeapon then return false end
+    return owner:GetActiveWeapon() == ent
+end
+
+local function GetRagdollHeat(ent, now)
+    local born = ent.GetCreationTime and ent:GetCreationTime()
+    if not born or born <= 0 then
+        born = ragdollSeen[ent]
+        if not born then
+            born = now
+            ragdollSeen[ent] = born
+        end
+    end
+    return math.Clamp(1 - (now - born) / FUSION_RAGDOLL_COOL_TIME, 0, 1)
+end
+
+local function CollectThermalTargets(ply)
+    local now = CurTime()
+    if now >= nextFusionScan or cachedScanPly ~= ply then
+        nextFusionScan = now + FUSION_SCAN_INTERVAL
+        cachedScanPly = ply
+
+        for i = #cachedHotEnts, 1, -1 do cachedHotEnts[i] = nil end
+        for i = #cachedHotWeapons, 1, -1 do cachedHotWeapons[i] = nil end
+        for i = #cachedWarmEnts, 1, -1 do cachedWarmEnts[i] = nil end
+
+        hgThirdPersonCvar = hgThirdPersonCvar or GetConVar("hg_thirdperson")
+        local isThirdPerson = (GetViewEntity() ~= ply) or (hgThirdPersonCvar and hgThirdPersonCvar:GetBool())
+        local eyePos = ply:EyePos()
+        local wepSeen = {}
+        local ragOwnerFn = hg and isfunction(hg.RagdollOwner) and hg.RagdollOwner or nil
+
+        local allEnts = ents.GetAll()
+        for i = 1, #allEnts do
+            local ent = allEnts[i]
+            if not IsValid(ent) or ent:EntIndex() <= 0 or ent:GetNoDraw() then continue end
+
+            local mdl = ent:GetModel()
+            if not mdl or mdl == "" then continue end
+
+            if eyePos:DistToSqr(ent:GetPos()) > FUSION_MAX_DIST_SQR then continue end
+
+            if ent:IsOnFire() then
+                if (ent == ply or ent:GetOwner() == ply) and not isThirdPerson then continue end
+                cachedHotEnts[#cachedHotEnts + 1] = ent
+                continue
+            end
+
+            local isRagdoll = (ent.GetClass and ent:GetClass() == "prop_ragdoll") or (ent.IsRagdoll and ent:IsRagdoll())
+            if isRagdoll then
+                local owner = ragOwnerFn and ragOwnerFn(ent) or nil
+                if IsValid(owner) and owner:IsPlayer() and owner:Alive() then
+                    if owner ~= ply or isThirdPerson then
+                        cachedHotEnts[#cachedHotEnts + 1] = ent
+                        local wep = owner.GetActiveWeapon and owner:GetActiveWeapon()
+                        if IsValid(wep) and not wepSeen[wep] and IsHeldThermalWeapon(wep) then
+                            wepSeen[wep] = true
+                            cachedHotWeapons[#cachedHotWeapons + 1] = wep
+                        end
+                    end
+                else
+                    local heat = GetRagdollHeat(ent, now)
+                    if heat > 0.02 then
+                        cachedWarmEnts[#cachedWarmEnts + 1] = { ent = ent, heat = heat }
+                    end
+                end
+                continue
+            end
+
+            if (ent.IsGlideVehicle and isfunction(ent.GetIsEngineOn) and ent:GetIsEngineOn()) or (ent:IsVehicle() and IsValid(ent:GetDriver())) then
+                cachedWarmEnts[#cachedWarmEnts + 1] = { ent = ent, heat = 0.45 }
+                continue
+            end
+
+            if (ent == ply or ent:GetOwner() == ply) and not isThirdPerson then
+                continue
+            end
+
+            if ent:IsPlayer() then
+                if ent:Alive() then
+                    cachedHotEnts[#cachedHotEnts + 1] = ent
+                    local wep = ent.GetActiveWeapon and ent:GetActiveWeapon()
+                    if IsValid(wep) and not wepSeen[wep] and IsHeldThermalWeapon(wep) then
+                        wepSeen[wep] = true
+                        cachedHotWeapons[#cachedHotWeapons + 1] = wep
+                    end
+                end
+            elseif ent:IsNPC() or ent:IsNextBot() then
+                if not ent.Health or ent:Health() > 0 then
+                    cachedHotEnts[#cachedHotEnts + 1] = ent
+                    local wep = ent.GetActiveWeapon and ent:GetActiveWeapon()
+                    if IsValid(wep) and not wepSeen[wep] and IsHeldThermalWeapon(wep) then
+                        wepSeen[wep] = true
+                        cachedHotWeapons[#cachedHotWeapons + 1] = wep
+                    end
+                end
+            elseif ent:IsWeapon() then
+                if not wepSeen[ent] and IsHeldThermalWeapon(ent) then
+                    wepSeen[ent] = true
+                    cachedHotWeapons[#cachedHotWeapons + 1] = ent
+                end
+            end
+        end
+    end
+
+    local localFakeWeapon = nil
+    if IsValid(ply.FakeRagdoll) and ply.GetActiveWeapon then
+        local wep = ply:GetActiveWeapon()
+        if IsValid(wep) then
+            localFakeWeapon = wep
+        end
+    end
+
+    return cachedHotEnts, cachedHotWeapons, cachedWarmEnts, localFakeWeapon
+end
+
+local function SetColorModParams(tex, addr, addg, addb, brightness, contrast, colour)
+    matColorMod:SetTexture("$fbtexture", tex)
+    matColorMod:SetFloat("$pp_colour_addr", addr)
+    matColorMod:SetFloat("$pp_colour_addg", addg)
+    matColorMod:SetFloat("$pp_colour_addb", addb)
+    matColorMod:SetFloat("$pp_colour_brightness", brightness)
+    matColorMod:SetFloat("$pp_colour_contrast", contrast)
+    matColorMod:SetFloat("$pp_colour_colour", colour)
+    matColorMod:SetFloat("$pp_colour_mulr", 0)
+    matColorMod:SetFloat("$pp_colour_mulg", 0)
+    matColorMod:SetFloat("$pp_colour_mulb", 0)
+end
+
+local function DrawLocalFakeWeapon(wep)
+    local drewWM = false
+    local wm = wep.worldModel
+    if IsValid(wm) then
+        wm:SetupBones()
+        wm:DrawModel()
+        drewWM = true
+    end
+
+    if istable(wep.modelAtt) then
+        for _, model in pairs(wep.modelAtt) do
+            if IsValid(model) then
+                model:SetupBones()
+                model:DrawModel()
+            end
+        end
+    end
+
+    if not drewWM then
+        wep:SetupBones()
+        wep:DrawModel()
+    end
+end
+
+local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
+    if not IsValid(ply) or not NVG.IsFusionActive(nvgEnt) then return end
+
+    local hotEnts, hotWeapons, warmEnts, localFakeWeapon = CollectThermalTargets(ply)
+    local hasHot = (#hotEnts > 0) or (#hotWeapons > 0) or IsValid(localFakeWeapon)
+    local hasWarm = (#warmEnts > 0)
+    if not hasHot and not hasWarm then return end
+
+    if not isfunction(cam.Start3D) then return end
+
+    local pal = ResolveFusionPalette(nvgEnt)
+    local mode = NVG.GetFusionMode(nvgEnt)
+    local intensity = math.Clamp(hg_nvg_fusion_intensity:GetFloat(), 0.4, 1.8)
+    local sw, sh = ScrW(), ScrH()
+
+    local view = render.GetViewSetup(true)
+    local viewOrigin = (view and view.origin) or EyePos()
+    local viewAngles = (view and view.angles) or EyeAngles()
+    local viewFov = view and view.fov
+
+    local manageStencil = (tubeBit == nil)
+    if manageStencil then
+        render.ClearStencil()
+        render.SetStencilEnable(true)
+    end
+
+    local ok, err = pcall(function()
+        -- Step A: Warm / cooling entities (dead ragdolls + running vehicles)
+        if hasWarm and matDebugWhite then
+            render.SetStencilWriteMask(0)
+            if tubeBit then
+                render.SetStencilTestMask(tubeBit)
+                render.SetStencilReferenceValue(tubeBit)
+                render.SetStencilCompareFunction(STENCIL_EQUAL)
+            else
+                render.SetStencilTestMask(0xFF)
+                render.SetStencilReferenceValue(0)
+                render.SetStencilCompareFunction(STENCIL_ALWAYS)
+            end
+            render.SetStencilPassOperation(STENCIL_KEEP)
+            render.SetStencilFailOperation(STENCIL_KEEP)
+            render.SetStencilZFailOperation(STENCIL_KEEP)
+
+            local warmBaseBlend = (mode == "full") and 0.48 or ((mode == "highlight") and 0.32 or 0.22)
+            cam.Start3D(viewOrigin, viewAngles, viewFov)
+            local drawOk, drawErr = pcall(function()
+                cam.IgnoreZ(false)
+                render.SuppressEngineLighting(true)
+                render.MaterialOverride(matDebugWhite)
+                render.SetColorModulation(pal.ragR, pal.ragG, pal.ragB)
+
+                for i = 1, #warmEnts do
+                    local info = warmEnts[i]
+                    local ent = info.ent
+                    if IsValid(ent) then
+                        render.SetBlend(math.Clamp(warmBaseBlend * info.heat * intensity, 0, 0.75))
+                        ent:SetupBones()
+                        ent:DrawModel()
+                    end
+                end
+            end)
+            render.SetBlend(1)
+            render.SetColorModulation(1, 1, 1)
+            render.MaterialOverride(nil)
+            render.SuppressEngineLighting(false)
+            cam.IgnoreZ(false)
+            cam.End3D()
+
+            if not drawOk then
+                error(drawErr)
+            end
+        end
+
+        -- Step B: Depth-tested hot target silhouette into Stencil Bit 2 (0x04)
+        if hasHot then
+            render.OverrideColorWriteEnable(true, false)
+            render.OverrideAlphaWriteEnable(true, false)
+            render.SetStencilWriteMask(FUSION_THERMAL_BIT)
+
+            if tubeBit then
+                render.SetStencilTestMask(tubeBit)
+                render.SetStencilReferenceValue(bit.bor(tubeBit, FUSION_THERMAL_BIT))
+                render.SetStencilCompareFunction(STENCIL_EQUAL)
+            else
+                render.SetStencilTestMask(0xFF)
+                render.SetStencilReferenceValue(FUSION_THERMAL_BIT)
+                render.SetStencilCompareFunction(STENCIL_ALWAYS)
+            end
+
+            render.SetStencilPassOperation(STENCIL_REPLACE)
+            render.SetStencilFailOperation(STENCIL_KEEP)
+            render.SetStencilZFailOperation(STENCIL_KEEP)
+
+            cam.Start3D(viewOrigin, viewAngles, viewFov)
+            local silOk, silErr = pcall(function()
+                cam.IgnoreZ(false)
+                for i = 1, #hotEnts do
+                    local ent = hotEnts[i]
+                    if IsValid(ent) then
+                        ent:SetupBones()
+                        ent:DrawModel()
+                    end
+                end
+
+                for i = 1, #hotWeapons do
+                    local ent = hotWeapons[i]
+                    if IsValid(ent) and ent ~= localFakeWeapon then
+                        ent:SetupBones()
+                        ent:DrawModel()
+                    end
+                end
+
+                if IsValid(localFakeWeapon) then
+                    DrawLocalFakeWeapon(localFakeWeapon)
+                end
+            end)
+            cam.IgnoreZ(false)
+            cam.End3D()
+
+            render.OverrideColorWriteEnable(false, false)
+            render.OverrideAlphaWriteEnable(false, false)
+
+            if not silOk then
+                error(silErr)
+            end
+
+            -- Step C: GPU silhouette dilate into half-res RT + identity HDR restore
+            texScreenEffect = texScreenEffect or render.GetScreenEffectTexture(0)
+            local maskRT, maskMat = EnsureThermalMaskRT()
+            local matchMask = tubeBit and bit.bor(tubeBit, FUSION_THERMAL_BIT) or FUSION_THERMAL_BIT
+
+            if maskRT and maskMat and texScreenEffect and matColorMod then
+                render.SetStencilEnable(false)
+                render.CopyRenderTargetToTexture(texScreenEffect)
+
+                render.SetStencilEnable(true)
+                render.SetStencilWriteMask(0)
+                render.SetStencilPassOperation(STENCIL_KEEP)
+                render.SetStencilFailOperation(STENCIL_KEEP)
+                render.SetStencilZFailOperation(STENCIL_KEEP)
+
+                draw.NoTexture()
+                if tubeBit then
+                    render.SetStencilTestMask(tubeBit)
+                    render.SetStencilReferenceValue(tubeBit)
+                    render.SetStencilCompareFunction(STENCIL_EQUAL)
+                else
+                    render.SetStencilTestMask(0xFF)
+                    render.SetStencilReferenceValue(0)
+                    render.SetStencilCompareFunction(STENCIL_ALWAYS)
+                end
+                surface.SetDrawColor(0, 0, 0, 255)
+                surface.DrawRect(0, 0, sw, sh)
+
+                render.SetStencilTestMask(matchMask)
+                render.SetStencilReferenceValue(matchMask)
+                render.SetStencilCompareFunction(STENCIL_EQUAL)
+                surface.SetDrawColor(255, 255, 255, 255)
+                surface.DrawRect(0, 0, sw, sh)
+
+                render.SetStencilEnable(false)
+                render.CopyRenderTargetToTexture(maskRT)
+                local blurRadius = (mode == "outline") and 1.8 or ((mode == "highlight") and 1.6 or 2.1)
+                render.BlurRenderTarget(maskRT, blurRadius, blurRadius, 1)
+
+                render.SetStencilEnable(true)
+                render.SetStencilWriteMask(0)
+                if tubeBit then
+                    render.SetStencilTestMask(tubeBit)
+                    render.SetStencilReferenceValue(tubeBit)
+                    render.SetStencilCompareFunction(STENCIL_EQUAL)
+                else
+                    render.SetStencilTestMask(0xFF)
+                    render.SetStencilReferenceValue(0)
+                    render.SetStencilCompareFunction(STENCIL_ALWAYS)
+                end
+                render.SetStencilPassOperation(STENCIL_KEEP)
+                render.SetStencilFailOperation(STENCIL_KEEP)
+                render.SetStencilZFailOperation(STENCIL_KEEP)
+
+                SetColorModParams(texScreenEffect, 0, 0, 0, 0, 1, 1)
+                render.SetMaterial(matColorMod)
+                render.DrawScreenQuad()
+            elseif texScreenEffect and (mode == "highlight" or mode == "full") then
+                render.SetStencilEnable(false)
+                render.CopyRenderTargetToTexture(texScreenEffect)
+                render.SetStencilEnable(true)
+            end
+
+            -- Step D1: Shaded thermal body fill (highlight / full modes)
+            if (mode == "highlight" or mode == "full") and texScreenEffect and matColorMod then
+                render.SetStencilWriteMask(0)
+                render.SetStencilTestMask(matchMask)
+                render.SetStencilReferenceValue(matchMask)
+                render.SetStencilCompareFunction(STENCIL_EQUAL)
+                render.SetStencilPassOperation(STENCIL_KEEP)
+                render.SetStencilFailOperation(STENCIL_KEEP)
+                render.SetStencilZFailOperation(STENCIL_KEEP)
+
+                if mode == "highlight" then
+                    SetColorModParams(texScreenEffect, pal.addR * 0.45 * intensity, pal.addG * 0.45 * intensity, pal.addB * 0.45 * intensity, 0.08 * intensity, 1.22, 0.25)
+                else
+                    SetColorModParams(texScreenEffect, pal.addR * intensity, pal.addG * intensity, pal.addB * intensity, 0.22 * intensity, 1.55, 0.0)
+                end
+                render.SetMaterial(matColorMod)
+                render.DrawScreenQuad()
+            end
+
+            -- Step D2: Glowing ENVG-B silhouette outline strictly outside target body & inside tube
+            if maskMat then
+                render.SetStencilWriteMask(0)
+                render.SetStencilTestMask(matchMask)
+                render.SetStencilReferenceValue(tubeBit or 0)
+                render.SetStencilCompareFunction(STENCIL_EQUAL)
+                render.SetStencilPassOperation(STENCIL_KEEP)
+                render.SetStencilFailOperation(STENCIL_KEEP)
+                render.SetStencilZFailOperation(STENCIL_KEEP)
+
+                local outlineGain = (mode == "outline") and (2.35 * intensity) or ((mode == "highlight") and (1.85 * intensity) or (1.35 * intensity))
+                local fullPasses = math.floor(outlineGain)
+                local fracPass = outlineGain - fullPasses
+
+                surface.SetMaterial(maskMat)
+                surface.SetDrawColor(pal.r, pal.g, pal.b, 255)
+                for _ = 1, fullPasses do
+                    surface.DrawTexturedRect(0, 0, sw, sh)
+                end
+                if fracPass > 0.02 then
+                    surface.SetDrawColor(pal.r, pal.g, pal.b, math.Clamp(math.floor(fracPass * 255), 0, 255))
+                    surface.DrawTexturedRect(0, 0, sw, sh)
+                end
+            end
+        end
+    end)
+
+    -- Unconditional state restoration
+    render.OverrideColorWriteEnable(false, false)
+    render.OverrideAlphaWriteEnable(false, false)
+    render.MaterialOverride(nil)
+    render.SuppressEngineLighting(false)
+    render.SetBlend(1)
+    render.SetColorModulation(1, 1, 1)
+    cam.IgnoreZ(false)
+
+    -- Step E: Restore stencil cleanly for subsequent bloom & grain
+    if tubeBit then
+        render.SetStencilEnable(true)
+        render.SetStencilWriteMask(0)
+        render.SetStencilTestMask(tubeBit)
+        render.SetStencilReferenceValue(tubeBit)
+        render.SetStencilCompareFunction(STENCIL_EQUAL)
+        render.SetStencilPassOperation(STENCIL_KEEP)
+        render.SetStencilFailOperation(STENCIL_KEEP)
+        render.SetStencilZFailOperation(STENCIL_KEEP)
+    else
+        render.SetStencilEnable(false)
+        render.SetStencilWriteMask(255)
+        render.SetStencilTestMask(255)
+        render.SetStencilReferenceValue(0)
+        render.SetStencilCompareFunction(STENCIL_ALWAYS)
+        render.SetStencilPassOperation(STENCIL_KEEP)
+        render.SetStencilFailOperation(STENCIL_KEEP)
+        render.SetStencilZFailOperation(STENCIL_KEEP)
+    end
+
+    if not ok then
+        ErrorNoHalt("[hg.NVG] Thermal fusion pass error: " .. tostring(err) .. "\n")
+    end
+end
+
 local function ApplyNVGPostFX(nvgEnt, ply, profile, stencilRef)
     local effGate, rawGate = 0, 0
     if IsValid(ply) then
@@ -816,6 +1436,8 @@ local function ApplyNVGPostFX(nvgEnt, ply, profile, stencilRef)
 
     NVG.BlurScreen(profile.blurDensity or (IsValid(nvgEnt) and nvgEnt.BlurAmmout) or 0.02, profile.blurAlpha or 58)
     NVG.ApplyColorModify(nvgEnt, profile, effGate)
+
+    RenderThermalFusion(nvgEnt, ply, profile, stencilRef)
 
     local bloomDarken = profile.bloomDarken or 0.42
     local bloomMul = profile.bloomMul or 0.92
@@ -843,6 +1465,10 @@ local function ApplyNVGPostFX(nvgEnt, ply, profile, stencilRef)
 
     if stencilRef ~= nil then
         DrawStencilBloom(bloomDarken, bloomMul, 4, 4, 1, 0, 10, 12, 8, stencilRef)
+        render.SetStencilWriteMask(0)
+        render.SetStencilTestMask(stencilRef)
+        render.SetStencilReferenceValue(stencilRef)
+        render.SetStencilCompareFunction(STENCIL_EQUAL)
     else
         DrawBloom(bloomDarken, bloomMul, 4, 4, 1, 0, 10, 12, 8)
     end
@@ -1143,7 +1769,9 @@ local function RenderMultiTubeDualVision(nvgEnt, ply, profile)
         render.SetStencilWriteMask(255)
         render.SetStencilTestMask(255)
 
-        -- Pass A: write ref=1 at outer stencil seam (r * 1.045)
+        -- Pass A: write Bit 0 (0x01) at outer stencil seam (r * 1.045)
+        render.SetStencilWriteMask(1)
+        render.SetStencilTestMask(255)
         render.SetStencilReferenceValue(1)
         render.SetStencilCompareFunction(STENCIL_ALWAYS)
         render.SetStencilPassOperation(STENCIL_REPLACE)
@@ -1163,7 +1791,10 @@ local function RenderMultiTubeDualVision(nvgEnt, ply, profile)
         render.OverrideColorWriteEnable(false, false)
         render.OverrideAlphaWriteEnable(false, false)
 
-        -- Clip all NVG post-FX strictly inside ref=1 (zero RT copy, zero HDR tonemap shift outside)
+        -- Clip all NVG post-FX strictly inside Bit 0 (0x01); preserves Bit 2 (0x04) thermal mask
+        render.SetStencilWriteMask(0)
+        render.SetStencilTestMask(1)
+        render.SetStencilReferenceValue(1)
         render.SetStencilPassOperation(STENCIL_KEEP)
         render.SetStencilCompareFunction(STENCIL_EQUAL)
         if NVG._nvgRTValidFrame == FrameNumber() and NVG._nvgRTMat then
@@ -1175,6 +1806,8 @@ local function RenderMultiTubeDualVision(nvgEnt, ply, profile)
 
         -- Natural eye-relief peripheral shadow on dual/quad tubes (mono leaves outside 100% untouched)
         if periphDim > 0 then
+            render.SetStencilWriteMask(0)
+            render.SetStencilTestMask(1)
             render.SetStencilReferenceValue(1)
             render.SetStencilCompareFunction(STENCIL_NOTEQUAL)
             draw.NoTexture()
@@ -1182,7 +1815,9 @@ local function RenderMultiTubeDualVision(nvgEnt, ply, profile)
             surface.DrawRect(0, 0, sw, sh)
         end
 
-        -- Pass B: write ref=2 at clear inner lens union (r * 0.992)
+        -- Pass B: write Bit 1 (0x02) at clear inner lens union (r * 0.992)
+        render.SetStencilWriteMask(2)
+        render.SetStencilTestMask(255)
         render.SetStencilReferenceValue(2)
         render.SetStencilCompareFunction(STENCIL_ALWAYS)
         render.SetStencilPassOperation(STENCIL_REPLACE)
@@ -1200,12 +1835,18 @@ local function RenderMultiTubeDualVision(nvgEnt, ply, profile)
         render.OverrideColorWriteEnable(false, false)
         render.OverrideAlphaWriteEnable(false, false)
 
-        -- Outer bokeh housing draws only outside the clear inner lens union (no seam walls across overlaps!)
+        -- Outer bokeh housing draws only outside Bit 1 (no seam walls across overlaps!)
+        render.SetStencilWriteMask(0)
+        render.SetStencilTestMask(2)
+        render.SetStencilReferenceValue(2)
         render.SetStencilPassOperation(STENCIL_KEEP)
         render.SetStencilCompareFunction(STENCIL_NOTEQUAL)
         DrawMultiTubeHousingOuter(circles, profile, midX, midY)
 
-        -- Soft internal optical vignette & ultra-faint directional glass glint inside lens union
+        -- Soft internal optical vignette & ultra-faint directional glass glint inside Bit 1
+        render.SetStencilWriteMask(0)
+        render.SetStencilTestMask(2)
+        render.SetStencilReferenceValue(2)
         render.SetStencilCompareFunction(STENCIL_EQUAL)
         DrawMultiTubeVignetteInner(circles, rimR, rimG, rimB)
     end)
@@ -1214,6 +1855,8 @@ local function RenderMultiTubeDualVision(nvgEnt, ply, profile)
     render.OverrideColorWriteEnable(false, false)
     render.OverrideAlphaWriteEnable(false, false)
     render.SetStencilEnable(false)
+    render.SetStencilWriteMask(255)
+    render.SetStencilTestMask(255)
     render.SetStencilReferenceValue(0)
     render.SetStencilCompareFunction(STENCIL_ALWAYS)
     render.SetStencilPassOperation(STENCIL_KEEP)

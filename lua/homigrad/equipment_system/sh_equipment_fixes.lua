@@ -750,6 +750,13 @@ else
             and isfunction(ent.GetNVGIRLightConfig)
     end
 
+    local function HasNVGFusionControls(ent)
+        return IsValid(ent)
+            and hg.NVG
+            and isfunction(hg.NVG.SupportsThermalFusion)
+            and hg.NVG.SupportsThermalFusion(ent)
+    end
+
     local function GetNVGBrightnessText(ent)
         local level = tonumber(ent:GetNVGViewBrightness()) or 0.5
         return math.floor(math.Clamp(level, 0, 1) * 100 + 0.5) .. "%"
@@ -757,7 +764,7 @@ else
 
     local BuildNVGViewMenu
     local function RefreshNVGViewMenu(ent)
-        if not (HasNVGBrightnessControls(ent) or HasNVGIRControls(ent)) then return end
+        if not (HasNVGBrightnessControls(ent) or HasNVGIRControls(ent) or HasNVGFusionControls(ent)) then return end
         hg.CreateRadialMenu(BuildNVGViewMenu(ent))
     end
 
@@ -806,6 +813,32 @@ else
             }
         end
 
+        if HasNVGFusionControls(ent) then
+            local isOn = hg.NVG.IsFusionActive(ent)
+            local mode = hg.NVG.GetFusionMode(ent)
+            local modeKey = "radial.nvg_fusion_mode_" .. mode
+            local modeFallback = (mode == "full") and "Full" or ((mode == "highlight") and "Highlight" or "Outline")
+            local modeText = EqL(modeKey, modeFallback)
+            local statusLabel = isOn
+                and string.Replace(EqL("radial.nvg_fusion_on", "Thermal Fusion: {1}"), "{1}", modeText)
+                or EqL("radial.nvg_fusion_off", "Thermal Fusion: OFF")
+            local label = statusLabel .. "\n" .. EqL("radial.nvg_fusion_rmb_mode", "RMB - Mode")
+
+            menu[#menu + 1] = {
+                function(mouseClick)
+                    if not HasNVGFusionControls(ent) then return end
+                    if mouseClick == 2 then
+                        hg.NVG.CycleFusionMode(true)
+                    else
+                        hg.NVG.ToggleFusion()
+                    end
+                    RefreshNVGViewMenu(ent)
+                    return -1
+                end,
+                label,
+            }
+        end
+
         return menu
     end
 
@@ -836,7 +869,7 @@ else
 
         local on = isfunction(nvg.GetEnabled) and nvg:GetEnabled()
         local label = on and EqL("radial.disable_nvg", "Disable NVG") or EqL("radial.enable_nvg", "Enable NVG")
-        local hasControls = HasNVGBrightnessControls(nvg) or HasNVGIRControls(nvg)
+        local hasControls = HasNVGBrightnessControls(nvg) or HasNVGIRControls(nvg) or HasNVGFusionControls(nvg)
         if hasControls then
             label = label .. "\n" .. EqL("radial.rmb_menu", "RMB - Menu")
         end

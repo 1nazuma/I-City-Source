@@ -128,6 +128,11 @@ if not game.IsDedicated() then
 	hg.settings:AddOpt("Server-side settings","hg_voicepack_allow_builtin_tactical", "settings.opt.hg_voicepack_allow_builtin_tactical", nil, nil, "bool")
 	hg.settings:AddOpt("Server-side settings","hg_voicepack_override_human_classes", "settings.opt.hg_voicepack_override_human_classes", nil, nil, "bool")
 	hg.settings:AddOpt("Server-side settings","hg_nvg_fov_scale", "settings.opt.hg_nvg_fov_scale", true, nil, "int")
+	hg.settings:AddOpt("Server-side settings","hg_nvg_thermal_fusion", "settings.opt.hg_nvg_thermal_fusion", false, false, "combo", {
+		{"1", "settings.nvg_fusion_policy.modern"},
+		{"2", "settings.nvg_fusion_policy.custom"},
+		{"0", "settings.nvg_fusion_policy.off"}
+	})
 	hg.settings:AddOpt("Server-side settings","hg_legacyfake", "settings.opt.hg_legacyfake", true, false, "bool")
     hg.settings:AddOpt("Server-side settings","hg_healanims", "settings.opt.hg_healanims")
 	hg.settings:AddOpt("Server-side settings","hg_aimtoshoot", "settings.opt.hg_aimtoshoot", nil, nil, "int")
@@ -202,6 +207,18 @@ hg.settings:AddOpt("View","hg_nvg_ir_isolation", "settings.opt.hg_nvg_ir_isolati
 	{"0", "settings.nvg_ir_iso.off"}
 })
 hg.settings:AddOpt("View","hg_nvg_ir_brightness", "settings.opt.hg_nvg_ir_brightness", true, nil, "int")
+hg.settings:AddOpt("View","hg_nvg_fusion_enabled", "settings.opt.hg_nvg_fusion_enabled", nil, nil, "bool")
+hg.settings:AddOpt("View","hg_nvg_fusion_mode", "settings.opt.hg_nvg_fusion_mode", false, false, "combo", {
+	{"outline", "settings.nvg_fusion_mode.outline"},
+	{"highlight", "settings.nvg_fusion_mode.highlight"},
+	{"full", "settings.nvg_fusion_mode.full"}
+})
+hg.settings:AddOpt("View","hg_nvg_fusion_palette", "settings.opt.hg_nvg_fusion_palette", false, false, "combo", {
+	{"amber", "settings.nvg_fusion_pal.amber"},
+	{"white", "settings.nvg_fusion_pal.white"},
+	{"red", "settings.nvg_fusion_pal.red"}
+})
+hg.settings:AddOpt("View","hg_nvg_fusion_intensity", "settings.opt.hg_nvg_fusion_intensity", true, nil, "int")
 --hg_hints
 --hg_leancam_mul
   --hg_newfakecam
