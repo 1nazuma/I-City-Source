@@ -1023,7 +1023,8 @@ hg.Lang.Register("zh-CN", {
     ["radial.nvg_fusion_mode_highlight"] = "高亮",
     ["radial.nvg_fusion_mode_full"] = "完整",
     ["armor.err.cannot_swap_old"] = "[护甲] 无法卸下同部位的旧系统装备。",
-    ["armor.err.cannot_swap_new"] = "[护甲] 无法卸下同部位的新系统装备。"
+    ["armor.err.cannot_swap_new"] = "[护甲] 无法卸下同部位的新系统装备。",
+    ["settings.opt.hg_dream_screenshots"] = "昏迷走马灯截图采样（关闭可消除每分钟截屏卡顿）"
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then

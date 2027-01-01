@@ -269,9 +269,15 @@ else
 
     function SetNetVar(key, value, receiver, unreliable)
     	if (CheckBadType(key, value)) then return end
-    	--if (GetNetVar(key) == value) then return end
-		
+
     	zb.net.globals[key] = value
+
+    	if (receiver == nil) then
+    		zb.net.globalsSent = zb.net.globalsSent or {}
+    		if (zb.net.globalsSent[key] ~= nil and IsEqual(zb.net.globalsSent[key], value)) then return end
+    		if (value == nil and zb.net.globalsSent[key] == nil) then return end
+    		zb.net.globalsSent[key] = Copy(value)
+    	end
 
     	net.Start("zbGlobalVarSet", unreliable)
     	net.WriteString(key)
@@ -332,8 +338,14 @@ else
     function playerMeta:SetLocalVar(key, value)
     	if (CheckBadType(key, value)) then return end
 
-    	zb.net.locals[self] = zb.net.locals[self] or {}
-    	zb.net.locals[self][key] = value
+    	local locals = zb.net.locals[self]
+    	if not locals then
+    		locals = {}
+    		zb.net.locals[self] = locals
+    	end
+
+    	if IsEqual(locals[key], value) then return end
+    	locals[key] = Copy(value)
 
     	net.Start("zbLocalVarSet")
     		net.WriteString(key)
@@ -352,17 +364,29 @@ else
     function entityMeta:SetNetVar(key, value, receiver)
     	if (CheckBadType(key, value)) then return end
 
-		zb.net.list[self] = zb.net.list[self] or {}
+		local list = zb.net.list[self]
+		if not list then
+			list = {}
+			zb.net.list[self] = list
+		end
 
-		--if not hg.IsChanged(value, key, zb.net.list[self]) then return end
-
-    	if (zb.net.list[self][key] ~= value) then
-    		zb.net.list[self][key] = value
-    	end
+		list[key] = value
 
 		if DeltaVars[key] and receiver == nil then
 			self:SendNetVarDelta(key)
 			return
+		end
+
+		if receiver == nil then
+			local sent = zb.net.sent[self]
+			if sent and IsEqual(sent[key], value) then
+				return
+			end
+			if not sent then
+				sent = {}
+				zb.net.sent[self] = sent
+			end
+			sent[key] = Copy(value)
 		end
 
 		self:SendNetVar(key, receiver)

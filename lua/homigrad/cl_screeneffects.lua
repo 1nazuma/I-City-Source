@@ -74,8 +74,11 @@ hook.Add("RenderScreenspaceEffects", "homigrad", function()
 	-- DrawSharpen(addtiveLayer.sharpen, addtiveLayer.sharpen_dist)
 	-- if not brain_motionblur then DrawMotionBlur(addtiveLayer.blur_addalpha, addtiveLayer.blur_drawalpha, addtiveLayer.blur_delay) end
 	-- DrawToyTown(addtiveLayer.toytown, addtiveLayer.toytown_h * ScrH())
-	tab["$pp_colour_brightness"] = addtiveLayer.brightness
-	DrawColorModify(tab)
+	local brightness = addtiveLayer.brightness or 0
+	if math.abs(brightness) > 0.001 then
+		tab["$pp_colour_brightness"] = brightness
+		DrawColorModify(tab)
+	end
 
 	hook_Run("Post Pre Post Processing")
 

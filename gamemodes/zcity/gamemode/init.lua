@@ -11,7 +11,9 @@ include("loader.lua")
 
 local PLAYER = FindMetaTable("Player")
 function PLAYER:CanSpawn()
-	return ( CurrentRound and CurrentRound() and CurrentRound().CanSpawn and CurrentRound():CanSpawn(self)) or (zb.ROUND_STATE == 0)
+	if zb.ROUND_STATE == 0 then return true end
+	local rnd = CurrentRound and CurrentRound()
+	return (rnd and rnd.CanSpawn and rnd:CanSpawn(self)) or false
 end
 
 util.AddNetworkString("ZB_SpectatePlayer")
@@ -314,10 +316,21 @@ end)
 hook.Add("PlayerDeathThink", "spectNetwork", function(ply)
 	if ply:Alive() then return end
 
-	local ent = ply.chosenSpectEntity or player.GetAll()[1]
+	local ent = ply.chosenSpectEntity
+	if not IsValid(ent) then
+		for _, p in player.Iterator() do
+			ent = p
+			break
+		end
+	end
 	if IsValid(ply) then
-		ply:SetNWEntity("spect", ent)
-		ply:SetNWInt("viewmode", ply.viewmode or 1)
+		if ply:GetNWEntity("spect") ~= ent then
+			ply:SetNWEntity("spect", ent)
+		end
+		local vm = ply.viewmode or 1
+		if ply:GetNWInt("viewmode", -1) ~= vm then
+			ply:SetNWInt("viewmode", vm)
+		end
 		if IsValid(ent) then
 			if ent.organism and ply.viewmode == 1 then
 				if (ply.netsendtime or 0) < CurTime() then

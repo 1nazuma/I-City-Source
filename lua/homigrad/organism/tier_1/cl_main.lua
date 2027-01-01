@@ -273,7 +273,10 @@ hook.Add("radialOptions", "DislocatedJaw", function()
     end
 end)
 
+local hg_dream_screenshots = ConVarExists("hg_dream_screenshots") and GetConVar("hg_dream_screenshots") or CreateClientConVar("hg_dream_screenshots", "1", true, false, "Capture periodic screenshots for unconscious dream flashbacks", 0, 1)
+
 hook.Add("PostRender", "screenshot_think", function()
+	if not hg_dream_screenshots:GetBool() then return end
 	local org = lply.organism
 	
 	if not org or not org.brain or org.otrub or not lply:Alive() then return end
@@ -350,6 +353,9 @@ end)
 local blindoverlay = Material("zcity/neurotrauma/blindoverlay.png")
 
 local hg_potatopc
+local hg_deathfadeout_cvar
+local lastAppliedDSP
+local lastSoundFadeCmd
 local old = false
 local tinnitusSoundFactor
 local hg_gopro = ConVarExists("hg_gopro") and GetConVar("hg_gopro") or CreateClientConVar("hg_gopro", "0", true, false, "Toggle GoPro-like first-person camera view", 0, 1)
@@ -409,29 +415,34 @@ hook.Add("Post Post Pre Post Processing", "organism-effects", function()
 	
 	--maybe 56, 30?
 	local normaldsp = hg_gopro:GetBool() and 55 or 0
-	lply:SetDSP(normaldsp)
+	hg_deathfadeout_cvar = hg_deathfadeout_cvar or GetConVar("hg_deathfadeout")
+	local targetDSP = normaldsp
+	local targetSoundFade = "soundfade " .. math.Round(tinnitusSoundFactor2) .. " 25"
 
-	if otrub or ((fakeTimer and fakeTimer - 2 > CurTime()) and GetConVar("hg_deathfadeout"):GetBool()) then
-		--if otrub or (fakeTimer and fakeTimer - 2 > CurTime()) then
+	if otrub or ((fakeTimer and fakeTimer - 2 > CurTime()) and hg_deathfadeout_cvar and hg_deathfadeout_cvar:GetBool()) then
 		clr_black1.a = math.Clamp(pain / 50 * 255, 250, 255)
-		-- lply:ScreenFade( SCREENFADE.IN, clr_black2, 2, 0.5 )
-		--lply:ScreenFade( SCREENFADE.IN, Color(0,0,0,255), 2, 0.5 )
 		
 		if isnumber(zb.ROUND_STATE) and (zb.ROUND_STATE ~= 1) then
-			lply:SetDSP(normaldsp)
-			plyCommand(lply,"soundfade "..tinnitusSoundFactor2.." 25")
+			targetDSP = normaldsp
 		elseif lply:Alive() then
-			lply:SetDSP(17)
-			plyCommand(lply,"soundfade 100 25")
+			targetDSP = 17
+			targetSoundFade = "soundfade 100 25"
 		end
 	else
-		plyCommand(lply,"soundfade "..tinnitusSoundFactor2.." 25")
-
 		if ((disorientation and disorientation > 3) or (brain and brain > 0.2) or lply.PlayerClassName == "headcrabzombie" or lply:GetNetVar("headcrab")) and lply:Alive() then
-			lply:SetDSP(130)
+			targetDSP = 130
 		else
-			lply:SetDSP((lply.suiciding and lply:Alive()) and 130 or normaldsp)
+			targetDSP = (lply.suiciding and lply:Alive()) and 130 or normaldsp
 		end
+	end
+
+	if lastAppliedDSP ~= targetDSP then
+		lastAppliedDSP = targetDSP
+		lply:SetDSP(targetDSP)
+	end
+	if lastSoundFadeCmd ~= targetSoundFade then
+		lastSoundFadeCmd = targetSoundFade
+		plyCommand(lply, targetSoundFade)
 	end
 
 	if not alive then
@@ -442,7 +453,9 @@ hook.Add("Post Post Pre Post Processing", "organism-effects", function()
 	k2 = (30 - (o2 or 30)) / 30 + (1 - (consciousnessLerp or 1)) * 1-- + brain * 2
 	k3 = ((5000 / math.max(blood, 1000)) - 1) * 1.5
 
-	DrawSharpen(k1 * 2, k1 * 1)
+	if k1 > 0.005 then
+		DrawSharpen(k1 * 2, k1 * 1)
+	end
 	local lowpulse = math.max((70 - pulse) / 70, 0) + math.max(3000 * ((math.cos(CurTime()/2) + 1) / 2 * 0.1 + 1) - (blood * adrenK - 300),0) / 400
 
 	if (lply.PlayerClassName == "headcrabzombie" or lply:GetNetVar("headcrab")) and lply:Alive() then
@@ -504,7 +517,6 @@ hook.Add("Post Post Pre Post Processing", "organism-effects", function()
 	end
 
 	--DrawMaterialOverlay( "homigrad/vgui/bloodblur.png", 0)
-	local view = render.GetViewSetup()
 	--RenderSuperDoF(view.origin,view.angles,0)
 	if analgesia > 1 then
 		DrawMaterialOverlay( "particle/warp4_warp_noz", -(analgesia - 0.5) * math.sin(CurTime()) * 5 / 150 )
@@ -539,7 +551,9 @@ hook.Add("Post Post Pre Post Processing", "organism-effects", function()
 	--DrawBloom( 0.80, 2, 9, 9, 1, 1, 1, 1, 1 )
 	-- DrawColorModify(tab)
 	
-	DrawColorModify(tabblood)
+	if math.abs(tabblood["$pp_colour_colour"] - 1) > 0.005 or math.abs(tabblood["$pp_colour_brightness"]) > 0.002 or math.abs(tabblood["$pp_colour_addb"]) > 0.002 then
+		DrawColorModify(tabblood)
+	end
 
 	local ent = IsValid(lply.FakeRagdoll) and lply.FakeRagdoll or lply
 

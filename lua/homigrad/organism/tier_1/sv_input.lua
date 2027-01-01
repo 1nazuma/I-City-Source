@@ -183,6 +183,7 @@ function hg.organism.AmputateLimb(org, limb)
 	
 	org.arterialwounds = wnds
 	org.owner:SetNetVar("arterialwounds", wnds)
+	if hg.organism.WakeCorpseBlood then hg.organism.WakeCorpseBlood(org) end
 
 	local ent = hg.GetCurrentCharacter(org.owner)
 	local allowDismember = not (hg.Appearance and hg.Appearance.ShouldDismemberEntity) or hg.Appearance.ShouldDismemberEntity(ent)
@@ -269,6 +270,7 @@ function hg.organism.AddWound(ent, tr, bone, dmgInfo, dmgPos, dmgBlood, inputHol
 			end
 			
 			table.sort(org.wounds, function(a, b) return a[1] > b[1] end)
+			if hg.organism.WakeCorpseBlood then hg.organism.WakeCorpseBlood(org) end
 			
 			if #org.wounds <= 30 then
 				local wounds = org.wounds
@@ -298,6 +300,7 @@ function hg.organism.AddWoundManual(ent,dmgBlood,localPos,localAng,bone,time)
 	end
 	
 	table.sort(org.wounds, function(a, b) return a[1] > b[1] end)
+	if hg.organism.WakeCorpseBlood then hg.organism.WakeCorpseBlood(org) end
 
 	if #org.wounds <= 30 then
 		local wounds = org.wounds
@@ -603,10 +606,9 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 	end
 
 	if not dmgInfo:IsDamageType(DMG_BURN) then
-		timer.Create("send_info_org"..org.owner:EntIndex(),0.01,1,function()
+		timer.Create("send_info_org"..org.owner:EntIndex(),0.08,1,function()
 			if not IsValid(org.owner) then return end
 
-			org.owner.fullsend = true
 			hg.send_bareinfo(org)
 
 			if IsValid(org.owner) and org.owner.Alive and org.owner:Alive() then
@@ -1569,7 +1571,7 @@ local function velocityDamage(ent, data)
 		end
 	end
 
-	timer.Create("send_info_org"..ent:EntIndex(),0.01,1,function()
+	timer.Create("send_info_org"..ent:EntIndex(),0.08,1,function()
 		if not IsValid(ent) then return end
 
 		hg.send_bareinfo(org)

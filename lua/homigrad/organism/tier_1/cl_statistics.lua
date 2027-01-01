@@ -6,24 +6,63 @@ net.Receive("organism_send", function()
 	local spectatov_ne_trogaem = net.ReadBool()
 	local moreinfopls = net.ReadBool()
 	local add = net.ReadBool()
+	local isDelta = net.ReadBool()
 	local ply = org.owner
-	
+
+	if not IsValid(ply) then return end
+
 	if ply:IsNPC() then
 		hg.organism_ents[ply] = true
 	end
 
-	if add and org.owner.organism and org.owner.new_organism then
-		hook.Run("HG_OrganismChanged", org.owner.organism, org)
+	if add and ply.organism and ply.new_organism then
+		hook.Run("HG_OrganismChanged", ply.organism, org)
 		
-		table.Merge(org.owner.organism, org, true)
-		table.Merge(org.owner.new_organism, org, true)
+		table.Merge(ply.organism, org, true)
+		table.Merge(ply.new_organism, org, true)
 		
 		return 
 	end
 
 	if ply.is_lookedat and not moreinfopls then return end
-	if not IsValid(ply) then return end
 	if spectatov_ne_trogaem and (ply == LocalPlayer():GetNWEntity("spect",nil)) and not LocalPlayer():Alive() then return end
+
+	if isDelta then
+		if not ply.organism or not ply.new_organism then
+			local initTbl = {}
+			for k, v in pairs(org) do
+				if v ~= "__zc_nil__" then
+					initTbl[k] = istable(v) and table.Copy(v) or v
+				end
+			end
+			ply.organism = initTbl
+			ply.new_organism = table.Copy(initTbl)
+		else
+			for k, v in pairs(org) do
+				if k == "owner" then continue end
+				if v == "__zc_nil__" then
+					ply.new_organism[k] = nil
+					ply.organism[k] = nil
+				elseif istable(v) then
+					ply.new_organism[k] = table.Copy(v)
+				else
+					ply.new_organism[k] = v
+				end
+			end
+		end
+
+		if ply:IsPlayer() and ply:Alive() then
+			ply.new_organism.health = ply:Health()
+		end
+
+		local rag = ply:GetNWEntity("FakeRagdoll")
+		if IsValid(rag) then
+			rag.organism = ply.organism
+			rag.new_organism = ply.new_organism
+		end
+
+		return
+	end
 	
 	local old_org = table.Copy(ply.organism)
 	ply.organism = old_org

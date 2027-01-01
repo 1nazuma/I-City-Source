@@ -169,7 +169,7 @@ end
 local angZero = Angle(0, 0, 0)
 local vecZero = Vector(0, 0, 0)
 local vecadd = Vector(0,0,0)
-local hg_attachment_draw_distance = ConVarExists("hg_attachment_draw_distance") and GetConVar("hg_attachment_draw_distance") or CreateClientConVar("hg_attachment_draw_distance", 0, true, nil, "distance to draw attachments", 0, 4096)
+local hg_attachment_draw_distance = ConVarExists("hg_attachment_draw_distance") and GetConVar("hg_attachment_draw_distance") or CreateClientConVar("hg_attachment_draw_distance", 1200, true, nil, "distance to draw attachments", 0, 4096)
 
 function SWEP:DrawAttachments()
 	local owner = self:GetOwner()

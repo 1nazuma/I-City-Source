@@ -49,6 +49,7 @@ function hg.organism.RegisterCorpse(org, kind, sourcePlayer)
 	if not org then return end
 	org.zc_corpseKind = kind
 	org.zc_corpseDormant = false
+	org.zc_corpseInitialSynced = false
 	org.alive = false
 
 	if IsValid(org.owner) then
@@ -128,6 +129,12 @@ function hg.organism.IsCorpseOrg(org)
 	return istable(org) and org.zc_corpseKind ~= nil
 end
 
+function hg.organism.WakeCorpseBlood(org)
+	if not hg.organism.IsCorpseOrg(org) or not IsValid(org.owner) then return end
+	org.zc_corpseDormant = false
+	corpseBlood[org] = true
+end
+
 local function DecayCorpseVitals(org, dt)
 	if not org then return true end
 	dt = tonumber(dt) or 0
@@ -186,6 +193,7 @@ timer.Create("homigrad-corpse-blood", 0.1, 0, function()
 	local blood = hg.organism.module and hg.organism.module.blood
 	if not blood or not blood[2] then return end
 
+	local now = CurTime()
 	for org in pairs(corpseBlood) do
 		if not org or not IsValid(org.owner) then
 			corpseBlood[org] = nil
@@ -195,23 +203,37 @@ timer.Create("homigrad-corpse-blood", 0.1, 0, function()
 			blood[2](org.owner, org, 0.1)
 			org.isPly = wasPly
 
-			-- Keep the head-gib fountain while the corpse still has blood.
-			-- The long-lived blood timer also clears fountains created later
-			-- (for example by a head gib or after a transfusion).
-			if (tonumber(org.blood) or 0) <= BLOOD_FLOOR then
+			local bloodLeft = tonumber(org.blood) or 0
+			local bleedRate = tonumber(org.bleed) or 0
+			local hasArterial = istable(org.arterialwounds) and #org.arterialwounds > 0
+			local hasWounds = istable(org.wounds) and #org.wounds > 0
+			local doneBleeding = bloodLeft <= BLOOD_FLOOR or (bleedRate <= 0.001 and not hasArterial and not hasWounds)
+
+			if bloodLeft <= BLOOD_FLOOR then
 				ClearCorpseFountain(org)
 			end
 
-			-- The normal Org Think sync is gone now. Reproduce its client
-			-- updates here, otherwise the ragdoll never gets a client-side
-			-- organism table and blood particles are never drawn.
-			local now = CurTime()
-			if (org.zc_corpseSyncAt or 0) <= now then
-				org.zc_corpseSyncAt = now + 1
-				org.owner.fullsend = true
+			if doneBleeding then
+				if not org.zc_corpseInitialSynced then
+					org.owner.fullsend = true
+					org.zc_corpseInitialSynced = true
+				end
 				org.owner:SetNetVar("wounds", org.wounds)
 				org.owner:SetNetVar("arterialwounds", org.arterialwounds)
 				if hg.send_bareinfo then hg.send_bareinfo(org) end
+				org.owner.fullsend = nil
+				org.zc_corpseDormant = true
+				corpseBlood[org] = nil
+			elseif (org.zc_corpseSyncAt or 0) <= now then
+				org.zc_corpseSyncAt = now + 1
+				if not org.zc_corpseInitialSynced then
+					org.owner.fullsend = true
+					org.zc_corpseInitialSynced = true
+				end
+				org.owner:SetNetVar("wounds", org.wounds)
+				org.owner:SetNetVar("arterialwounds", org.arterialwounds)
+				if hg.send_bareinfo then hg.send_bareinfo(org) end
+				org.owner.fullsend = nil
 			end
 		end
 	end

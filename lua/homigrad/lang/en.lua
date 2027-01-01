@@ -1023,7 +1023,8 @@ hg.Lang.Register("en", {
     ["radial.nvg_fusion_mode_highlight"] = "Highlight",
     ["radial.nvg_fusion_mode_full"] = "Full",
     ["armor.err.cannot_swap_old"] = "[Armor] Cannot remove the old-system gear on the same slot.",
-    ["armor.err.cannot_swap_new"] = "[Armor] Cannot remove the new-system gear on the same slot."
+    ["armor.err.cannot_swap_new"] = "[Armor] Cannot remove the new-system gear on the same slot.",
+    ["settings.opt.hg_dream_screenshots"] = "Unconscious dream flashback captures (periodic screenshot)"
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then
