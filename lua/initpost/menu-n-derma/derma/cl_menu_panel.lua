@@ -115,7 +115,11 @@ local splasheh = {
     'MANKIND IS DEAD',
     'BLOOD IS FUEL',
     'HELL IS FULL',
-    'I WISH YOU GOOD HEALTH, DUST_ZED'
+    'I WISH YOU GOOD HEALTH, DUST_ZED',
+    'LOVE YOU UNTIL THE END',
+    'TYSM ANTHOCYANIDIN',
+    '2027 HAPPY NEW YEAR',
+    '676767',
 }
 
 --print(string.upper('I wish you good health, Jason Statham'))
