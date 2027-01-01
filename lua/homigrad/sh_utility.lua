@@ -1728,16 +1728,39 @@ local IsValid = IsValid
 		"prop_dynamic"
 	}
 
-	local function GetInteractPriority(ent)
+	local function GetInteractPriority(ent, viewer)
 		if not IsValid(ent) then return 0 end
 		if ent:IsWorld() or ent:IsPlayer() then return 0 end
+		if IsValid(ent:GetOwner()) then return 0 end
+		if ent.GetEquiped and ent:GetEquiped() then return 0 end
+
+		local parent = ent:GetParent()
+		if IsValid(parent) and (parent:IsPlayer() or parent:IsRagdoll()) then return 0 end
+		if ent.IsPlayerHolding and ent:IsPlayerHolding() then return 0 end
 
 		local cls = ent:GetClass()
+		if IsValid(viewer) then
+			local fakeRag = viewer.FakeRagdoll
+			local nwFake = viewer.GetNWEntity and viewer:GetNWEntity("FakeRagdoll") or NULL
+			if ent == viewer or (IsValid(fakeRag) and ent == fakeRag) or (IsValid(nwFake) and ent == nwFake) then
+				return 0
+			end
+			if viewer.GetActiveWeapon and ent == viewer:GetActiveWeapon() then
+				return 0
+			end
+			if ent:IsWeapon() and isfunction(viewer.GetWeapon) and viewer:GetWeapon(cls) == ent then
+				return 0
+			end
+		end
+
 		if cls == "prop_ragdoll" then
+			if IsValid(viewer) and hg.RagdollOwner and hg.RagdollOwner(ent) == viewer then
+				return 0
+			end
 			return ent:GetNetVar("Inventory") and 1 or 0
 		end
 
-		if ent:IsWeapon() and not IsValid(ent:GetOwner()) then
+		if ent:IsWeapon() then
 			return 2
 		end
 
@@ -1768,11 +1791,30 @@ local IsValid = IsValid
 	function hg.FindLookInteractEntity(ply, maxDist)
 		if not IsValid(ply) then return NULL, nil end
 		local dist = maxDist or 84
-		local tr = hg.eyeTrace(ply, dist, nil, nil, nil, checkUse)
+		local fakeRag = ply.FakeRagdoll
+		local nwFake = ply.GetNWEntity and ply:GetNWEntity("FakeRagdoll") or NULL
+		local oldRag = ply.OldRagdoll
+		local activeWep = ply.GetActiveWeapon and ply:GetActiveWeapon() or NULL
+
+		local function traceFilter(e)
+			if not IsValid(e) then return false end
+			if e:IsWorld() then return true end
+			if e == ply or e == fakeRag or e == nwFake or e == oldRag or e == activeWep then
+				return false
+			end
+			if e:IsPlayer() then return false end
+			if IsValid(e:GetOwner()) then return false end
+			if e.GetEquiped and e:GetEquiped() then return false end
+			local p = e:GetParent()
+			if IsValid(p) and (p:IsPlayer() or p:IsRagdoll()) then return false end
+			return true
+		end
+
+		local tr = hg.eyeTrace(ply, dist, nil, nil, nil, traceFilter)
 		if not tr then return NULL, nil end
 
 		local directEnt = tr.Entity
-		local directPrio = GetInteractPriority(directEnt)
+		local directPrio = GetInteractPriority(directEnt, ply)
 		if directPrio >= 3 then
 			return directEnt, tr.HitPos
 		end
@@ -1788,10 +1830,16 @@ local IsValid = IsValid
 		local bestPos = tr.HitPos
 		local maxDistSqr = (dist + 12) * (dist + 12)
 
+		local losFilter = {ply}
+		if IsValid(fakeRag) then losFilter[#losFilter + 1] = fakeRag end
+		if IsValid(nwFake) and nwFake ~= fakeRag then losFilter[#losFilter + 1] = nwFake end
+		if IsValid(oldRag) and oldRag ~= fakeRag and oldRag ~= nwFake then losFilter[#losFilter + 1] = oldRag end
+		local losBaseCount = #losFilter
+
 		local candidates = ents.FindInSphere(tr.HitPos, 9)
 		for _, cand in ipairs(candidates) do
 			if cand == directEnt then continue end
-			local prio = GetInteractPriority(cand)
+			local prio = GetInteractPriority(cand, ply)
 			if prio <= 0 then continue end
 
 			local cPos = cand:WorldSpaceCenter()
@@ -1802,10 +1850,11 @@ local IsValid = IsValid
 			local dot = toC:GetNormalized():Dot(aimDir)
 			if dot < 0.965 then continue end
 
+			losFilter[losBaseCount + 1] = cand
 			local los = util_TraceLine({
 				start = eyePos,
 				endpos = cPos,
-				filter = {ply, ply.FakeRagdoll, cand},
+				filter = losFilter,
 				mask = MASK_SOLID_BRUSHONLY
 			})
 			if los.Hit then continue end

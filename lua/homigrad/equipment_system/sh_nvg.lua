@@ -307,6 +307,16 @@ local function GetEyeSign()
     return 1
 end
 
+local monoAdsLerp = 0
+local hgFovCvar = GetConVar("hg_fov")
+
+local function ComputeMonocularCenterX(sw, sh, midX)
+    local eyeSign = GetEyeSign()
+    local refW = math.min(sw, sh * (16 / 9))
+    local hipOffset = eyeSign * (refW / 6)
+    return midX + hipOffset * (1 - monoAdsLerp)
+end
+
 local function IsPeripheralModeActive(profile)
     if not profile then
         return false
@@ -393,7 +403,7 @@ local function UpdateAutoGate(ply, profile)
         end
 
         rawSceneLuma = math.max(lumaEye, lumaMid, lumaHit, lumaSky)
-        rawTargetGate = math.Clamp((rawSceneLuma - 0.18) / 0.85, 0, 1)
+        rawTargetGate = math.Clamp((rawSceneLuma - 0.12) / 0.72, 0, 1)
     end
 
     local desired = hg_nvg_autogate:GetBool() and rawTargetGate or 0
@@ -412,7 +422,6 @@ end
 -- Per-NVG Smooth Dynamic FOV Penalty & Monocular IR Lamp Alignment
 -- ============================================================================
 local lerpedFovPenalty = 0
-local monoAdsLerp = 0
 
 local function HasExternalNVGCalcViewHook()
     local hooks = hook.GetTable()["HG_CalcView"]
@@ -462,24 +471,44 @@ hook.Add("HG_CalcView", "HG_NVG_CalcView", function(ply, origin, angles, fova, z
 
     if IsValid(lp.NVGLamp) and isvector(origin) and isangle(angles) then
         lp.NVGLamp:SetPos(origin)
-        if profile and profile.monocular and IsPeripheralModeActive(profile) then
-            local eyeSign = GetEyeSign()
-            local yawOffset = -eyeSign * 5.5 * (1 - monoAdsLerp * 0.94)
-            local baseFovCvar = GetConVar("hg_fov")
-            local baseFov = baseFovCvar and baseFovCvar:GetFloat() or 90
-            local coneFov = math.Clamp(baseFov * 0.52, 38, 48)
-            local lampAng = Angle(angles.p, angles.y, angles.r)
-            lampAng:RotateAroundAxis(lampAng:Up(), yawOffset)
+        hgFovCvar = hgFovCvar or GetConVar("hg_fov")
+        local baseViewFov = math.max(45, math.Clamp((hgFovCvar and hgFovCvar:GetFloat()) or 90, 75, 100) - lerpedFovPenalty)
+        local cfg = IsValid(nvgEnt) and isfunction(nvgEnt.GetNVGIRLightConfig) and nvgEnt:GetNVGIRLightConfig() or nil
+        local baseBright = (cfg and cfg.brightness) or 0.2
+        local gateStrength = (profile and profile.autoGate) or 1.0
+        local gatedBright = baseBright * (1 - currentAutoGate * gateStrength * 0.80)
 
-            lp.NVGLamp:SetFOV(coneFov)
+        lp.NVGLamp:SetBrightness(gatedBright)
+
+        if profile and IsPeripheralModeActive(profile) and profile.aperture == "mono" then
+            local sw, sh = ScrW(), ScrH()
+            local vp = GetViewPunchAngles()
+            local midX = sw * 0.5 - vp.r * 6
+            local midY = sh * 0.5 - vp.x * 6
+            local cx = ComputeMonocularCenterX(sw, sh, midX)
+            local lampAng = util.AimVector(angles, baseViewFov, cx, midY, sw, sh):Angle()
+            local tanHalfH = math.tan(math.rad(baseViewFov * 0.5))
+            local coneFov = math.Clamp(math.deg(2 * math.atan(0.66 * tanHalfH)), 26, 36)
+
+            lp.NVGLamp:SetHorizontalFOV(coneFov)
+            lp.NVGLamp:SetVerticalFOV(coneFov)
             lp.NVGLamp:SetFarZ(500000 / math.max(coneFov, 25))
             lp.NVGLamp:SetAngles(lampAng)
             lp.NVGLamp:Update()
+        elseif profile and IsPeripheralModeActive(profile) and profile.aperture == "bino" then
+            local hFov = math.Clamp(baseViewFov * 0.74, 48, 68)
+            local vFov = math.Clamp(baseViewFov * 0.52, 36, 48)
+
+            lp.NVGLamp:SetHorizontalFOV(hFov)
+            lp.NVGLamp:SetVerticalFOV(vFov)
+            lp.NVGLamp:SetFarZ(500000 / math.max(hFov, 35))
+            lp.NVGLamp:SetAngles(angles)
+            lp.NVGLamp:Update()
         else
-            local baseFov = math.Clamp((lp:GetFOV() or 90), 50, 115)
-            local wideFov = math.Clamp(baseFov + 10, 60, 125)
-            lp.NVGLamp:SetFOV(wideFov)
-            lp.NVGLamp:SetFarZ(500000 / math.max(baseFov, 35))
+            local wideFov = math.Clamp(baseViewFov + 10, 60, 125)
+            lp.NVGLamp:SetHorizontalFOV(wideFov)
+            lp.NVGLamp:SetVerticalFOV(wideFov)
+            lp.NVGLamp:SetFarZ(500000 / math.max(baseViewFov, 35))
             lp.NVGLamp:SetAngles(angles)
             lp.NVGLamp:Update()
         end
@@ -619,8 +648,8 @@ function NVG.ApplyColorModify(nvgEnt, profile, effGate)
     end
 
     local g = math.Clamp(effGate or 0, 0, 1)
-    local tintScale = 1 - 0.28 * g
-    local brightGate = -0.14 * g
+    local tintScale = 1 - 0.36 * g
+    local brightGate = -0.18 * g
 
     colormodify01["$pp_colour_addr"] = addr * tintScale
     colormodify01["$pp_colour_addg"] = addg * tintScale
@@ -636,7 +665,55 @@ function NVG.ApplyColorModify(nvgEnt, profile, effGate)
     DrawColorModify(colormodify02)
 end
 
-local function ApplyNVGPostFX(nvgEnt, ply, profile)
+local matDownsample = Material("pp/downsample")
+local matBloom = Material("pp/bloom")
+local texScreenEffect = render.GetScreenEffectTexture(0)
+local texBloom0 = render.GetBloomTex0()
+
+local function DrawStencilBloom(darken, multiply, sizex, sizey, passes, colorMul, colr, colg, colb, stencilRef)
+    if not render.SupportsPixelShaders_2_0() then return end
+    texScreenEffect = texScreenEffect or render.GetScreenEffectTexture(0)
+    texBloom0 = texBloom0 or render.GetBloomTex0()
+    if not matDownsample or not matBloom or not texScreenEffect or not texBloom0 then return end
+
+    render.SetStencilEnable(false)
+    render.CopyRenderTargetToTexture(texScreenEffect)
+
+    matDownsample:SetTexture("$fbtexture", texScreenEffect)
+    matDownsample:SetFloat("$darken", darken)
+    matDownsample:SetFloat("$multiply", multiply)
+
+    render.PushRenderTarget(texBloom0)
+    local ok, err = pcall(function()
+        render.SetMaterial(matDownsample)
+        render.DrawScreenQuad()
+        render.BlurRenderTarget(texBloom0, sizex, sizey, passes)
+    end)
+    render.PopRenderTarget()
+
+    render.SetStencilEnable(true)
+    render.SetStencilReferenceValue(stencilRef)
+    render.SetStencilCompareFunction(STENCIL_EQUAL)
+    render.SetStencilPassOperation(STENCIL_KEEP)
+    render.SetStencilFailOperation(STENCIL_KEEP)
+    render.SetStencilZFailOperation(STENCIL_KEEP)
+
+    if not ok then
+        ErrorNoHalt("[hg.NVG] Stencil bloom downsample error: " .. tostring(err) .. "\n")
+        return
+    end
+
+    matBloom:SetFloat("$levelr", colr)
+    matBloom:SetFloat("$levelg", colg)
+    matBloom:SetFloat("$levelb", colb)
+    matBloom:SetFloat("$colormul", colorMul)
+    matBloom:SetTexture("$basetexture", texBloom0)
+
+    render.SetMaterial(matBloom)
+    render.DrawScreenQuad()
+end
+
+local function ApplyNVGPostFX(nvgEnt, ply, profile, stencilRef)
     local effGate, rawGate = 0, 0
     if IsValid(ply) then
         effGate, rawGate = UpdateAutoGate(ply, profile)
@@ -669,44 +746,17 @@ local function ApplyNVGPostFX(nvgEnt, ply, profile)
         end
     end
 
-    DrawBloom(bloomDarken, bloomMul, 4, 4, 1, 0, 10, 12, 8)
+    if stencilRef ~= nil then
+        DrawStencilBloom(bloomDarken, bloomMul, 4, 4, 1, 0, 10, 12, 8, stencilRef)
+    else
+        DrawBloom(bloomDarken, bloomMul, 4, 4, 1, 0, 10, 12, 8)
+    end
     NVG.DrawGrain(grainAlpha)
 end
 
 -- ============================================================================
--- Dedicated Unaided Backbuffer RT & Multi-Tube Optical Compositor
+-- Multi-Tube Optical Compositor (Zero-Copy In-Place Stencil Clipping)
 -- ============================================================================
-local unaidedRT
-local unaidedMat
-local unaidedW, unaidedH = 0, 0
-
-local function GetUnaidedSceneRT(sw, sh)
-    if unaidedRT and unaidedMat and unaidedW == sw and unaidedH == sh then
-        return unaidedRT, unaidedMat
-    end
-
-    local flags = bit.bor(4, 8, 256, 512) -- CLAMPS | CLAMPT | NOMIP | NOLOD
-    local rt = GetRenderTargetEx("_hg_nvg_unaided_" .. sw .. "x" .. sh, sw, sh, RT_SIZE_NO_CHANGE, MATERIAL_RT_DEPTH_NONE, flags, 0, IMAGE_FORMAT_RGB888)
-    if not rt then
-        return nil, nil
-    end
-
-    if not unaidedMat then
-        unaidedMat = CreateMaterial("hg_nvg_unaided_mat", "UnlitGeneric", {
-            ["$basetexture"] = rt:GetName(),
-            ["$ignorez"] = "1",
-            ["$nocull"] = "1",
-            ["$vertexcolor"] = "1",
-        })
-    else
-        unaidedMat:SetTexture("$basetexture", rt)
-    end
-
-    unaidedRT = rt
-    unaidedW = sw
-    unaidedH = sh
-    return unaidedRT, unaidedMat
-end
 
 local housingMat = CreateMaterial("hg_nvg_housing_vtx", "UnlitGeneric", {
     ["$basetexture"] = "color/white",
@@ -880,8 +930,7 @@ local function BuildApertureCircles(profile, sw, sh, vp)
     local ap = profile.aperture
 
     if ap == "mono" then
-        local eyeSign = GetEyeSign()
-        local cx = midX + eyeSign * sh * 0.105 * (1 - monoAdsLerp * 0.94)
+        local cx = ComputeMonocularCenterX(sw, sh, midX)
         return {
             { x = cx, y = midY, r = sh * (profile.tubeRadius or 0.345) },
         }
@@ -981,19 +1030,6 @@ end
 
 local function RenderMultiTubeDualVision(nvgEnt, ply, profile)
     local sw, sh = ScrW(), ScrH()
-    local rt, mat = GetUnaidedSceneRT(sw, sh)
-    if not rt or not mat then
-        ApplyNVGPostFX(nvgEnt, ply, profile)
-        return
-    end
-
-    -- 1. Single VRAM blit of the natural, full-color 3D scene (zero extra RenderView passes!)
-    render.CopyRenderTargetToTexture(rt)
-
-    -- 2. Apply auto-gated BO6 NVG phosphor pass across backbuffer
-    ApplyNVGPostFX(nvgEnt, ply, profile)
-
-    -- 3. Build aperture circle union (1 = mono, 2 = bino ∞, 4 = quad panoramic OOOO)
     local vp = GetViewPunchAngles()
     local circles = BuildApertureCircles(profile, sw, sh, vp)
     if #circles == 0 then
@@ -1005,7 +1041,7 @@ local function RenderMultiTubeDualVision(nvgEnt, ply, profile)
     local _, _, _, rimR, rimG, rimB = ResolvePhosphorTint(profile)
     local periphDim = math.Clamp(profile.peripheralDim or 0, 0, 0.85)
 
-    -- 4. Protected two-reference stencil union (ref=1 outer seam, ref=2 clear lens union)
+    -- In-place two-reference stencil union: untouched native backbuffer stays outside ref=1
     local ok, err = pcall(function()
         render.ClearStencil()
         render.SetStencilEnable(true)
@@ -1032,16 +1068,15 @@ local function RenderMultiTubeDualVision(nvgEnt, ply, profile)
         render.OverrideColorWriteEnable(false, false)
         render.OverrideAlphaWriteEnable(false, false)
 
-        -- Restore full-color naked-eye peripheral vision outside the goggle pods
+        -- Clip all NVG post-FX strictly inside ref=1 (zero RT copy, zero HDR tonemap shift outside)
         render.SetStencilPassOperation(STENCIL_KEEP)
-        render.SetStencilCompareFunction(STENCIL_NOTEQUAL)
+        render.SetStencilCompareFunction(STENCIL_EQUAL)
+        ApplyNVGPostFX(nvgEnt, ply, profile, 1)
 
-        surface.SetDrawColor(255, 255, 255, 255)
-        surface.SetMaterial(mat)
-        surface.DrawTexturedRect(0, 0, sw, sh)
-
-        -- Natural eye-relief peripheral shadow on dual/quad tubes (mono stays completely clear)
+        -- Natural eye-relief peripheral shadow on dual/quad tubes (mono leaves outside 100% untouched)
         if periphDim > 0 then
+            render.SetStencilReferenceValue(1)
+            render.SetStencilCompareFunction(STENCIL_NOTEQUAL)
             draw.NoTexture()
             surface.SetDrawColor(0, 0, 0, math.floor(periphDim * 255))
             surface.DrawRect(0, 0, sw, sh)
@@ -1183,24 +1218,52 @@ local function EnsureLocalNVGLamp(nvgEnt, owner, profile)
     end
 
     local cfg = IsValid(nvgEnt) and isfunction(nvgEnt.GetNVGIRLightConfig) and nvgEnt:GetNVGIRLightConfig() or nil
-    local baseFov = owner:GetFOV()
-    if not baseFov or baseFov <= 0 then baseFov = 90 end
+    hgFovCvar = hgFovCvar or GetConVar("hg_fov")
+    local baseViewFov = math.max(45, math.Clamp((hgFovCvar and hgFovCvar:GetFloat()) or 90, 75, 100) - lerpedFovPenalty)
+    local baseBright = (cfg and cfg.brightness) or 0.2
+    local gateStrength = (profile and profile.autoGate) or 1.0
+    local gatedBright = baseBright * (1 - currentAutoGate * gateStrength * 0.80)
 
-    local narrowMono = profile and profile.monocular and IsPeripheralModeActive(profile)
-    local lampFov = narrowMono and math.Clamp(baseFov * 0.52, 38, 48) or math.Clamp(baseFov + ((cfg and cfg.fov_offset) or 10), 60, 125)
     local lamp = ProjectedTexture()
     lamp:SetTexture((cfg and cfg.texture) or "effects/flashlight001")
-    lamp:SetBrightness((cfg and cfg.brightness) or 0.2)
+    lamp:SetBrightness(gatedBright)
     lamp:SetEnableShadows((cfg and cfg.shadows) == true)
     if cfg and cfg.color then
         lamp:SetColor(cfg.color)
     end
-    lamp:SetFOV(lampFov)
-    lamp:SetFarZ(((cfg and cfg.far_z_scale) or 500000) / math.max(baseFov, 25))
+
+    local eyeAng = EyeAngles()
+    if profile and IsPeripheralModeActive(profile) and profile.aperture == "mono" then
+        local sw, sh = ScrW(), ScrH()
+        local vp = GetViewPunchAngles()
+        local midX = sw * 0.5 - vp.r * 6
+        local midY = sh * 0.5 - vp.x * 6
+        local cx = ComputeMonocularCenterX(sw, sh, midX)
+        local tanHalfH = math.tan(math.rad(baseViewFov * 0.5))
+        local coneFov = math.Clamp(math.deg(2 * math.atan(0.66 * tanHalfH)), 26, 36)
+
+        eyeAng = util.AimVector(eyeAng, baseViewFov, cx, midY, sw, sh):Angle()
+        lamp:SetHorizontalFOV(coneFov)
+        lamp:SetVerticalFOV(coneFov)
+        lamp:SetFarZ(((cfg and cfg.far_z_scale) or 500000) / math.max(coneFov, 25))
+    elseif profile and IsPeripheralModeActive(profile) and profile.aperture == "bino" then
+        local hFov = math.Clamp(baseViewFov * 0.74, 48, 68)
+        local vFov = math.Clamp(baseViewFov * 0.52, 36, 48)
+
+        lamp:SetHorizontalFOV(hFov)
+        lamp:SetVerticalFOV(vFov)
+        lamp:SetFarZ(((cfg and cfg.far_z_scale) or 500000) / math.max(hFov, 35))
+    else
+        local wideFov = math.Clamp(baseViewFov + ((cfg and cfg.fov_offset) or 10), 60, 125)
+        lamp:SetHorizontalFOV(wideFov)
+        lamp:SetVerticalFOV(wideFov)
+        lamp:SetFarZ(((cfg and cfg.far_z_scale) or 500000) / math.max(baseViewFov, 35))
+    end
+
     lamp:SetNearZ((cfg and cfg.near_z) or 15)
     lamp:SetConstantAttenuation((cfg and cfg.attenuation) or 0.1)
     lamp:SetPos(owner:EyePos())
-    lamp:SetAngles(EyeAngles())
+    lamp:SetAngles(eyeAng)
     lamp:Update()
 
     owner.NVGLamp = lamp
