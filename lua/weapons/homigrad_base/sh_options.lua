@@ -161,8 +161,10 @@ if CLIENT then
 		local key = isSemi and "weapons.fm_semi" or "weapons.fm_auto"
 		local label = (hg and hg.Lang and hg.Lang.Exists(key)) and hg.L(key) or (isSemi and "SEMI" or "AUTO")
 		local ply = LocalPlayer()
-		if IsValid(ply) and ply.Notify then
-			ply:Notify(label, 1.2)
+		local wep = IsValid(ply) and ply:GetActiveWeapon() or nil
+		if IsValid(wep) then
+			wep._hgFiremodeToastText = label
+			wep._hgFiremodeToastUntil = CurTime() + 1.4
 		end
 	end)
 
@@ -171,16 +173,7 @@ if CLIENT then
 		local pos = net.ReadInt(8)
 		if not IsValid(ply) then return end
 
-		local changed = ply.posture ~= pos
 		ply.posture = pos
-
-		if changed and ply == LocalPlayer() then
-			local pName = (hg.Lang and hg.Lang.Exists("posture." .. pos)) and hg.L("posture." .. pos)
-				or (istable(hg.postures[pos]) and hg.postures[pos][1] or hg.postures[pos])
-			if isstring(pName) and pName ~= "" and ply.Notify then
-				ply:Notify(pName, 1)
-			end
-		end
 	end)
 else
 	util.AddNetworkString("change_posture")
