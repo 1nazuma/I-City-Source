@@ -110,31 +110,33 @@ local IsValid, math_Clamp = IsValid, math.Clamp
 
 		--local current = ent:GetManipulateBoneScale(lkp)
 		local fountains = GetNetVar("fountains") or {}
-		local wawanted = (GetViewEntity() ~= ply) and not fountains[ent] and (not (not lply:Alive() and lply:GetNWEntity("spect") == ply and viewmode == 1) and not (hg_firstperson_death:GetBool() and follow == ent)) and vector_full or vector_small
-		--print(ent, wawanted, GetViewEntity(), ply, (GetViewEntity() != ply), !fountains[ent], !(!lply:Alive() and lply:GetNWEntity("spect") == ply and viewmode == 1))
-		--if !current:IsEqualTol(wawanted, 0.01) then
-			--ent:ManipulateBoneScale(lkp, wawanted)
+		local isDecapitated = (fountains[ent] ~= nil) or (ent.GetNWBool and ent:GetNWBool("ICityNoHead", false))
+		if isDecapitated then
+			if hg.CollapseBoneSubtree then
+				hg.CollapseBoneSubtree(ent, lkp, true)
+			else
+				local mat = ent:GetBoneMatrix(lkp)
+				if mat then
+					mat:SetScale(vector_small)
+					hg.bone_apply_matrix(ent, lkp, mat)
+				end
+			end
+		else
+			local hideOwnHeadIn1P = (GetViewEntity() == ply) or (not lply:Alive() and lply:GetNWEntity("spect") == ply and viewmode == 1) or (hg_firstperson_death:GetBool() and follow == ent)
 			local mat = ent:GetBoneMatrix(lkp)
-			local headScaleChanged = false
-			if not (Glide and Glide.Camera and not Glide.Camera.isInFirstPerson and lply == ply and lply:InVehicle() and hg.NoCameraInCar(lply:GetVehicle())) then
-				if (not hg_thirdperson:GetBool() and not hg_gopro:GetBool() and (ent == ply or (not hg_ragdollcombat:GetBool() or hg_firstperson_ragdoll:GetBool()))) or (hg_firstperson_death:GetBool() and follow == ent) then
-					if not mat:GetScale():IsEqualTol(wawanted, 0.01) then
-						mat:SetScale(wawanted)
-						headScaleChanged = true
+			if hideOwnHeadIn1P and mat then
+				if not (Glide and Glide.Camera and not Glide.Camera.isInFirstPerson and lply == ply and lply:InVehicle() and hg.NoCameraInCar(lply:GetVehicle())) then
+					if (not hg_thirdperson:GetBool() and not hg_gopro:GetBool() and (ent == ply or (not hg_ragdollcombat:GetBool() or hg_firstperson_ragdoll:GetBool()))) or (hg_firstperson_death:GetBool() and follow == ent) then
+						if hg.CollapseBoneSubtree then
+							hg.CollapseBoneSubtree(ent, lkp, true)
+						elseif not mat:GetScale():IsEqualTol(vector_small, 0.01) then
+							mat:SetScale(vector_small)
+							hg.bone_apply_matrix(ent, lkp, mat)
+						end
 					end
 				end
 			end
-			--angfuck[3] = -GetViewPunchAngles2()[2] - GetViewPunchAngles3()[2]
-
-			--local _, ang = LocalToWorld(vector_origin, angfuck, vector_origin, mat:GetAngles())
-			--mat:SetAngles(ang)
-
-			-- No scale change means the head subtree is already in the
-			-- desired state. Do not recursively rewrite every facial and hair
-			-- bone under the head on this frame.
-			if headScaleChanged then
-				hg.bone_apply_matrix(ent, lkp, mat)
-			end
+		end
 		--end
 
 		--hg.CoolGloves(ent, ply, wep)

@@ -1705,6 +1705,8 @@ local IsValid = IsValid
 		return 0
 	end
 
+	local util_TraceLine = util.TraceLine
+
 	function hg.FindLookInteractEntity(ply, maxDist)
 		if not IsValid(ply) then return NULL, nil end
 		local dist = maxDist or 84

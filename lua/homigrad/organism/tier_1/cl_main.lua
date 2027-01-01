@@ -978,7 +978,37 @@ hook.Add("Player-Ragdoll think", "organism-think-client-blood", function(ply, en
 end)
 
 local grub = Model("models/grub_nugget_small.mdl")
+local goreCapModel = util.IsValidModel(grub) and grub or Model("models/props_junk/watermelon01_chunk02a.mdl")
 local vecalmostzero = Vector(0.01, 0.01, 0.01)
+
+local goreFleshMat = CreateMaterial("icity_gore_flesh_v1", "VertexLitGeneric", {
+	["$basetexture"] = "models/flesh",
+	["$bumpmap"] = "models/flesh_n",
+	["$model"] = "1",
+	["$phong"] = "1",
+	["$phongexponent"] = "10",
+	["$phongboost"] = "0.6",
+	["$phongfresnelranges"] = "[0.1 0.5 1]",
+	["$color2"] = "[0.92 0.30 0.30]"
+})
+
+local function ApplyGoreGibShader(ent)
+	if not IsValid(ent) then return end
+	ent:SetMaterial("!icity_gore_flesh_v1")
+	ent:SetColor(Color(255, 255, 255, 255))
+end
+
+hook.Add("NetworkEntityCreated", "ICity_GoreGibMaterial", function(ent)
+	if not IsValid(ent) then return end
+	if ent:GetNWBool("ICityGoreGib", false) then
+		ApplyGoreGibShader(ent)
+	end
+	ent:SetNWVarProxy("ICityGoreGib", function(e, name, oldVal, newVal)
+		if newVal then
+			ApplyGoreGibShader(e)
+		end
+	end)
+end)
 
 local modelPlacements = {
 	[1] = {
@@ -1020,49 +1050,84 @@ end
 
 local vecFull = Vector(1, 1, 1)
 
+local function EnsureGoreCapModel()
+	if not IsValid(headboom_mdl) then
+		headboom_mdl = ClientsideModel(goreCapModel)
+		headboom_mdl:SetNoDraw(true)
+		headboom_mdl:SetMaterial("!icity_gore_flesh_v1")
+	end
+	return headboom_mdl
+end
+
 function hg.GoreCalc(ent, ply)
 	local org = ent.new_organism or ent.organism
-	if not org then return end
+	local fountains = GetNetVar("fountains") or {}
+	local isHeadless = (fountains[ent] ~= nil) or (ent.GetNWBool and ent:GetNWBool("ICityNoHead", false)) or (org and org.headamputated == true)
+	if not org and not isHeadless then return end
 
-	for bone, nam in pairs(limbs) do
-		if not org[bone.."amputated"] then
-			local bon = hg.LookupBoneCached(ent, nam)
+	local isZCCitizen = hg.Appearance and hg.Appearance.IsZCityCitizenModel and hg.Appearance.IsZCityCitizenModel(ent:GetModel())
+	local fem = ThatPlyIsFemale(ent) and 1 or 0
+	local usingGrub = (goreCapModel == grub)
 
+	for limbKey, boneName in pairs(limbs) do
+		local bon = hg.LookupBoneCached(ent, boneName)
+		if not bon or bon == -1 then continue end
+
+		local isAmp = (limbKey == "head") and isHeadless or (org and org[limbKey.."amputated"] == true)
+		if not isAmp then
 			if not ent:GetManipulateBoneScale(bon):IsEqualTol(vecFull, 0.01) then
 				ent:ManipulateBoneScale(bon, vecFull)
 			end
-
 			continue
 		end
-		
-		local bon = hg.LookupBoneCached(ent, nam)
-		local mat = ent:GetBoneMatrix(bon)
-		local mat2 = ent:GetBoneMatrix(bon - 1)
-		mat:SetScale(vecalmostzero)
-		
-		hg.bone_apply_matrix(ent, bon, mat)
-		
-		if IsValid(ply.OldFakeRagdoll) then
-			hg.bone_apply_matrix(ply, bon, mat)
+
+		local jointMat = ent:GetBoneMatrix(bon)
+		local parentBone = ent:GetBoneParent(bon)
+		local parentMat = (parentBone and parentBone >= 0) and ent:GetBoneMatrix(parentBone) or ent:GetBoneMatrix(bon - 1)
+		local cutPos = jointMat and jointMat:GetTranslation() or nil
+		local cutAng = parentMat and parentMat:GetAngles() or (jointMat and jointMat:GetAngles() or nil)
+
+		if hg.CollapseBoneSubtree then
+			hg.CollapseBoneSubtree(ent, bon, limbKey == "head")
+			if IsValid(ply) and IsValid(ply.OldFakeRagdoll) then
+				hg.CollapseBoneSubtree(ply, bon, limbKey == "head")
+			end
+		elseif jointMat then
+			jointMat:SetScale(vecalmostzero)
+			hg.bone_apply_matrix(ent, bon, jointMat)
 		end
 
-		local fem = ThatPlyIsFemale(ent) and 1 or 0
-		
-		if not modelPlacements[fem][nam] then continue end
-
-		local pos, ang = LocalToWorld(modelPlacements[fem][nam][1], modelPlacements[fem][nam][2], mat2:GetTranslation(), mat2:GetAngles())
-		
-		if not IsValid(headboom_mdl) then
-			headboom_mdl = ClientsideModel(grub)
-			headboom_mdl:SetNoDraw(true)
-			headboom_mdl:SetSubMaterial(0, "models/flesh")
-			headboom_mdl:SetModelScale(0.8)
+		if limbKey == "head" then
+			if not isZCCitizen and cutPos and parentMat then
+				local cap = EnsureGoreCapModel()
+				if IsValid(cap) then
+					local neckPos = LerpVector(0.45, parentMat:GetTranslation(), cutPos)
+					cap:SetModelScale(usingGrub and 0.42 or 0.32, 0)
+					cap:SetRenderOrigin(neckPos)
+					cap:SetRenderAngles(parentMat:GetAngles())
+					cap:SetupBones()
+					cap:DrawModel()
+				end
+			end
+		else
+			local cap = EnsureGoreCapModel()
+			if IsValid(cap) then
+				if isZCCitizen and parentMat and modelPlacements[fem] and modelPlacements[fem][boneName] then
+					local pos, ang = LocalToWorld(modelPlacements[fem][boneName][1], modelPlacements[fem][boneName][2], parentMat:GetTranslation(), parentMat:GetAngles())
+					cap:SetModelScale(0.8, 0)
+					cap:SetRenderOrigin(pos)
+					cap:SetRenderAngles(ang)
+					cap:SetupBones()
+					cap:DrawModel()
+				elseif cutPos and cutAng then
+					cap:SetModelScale(usingGrub and 0.55 or 0.4, 0)
+					cap:SetRenderOrigin(cutPos)
+					cap:SetRenderAngles(cutAng)
+					cap:SetupBones()
+					cap:DrawModel()
+				end
+			end
 		end
-		
-		headboom_mdl:SetRenderOrigin(pos)
-		headboom_mdl:SetRenderAngles(ang)
-		headboom_mdl:SetupBones()
-		headboom_mdl:DrawModel()
 	end
 end
 

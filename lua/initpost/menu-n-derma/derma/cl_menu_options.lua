@@ -88,6 +88,7 @@ if not game.IsDedicated() then
 		{"2", "settings.custom_mdl.2"},
 		{"3", "settings.custom_mdl.3"}
 	})
+	hg.settings:AddOpt("Server-side settings","hg_appearance_custom_model_gore", "settings.opt.hg_appearance_custom_model_gore", nil, nil, "bool")
 	hg.settings:AddOpt("Server-side settings","hg_voicepack_enable", "settings.opt.hg_voicepack_enable", nil, nil, "bool")
 	hg.settings:AddOpt("Server-side settings","hg_voicepack_allow_builtin_tactical", "settings.opt.hg_voicepack_allow_builtin_tactical", nil, nil, "bool")
 	hg.settings:AddOpt("Server-side settings","hg_voicepack_override_human_classes", "settings.opt.hg_voicepack_override_human_classes", nil, nil, "bool")

@@ -877,6 +877,7 @@ hg.Lang.Register("en", {
     ["voicepacks.org_fallback.male"] = "Force HL2 Male",
     ["voicepacks.org_fallback.female"] = "Force HL2 Female",
     ["settings.opt.hg_appearance_custom_model_mode"] = "Custom playermodel policy",
+    ["settings.opt.hg_appearance_custom_model_gore"] = "Allow custom playermodel dismemberment",
     ["settings.custom_mdl.0"] = "Disabled",
     ["settings.custom_mdl.1"] = "Sandbox only",
     ["settings.custom_mdl.2"] = "Sandbox + Round modes",

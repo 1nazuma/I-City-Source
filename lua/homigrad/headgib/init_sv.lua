@@ -1,10 +1,10 @@
 local net, hg, pairs, Vector, ents, IsValid, util = net, hg, pairs, Vector, ents, IsValid, util
 
-local vecZero = Vector(0,0,0)
+local vecTiny = Vector(0.001, 0.001, 0.001)
 local vecInf = Vector(0,0,0) / 0
 
 local function removeBone(rag, bone, phys_bone, nohuys)
-	if not nohuys then rag:ManipulateBoneScale(bone, vecZero) end
+	if not nohuys then rag:ManipulateBoneScale(bone, vecTiny) end
 	--rag:ManipulateBonePosition(bone,vecInf) -- Thanks Rama (only works on certain graphics cards!)
 
 	if rag.gibRemove[phys_bone] then return end
@@ -79,16 +79,28 @@ local function PhysCallback( ent, data )
 end
 
 local grub, mat, gamemod = Model("models/grub_nugget_small.mdl"), "models/flesh", engine.ActiveGamemode()
-local meatModels = {
-	Model("models/props_junk/watermelon01_chunk02a.mdl"),
+local meatCandidates = {
+	"models/props_junk/watermelon01_chunk02a.mdl",
+	"models/gibs/hgibs_scapula.mdl",
+	"models/gibs/hgibs_rib.mdl"
 }
+local meatModels = {}
+for _, mdlPath in ipairs(meatCandidates) do
+	if util.IsValidModel(mdlPath) then
+		meatModels[#meatModels + 1] = Model(mdlPath)
+	end
+end
+if #meatModels == 0 then
+	meatModels[1] = Model("models/props_junk/watermelon01_chunk02a.mdl")
+end
 local gibRemoveTime = 60 --120
 function SpawnMeatGore(mainent, pos, count, force, scale)
 	force = force or Vector(0,0,0)
 	for i = 1, (count or math.random(8, 10)) do
 		local ent = ents_Create("prop_physics")
 		ent:SetModel(meatModels[math.random(#meatModels)])
-		ent:SetSubMaterial(0, mat)
+		ent:SetNWBool("ICityGoreGib", true)
+		ent:SetColor(Color(175, 28, 28, 255))
 		ent:SetPos(pos)
 		ent:SetCollisionGroup(COLLISION_GROUP_DEBRIS)
 		ent:SetModelScale(math.Rand(0.8,1.1) * (scale or 1))
@@ -132,6 +144,7 @@ for _, snd in ipairs(sounds) do
 end
 function Gib_Input(rag, bone, force)
 	if not IsValid(rag) then return end
+	if hg.Appearance and hg.Appearance.ShouldDismemberEntity and not hg.Appearance.ShouldDismemberEntity(rag) then return end
 	
 	local gibRemove = rag.gibRemove
 
@@ -157,35 +170,46 @@ function Gib_Input(rag, bone, force)
 		--rag:ManipulateBoneScale(rag:LookupBone("ValveBiped.Bip01_Neck1"),vecZero)
 		rag:ManipulateBonePosition(rag:LookupBone("ValveBiped.Bip01_Neck1"),Vector(-1,0,0))
 
-		local ent = ents_Create("prop_dynamic")
-		ent:SetModel(headboom_mdl)
-		local attIdx = 3
-		local att = rag:GetAttachment(attIdx)
-		if not att then
-			attIdx = rag:LookupAttachment("eyes") or 0
-			if attIdx > 0 then
-				att = rag:GetAttachment(attIdx)
-			end
-		end
+		local isZCCitizen = hg.Appearance and hg.Appearance.IsZCityCitizenModel and hg.Appearance.IsZCityCitizenModel(rag:GetModel())
+		local spawnEnt = rag
+		local pos
 
-		local pos, ang
-		if att then
-			pos, ang = LocalToWorld(ThatPlyIsFemale(rag) and headpos_female or headpos_male, headang, att.Pos, att.Ang)
-			ent:SetPos(pos)
-			ent:SetAngles(ang)
-			ent:SetParent(rag, attIdx)
+		if isZCCitizen then
+			local ent = ents_Create("prop_dynamic")
+			ent:SetModel(headboom_mdl)
+			local attIdx = 3
+			local att = rag:GetAttachment(attIdx)
+			if not att then
+				attIdx = rag:LookupAttachment("eyes") or 0
+				if attIdx > 0 then
+					att = rag:GetAttachment(attIdx)
+				end
+			end
+
+			local ang
+			if att then
+				pos, ang = LocalToWorld(ThatPlyIsFemale(rag) and headpos_female or headpos_male, headang, att.Pos, att.Ang)
+				ent:SetPos(pos)
+				ent:SetAngles(ang)
+				ent:SetParent(rag, attIdx)
+			else
+				local neckBone = rag:LookupBone("ValveBiped.Bip01_Neck1")
+				local neckMat = neckBone and rag:GetBoneMatrix(neckBone)
+				pos = neckMat and neckMat:GetTranslation() or (rag:GetPos() + Vector(0, 0, 50))
+				ang = neckMat and neckMat:GetAngles() or rag:GetAngles()
+				ent:SetPos(pos)
+				ent:SetAngles(ang)
+				ent:SetParent(rag)
+			end
+			ent:Spawn()
+			spawnEnt = ent
 		else
 			local neckBone = rag:LookupBone("ValveBiped.Bip01_Neck1")
 			local neckMat = neckBone and rag:GetBoneMatrix(neckBone)
-			pos = neckMat and neckMat:GetTranslation() or (rag:GetPos() + Vector(0, 0, 50))
-			ang = neckMat and neckMat:GetAngles() or rag:GetAngles()
-			ent:SetPos(pos)
-			ent:SetAngles(ang)
-			ent:SetParent(rag)
+			pos = neckMat and neckMat:GetTranslation() or (IsValid(phys_obj) and phys_obj:GetPos() or (rag:GetPos() + Vector(0, 0, 50)))
 		end
-		ent:Spawn()
 
-		SpawnMeatGore(ent, pos, nil, force) --модельки поменять и будет эпик
+		SpawnMeatGore(spawnEnt, pos, nil, force)
 
 		local armors = rag:GetNetVar("Armor",{})
 
@@ -200,6 +224,7 @@ function Gib_Input(rag, bone, force)
 		end
 
 		rag.noHead = true
+		rag:SetNWBool("ICityNoHead", true)
 		rag:SetNWString("PlayerName", "Beheaded body")
 
 		net.Start("addfountain")

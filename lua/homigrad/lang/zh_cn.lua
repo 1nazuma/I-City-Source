@@ -877,6 +877,7 @@ hg.Lang.Register("zh-CN", {
     ["voicepacks.org_fallback.male"] = "强制 HL2 男市民",
     ["voicepacks.org_fallback.female"] = "强制 HL2 女市民",
     ["settings.opt.hg_appearance_custom_model_mode"] = "自定义角色模型策略",
+    ["settings.opt.hg_appearance_custom_model_gore"] = "允许自定义角色模型断头与断肢效果",
     ["settings.custom_mdl.0"] = "全局禁用",
     ["settings.custom_mdl.1"] = "仅沙盒模式",
     ["settings.custom_mdl.2"] = "沙盒 + 日常回合模式",

@@ -71,8 +71,41 @@ local access = {}
 --["STEAM_0:1:163575696"] = true -- distac our custom model creator
 local hg_appearance_access_for_all = ConVarExists("hg_appearance_access_for_all") and GetConVar("hg_appearance_access_for_all") or CreateConVar("hg_appearance_access_for_all", 1, {FCVAR_REPLICATED, FCVAR_NEVER_AS_STRING, FCVAR_ARCHIVE}, "Toggle free items in appearance for everyone", 0, 1)
 local hg_appearance_custom_model_mode = ConVarExists("hg_appearance_custom_model_mode") and GetConVar("hg_appearance_custom_model_mode") or CreateConVar("hg_appearance_custom_model_mode", "1", bit.bor(FCVAR_REPLICATED, FCVAR_ARCHIVE, FCVAR_NOTIFY), "Custom playermodel policy: 0=Off, 1=Sandbox only, 2=Sandbox+rounds, 3=All human modes", 0, 3)
+local hg_appearance_custom_model_gore = ConVarExists("hg_appearance_custom_model_gore") and GetConVar("hg_appearance_custom_model_gore") or CreateConVar("hg_appearance_custom_model_gore", "1", bit.bor(FCVAR_REPLICATED, FCVAR_ARCHIVE, FCVAR_NOTIFY), "Allow head/limb dismemberment visuals on custom playermodels", 0, 1)
 
 hg.Appearance.CustomModelModeConVar = hg_appearance_custom_model_mode
+hg.Appearance.CustomModelGoreConVar = hg_appearance_custom_model_gore
+
+function hg.Appearance.IsZCityCitizenModel(mdlPath)
+	if not isstring(mdlPath) or mdlPath == "" then return false end
+	local fym = hg.Appearance.FuckYouModels
+	if not istable(fym) then return false end
+	if (fym[1] and fym[1][mdlPath]) or (fym[2] and fym[2][mdlPath]) then
+		return true
+	end
+	local lower = string.lower(mdlPath)
+	if (fym[1] and fym[1][lower]) or (fym[2] and fym[2][lower]) then
+		return true
+	end
+	return false
+end
+
+function hg.Appearance.ShouldDismemberEntity(ent)
+	if not IsValid(ent) then return true end
+	if hg_appearance_custom_model_gore and hg_appearance_custom_model_gore:GetBool() then
+		return true
+	end
+
+	local isCustom = ent.GetNWBool and ent:GetNWBool("ICityCustomModel", false) or false
+	if not isCustom and ent.IsRagdoll and ent:IsRagdoll() and hg.RagdollOwner then
+		local ow = hg.RagdollOwner(ent)
+		if IsValid(ow) and ow.GetNWBool and ow:GetNWBool("ICityCustomModel", false) then
+			isCustom = true
+		end
+	end
+
+	return not isCustom
+end
 
 hg.Appearance.CustomModelBlacklist = hg.Appearance.CustomModelBlacklist or {
 	["models/player/skeleton.mdl"] = true,

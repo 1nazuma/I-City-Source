@@ -184,7 +184,12 @@ function hg.organism.AmputateLimb(org, limb)
 	org.arterialwounds = wnds
 	org.owner:SetNetVar("arterialwounds", wnds)
 
-	org[limb.."amputated"] = true
+	local ent = hg.GetCurrentCharacter(org.owner)
+	local allowDismember = not (hg.Appearance and hg.Appearance.ShouldDismemberEntity) or hg.Appearance.ShouldDismemberEntity(ent)
+
+	if allowDismember then
+		org[limb.."amputated"] = true
+	end
 
 	for i = 1, 5 do
 		hg.organism.AddWoundManual(org.owner, 50, vec + VectorRand(-2, 2), ang, boneup, CurTime() + math.Rand(0, 2))
@@ -194,9 +199,10 @@ function hg.organism.AmputateLimb(org, limb)
 	hg.organism.input_list[limb.."up"](org, 0, 5, dmgInfo)
 
 	org.owner:EmitSound(sounds[math.random(#sounds)], 70, math.random(95, 105), 2)
-	
-	local ent = hg.GetCurrentCharacter(org.owner)
-	SpawnMeatGore(ent, select(1, ent:GetBonePosition(ent:LookupBone(bone))), 4)
+
+	if allowDismember then
+		SpawnMeatGore(ent, select(1, ent:GetBonePosition(ent:LookupBone(bone))), 4)
+	end
 
 	hook.Run("OnAmputateLimb", org, ent, limb)
 
@@ -204,16 +210,18 @@ function hg.organism.AmputateLimb(org, limb)
 		org.shock = 100
 	end
 
-	net.Start("organism_send")
-	local tbl = {}
-	tbl[limb.."amputated"] = true
-	tbl.owner = org.owner
-	net.WriteTable(tbl)
-	net.WriteBool(true)
-	net.WriteBool(false)
-	net.WriteBool(false)
-	net.WriteBool(true) -- вот эта шняга отвечает за то чтобы оно просто мерджнуло и всё
-	net.Broadcast()
+	if allowDismember then
+		net.Start("organism_send")
+		local tbl = {}
+		tbl[limb.."amputated"] = true
+		tbl.owner = org.owner
+		net.WriteTable(tbl)
+		net.WriteBool(true)
+		net.WriteBool(false)
+		net.WriteBool(false)
+		net.WriteBool(true) -- вот эта шняга отвечает за то чтобы оно просто мерджнуло и всё
+		net.Broadcast()
+	end
 end
 
 --hg.organism.AmputateLimb(Entity(2).organism, "rarm")
@@ -425,6 +433,16 @@ function hg.ExplodeHead(ent)
 		--[[if not isbool(ent) then
 			hook.Run("OnHeadExplode", ply, ent)
 		end]]
+
+		if hg.Appearance and hg.Appearance.ShouldDismemberEntity and not hg.Appearance.ShouldDismemberEntity(ent) then
+			local headBone = ent:LookupBone("ValveBiped.Bip01_Head1")
+			local headPos = headBone and select(1, ent:GetBonePosition(headBone)) or (ent:GetPos() + Vector(0, 0, 55))
+			ent:EmitSound("player/zombie_head_explode_0" .. math.random(1, 6) .. ".wav", 70, math.random(95, 105), 2)
+			local eff = EffectData()
+			eff:SetOrigin(headPos)
+			util.Effect("BloodImpact", eff, true, true)
+			return
+		end
 
 		Gib_Input(ent, ent:LookupBone("ValveBiped.Bip01_Head1"))
 		

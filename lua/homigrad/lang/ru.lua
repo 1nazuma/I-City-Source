@@ -877,6 +877,7 @@ hg.Lang.Register("ru", {
     ["voicepacks.org_fallback.male"] = "Гражданский HL2 (М)",
     ["voicepacks.org_fallback.female"] = "Гражданский HL2 (Ж)",
     ["settings.opt.hg_appearance_custom_model_mode"] = "Политика своих моделей",
+    ["settings.opt.hg_appearance_custom_model_gore"] = "Расчленение для пользовательских моделей",
     ["settings.custom_mdl.0"] = "Отключено",
     ["settings.custom_mdl.1"] = "Только песочница",
     ["settings.custom_mdl.2"] = "Песочница + раунды",

@@ -8,6 +8,7 @@
 		local huytimer = CurTime()
 		hook.Add("PostCleanupMap", "just_in_case_children", function()
 			table.Empty(cached_children)
+			if hg.cached_neck_extras then table.Empty(hg.cached_neck_extras) end
 			if hg.bone and hg.bone.lookupCache then table.Empty(hg.bone.lookupCache) end
 			huytimer = CurTime()
 		end)
@@ -136,6 +137,93 @@
 			end
 
 			ent:SetBoneMatrix(bone, new_matrix)
+		end
+
+		local vecCollapseScale = Vector(0.0001, 0.0001, 0.0001)
+		hg.cached_neck_extras = hg.cached_neck_extras or {}
+		local cached_neck_extras = hg.cached_neck_extras
+
+		local function get_neck_sibling_extras(ent, neckBone, headBone)
+			local mdl = ent:GetModel() or ""
+			local entry = cached_neck_extras[mdl]
+			if entry and entry.neck == neckBone and entry.head == headBone then
+				return entry.ids
+			end
+
+			local ids = {}
+			local seen = {}
+			local function collect(parentId)
+				local kids = ent:GetChildBones(parentId)
+				if not kids then return end
+				for i = 1, #kids do
+					local cid = kids[i]
+					if cid == headBone or seen[cid] then continue end
+					local bname = string.lower(ent:GetBoneName(cid) or "")
+					if string.find(bname, "spine", 1, true)
+						or string.find(bname, "clavicle", 1, true)
+						or string.find(bname, "shoulder", 1, true) then
+						continue
+					end
+					seen[cid] = true
+					ids[#ids + 1] = cid
+					collect(cid)
+				end
+			end
+
+			collect(neckBone)
+			cached_neck_extras[mdl] = {neck = neckBone, head = headBone, ids = ids}
+			return ids
+		end
+
+		function hg.CollapseBoneSubtree(ent, bone, collapseNeckSiblings)
+			if not IsValid(ent) then return end
+			bone = isstring(bone) and hg.LookupBoneCached(ent, bone) or bone
+			if not bone or isstring(bone) or bone == -1 then return end
+
+			local rootMat = ent:GetBoneMatrix(bone)
+			if not rootMat then return end
+
+			local anchorPos = rootMat:GetTranslation()
+			local neckBone = nil
+			if collapseNeckSiblings then
+				neckBone = hg.LookupBoneCached(ent, "ValveBiped.Bip01_Neck1")
+				if neckBone and neckBone ~= -1 then
+					local neckMat = ent:GetBoneMatrix(neckBone)
+					if neckMat then
+						anchorPos = LerpVector(0.35, rootMat:GetTranslation(), neckMat:GetTranslation())
+					end
+				end
+			end
+
+			local children = get_children_cached(ent, bone)
+			if children then
+				for i = 1, #children do
+					local id = children[i]
+					local cmat = ent:GetBoneMatrix(id)
+					if not cmat then continue end
+					cmat:SetTranslation(anchorPos)
+					cmat:SetScale(vecCollapseScale)
+					ent:SetBoneMatrix(id, cmat)
+				end
+			end
+
+			if collapseNeckSiblings and neckBone and neckBone ~= -1 then
+				local extras = get_neck_sibling_extras(ent, neckBone, bone)
+				if extras then
+					for i = 1, #extras do
+						local id = extras[i]
+						local cmat = ent:GetBoneMatrix(id)
+						if not cmat then continue end
+						cmat:SetTranslation(anchorPos)
+						cmat:SetScale(vecCollapseScale)
+						ent:SetBoneMatrix(id, cmat)
+					end
+				end
+			end
+
+			rootMat:SetTranslation(anchorPos)
+			rootMat:SetScale(vecCollapseScale)
+			ent:SetBoneMatrix(bone, rootMat)
 		end
 
 		local hand_poses = {
