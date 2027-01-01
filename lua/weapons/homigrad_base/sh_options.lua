@@ -10,6 +10,22 @@ if CLIENT then
 		end
 	end)
 
+	local nextMagCheckSnd = 0
+	concommand.Add("hg_check_ammo", function(ply)
+		if not IsValid(ply) or not ply:Alive() then return end
+
+		local wep = ply:GetActiveWeapon()
+		if not IsValid(wep) or not ishgweapon(wep) or not wep:CanUse() or wep.reload then return end
+
+		wep.hudinspect = CurTime() + 3.2
+
+		local now = CurTime()
+		if now >= nextMagCheckSnd then
+			nextMagCheckSnd = now + 0.6
+			ply:EmitSound("snd_jack_hmcd_ammotake.wav", 45, math.random(97, 103), 0.3)
+		end
+	end)
+
 	concommand.Add("hg_change_ammotype", function(ply, cmd, args)
 		if not args or not tonumber(args[1]) then return end
 		local wep = ply:GetActiveWeapon()

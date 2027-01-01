@@ -520,7 +520,7 @@ hg.Lang.Register("en", {
     ["keybinds.btn.delete"] = "Delete Preset",
     ["keybinds.btn.confirm_delete"] = "Click again to confirm",
     ["keybinds.import_placeholder"] = "Paste exported preset JSON here...",
-    ["keybinds.capture.banner"] = "Binding [{1}] — Press key or mouse side button | ESC Cancel | Backspace / RMB Clear",
+    ["keybinds.capture.banner"] = "Binding [{1}] — Press key or Modifier+Key combo | ESC Cancel | Backspace / RMB Clear",
     ["keybinds.status.created"] = "Created preset: {1}",
     ["keybinds.status.renamed"] = "Preset renamed.",
     ["keybinds.status.deleted"] = "Custom preset deleted.",
@@ -895,7 +895,21 @@ hg.Lang.Register("en", {
     ["appearance.custom.acc_on"] = "ZC Accessories: ON",
     ["appearance.custom.acc_off"] = "ZC Accessories: OFF",
     ["appearance.custom.skin_bg"] = "Skin & Bodygroups",
-    ["appearance.custom.skin"] = "Skin"
+    ["appearance.custom.skin"] = "Skin",
+    ["keybinds.preset.eft"] = "Escape from Tarkov (EFT)",
+    ["keybinds.preset.eft_desc"] = "Classic Tarkov chorded layout (LAlt/LCtrl/LShift + key): F interact, LAlt+T mag check, LAlt+R unload, LAlt+W/D/Q/S blindfire & stances, DEL drop.",
+    ["keybinds.tag.eft"] = "EFT",
+    ["keybinds.capture.combo_wait"] = "Binding [{1}] — Hold [{2}] + press target key (release to bind [{2}] alone) | ESC Cancel",
+    ["keybinds.act.check_ammo"] = "Check Magazine",
+    ["keybinds.desc.check_ammo"] = "Inspect magazine ammo fill & caliber without reloading",
+    ["keybinds.act.posture_reset"] = "Posture: Reset",
+    ["keybinds.desc.posture_reset"] = "Return to regular weapon hold",
+    ["keybinds.act.posture_point"] = "Posture: Point Shooting",
+    ["keybinds.desc.posture_point"] = "Switch to tactical point-shooting stance (skipped while ADS)",
+    ["keybinds.act.blindfire_overhead"] = "Blindfire: Overhead",
+    ["keybinds.desc.blindfire_overhead"] = "Fire over cover overhead (skipped while ADS)",
+    ["keybinds.act.blindfire_side"] = "Blindfire: Side / Cover",
+    ["keybinds.desc.blindfire_side"] = "Shoot from side cover posture (skipped while ADS)"
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then

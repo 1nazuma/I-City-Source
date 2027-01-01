@@ -520,7 +520,7 @@ hg.Lang.Register("zh-CN", {
     ["keybinds.btn.delete"] = "删除预设",
     ["keybinds.btn.confirm_delete"] = "再次点击确认删除",
     ["keybinds.import_placeholder"] = "将导出的预设 JSON 粘贴到这里...",
-    ["keybinds.capture.banner"] = "正在绑定 [{1}] — 按下任意键或鼠标侧键 | ESC 取消 | Backspace / 右键 清除",
+    ["keybinds.capture.banner"] = "正在绑定 [{1}] — 按下任意键或 修饰键+键 组合 | ESC 取消 | Backspace / 右键 清除",
     ["keybinds.status.created"] = "已创建预设：{1}",
     ["keybinds.status.renamed"] = "预设已重命名。",
     ["keybinds.status.deleted"] = "已删除自定义预设。",
@@ -895,7 +895,21 @@ hg.Lang.Register("zh-CN", {
     ["appearance.custom.acc_on"] = "佩戴 ZC 饰品：开",
     ["appearance.custom.acc_off"] = "佩戴 ZC 饰品：关",
     ["appearance.custom.skin_bg"] = "皮肤与部件 (Bodygroups)",
-    ["appearance.custom.skin"] = "皮肤"
+    ["appearance.custom.skin"] = "皮肤",
+    ["keybinds.preset.eft"] = "逃离塔科夫 (EFT)",
+    ["keybinds.preset.eft_desc"] = "经典塔科夫组合键方案 (LAlt/LCtrl/LShift + 按键)：F 互动，LAlt+T 检弹匣，LAlt+R 退弹，LAlt+W/D/Q/S 盲射与姿态，DEL 丢弃。",
+    ["keybinds.tag.eft"] = "EFT",
+    ["keybinds.capture.combo_wait"] = "正在绑定 [{1}] — 保持按住 [{2}] 再按目标键（松开则单独绑定 [{2}]）| ESC 取消",
+    ["keybinds.act.check_ammo"] = "检查弹匣",
+    ["keybinds.desc.check_ammo"] = "不换弹直接查看当前弹匣余量与口径",
+    ["keybinds.act.posture_reset"] = "姿态：恢复持枪",
+    ["keybinds.desc.posture_reset"] = "恢复常规持枪姿态",
+    ["keybinds.act.posture_point"] = "姿态：指向射击",
+    ["keybinds.desc.posture_point"] = "切换战术指向射击姿态（开镜时跳过）",
+    ["keybinds.act.blindfire_overhead"] = "盲射：头顶盲射",
+    ["keybinds.desc.blindfire_overhead"] = "举枪越过掩体头顶盲射（开镜时跳过）",
+    ["keybinds.act.blindfire_side"] = "盲射：掩体侧射",
+    ["keybinds.desc.blindfire_side"] = "切换掩体侧身盲射姿态（开镜时跳过）"
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then

@@ -520,7 +520,7 @@ hg.Lang.Register("ru", {
     ["keybinds.btn.delete"] = "Удалить пресет",
     ["keybinds.btn.confirm_delete"] = "Нажмите ещё раз для удаления",
     ["keybinds.import_placeholder"] = "Вставьте экспортированный JSON пресета сюда...",
-    ["keybinds.capture.banner"] = "Назначение [{1}] — Нажмите клавишу или кнопку мыши | ESC Отмена | Backspace / ПКМ Очистить",
+    ["keybinds.capture.banner"] = "Назначение [{1}] — Нажмите клавишу или комбинацию | ESC Отмена | Backspace / ПКМ Очистить",
     ["keybinds.status.created"] = "Создан пресет: {1}",
     ["keybinds.status.renamed"] = "Пресет переименован.",
     ["keybinds.status.deleted"] = "Свой пресет удалён.",
@@ -895,7 +895,21 @@ hg.Lang.Register("ru", {
     ["appearance.custom.acc_on"] = "Аксессуары ZC: ВКЛ",
     ["appearance.custom.acc_off"] = "Аксессуары ZC: ВЫКЛ",
     ["appearance.custom.skin_bg"] = "Скин и бодигруппы",
-    ["appearance.custom.skin"] = "Скин"
+    ["appearance.custom.skin"] = "Скин",
+    ["keybinds.preset.eft"] = "Escape from Tarkov (EFT)",
+    ["keybinds.preset.eft_desc"] = "Раскладка Tarkov с комбинациями (LAlt/LCtrl/LShift + клавиша): F действие, LAlt+T проверка магазина, LAlt+R разрядка, LAlt+W/D/Q/S слепой огонь и стойки, DEL сброс.",
+    ["keybinds.tag.eft"] = "EFT",
+    ["keybinds.capture.combo_wait"] = "Назначение [{1}] — Удерживайте [{2}] + нажмите клавишу (отпустите для привязки [{2}]) | ESC Отмена",
+    ["keybinds.act.check_ammo"] = "Проверить магазин",
+    ["keybinds.desc.check_ammo"] = "Показать остаток патронов и калибр без перезарядки",
+    ["keybinds.act.posture_reset"] = "Стойка: сброс",
+    ["keybinds.desc.posture_reset"] = "Вернуться к обычному хвату оружия",
+    ["keybinds.act.posture_point"] = "Стойка: стрельба навскидку",
+    ["keybinds.desc.posture_point"] = "Тактическая стрельба навскидку (пропуск в прицеле)",
+    ["keybinds.act.blindfire_overhead"] = "Слепой огонь: сверху",
+    ["keybinds.desc.blindfire_overhead"] = "Стрельба поверх укрытия (пропуск в прицеле)",
+    ["keybinds.act.blindfire_side"] = "Слепой огонь: сбоку",
+    ["keybinds.desc.blindfire_side"] = "Стрельба из-за укрытия сбоку (пропуск в прицеле)"
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then

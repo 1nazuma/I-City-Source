@@ -23,23 +23,51 @@ K.State = K.State or {
 local activePreset = K.BuiltinPresets["zcity_default"]
 local isPassive = true
 local activeBinds = {}
+local activeSpecs = {}
 local activeModes = {}
-local keyToActionId = {}
+local singleByKey = {}
+local combosByKey = {}
+local watchedKeys = {}
+local usedAsModifier = {}
 local managedEngineBinds = {}
-local wasDown = {}
+local activePollDown = {}
+local activeBitCombos = {}
 local bitWasDown = {}
 local toggledBits = {}
 local activeHolds = {}
 local activeRadialHold = false
+local suppressedComboKeys = {}
+local modChordUsed = {}
+local pendingBareModPress = {}
 local engineBitKeyCache = {}
+local engineKeyToBit = {}
 local nextEngineBitRefresh = 0
 local wasInputBlocked = true
+
+local ENGINE_BIT_BINDS = {
+    ["+reload"] = IN_RELOAD,
+    ["+forward"] = IN_FORWARD,
+    ["+back"] = IN_BACK,
+    ["+moveleft"] = IN_MOVELEFT,
+    ["+moveright"] = IN_MOVERIGHT,
+    ["+use"] = IN_USE,
+    ["+jump"] = IN_JUMP,
+    ["+walk"] = IN_WALK
+}
 
 local SPECIAL_KEY_NAMES = {
     [MOUSE_MIDDLE or 109] = "MOUSE3",
     [MOUSE_4 or 110] = "MOUSE4",
     [MOUSE_5 or 111] = "MOUSE5",
     [MOUSE_RIGHT or 108] = "RMB",
+    [KEY_LALT or 81] = "LALT",
+    [KEY_RALT or 82] = "RALT",
+    [KEY_LCONTROL or 83] = "LCTRL",
+    [KEY_RCONTROL or 84] = "RCTRL",
+    [KEY_LSHIFT or 79] = "LSHIFT",
+    [KEY_RSHIFT or 80] = "RSHIFT",
+    [KEY_DELETE or 73] = "DEL",
+    [KEY_BACKSPACE or 66] = "BKSP",
     [KEY_LBRACKET or 53] = "[",
     [KEY_RBRACKET or 54] = "]",
     [KEY_COMMA or 58] = ",",
@@ -83,7 +111,7 @@ end
 
 local function SanitizeBindsTable(rawBinds)
     local out = {}
-    local usedKeys = {}
+    local usedSigs = {}
 
     for _, act in ipairs(K.Actions) do
         out[act.Id] = 0
@@ -94,26 +122,13 @@ local function SanitizeBindsTable(rawBinds)
     end
 
     for _, act in ipairs(K.Actions) do
-        local rawVal = rawBinds[act.Id]
-        local code = 0
-
-        if istable(rawVal) then
-            if isstring(rawVal.KeyName) and rawVal.KeyName ~= "" then
-                code = input.GetKeyCode(rawVal.KeyName) or 0
+        local modCode, keyCode = K.NormalizeBindSpec(rawBinds[act.Id])
+        if keyCode > 0 then
+            local sig = K.MakeBindSignature(modCode, keyCode)
+            if sig and not usedSigs[sig] then
+                out[act.Id] = K.EncodeBindSpec(modCode, keyCode)
+                usedSigs[sig] = true
             end
-
-            if (not code or code <= 0) and isnumber(rawVal.Code) then
-                code = math.floor(rawVal.Code)
-            end
-        elseif isnumber(rawVal) then
-            code = math.floor(rawVal)
-        elseif isstring(rawVal) and rawVal ~= "" then
-            code = input.GetKeyCode(rawVal) or 0
-        end
-
-        if code > 0 and K.IsValidButtonCode(code) and not usedKeys[code] then
-            out[act.Id] = code
-            usedKeys[code] = true
         end
     end
 
@@ -182,10 +197,38 @@ local function ReleaseAllHolds()
         activeHolds[actionId] = nil
     end
 
-    table.Empty(wasDown)
+    table.Empty(activePollDown)
     table.Empty(bitWasDown)
     table.Empty(toggledBits)
+    table.Empty(suppressedComboKeys)
+    table.Empty(modChordUsed)
+    table.Empty(pendingBareModPress)
     activeRadialHold = false
+end
+
+local function IsPlayerADS()
+    local ply = LocalPlayer()
+    if not IsValid(ply) or not ply:Alive() then
+        return false
+    end
+
+    return ply:KeyDown(IN_ATTACK2) or input.IsMouseDown(MOUSE_RIGHT or 108)
+end
+
+local function FindMatchingComboForKey(keyCode, isADS)
+    local list = combosByKey[keyCode]
+    if not list then
+        return nil
+    end
+
+    for i = 1, #list do
+        local entry = list[i]
+        if input.IsButtonDown(entry.Mod) and not (entry.Act.SkipComboWhenADS and isADS) then
+            return entry
+        end
+    end
+
+    return nil
 end
 
 local function RefreshEngineBitKeyCache(force)
@@ -196,6 +239,7 @@ local function RefreshEngineBitKeyCache(force)
 
     nextEngineBitRefresh = now + 2
     table.Empty(engineBitKeyCache)
+    table.Empty(engineKeyToBit)
 
     for _, act in ipairs(K.BitActions) do
         if act.EngineBind then
@@ -205,6 +249,16 @@ local function RefreshEngineBitKeyCache(force)
                 if isnumber(code) and code > 0 then
                     engineBitKeyCache[act.Id] = code
                 end
+            end
+        end
+    end
+
+    for bindCmd, bitMask in pairs(ENGINE_BIT_BINDS) do
+        local boundName = input.LookupBinding(bindCmd, true)
+        if isstring(boundName) and boundName ~= "" then
+            local code = input.GetKeyCode(boundName)
+            if isnumber(code) and code > 0 then
+                engineKeyToBit[code] = bor(engineKeyToBit[code] or 0, bitMask)
             end
         end
     end
@@ -249,13 +303,21 @@ function K.RebuildRuntimeCache()
         ReleaseAllHolds()
     end
 
-    table.Empty(wasDown)
+    table.Empty(activePollDown)
     table.Empty(bitWasDown)
     table.Empty(toggledBits)
+    table.Empty(suppressedComboKeys)
+    table.Empty(modChordUsed)
+    table.Empty(pendingBareModPress)
     activeRadialHold = false
     table.Empty(activeBinds)
+    table.Empty(activeSpecs)
     table.Empty(activeModes)
-    table.Empty(keyToActionId)
+    table.Empty(singleByKey)
+    table.Empty(combosByKey)
+    table.Empty(watchedKeys)
+    table.Empty(usedAsModifier)
+    table.Empty(activeBitCombos)
     table.Empty(managedEngineBinds)
 
     local found = FindPresetById(K.State.ActivePresetId)
@@ -269,20 +331,36 @@ function K.RebuildRuntimeCache()
 
     if not isPassive then
         for _, act in ipairs(K.Actions) do
-            local code = found.Binds and found.Binds[act.Id] or 0
-            if not isnumber(code) or not K.IsValidButtonCode(code) then
-                code = 0
-            end
+            local rawVal = found.Binds and found.Binds[act.Id] or 0
+            local modCode, keyCode = K.NormalizeBindSpec(rawVal)
 
-            activeBinds[act.Id] = code
+            activeBinds[act.Id] = keyCode
 
             if act.SupportsMode then
                 local m = found.Modes and found.Modes[act.Id]
                 activeModes[act.Id] = (m == "hold" or m == "toggle") and m or (act.DefaultMode or "hold")
             end
 
-            if code > 0 then
-                keyToActionId[code] = act.Id
+            if keyCode > 0 then
+                local spec = {Mod = modCode, Key = keyCode, Act = act}
+                activeSpecs[act.Id] = spec
+                watchedKeys[keyCode] = true
+
+                if modCode > 0 then
+                    usedAsModifier[modCode] = true
+                    local list = combosByKey[keyCode]
+                    if not list then
+                        list = {}
+                        combosByKey[keyCode] = list
+                    end
+                    list[#list + 1] = spec
+
+                    if act.Kind == "bit" then
+                        activeBitCombos[act.Id] = spec
+                    end
+                else
+                    singleByKey[keyCode] = act
+                end
 
                 if act.EngineBind then
                     managedEngineBinds[string.lower(act.EngineBind)] = true
@@ -327,10 +405,16 @@ function K.LoadData()
                         name = pid
                     end
 
+                    local basePresetId = nil
+                    if isstring(entry.BasePresetId) and K.BuiltinPresets[entry.BasePresetId] and not K.BuiltinPresets[entry.BasePresetId].IsPassive then
+                        basePresetId = entry.BasePresetId
+                    end
+
                     seenIds[pid] = true
                     K.State.CustomPresets[#K.State.CustomPresets + 1] = {
                         Id = pid,
                         Name = name,
+                        BasePresetId = basePresetId,
                         Binds = SanitizeBindsTable(entry.Binds),
                         Modes = SanitizeModesTable(entry.Modes)
                     }
@@ -447,9 +531,19 @@ function K.CreateCustomPreset(basePresetId, customName)
         name = string.Replace(L("keybinds.custom_default_name", "Custom Preset {1}"), "{1}", tostring(idx))
     end
 
+    local basePresetId = nil
+    if base then
+        if base.IsBuiltin and not base.IsPassive then
+            basePresetId = base.Id
+        elseif isstring(base.BasePresetId) and K.BuiltinPresets[base.BasePresetId] and not K.BuiltinPresets[base.BasePresetId].IsPassive then
+            basePresetId = base.BasePresetId
+        end
+    end
+
     local newPreset = {
         Id = newId,
         Name = name,
+        BasePresetId = basePresetId,
         Binds = bindsCopy,
         Modes = (base and base.Modes) and SanitizeModesTable(base.Modes) or {}
     }
@@ -462,13 +556,36 @@ function K.CreateCustomPreset(basePresetId, customName)
     return newId, newPreset
 end
 
-function K.SetActionKey(actionId, buttonCode)
+function K.SetActionKey(actionId, keyOrSpec, modCode)
     if not K.ActionById[actionId] then
         return false, false, nil
     end
 
-    if not K.IsValidButtonCode(buttonCode) then
-        return false, false, nil
+    local newMod = 0
+    local newKey = 0
+
+    if istable(keyOrSpec) then
+        newMod, newKey = K.NormalizeBindSpec(keyOrSpec)
+    else
+        if not K.IsValidButtonCode(keyOrSpec) then
+            return false, false, nil
+        end
+
+        newKey = math.floor(keyOrSpec)
+        if modCode ~= nil and modCode ~= 0 then
+            if not K.IsValidButtonCode(modCode) or not K.IsModifierButton(modCode) then
+                return false, false, nil
+            end
+
+            newMod = math.floor(modCode)
+        end
+
+        if newKey <= 0 then
+            newMod = 0
+            newKey = 0
+        elseif newMod == newKey then
+            newMod = 0
+        end
     end
 
     local forkedNew = false
@@ -483,16 +600,20 @@ function K.SetActionKey(actionId, buttonCode)
     target.Binds = target.Binds or {}
 
     local replacedActionId = nil
-    if buttonCode > 0 then
+    local newSig = K.MakeBindSignature(newMod, newKey)
+    if newSig then
         for _, act in ipairs(K.Actions) do
-            if act.Id ~= actionId and target.Binds[act.Id] == buttonCode then
-                target.Binds[act.Id] = 0
-                replacedActionId = act.Id
+            if act.Id ~= actionId then
+                local existingMod, existingKey = K.NormalizeBindSpec(target.Binds[act.Id])
+                if K.MakeBindSignature(existingMod, existingKey) == newSig then
+                    target.Binds[act.Id] = 0
+                    replacedActionId = act.Id
+                end
             end
         end
     end
 
-    target.Binds[actionId] = buttonCode
+    target.Binds[actionId] = K.EncodeBindSpec(newMod, newKey)
     K.SaveData()
     K.RebuildRuntimeCache()
 
@@ -530,12 +651,19 @@ function K.ResetActionToDefault(actionId)
         return false
     end
 
-    local ref = K.BuiltinPresets["1nazuma"]
-    local code = ref and ref.Binds and ref.Binds[actionId] or 0
-    local ok = K.SetActionKey(actionId, code)
+    local refId = (activePreset and activePreset.BasePresetId) or "1nazuma"
+    local ref = K.BuiltinPresets[refId] or K.BuiltinPresets["1nazuma"]
+    if ref and ref.IsPassive then
+        ref = K.BuiltinPresets["1nazuma"]
+    end
+
+    local rawRef = ref and ref.Binds and ref.Binds[actionId] or 0
+    local refMod, refKey = K.NormalizeBindSpec(rawRef)
+    local ok = K.SetActionKey(actionId, refKey, refMod)
     local act = K.ActionById[actionId]
     if act and act.SupportsMode then
-        K.SetActionMode(actionId, act.DefaultMode or "hold")
+        local refMode = (ref and ref.Modes and ref.Modes[actionId]) or act.DefaultMode or "hold"
+        K.SetActionMode(actionId, refMode)
     end
 
     return ok
@@ -587,20 +715,37 @@ function K.ExportPresetJSON(presetId)
     local exportBinds = {}
 
     for _, act in ipairs(K.Actions) do
-        local code = srcBinds[act.Id] or 0
-        if isnumber(code) and code > 0 then
-            exportBinds[act.Id] = {
-                Code = code,
-                KeyName = input.GetKeyName(code) or ""
-            }
+        local modCode, keyCode = K.NormalizeBindSpec(srcBinds[act.Id])
+        if keyCode > 0 then
+            if modCode > 0 then
+                exportBinds[act.Id] = {
+                    Mod = modCode,
+                    ModName = input.GetKeyName(modCode) or "",
+                    Key = keyCode,
+                    KeyName = input.GetKeyName(keyCode) or ""
+                }
+            else
+                exportBinds[act.Id] = {
+                    Code = keyCode,
+                    KeyName = input.GetKeyName(keyCode) or ""
+                }
+            end
         else
             exportBinds[act.Id] = 0
         end
     end
 
+    local basePresetId = nil
+    if target.IsBuiltin and not target.IsPassive then
+        basePresetId = target.Id
+    elseif isstring(target.BasePresetId) and K.BuiltinPresets[target.BasePresetId] and not K.BuiltinPresets[target.BasePresetId].IsPassive then
+        basePresetId = target.BasePresetId
+    end
+
     local payload = {
         Format = K.ExportFormat,
         Name = K.GetPresetDisplayName(target),
+        BasePresetId = basePresetId,
         Binds = exportBinds,
         Modes = target.Modes and SanitizeModesTable(target.Modes) or {}
     }
@@ -639,9 +784,15 @@ function K.ImportPresetJSON(jsonText)
         name = string.Replace(L("keybinds.custom_default_name", "Custom Preset {1}"), "{1}", tostring(idx))
     end
 
+    local basePresetId = nil
+    if isstring(parsed.BasePresetId) and K.BuiltinPresets[parsed.BasePresetId] and not K.BuiltinPresets[parsed.BasePresetId].IsPassive then
+        basePresetId = parsed.BasePresetId
+    end
+
     local newPreset = {
         Id = newId,
         Name = name,
+        BasePresetId = basePresetId,
         Binds = sanitizedBinds,
         Modes = SanitizeModesTable(parsed.Modes)
     }
@@ -671,6 +822,27 @@ function K.GetButtonDisplayName(code)
     return "KEY_" .. tostring(code)
 end
 
+function K.GetBindSpecDisplayName(modCode, keyCode)
+    if not isnumber(keyCode) or keyCode <= 0 then
+        return L("keybinds.unbound", "Unbound")
+    end
+
+    if isnumber(modCode) and modCode > 0 and modCode ~= keyCode and K.IsModifierButton(modCode) then
+        return K.GetButtonDisplayName(modCode) .. " + " .. K.GetButtonDisplayName(keyCode)
+    end
+
+    return K.GetButtonDisplayName(keyCode)
+end
+
+function K.GetActionBindSpec(actionId, presetId)
+    local target = FindPresetById(presetId or K.GetActivePresetId()) or activePreset
+    if not target or target.IsPassive then
+        return 0, 0
+    end
+
+    return K.NormalizeBindSpec(target.Binds and target.Binds[actionId] or 0)
+end
+
 function K.GetActionDisplayText(actionId, presetId)
     local act = K.ActionById[actionId]
     if not act then
@@ -689,17 +861,13 @@ function K.GetActionDisplayText(actionId, presetId)
         return L("keybinds.unbound", "Unbound"), false
     end
 
-    local code = target and target.Binds and target.Binds[actionId] or 0
-    return K.GetButtonDisplayName(code), false
+    local modCode, keyCode = K.GetActionBindSpec(actionId, target and target.Id or nil)
+    return K.GetBindSpecDisplayName(modCode, keyCode), false
 end
 
 function K.GetActionKeyCode(actionId, presetId)
-    local target = FindPresetById(presetId or K.GetActivePresetId()) or activePreset
-    if not target or target.IsPassive then
-        return 0
-    end
-
-    return target.Binds and target.Binds[actionId] or 0
+    local _, keyCode = K.GetActionBindSpec(actionId, presetId)
+    return keyCode
 end
 
 function K.GetUseKeyDisplay()
@@ -707,12 +875,12 @@ function K.GetUseKeyDisplay()
         return nil
     end
 
-    local code = activeBinds["use"] or 0
-    if code <= 0 then
+    local spec = activeSpecs["use"]
+    if not spec or spec.Key <= 0 then
         return nil
     end
 
-    return K.GetButtonDisplayName(code)
+    return K.GetBindSpecDisplayName(spec.Mod, spec.Key)
 end
 
 function K.IsActionDown(actionId)
@@ -720,8 +888,20 @@ function K.IsActionDown(actionId)
         return false
     end
 
-    local code = activeBinds[actionId] or 0
-    return code > 0 and input.IsButtonDown(code) or false
+    local spec = activeSpecs[actionId]
+    if not spec or spec.Key <= 0 then
+        return false
+    end
+
+    if spec.Mod > 0 then
+        if spec.Act and spec.Act.SkipComboWhenADS and IsPlayerADS() then
+            return false
+        end
+
+        return input.IsButtonDown(spec.Mod) and input.IsButtonDown(spec.Key)
+    end
+
+    return input.IsButtonDown(spec.Key)
 end
 
 function K.ShouldSuppressEngineBind(bind, buttonCode)
@@ -742,15 +922,29 @@ function K.ShouldSuppressEngineBind(bind, buttonCode)
         return false
     end
 
-    if isnumber(buttonCode) and buttonCode > 0 and keyToActionId[buttonCode] ~= nil then
-        return true
+    local isADS = IsPlayerADS()
+
+    if isnumber(buttonCode) and buttonCode > 0 then
+        if FindMatchingComboForKey(buttonCode, isADS) ~= nil then
+            return true
+        end
+
+        if singleByKey[buttonCode] ~= nil then
+            return true
+        end
     end
 
     local boundKey = input.LookupBinding(norm, true)
     if isstring(boundKey) and boundKey ~= "" then
         local resolved = input.GetKeyCode(boundKey)
-        if isnumber(resolved) and resolved > 0 and keyToActionId[resolved] ~= nil then
-            return true
+        if isnumber(resolved) and resolved > 0 then
+            if FindMatchingComboForKey(resolved, isADS) ~= nil then
+                return true
+            end
+
+            if singleByKey[resolved] ~= nil then
+                return true
+            end
         end
     end
 
@@ -889,12 +1083,47 @@ hook.Add("CreateMove", "HG_Keybinds_CreateMove", function(cmd)
     local btns = cmd:GetButtons()
     local changed = false
     local isSprinting = band(btns, IN_SPEED) ~= 0
+    local isADS = band(btns, IN_ATTACK2) ~= 0 or input.IsMouseDown(MOUSE_RIGHT or 108)
+
+    for k in pairs(suppressedComboKeys) do
+        if input.IsButtonDown(k) then
+            local mask = engineKeyToBit[k]
+            if mask then
+                btns = band(btns, bnot(mask))
+                changed = true
+            end
+        else
+            suppressedComboKeys[k] = nil
+        end
+    end
+
+    for k, mask in pairs(engineKeyToBit) do
+        if input.IsButtonDown(k) and FindMatchingComboForKey(k, isADS) ~= nil then
+            suppressedComboKeys[k] = true
+            btns = band(btns, bnot(mask))
+            changed = true
+        end
+    end
 
     for _, act in ipairs(K.BitActions) do
-        local code = activeBinds[act.Id] or 0
-        if code > 0 then
+        local spec = activeSpecs[act.Id]
+        if spec then
             local mode = activeModes[act.Id] or act.DefaultMode or "hold"
-            local isDown = input.IsButtonDown(code)
+            local isDown = false
+            if spec.Mod > 0 then
+                local allowed = not (act.SkipComboWhenADS and isADS)
+                isDown = allowed and input.IsButtonDown(spec.Mod) and input.IsButtonDown(spec.Key)
+                if isDown then
+                    modChordUsed[spec.Mod] = true
+                    suppressedComboKeys[spec.Key] = true
+                    pendingBareModPress[spec.Mod] = nil
+                end
+            else
+                local rawDown = input.IsButtonDown(spec.Key)
+                local blockedByCombo = suppressedComboKeys[spec.Key] or (rawDown and FindMatchingComboForKey(spec.Key, isADS) ~= nil)
+                isDown = rawDown and not blockedByCombo
+            end
+
             btns = band(btns, bnot(act.Bit))
 
             if mode == "toggle" then
@@ -927,7 +1156,7 @@ hook.Add("CreateMove", "HG_Keybinds_CreateMove", function(cmd)
             changed = true
         else
             local engCode = engineBitKeyCache[act.Id]
-            if engCode and keyToActionId[engCode] ~= nil then
+            if engCode and (singleByKey[engCode] ~= nil or suppressedComboKeys[engCode]) then
                 btns = band(btns, bnot(act.Bit))
                 changed = true
             end
@@ -960,29 +1189,53 @@ hook.Add("Think", "HG_Keybinds_Poll", function()
 
     if wasInputBlocked then
         wasInputBlocked = false
-        table.Empty(wasDown)
+        table.Empty(activePollDown)
+        table.Empty(pendingBareModPress)
+        table.Empty(modChordUsed)
 
         for _, act in ipairs(K.PollActions) do
-            local code = activeBinds[act.Id] or 0
-            if code > 0 and input.IsButtonDown(code) then
-                wasDown[act.Id] = true
+            local spec = activeSpecs[act.Id]
+            if spec then
+                if spec.Mod > 0 then
+                    if input.IsButtonDown(spec.Mod) and input.IsButtonDown(spec.Key) then
+                        activePollDown[act.Id] = true
+                    end
+                elseif input.IsButtonDown(spec.Key) then
+                    activePollDown[act.Id] = true
+                end
             end
         end
 
         return
     end
 
+    local isADS = IsPlayerADS()
+
+    -- First evaluate combo actions so chords consume keys before bare bindings
     for _, act in ipairs(K.PollActions) do
-        local code = activeBinds[act.Id] or 0
-        if code > 0 then
-            local down = input.IsButtonDown(code)
-            local prev = wasDown[act.Id] or false
+        local spec = activeSpecs[act.Id]
+        if spec and spec.Mod > 0 then
+            local allowed = not (act.SkipComboWhenADS and isADS)
+            local down = allowed and input.IsButtonDown(spec.Mod) and input.IsButtonDown(spec.Key)
+            local prev = activePollDown[act.Id] or false
 
             if down and not prev then
-                wasDown[act.Id] = true
-                ExecuteActionPress(act, code)
+                activePollDown[act.Id] = true
+                modChordUsed[spec.Mod] = true
+                suppressedComboKeys[spec.Key] = true
+                pendingBareModPress[spec.Mod] = nil
+
+                local modHoldAct = singleByKey[spec.Mod]
+                if modHoldAct and modHoldAct.Kind == "cmd_hold" and activeHolds[modHoldAct.Id] and not isADS then
+                    activeHolds[modHoldAct.Id] = nil
+                    if modHoldAct.CmdUp then
+                        RunConsoleCommand(modHoldAct.CmdUp)
+                    end
+                end
+
+                ExecuteActionPress(act, spec.Key)
             elseif not down and prev then
-                wasDown[act.Id] = false
+                activePollDown[act.Id] = false
 
                 local mode = activeModes[act.Id] or act.DefaultMode or "hold"
                 if act.Kind == "cmd_hold" and mode == "hold" and activeHolds[act.Id] then
@@ -993,7 +1246,57 @@ hook.Add("Think", "HG_Keybinds_Poll", function()
                 elseif act.Id == "radial_menu" and mode == "hold" and activeRadialHold then
                     activeRadialHold = false
                     if hg.CloseOrSelectRadialMenu then
-                        hg.CloseOrSelectRadialMenu(code)
+                        hg.CloseOrSelectRadialMenu(spec.Key)
+                    end
+                end
+            end
+        end
+    end
+
+    -- Then evaluate bare key actions, skipping keys consumed by an active combo
+    for _, act in ipairs(K.PollActions) do
+        local spec = activeSpecs[act.Id]
+        if spec and spec.Mod == 0 then
+            local down = input.IsButtonDown(spec.Key)
+            local prev = activePollDown[act.Id] or false
+
+            if down and not prev then
+                activePollDown[act.Id] = true
+
+                if K.IsModifierButton(spec.Key) and usedAsModifier[spec.Key] and act.Kind ~= "cmd_hold" then
+                    modChordUsed[spec.Key] = false
+                    pendingBareModPress[spec.Key] = act
+                elseif FindMatchingComboForKey(spec.Key, isADS) ~= nil then
+                    -- Consumed by a chord sharing this key; wait for physical release
+                else
+                    if K.IsModifierButton(spec.Key) then
+                        modChordUsed[spec.Key] = false
+                    end
+
+                    ExecuteActionPress(act, spec.Key)
+                end
+            elseif not down and prev then
+                activePollDown[act.Id] = false
+
+                if pendingBareModPress[spec.Key] == act then
+                    pendingBareModPress[spec.Key] = nil
+                    if not modChordUsed[spec.Key] then
+                        ExecuteActionPress(act, spec.Key)
+                    end
+                end
+
+                modChordUsed[spec.Key] = nil
+
+                local mode = activeModes[act.Id] or act.DefaultMode or "hold"
+                if act.Kind == "cmd_hold" and mode == "hold" and activeHolds[act.Id] then
+                    activeHolds[act.Id] = nil
+                    if act.CmdUp then
+                        RunConsoleCommand(act.CmdUp)
+                    end
+                elseif act.Id == "radial_menu" and mode == "hold" and activeRadialHold then
+                    activeRadialHold = false
+                    if hg.CloseOrSelectRadialMenu then
+                        hg.CloseOrSelectRadialMenu(spec.Key)
                     end
                 end
             end

@@ -62,6 +62,48 @@ local function FormatL(key, fallback, arg1, arg2, arg3)
     return text
 end
 
+local function TruncateTextToWidth(text, font, maxW)
+    if not isstring(text) or text == "" then
+        return ""
+    end
+
+    surface.SetFont(font)
+    local tw = surface.GetTextSize(text)
+    if maxW <= 8 or tw <= maxW then
+        return text
+    end
+
+    local ellipsis = "..."
+    local ellW = surface.GetTextSize(ellipsis)
+    local targetW = maxW - ellW
+    if targetW <= 0 then
+        return ellipsis
+    end
+
+    if utf8 and utf8.len and utf8.sub then
+        local total = utf8.len(text) or 0
+        local lo, hi, best = 0, total, 0
+        while lo <= hi do
+            local mid = math.floor((lo + hi) * 0.5)
+            local sub = utf8.sub(text, 1, mid)
+            local sw = surface.GetTextSize(sub)
+            if sw <= targetW then
+                best = mid
+                lo = mid + 1
+            else
+                hi = mid - 1
+            end
+        end
+        return utf8.sub(text, 1, best) .. ellipsis
+    end
+
+    local len = #text
+    while len > 0 and surface.GetTextSize(string.sub(text, 1, len)) > targetW do
+        len = len - 1
+    end
+    return string.sub(text, 1, len) .. ellipsis
+end
+
 local function PaintZCityGridBackground(panel, w, h, drawLeftShadow)
     local sw, sh = ScrW(), ScrH()
     local curTime = CurTime()
@@ -187,6 +229,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
     local statusColor = clrOk
     local statusUntil = 0
     local capturingActionId = nil
+    local capturingPendingMod = 0
     local captureOverlay = nil
     local showImportDrawer = false
     local deleteConfirmId = nil
@@ -291,7 +334,13 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
 
         local act = capturingActionId and K.ActionById[capturingActionId] or nil
         local actTitle = act and L(act.TitleKey, act.Id) or ""
-        local bannerText = FormatL("keybinds.capture.banner", "Binding [{1}] — Press key or side mouse button | ESC Cancel | Backspace / RMB Clear", actTitle)
+        local bannerText
+        if capturingPendingMod > 0 then
+            local modLabel = K.GetButtonDisplayName(capturingPendingMod)
+            bannerText = FormatL("keybinds.capture.combo_wait", "Binding [{1}] — Hold [{2}] + press target key (release to bind [{2}] alone) | ESC Cancel", actTitle, modLabel)
+        else
+            bannerText = FormatL("keybinds.capture.banner", "Binding [{1}] — Press key or modifier+key combo | ESC Cancel | Backspace / RMB Clear", actTitle)
+        end
         draw.SimpleText(bannerText, "ZCity_setiings_fine", w * 0.5, (h - 2) * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 
@@ -386,8 +435,9 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
     local RebuildRight
     local StopCapture
 
-    local function ApplyBindResult(actionId, buttonCode)
-        local ok, forkedNew, replacedActionId = K.SetActionKey(actionId, buttonCode)
+    local function ApplyBindResult(actionId, keyCode, modCode)
+        local mCode = modCode or 0
+        local ok, forkedNew, replacedActionId = K.SetActionKey(actionId, keyCode, mCode)
         if not ok then
             surface.PlaySound("shitty/tap_release.wav")
             return
@@ -396,7 +446,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
         local act = K.ActionById[actionId]
         local actTitle = act and L(act.TitleKey, act.Id) or actionId
 
-        if buttonCode == 0 then
+        if keyCode == 0 then
             surface.PlaySound("shitty/tap_release.wav")
             if forkedNew then
                 SetStatus(FormatL("keybinds.status.forked_cleared", "Created custom preset and cleared {1}.", actTitle), clrWarn)
@@ -405,7 +455,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
             end
         else
             surface.PlaySound("shitty/tap_depress.wav")
-            local keyLabel = K.GetButtonDisplayName(buttonCode)
+            local keyLabel = K.GetBindSpecDisplayName(mCode, keyCode)
 
             if replacedActionId then
                 local oldAct = K.ActionById[replacedActionId]
@@ -428,6 +478,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
 
     StopCapture = function()
         capturingActionId = nil
+        capturingPendingMod = 0
         K.IsCapturingKey = false
 
         if IsValid(captureBanner) then
@@ -446,6 +497,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
         StopCapture()
 
         capturingActionId = actionId
+        capturingPendingMod = 0
         K.IsCapturingKey = true
 
         if IsValid(captureBanner) then
@@ -484,6 +536,15 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
             if not self:HasFocus() then
                 self:RequestFocus()
             end
+
+            if capturingPendingMod > 0 and not input.IsButtonDown(capturingPendingMod) then
+                local targetId = capturingActionId
+                local mod = capturingPendingMod
+                StopCapture()
+                if targetId then
+                    ApplyBindResult(targetId, mod, 0)
+                end
+            end
         end
 
         ov.OnKeyCodePressed = function(self, code)
@@ -500,15 +561,24 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
                 return true
             end
 
-            if code == KEY_BACKSPACE or code == KEY_DELETE then
+            if code == KEY_BACKSPACE then
                 StopCapture()
-                ApplyBindResult(targetId, 0)
+                ApplyBindResult(targetId, 0, 0)
+                return true
+            end
+
+            if K.IsModifierButton(code) then
+                if capturingPendingMod ~= code then
+                    capturingPendingMod = code
+                    surface.PlaySound("shitty/tap-resonant.wav")
+                end
                 return true
             end
 
             if K.IsValidButtonCode(code) then
+                local mod = capturingPendingMod
                 StopCapture()
-                ApplyBindResult(targetId, code)
+                ApplyBindResult(targetId, code, mod)
                 return true
             end
 
@@ -531,13 +601,14 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
 
             if mcode == MOUSE_RIGHT then
                 StopCapture()
-                ApplyBindResult(targetId, 0)
+                ApplyBindResult(targetId, 0, 0)
                 return true
             end
 
             if BINDABLE_MOUSE_BUTTONS[mcode] and K.IsValidButtonCode(mcode) then
+                local mod = capturingPendingMod
                 StopCapture()
-                ApplyBindResult(targetId, mcode)
+                ApplyBindResult(targetId, mcode, mod)
                 return true
             end
 
@@ -548,6 +619,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
             if captureOverlay == ov then
                 captureOverlay = nil
                 capturingActionId = nil
+                capturingPendingMod = 0
                 K.IsCapturingKey = false
 
                 if IsValid(captureBanner) then
@@ -703,6 +775,9 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
             elseif preset.Id == "1nazuma" then
                 tagText = L("keybinds.tag.recommended", "RECOMMENDED")
                 tagCol = clrWarn
+            elseif preset.Id == "eft" then
+                tagText = L("keybinds.tag.eft", "EFT")
+                tagCol = Color(205, 175, 95)
             end
 
             card.Paint = function(self, w, h)
@@ -900,7 +975,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
                 row:DockMargin(0, 0, 8, 8)
                 row:SetText("")
 
-                local badgeW = ScreenScale(64)
+                local badgeW = ScreenScale(86)
                 local modeBtnW = act.SupportsMode and ScreenScale(36) or 0
                 local resetBtnW = ScreenScale(18)
 
@@ -922,14 +997,17 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
                     surface.SetDrawColor(isCapturing and clrCrimsonBright or clrRowBevel)
                     surface.DrawRect(0, h - 3, w, 3)
 
-                    local title = L(act.TitleKey, act.Id)
+                    local bx = w - badgeW - resetBtnW - 22
+                    local rightEdge = act.SupportsMode and (bx - modeBtnW - 14) or (bx - 12)
+                    local maxTextW = math.max(40, rightEdge - 22)
+
+                    local title = TruncateTextToWidth(L(act.TitleKey, act.Id), "ZCity_setiings_fine", maxTextW)
                     local desc = L(act.DescKey, "")
-                    local metaLine = act.EngineBind and (desc .. "  •  " .. act.EngineBind) or desc
+                    local metaLine = TruncateTextToWidth(act.EngineBind and (desc .. "  •  " .. act.EngineBind) or desc, "ZCity_setiings_tiny", maxTextW)
 
                     draw.SimpleText(title, "ZCity_setiings_fine", 22, (h - 3) * 0.34, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
                     draw.SimpleText(metaLine, "ZCity_setiings_tiny", 22, (h - 3) * 0.72, clrDimText, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
-                    local bx = w - badgeW - resetBtnW - 22
                     local by = 8
                     local bh = h - 19
                     local keyLabel, isNativeTag = K.GetActionDisplayText(act.Id, activeId)
@@ -944,7 +1022,10 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
                         surface.SetDrawColor(185, 28, 28, math.floor(220 * pulse))
                         surface.DrawOutlinedRect(bx, by, badgeW, bh, 1)
                         surface.DrawRect(bx, by + bh - 2, badgeW, 2)
-                        draw.SimpleText(L("keybinds.press_key", "Press Key..."), "ZCity_setiings_fine", bx + badgeW * 0.5, by + (bh - 2) * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                        local capText = capturingPendingMod > 0 and (K.GetButtonDisplayName(capturingPendingMod) .. " + ...") or L("keybinds.press_key", "Press Key...")
+                        surface.SetFont("ZCity_setiings_fine")
+                        local capFont = surface.GetTextSize(capText) > (badgeW - 10) and "ZCity_Tiny" or "ZCity_setiings_fine"
+                        draw.SimpleText(capText, capFont, bx + badgeW * 0.5, by + (bh - 2) * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
                     else
                         surface.SetDrawColor(hovered and clrCrimsonBorder or clrInsetBorder)
                         surface.DrawOutlinedRect(bx, by, badgeW, bh, 1)
@@ -958,7 +1039,9 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
                             textCol = clrOk
                         end
 
-                        draw.SimpleText(display, "ZCity_setiings_fine", bx + badgeW * 0.5, by + (bh - 2) * 0.5, textCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                        surface.SetFont("ZCity_setiings_fine")
+                        local badgeFont = surface.GetTextSize(display) > (badgeW - 10) and "ZCity_Tiny" or "ZCity_setiings_fine"
+                        draw.SimpleText(TruncateTextToWidth(display, badgeFont, badgeW - 8), badgeFont, bx + badgeW * 0.5, by + (bh - 2) * 0.5, textCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
                     end
                 end
 
@@ -1019,7 +1102,7 @@ function hg.DrawKeybindsMenu(parentPanel, isStandalone)
                         return
                     end
 
-                    ApplyBindResult(act.Id, 0)
+                    ApplyBindResult(act.Id, 0, 0)
                 end
             end
         end

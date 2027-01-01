@@ -179,6 +179,15 @@ K.Actions = {
         EngineBind = "hg_firemode"
     },
     {
+        Id = "check_ammo",
+        Category = "weapons",
+        TitleKey = "keybinds.act.check_ammo",
+        DescKey = "keybinds.desc.check_ammo",
+        Kind = "cmd_press",
+        Cmd = "hg_check_ammo",
+        EngineBind = "hg_check_ammo"
+    },
+    {
         Id = "unload_ammo",
         Category = "weapons",
         TitleKey = "keybinds.act.unload_ammo",
@@ -234,6 +243,49 @@ K.Actions = {
         EngineBind = "hg_change_posture 2"
     },
     {
+        Id = "posture_reset",
+        Category = "weapons",
+        TitleKey = "keybinds.act.posture_reset",
+        DescKey = "keybinds.desc.posture_reset",
+        Kind = "cmd_press",
+        Cmd = "hg_change_posture",
+        Args = {"0"},
+        EngineBind = "hg_change_posture 0"
+    },
+    {
+        Id = "posture_point",
+        Category = "weapons",
+        TitleKey = "keybinds.act.posture_point",
+        DescKey = "keybinds.desc.posture_point",
+        Kind = "cmd_press",
+        Cmd = "hg_change_posture",
+        Args = {"5"},
+        SkipComboWhenADS = true,
+        EngineBind = "hg_change_posture 5"
+    },
+    {
+        Id = "blindfire_overhead",
+        Category = "weapons",
+        TitleKey = "keybinds.act.blindfire_overhead",
+        DescKey = "keybinds.desc.blindfire_overhead",
+        Kind = "cmd_press",
+        Cmd = "hg_change_posture",
+        Args = {"9"},
+        SkipComboWhenADS = true,
+        EngineBind = "hg_change_posture 9"
+    },
+    {
+        Id = "blindfire_side",
+        Category = "weapons",
+        TitleKey = "keybinds.act.blindfire_side",
+        DescKey = "keybinds.desc.blindfire_side",
+        Kind = "cmd_press",
+        Cmd = "hg_change_posture",
+        Args = {"6"},
+        SkipComboWhenADS = true,
+        EngineBind = "hg_change_posture 6"
+    },
+    {
         Id = "posture_high",
         Category = "weapons",
         TitleKey = "keybinds.act.posture_high",
@@ -241,6 +293,7 @@ K.Actions = {
         Kind = "cmd_press",
         Cmd = "hg_change_posture",
         Args = {"3"},
+        SkipComboWhenADS = true,
         EngineBind = "hg_change_posture 3"
     },
     {
@@ -251,6 +304,7 @@ K.Actions = {
         Kind = "cmd_press",
         Cmd = "hg_change_posture",
         Args = {"4"},
+        SkipComboWhenADS = true,
         EngineBind = "hg_change_posture 4"
     },
     {
@@ -414,7 +468,28 @@ for _, act in ipairs(K.Actions) do
     end
 end
 
-K.BuiltinOrder = {"zcity_default", "1nazuma"}
+local KEY_LALT_C = KEY_LALT or 81
+local KEY_RALT_C = KEY_RALT or 82
+local KEY_LCTRL_C = KEY_LCONTROL or 83
+local KEY_RCTRL_C = KEY_RCONTROL or 84
+local KEY_LSHIFT_C = KEY_LSHIFT or 79
+local KEY_RSHIFT_C = KEY_RSHIFT or 80
+local KEY_DELETE_C = KEY_DELETE or 73
+
+K.ModifierButtons = {
+    [KEY_LALT_C] = true,
+    [KEY_RALT_C] = true,
+    [KEY_LCTRL_C] = true,
+    [KEY_RCTRL_C] = true,
+    [KEY_LSHIFT_C] = true,
+    [KEY_RSHIFT_C] = true
+}
+
+function K.IsModifierButton(code)
+    return isnumber(code) and K.ModifierButtons[code] == true
+end
+
+K.BuiltinOrder = {"zcity_default", "1nazuma", "eft"}
 
 K.BuiltinPresets = {
     ["zcity_default"] = {
@@ -448,6 +523,10 @@ K.BuiltinPresets = {
             toggle_laser = KEY_N or 0,
             posture_cycle = KEY_M or 0,
             shoulder_swap = MOUSE_5 or 0,
+            posture_reset = 0,
+            posture_point = 0,
+            blindfire_overhead = 0,
+            blindfire_side = 0,
             posture_high = 0,
             posture_low = KEY_COMMA or 0,
             inspect_weapon = 0,
@@ -463,6 +542,7 @@ K.BuiltinPresets = {
             ai_ignore_off = KEY_EQUAL or 0,
             quick_hands = 0,
             firemode = 0,
+            check_ammo = 0,
             unload_ammo = 0,
             td_flashlight_mode = 0,
             td_laser_mode = 0,
@@ -474,6 +554,70 @@ K.BuiltinPresets = {
             equipment_menu = 0,
             monologues_menu = 0,
             voicepacks_menu = 0
+        }
+    },
+    ["eft"] = {
+        Id = "eft",
+        IsBuiltin = true,
+        IsPassive = false,
+        NameKey = "keybinds.preset.eft",
+        DescKey = "keybinds.preset.eft_desc",
+        Modes = {
+            radial_menu = "hold",
+            freelook = "hold",
+            zoom = "hold",
+            lean_left = "hold",
+            lean_right = "hold",
+            hold_breath = "hold"
+        },
+        Binds = {
+            use = KEY_F or 0,
+            loot = {Mod = KEY_LALT_C, Key = KEY_F or 0},
+            phrase = KEY_F1 or 0,
+            radial_menu = KEY_Z or 0,
+            toggle_nvg = KEY_N or 0,
+            flashlight = KEY_T or 0,
+            freelook = MOUSE_MIDDLE or 0,
+            zoom = {Mod = KEY_LALT_C, Key = MOUSE_MIDDLE or 0},
+            preset_menu = KEY_I or 0,
+
+            lean_left = KEY_Q or 0,
+            lean_right = KEY_E or 0,
+            hold_breath = KEY_LALT_C,
+            ragdoll_fake = KEY_X or 0,
+            kick = KEY_G or 0,
+
+            quick_hands = KEY_V or 0,
+            firemode = KEY_B or 0,
+            check_ammo = {Mod = KEY_LALT_C, Key = KEY_T or 0},
+            unload_ammo = {Mod = KEY_LALT_C, Key = KEY_R or 0},
+            reload_floor = {Mod = KEY_LCTRL_C, Key = KEY_R or 0},
+            toggle_laser = {Mod = KEY_LCTRL_C, Key = KEY_T or 0},
+            td_laser_mode = {Mod = KEY_LSHIFT_C, Key = KEY_T or 0},
+            td_flashlight_mode = {Mod = KEY_LSHIFT_C, Key = KEY_F or 0},
+            shoulder_swap = MOUSE_4 or 0,
+            posture_cycle = MOUSE_5 or 0,
+            posture_reset = {Mod = KEY_LALT_C, Key = KEY_X or 0},
+            blindfire_overhead = {Mod = KEY_LALT_C, Key = KEY_W or 0},
+            blindfire_side = {Mod = KEY_LALT_C, Key = KEY_D or 0},
+            posture_point = {Mod = KEY_LALT_C, Key = KEY_Q or 0},
+            posture_low = {Mod = KEY_LALT_C, Key = KEY_S or 0},
+            posture_high = 0,
+            inspect_weapon = KEY_L or 0,
+            place_bipod = {Mod = KEY_LALT_C, Key = KEY_V or 0},
+            drop_weapon = KEY_DELETE_C,
+
+            attachments_menu = {Mod = KEY_LALT_C, Key = KEY_M or 0},
+            ammo_menu = KEY_O or 0,
+            equipment_menu = {Mod = KEY_LALT_C, Key = KEY_O or 0},
+            monologues_menu = 0,
+            voicepacks_menu = 0,
+            suicide = KEY_K or 0,
+            toggle_thirdperson = 0,
+            ai_disable = 0,
+            ai_enable = 0,
+            ai_ignore_on = 0,
+            ai_ignore_off = 0
         }
     }
 }
@@ -504,4 +648,82 @@ function K.IsValidButtonCode(code)
     end
 
     return true
+end
+
+function K.MakeBindSignature(modCode, keyCode)
+    local k = isnumber(keyCode) and math.floor(keyCode) or 0
+    if k <= 0 then
+        return nil
+    end
+
+    local m = isnumber(modCode) and math.floor(modCode) or 0
+    if m <= 0 or m == k or not K.IsModifierButton(m) then
+        return "0:" .. tostring(k)
+    end
+
+    return tostring(m) .. ":" .. tostring(k)
+end
+
+function K.EncodeBindSpec(modCode, keyCode)
+    local k = isnumber(keyCode) and math.floor(keyCode) or 0
+    if k <= 0 or not K.IsValidButtonCode(k) then
+        return 0
+    end
+
+    local m = isnumber(modCode) and math.floor(modCode) or 0
+    if m > 0 and m ~= k and K.IsModifierButton(m) and K.IsValidButtonCode(m) then
+        return {Mod = m, Key = k}
+    end
+
+    return k
+end
+
+function K.NormalizeBindSpec(rawVal)
+    local modCode = 0
+    local keyCode = 0
+
+    if istable(rawVal) then
+        if isstring(rawVal.ModName) and rawVal.ModName ~= "" and input then
+            modCode = input.GetKeyCode(rawVal.ModName) or 0
+        end
+
+        if (not modCode or modCode <= 0) and isnumber(rawVal.Mod) then
+            modCode = math.floor(rawVal.Mod)
+        end
+
+        if isstring(rawVal.KeyName) and rawVal.KeyName ~= "" and input then
+            keyCode = input.GetKeyCode(rawVal.KeyName) or 0
+        end
+
+        if (not keyCode or keyCode <= 0) and isnumber(rawVal.Key) then
+            keyCode = math.floor(rawVal.Key)
+        end
+
+        if (not keyCode or keyCode <= 0) and isnumber(rawVal.Code) then
+            keyCode = math.floor(rawVal.Code)
+        end
+    elseif isnumber(rawVal) then
+        keyCode = math.floor(rawVal)
+    elseif isstring(rawVal) and rawVal ~= "" then
+        local trimmed = string.Trim(rawVal)
+        local plusPos = string.find(trimmed, "+", 1, true)
+        if plusPos and input then
+            local modStr = string.Trim(string.sub(trimmed, 1, plusPos - 1))
+            local keyStr = string.Trim(string.sub(trimmed, plusPos + 1))
+            modCode = input.GetKeyCode(modStr) or 0
+            keyCode = input.GetKeyCode(keyStr) or 0
+        elseif input then
+            keyCode = input.GetKeyCode(trimmed) or 0
+        end
+    end
+
+    if keyCode <= 0 or not K.IsValidButtonCode(keyCode) then
+        return 0, 0
+    end
+
+    if modCode <= 0 or modCode == keyCode or not K.IsModifierButton(modCode) or not K.IsValidButtonCode(modCode) then
+        modCode = 0
+    end
+
+    return modCode, keyCode
 end
