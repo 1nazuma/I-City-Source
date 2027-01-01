@@ -62,7 +62,6 @@ NVG.DeviceProfiles = {
         tubeRadius = 0.388,
         tubeSep = 0.222,
         irFarZ = 2400,
-        supportsFusion = true,
         overlay = "overlays/custom_lens2.png",
         overlayFlags = "smooth",
         addg = 0.10,
@@ -199,7 +198,6 @@ local DEFAULT_PROFILE = {
     tubeRadius = 0.402,
     tubeSep = 0.232,
     irFarZ = 2400,
-    supportsFusion = true,
     overlay = "overlays/nvg_scene_opticf2.png",
     addg = 0.15,
     addb = 0.17,
@@ -359,16 +357,50 @@ local hg_nvg_fusion_palette = ConVarExists("hg_nvg_fusion_palette") and GetConVa
     or CreateClientConVar("hg_nvg_fusion_palette", "amber", true, false, "COTI thermal fusion palette: amber, white, or red.")
 local hg_nvg_fusion_intensity = ConVarExists("hg_nvg_fusion_intensity") and GetConVar("hg_nvg_fusion_intensity")
     or CreateClientConVar("hg_nvg_fusion_intensity", "1", true, false, "COTI thermal fusion brightness/glow intensity multiplier.", 0.4, 1.8)
+local hg_nvg_fusion_eye = ConVarExists("hg_nvg_fusion_eye") and GetConVar("hg_nvg_fusion_eye")
+    or CreateClientConVar("hg_nvg_fusion_eye", "right", true, false, "COTI thermal projection eye zone: right, left, right_fixed, left_fixed, center, or full.")
+local hg_nvg_fusion_radius = ConVarExists("hg_nvg_fusion_radius") and GetConVar("hg_nvg_fusion_radius")
+    or CreateClientConVar("hg_nvg_fusion_radius", "0.22", true, false, "COTI thermal projection circle radius (fraction of screen height).", 0.10, 0.42)
+local hg_nvg_fusion_ring = ConVarExists("hg_nvg_fusion_ring") and GetConVar("hg_nvg_fusion_ring")
+    or CreateClientConVar("hg_nvg_fusion_ring", "reticle", true, false, "COTI thermal projection boundary line style: reticle, thin, or off.")
 
 local FUSION_MODES_ORDER = { "outline", "highlight", "full" }
 local VALID_FUSION_MODES = { outline = true, highlight = true, full = true }
+local pendingFusionEnabled
+local pendingFusionEnabledUntil = 0
+local pendingFusionMode
+local pendingFusionModeUntil = 0
+
+local function ReadFusionEnabled()
+    local cvarVal = hg_nvg_fusion_enabled:GetBool()
+    if pendingFusionEnabled ~= nil then
+        if cvarVal == pendingFusionEnabled or CurTime() >= pendingFusionEnabledUntil then
+            pendingFusionEnabled = nil
+        else
+            return pendingFusionEnabled
+        end
+    end
+    return cvarVal
+end
+
+local function ReadFusionModeRaw()
+    local cvarVal = string.lower(hg_nvg_fusion_mode:GetString() or "")
+    if pendingFusionMode ~= nil then
+        if cvarVal == pendingFusionMode or CurTime() >= pendingFusionModeUntil then
+            pendingFusionMode = nil
+        else
+            return pendingFusionMode
+        end
+    end
+    return cvarVal
+end
 
 function NVG.GetIRBrightnessScale()
     return math.Clamp(hg_nvg_ir_brightness:GetFloat(), 0.25, 2.5)
 end
 
 function NVG.GetFusionMode(nvgEnt)
-    local raw = string.lower(hg_nvg_fusion_mode:GetString() or "")
+    local raw = ReadFusionModeRaw()
     if VALID_FUSION_MODES[raw] then
         return raw
     end
@@ -388,11 +420,16 @@ function NVG.IsFusionActive(nvgEnt)
     if IsValid(nvgEnt) and nvgEnt.NVGFusionAlwaysOn == true then
         return true
     end
-    return hg_nvg_fusion_enabled:GetBool()
+    return ReadFusionEnabled()
 end
 
 function NVG.ToggleFusion()
-    local nextOn = not hg_nvg_fusion_enabled:GetBool()
+    local nextOn = not ReadFusionEnabled()
+    pendingFusionEnabled = nextOn
+    pendingFusionEnabledUntil = CurTime() + 0.5
+    if isfunction(hg_nvg_fusion_enabled.SetBool) then
+        pcall(hg_nvg_fusion_enabled.SetBool, hg_nvg_fusion_enabled, nextOn)
+    end
     RunConsoleCommand("hg_nvg_fusion_enabled", nextOn and "1" or "0")
     if surface and isfunction(surface.PlaySound) then
         surface.PlaySound("buttons/lightswitch2.wav")
@@ -410,8 +447,18 @@ function NVG.CycleFusionMode(autoEnable)
         end
     end
     local nextMode = FUSION_MODES_ORDER[nextIdx]
+    pendingFusionMode = nextMode
+    pendingFusionModeUntil = CurTime() + 0.5
+    if isfunction(hg_nvg_fusion_mode.SetString) then
+        pcall(hg_nvg_fusion_mode.SetString, hg_nvg_fusion_mode, nextMode)
+    end
     RunConsoleCommand("hg_nvg_fusion_mode", nextMode)
-    if autoEnable and not hg_nvg_fusion_enabled:GetBool() then
+    if autoEnable and not ReadFusionEnabled() then
+        pendingFusionEnabled = true
+        pendingFusionEnabledUntil = CurTime() + 0.5
+        if isfunction(hg_nvg_fusion_enabled.SetBool) then
+            pcall(hg_nvg_fusion_enabled.SetBool, hg_nvg_fusion_enabled, true)
+        end
         RunConsoleCommand("hg_nvg_fusion_enabled", "1")
     end
     if surface and isfunction(surface.PlaySound) then
@@ -922,15 +969,190 @@ local FUSION_PALETTES = {
 }
 
 local FUSION_THERMAL_BIT = 4 -- 0x04 (preserves 0x01 tube & 0x02 inner clear lens)
+local FUSION_COTI_BIT = 8    -- 0x08 (inner single-eye COTI projection circle)
 local FUSION_MAX_DIST_SQR = 3200 * 3200
 local FUSION_SCAN_INTERVAL = 0.08
 local FUSION_RAGDOLL_COOL_TIME = 20
+
+local housingMat = CreateMaterial("hg_nvg_housing_vtx", "UnlitGeneric", {
+    ["$basetexture"] = "color/white",
+    ["$vertexcolor"] = "1",
+    ["$vertexalpha"] = "1",
+    ["$translucent"] = "1",
+    ["$nocull"] = "1",
+    ["$ignorez"] = "1",
+})
+
+local CIRCLE_SEGMENTS = 64
+local circlePoly = {}
+local cosTable = {}
+local sinTable = {}
+local shadeTable = {}
+local glintTable = {}
+
+local GLINT_ANGLE = -math.pi * 0.65
+
+for i = 0, CIRCLE_SEGMENTS do
+    local ang = (i / CIRCLE_SEGMENTS) * math.pi * 2
+    cosTable[i] = math.cos(ang)
+    sinTable[i] = math.sin(ang)
+    -- Subtle top-left ambient cylindrical shading on the matte polymer housing
+    shadeTable[i] = 0.5 + 0.5 * math.sin(ang + math.pi * 0.35)
+    -- Ultra-subtle directional upper-left glass glint (~65° arc, NOT a 360° neon ring)
+    local dCos = math.max(0, math.cos(ang - GLINT_ANGLE))
+    glintTable[i] = dCos * dCos * dCos * dCos
+    if i < CIRCLE_SEGMENTS then
+        circlePoly[i + 1] = { x = 0, y = 0 }
+    end
+end
+
+local function UpdateCirclePoly(cx, cy, radius)
+    for i = 0, CIRCLE_SEGMENTS - 1 do
+        local v = circlePoly[i + 1]
+        v.x = cx + cosTable[i] * radius
+        v.y = cy + sinTable[i] * radius
+    end
+    return circlePoly
+end
+
+local function EmitAnnulusBand(cx, cy, r0, r1, r0R, r0G, r0B, r0A, r1R, r1G, r1B, r1A, rimShadeBoost)
+    for i = 0, CIRCLE_SEGMENTS - 1 do
+        local c0, s0 = cosTable[i], sinTable[i]
+        local c1, s1 = cosTable[i + 1], sinTable[i + 1]
+        local b0 = rimShadeBoost and math.floor(shadeTable[i] * rimShadeBoost) or 0
+        local b1 = rimShadeBoost and math.floor(shadeTable[i + 1] * rimShadeBoost) or 0
+
+        mesh.Position(Vector(cx + c0 * r0, cy + s0 * r0, 0))
+        mesh.Color(math.min(255, r0R + b0), math.min(255, r0G + b0), math.min(255, r0B + b0), r0A)
+        mesh.AdvanceVertex()
+
+        mesh.Position(Vector(cx + c0 * r1, cy + s0 * r1, 0))
+        mesh.Color(math.min(255, r1R + b0), math.min(255, r1G + b0), math.min(255, r1B + b0), r1A)
+        mesh.AdvanceVertex()
+
+        mesh.Position(Vector(cx + c1 * r1, cy + s1 * r1, 0))
+        mesh.Color(math.min(255, r1R + b1), math.min(255, r1G + b1), math.min(255, r1B + b1), r1A)
+        mesh.AdvanceVertex()
+
+        mesh.Position(Vector(cx + c1 * r0, cy + s1 * r0, 0))
+        mesh.Color(math.min(255, r0R + b1), math.min(255, r0G + b1), math.min(255, r0B + b1), r0A)
+        mesh.AdvanceVertex()
+    end
+end
+
+local function ComputeCOTICircle(profile, sw, sh)
+    local eyeMode = string.lower(hg_nvg_fusion_eye:GetString() or "right")
+    if eyeMode == "full" then
+        return nil, nil, nil
+    end
+
+    local vp = GetViewPunchAngles()
+    local midX = sw * 0.5 - vp.r * 6
+    local midY = sh * 0.5 - vp.x * 6
+    local radiusFrac = math.Clamp(hg_nvg_fusion_radius:GetFloat(), 0.10, 0.42)
+    local cotiR = sh * radiusFrac
+    local ap = profile and profile.aperture
+    local periph = IsPeripheralModeActive(profile)
+
+    if periph and ap == "mono" then
+        local cx = ComputeMonocularCenterX(sw, sh, midX)
+        cotiR = math.min(cotiR, sh * ((profile.tubeRadius or 0.345) * 0.90))
+        return cx, midY, cotiR
+    end
+
+    local eyeSign = 1
+    if eyeMode == "left" or eyeMode == "left_fixed" then
+        eyeSign = -1
+    elseif eyeMode == "center" then
+        eyeSign = 0
+    end
+
+    local adsFactor = 1
+    if eyeMode == "right" or eyeMode == "left" then
+        adsFactor = 1 - monoAdsLerp
+    end
+
+    if periph and ap == "bino" then
+        local sep = sh * (profile.tubeSep or 0.232)
+        local tubeR = sh * (profile.tubeRadius or 0.402)
+        cotiR = math.min(cotiR, tubeR * 0.90)
+        return midX + eyeSign * sep * adsFactor, midY, cotiR
+    elseif periph and ap == "quad" then
+        local isep = sh * (profile.innerSep or 0.195)
+        local tubeR = sh * (profile.innerRadius or 0.392)
+        cotiR = math.min(cotiR, tubeR * 0.90)
+        return midX + eyeSign * isep * adsFactor, midY, cotiR
+    end
+
+    local sep = (ap == "mono") and 0 or (sh * 0.18)
+    return midX + eyeSign * sep * adsFactor, midY, cotiR
+end
+
+local function DrawCOTIBoundaryRing(cx, cy, r, pal, intensity)
+    local ringStyle = string.lower(hg_nvg_fusion_ring:GetString() or "reticle")
+    if ringStyle == "off" or not housingMat then return end
+
+    local coreAlpha = math.Clamp(math.floor(((ringStyle == "reticle") and 120 or 82) * intensity), 35, 210)
+    local tickAlpha = math.min(235, math.floor(coreAlpha * 1.35))
+    local isReticle = (ringStyle == "reticle")
+    local quadCount = isReticle and (3 * CIRCLE_SEGMENTS + 4) or (3 * CIRCLE_SEGMENTS)
+
+    render.SetMaterial(housingMat)
+    local ok, err = pcall(function()
+        mesh.Begin(MATERIAL_QUADS, quadCount)
+        EmitAnnulusBand(cx, cy, r - 1.8, r - 0.6, pal.r, pal.g, pal.b, 0,         pal.r, pal.g, pal.b, coreAlpha)
+        EmitAnnulusBand(cx, cy, r - 0.6, r + 0.6, pal.r, pal.g, pal.b, coreAlpha, pal.r, pal.g, pal.b, coreAlpha)
+        EmitAnnulusBand(cx, cy, r + 0.6, r + 1.8, pal.r, pal.g, pal.b, coreAlpha, pal.r, pal.g, pal.b, 0)
+
+        if isReticle then
+            local tickLen = math.max(4, r * 0.045)
+            local halfT = 0.9
+            local rOuter = r
+            local rInner = math.max(1, r - tickLen)
+            local dirs = {
+                { 1, 0, 0, 1 },
+                { 0, 1, -1, 0 },
+                { -1, 0, 0, -1 },
+                { 0, -1, 1, 0 },
+            }
+            for i = 1, 4 do
+                local d = dirs[i]
+                local dx, dy, px, py = d[1], d[2], d[3] * halfT, d[4] * halfT
+
+                mesh.Position(Vector(cx + dx * rOuter - px, cy + dy * rOuter - py, 0))
+                mesh.Color(pal.r, pal.g, pal.b, tickAlpha)
+                mesh.AdvanceVertex()
+
+                mesh.Position(Vector(cx + dx * rOuter + px, cy + dy * rOuter + py, 0))
+                mesh.Color(pal.r, pal.g, pal.b, tickAlpha)
+                mesh.AdvanceVertex()
+
+                mesh.Position(Vector(cx + dx * rInner + px, cy + dy * rInner + py, 0))
+                mesh.Color(pal.r, pal.g, pal.b, tickAlpha)
+                mesh.AdvanceVertex()
+
+                mesh.Position(Vector(cx + dx * rInner - px, cy + dy * rInner - py, 0))
+                mesh.Color(pal.r, pal.g, pal.b, tickAlpha)
+                mesh.AdvanceVertex()
+            end
+        end
+
+        mesh.End()
+    end)
+
+    if not ok then
+        ErrorNoHalt("[hg.NVG] COTI boundary ring mesh error: " .. tostring(err) .. "\n")
+    end
+end
 
 local matColorMod = Material("pp/colour")
 local matDebugWhite = Material("models/debug/debugwhite")
 local thermalMaskRT
 local thermalMaskMat
+local thermalMaskW = 0
+local thermalMaskH = 0
 local thermalMaskFailed = false
+local thermalMaskFailKey = ""
 local ragdollSeen = setmetatable({}, { __mode = "k" })
 local nextFusionScan = 0
 local cachedScanPly
@@ -953,19 +1175,23 @@ local function ResolveFusionPalette(nvgEnt)
 end
 
 local function EnsureThermalMaskRT()
-    if thermalMaskRT and thermalMaskMat then
+    local halfW = math.max(64, math.floor(ScrW() * 0.5))
+    local halfH = math.max(64, math.floor(ScrH() * 0.5))
+    local resKey = halfW .. "x" .. halfH
+
+    if thermalMaskRT and thermalMaskMat and thermalMaskW == halfW and thermalMaskH == halfH then
         return thermalMaskRT, thermalMaskMat
     end
-    if thermalMaskFailed then
+    if thermalMaskFailed and thermalMaskFailKey == resKey then
         return nil, nil
     end
 
     local ok, rt, mat = pcall(function()
         local newRT = GetRenderTargetEx(
-            "_hg_nvg_thermal_mask_rt",
-            ScrW(),
-            ScrH(),
-            RT_SIZE_HALF_FRAME_BUFFER,
+            "_hg_nvg_tmask_" .. resKey,
+            halfW,
+            halfH,
+            RT_SIZE_NO_CHANGE,
             MATERIAL_RT_DEPTH_NONE,
             bit.bor(4, 8, 256, 512),
             0,
@@ -973,7 +1199,7 @@ local function EnsureThermalMaskRT()
         )
         if not newRT then return nil, nil end
 
-        local newMat = CreateMaterial("hg_nvg_thermal_mask_mat", "UnlitGeneric", {
+        local newMat = CreateMaterial("hg_nvg_tmask_mat_" .. resKey, "UnlitGeneric", {
             ["$basetexture"] = newRT:GetName(),
             ["$additive"] = "1",
             ["$vertexcolor"] = "1",
@@ -985,6 +1211,7 @@ local function EnsureThermalMaskRT()
 
     if not ok or not rt or not mat then
         thermalMaskFailed = true
+        thermalMaskFailKey = resKey
         if not ok then
             ErrorNoHalt("[hg.NVG] Thermal fusion mask RT creation failed: " .. tostring(rt) .. "\n")
         end
@@ -993,6 +1220,10 @@ local function EnsureThermalMaskRT()
 
     thermalMaskRT = rt
     thermalMaskMat = mat
+    thermalMaskW = halfW
+    thermalMaskH = halfH
+    thermalMaskFailed = false
+    thermalMaskFailKey = ""
     return rt, mat
 end
 
@@ -1161,17 +1392,34 @@ end
 local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
     if not IsValid(ply) or not NVG.IsFusionActive(nvgEnt) then return end
 
-    local hotEnts, hotWeapons, warmEnts, localFakeWeapon = CollectThermalTargets(ply)
-    local hasHot = (#hotEnts > 0) or (#hotWeapons > 0) or IsValid(localFakeWeapon)
-    local hasWarm = (#warmEnts > 0)
-    if not hasHot and not hasWarm then return end
-
-    if not isfunction(cam.Start3D) then return end
-
     local pal = ResolveFusionPalette(nvgEnt)
     local mode = NVG.GetFusionMode(nvgEnt)
     local intensity = math.Clamp(hg_nvg_fusion_intensity:GetFloat(), 0.4, 1.8)
     local sw, sh = ScrW(), ScrH()
+    local cotiX, cotiY, cotiR = ComputeCOTICircle(profile, sw, sh)
+    local useInnerCircle = (cotiX ~= nil and cotiR ~= nil and cotiR > 8)
+    local ringStyle = string.lower(hg_nvg_fusion_ring:GetString() or "reticle")
+
+    local hotEnts, hotWeapons, warmEnts, localFakeWeapon = CollectThermalTargets(ply)
+    local hasHot = (#hotEnts > 0) or (#hotWeapons > 0) or IsValid(localFakeWeapon)
+    local hasWarm = (#warmEnts > 0)
+    if not hasHot and not hasWarm then
+        if useInnerCircle and ringStyle ~= "off" then
+            if tubeBit then
+                render.SetStencilWriteMask(0)
+                render.SetStencilTestMask(tubeBit)
+                render.SetStencilReferenceValue(tubeBit)
+                render.SetStencilCompareFunction(STENCIL_EQUAL)
+                render.SetStencilPassOperation(STENCIL_KEEP)
+                render.SetStencilFailOperation(STENCIL_KEEP)
+                render.SetStencilZFailOperation(STENCIL_KEEP)
+            end
+            DrawCOTIBoundaryRing(cotiX, cotiY, cotiR, pal, intensity)
+        end
+        return
+    end
+
+    if not isfunction(cam.Start3D) then return end
 
     local view = render.GetViewSetup(true)
     local viewOrigin = (view and view.origin) or EyePos()
@@ -1184,13 +1432,43 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
         render.SetStencilEnable(true)
     end
 
+    local clipBit = useInnerCircle and FUSION_COTI_BIT or tubeBit
+
     local ok, err = pcall(function()
+        -- Step 0: Write Stencil Bit 3 (0x08) for the single-eye COTI inner projection circle
+        if useInnerCircle then
+            render.OverrideColorWriteEnable(true, false)
+            render.OverrideAlphaWriteEnable(true, false)
+            render.SetStencilWriteMask(FUSION_COTI_BIT)
+
+            if tubeBit then
+                render.SetStencilTestMask(tubeBit)
+                render.SetStencilReferenceValue(bit.bor(tubeBit, FUSION_COTI_BIT))
+                render.SetStencilCompareFunction(STENCIL_EQUAL)
+            else
+                render.SetStencilTestMask(0xFF)
+                render.SetStencilReferenceValue(FUSION_COTI_BIT)
+                render.SetStencilCompareFunction(STENCIL_ALWAYS)
+            end
+
+            render.SetStencilPassOperation(STENCIL_REPLACE)
+            render.SetStencilFailOperation(STENCIL_KEEP)
+            render.SetStencilZFailOperation(STENCIL_KEEP)
+
+            draw.NoTexture()
+            surface.SetDrawColor(255, 255, 255, 255)
+            surface.DrawPoly(UpdateCirclePoly(cotiX, cotiY, cotiR))
+
+            render.OverrideColorWriteEnable(false, false)
+            render.OverrideAlphaWriteEnable(false, false)
+        end
+
         -- Step A: Warm / cooling entities (dead ragdolls + running vehicles)
         if hasWarm and matDebugWhite then
             render.SetStencilWriteMask(0)
-            if tubeBit then
-                render.SetStencilTestMask(tubeBit)
-                render.SetStencilReferenceValue(tubeBit)
+            if clipBit then
+                render.SetStencilTestMask(clipBit)
+                render.SetStencilReferenceValue(clipBit)
                 render.SetStencilCompareFunction(STENCIL_EQUAL)
             else
                 render.SetStencilTestMask(0xFF)
@@ -1237,9 +1515,9 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
             render.OverrideAlphaWriteEnable(true, false)
             render.SetStencilWriteMask(FUSION_THERMAL_BIT)
 
-            if tubeBit then
-                render.SetStencilTestMask(tubeBit)
-                render.SetStencilReferenceValue(bit.bor(tubeBit, FUSION_THERMAL_BIT))
+            if clipBit then
+                render.SetStencilTestMask(clipBit)
+                render.SetStencilReferenceValue(bit.bor(clipBit, FUSION_THERMAL_BIT))
                 render.SetStencilCompareFunction(STENCIL_EQUAL)
             else
                 render.SetStencilTestMask(0xFF)
@@ -1287,7 +1565,7 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
             -- Step C: GPU silhouette dilate into half-res RT + identity HDR restore
             texScreenEffect = texScreenEffect or render.GetScreenEffectTexture(0)
             local maskRT, maskMat = EnsureThermalMaskRT()
-            local matchMask = tubeBit and bit.bor(tubeBit, FUSION_THERMAL_BIT) or FUSION_THERMAL_BIT
+            local matchMask = clipBit and bit.bor(clipBit, FUSION_THERMAL_BIT) or FUSION_THERMAL_BIT
 
             if maskRT and maskMat and texScreenEffect and matColorMod then
                 render.SetStencilEnable(false)
@@ -1299,6 +1577,7 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
                 render.SetStencilFailOperation(STENCIL_KEEP)
                 render.SetStencilZFailOperation(STENCIL_KEEP)
 
+                -- Clear black across the entire tubeBit so bright NVG outside cotiR never blurs inward
                 draw.NoTexture()
                 if tubeBit then
                     render.SetStencilTestMask(tubeBit)
@@ -1366,11 +1645,11 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
                 render.DrawScreenQuad()
             end
 
-            -- Step D2: Glowing ENVG-B silhouette outline strictly outside target body & inside tube
+            -- Step D2: Glowing ENVG-B silhouette outline strictly outside target body & inside clipBit (COTI circle)
             if maskMat then
                 render.SetStencilWriteMask(0)
                 render.SetStencilTestMask(matchMask)
-                render.SetStencilReferenceValue(tubeBit or 0)
+                render.SetStencilReferenceValue(clipBit or 0)
                 render.SetStencilCompareFunction(STENCIL_EQUAL)
                 render.SetStencilPassOperation(STENCIL_KEEP)
                 render.SetStencilFailOperation(STENCIL_KEEP)
@@ -1390,6 +1669,25 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit)
                     surface.DrawTexturedRect(0, 0, sw, sh)
                 end
             end
+        end
+
+        -- Step D3: Framed COTI boundary ring (strictly clipped to outer NVG tube)
+        if useInnerCircle and ringStyle ~= "off" then
+            render.SetStencilWriteMask(0)
+            if tubeBit then
+                render.SetStencilTestMask(tubeBit)
+                render.SetStencilReferenceValue(tubeBit)
+                render.SetStencilCompareFunction(STENCIL_EQUAL)
+            else
+                render.SetStencilTestMask(0xFF)
+                render.SetStencilReferenceValue(0)
+                render.SetStencilCompareFunction(STENCIL_ALWAYS)
+            end
+            render.SetStencilPassOperation(STENCIL_KEEP)
+            render.SetStencilFailOperation(STENCIL_KEEP)
+            render.SetStencilZFailOperation(STENCIL_KEEP)
+
+            DrawCOTIBoundaryRing(cotiX, cotiY, cotiR, pal, intensity)
         end
     end)
 
@@ -1478,72 +1776,6 @@ end
 -- ============================================================================
 -- Multi-Tube Optical Compositor (Zero-Copy In-Place Stencil Clipping)
 -- ============================================================================
-
-local housingMat = CreateMaterial("hg_nvg_housing_vtx", "UnlitGeneric", {
-    ["$basetexture"] = "color/white",
-    ["$vertexcolor"] = "1",
-    ["$vertexalpha"] = "1",
-    ["$translucent"] = "1",
-    ["$nocull"] = "1",
-    ["$ignorez"] = "1",
-})
-
-local CIRCLE_SEGMENTS = 64
-local circlePoly = {}
-local cosTable = {}
-local sinTable = {}
-local shadeTable = {}
-local glintTable = {}
-
-local GLINT_ANGLE = -math.pi * 0.65
-
-for i = 0, CIRCLE_SEGMENTS do
-    local ang = (i / CIRCLE_SEGMENTS) * math.pi * 2
-    cosTable[i] = math.cos(ang)
-    sinTable[i] = math.sin(ang)
-    -- Subtle top-left ambient cylindrical shading on the matte polymer housing
-    shadeTable[i] = 0.5 + 0.5 * math.sin(ang + math.pi * 0.35)
-    -- Ultra-subtle directional upper-left glass glint (~65° arc, NOT a 360° neon ring)
-    local dCos = math.max(0, math.cos(ang - GLINT_ANGLE))
-    glintTable[i] = dCos * dCos * dCos * dCos
-    if i < CIRCLE_SEGMENTS then
-        circlePoly[i + 1] = { x = 0, y = 0 }
-    end
-end
-
-local function UpdateCirclePoly(cx, cy, radius)
-    for i = 0, CIRCLE_SEGMENTS - 1 do
-        local v = circlePoly[i + 1]
-        v.x = cx + cosTable[i] * radius
-        v.y = cy + sinTable[i] * radius
-    end
-    return circlePoly
-end
-
-local function EmitAnnulusBand(cx, cy, r0, r1, r0R, r0G, r0B, r0A, r1R, r1G, r1B, r1A, rimShadeBoost)
-    for i = 0, CIRCLE_SEGMENTS - 1 do
-        local c0, s0 = cosTable[i], sinTable[i]
-        local c1, s1 = cosTable[i + 1], sinTable[i + 1]
-        local b0 = rimShadeBoost and math.floor(shadeTable[i] * rimShadeBoost) or 0
-        local b1 = rimShadeBoost and math.floor(shadeTable[i + 1] * rimShadeBoost) or 0
-
-        mesh.Position(Vector(cx + c0 * r0, cy + s0 * r0, 0))
-        mesh.Color(math.min(255, r0R + b0), math.min(255, r0G + b0), math.min(255, r0B + b0), r0A)
-        mesh.AdvanceVertex()
-
-        mesh.Position(Vector(cx + c0 * r1, cy + s0 * r1, 0))
-        mesh.Color(math.min(255, r1R + b0), math.min(255, r1G + b0), math.min(255, r1B + b0), r1A)
-        mesh.AdvanceVertex()
-
-        mesh.Position(Vector(cx + c1 * r1, cy + s1 * r1, 0))
-        mesh.Color(math.min(255, r1R + b1), math.min(255, r1G + b1), math.min(255, r1B + b1), r1A)
-        mesh.AdvanceVertex()
-
-        mesh.Position(Vector(cx + c1 * r0, cy + s1 * r0, 0))
-        mesh.Color(math.min(255, r0R + b1), math.min(255, r0G + b1), math.min(255, r0B + b1), r0A)
-        mesh.AdvanceVertex()
-    end
-end
 
 local function ComputeOverlapFade(circles, selfIdx, px, py)
     if #circles <= 1 then return 1 end
@@ -2004,7 +2236,9 @@ end
 -- ============================================================================
 local tubeRTs = {}
 local tubeMats = {}
+local tubeRTKeys = {}
 local tubeRTFailed = {}
+local tubeRTFailKeys = {}
 local mutedLamps = {}
 local inPreRender = false
 local nvgView = {
@@ -2105,22 +2339,36 @@ end
 
 local function EnsureTubeRT(isoMode)
     local mode = (isoMode == 2) and 2 or 1
-    if tubeRTs[mode] and tubeMats[mode] then
-        return tubeRTs[mode], tubeMats[mode]
-    end
-    if tubeRTFailed[mode] then
-        return nil, nil
+    local rtW, rtH, sizeMode, resKey, rtName, matName
+
+    if mode == 2 then
+        rtW = math.max(64, math.floor(ScrW() * 0.5))
+        rtH = math.max(64, math.floor(ScrH() * 0.5))
+        sizeMode = RT_SIZE_NO_CHANGE
+        resKey = rtW .. "x" .. rtH
+        rtName = "_hg_nvg_dpass_h_" .. resKey
+        matName = "hg_nvg_dpass_hm_" .. resKey
+    else
+        rtW = ScrW()
+        rtH = ScrH()
+        sizeMode = RT_SIZE_FULL_FRAME_BUFFER
+        resKey = "full"
+        rtName = "_hg_nvg_dualpass_rt_full"
+        matName = "hg_nvg_dualpass_mat_full"
     end
 
-    local rtName = (mode == 2) and "_hg_nvg_dualpass_rt_half" or "_hg_nvg_dualpass_rt_full"
-    local matName = (mode == 2) and "hg_nvg_dualpass_mat_half" or "hg_nvg_dualpass_mat_full"
-    local sizeMode = (mode == 2) and RT_SIZE_HALF_FRAME_BUFFER or RT_SIZE_FULL_FRAME_BUFFER
+    if tubeRTs[mode] and tubeMats[mode] and tubeRTKeys[mode] == resKey then
+        return tubeRTs[mode], tubeMats[mode]
+    end
+    if tubeRTFailed[mode] and tubeRTFailKeys[mode] == resKey then
+        return nil, nil
+    end
 
     local ok, rt, mat = pcall(function()
         local newRT = GetRenderTargetEx(
             rtName,
-            ScrW(),
-            ScrH(),
+            rtW,
+            rtH,
             sizeMode,
             MATERIAL_RT_DEPTH_SEPARATE,
             bit.bor(4, 8, 256, 512),
@@ -2138,6 +2386,7 @@ local function EnsureTubeRT(isoMode)
 
     if not ok or not rt or not mat then
         tubeRTFailed[mode] = true
+        tubeRTFailKeys[mode] = resKey
         if not ok then
             ErrorNoHalt("[hg.NVG] Dual-pass RT creation failed: " .. tostring(rt) .. "\n")
         end
@@ -2146,6 +2395,9 @@ local function EnsureTubeRT(isoMode)
 
     tubeRTs[mode] = rt
     tubeMats[mode] = mat
+    tubeRTKeys[mode] = resKey
+    tubeRTFailed[mode] = false
+    tubeRTFailKeys[mode] = ""
     return rt, mat
 end
 
