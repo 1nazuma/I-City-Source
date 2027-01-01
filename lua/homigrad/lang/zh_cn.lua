@@ -661,7 +661,7 @@ hg.Lang.Register("zh-CN", {
     ["keybinds.act.phrase"] = "随机喊话 / 语音",
     ["keybinds.desc.phrase"] = "播放符合当前伤痛状态的角色语音",
     ["keybinds.act.toggle_nvg"] = "夜视仪开关",
-    ["keybinds.desc.toggle_nvg"] = "开启或关闭已佩戴的夜视仪",
+    ["keybinds.desc.toggle_nvg"] = "开关已佩戴的夜视仪/热成像（无夜视仪时直接掀放防弹面罩）",
     ["keybinds.act.ammo_menu"] = "丢弃弹药菜单",
     ["keybinds.desc.ammo_menu"] = "打开快捷分弹药丢弃面板",
     ["keybinds.act.attachments_menu"] = "配件菜单",
@@ -910,7 +910,20 @@ hg.Lang.Register("zh-CN", {
     ["keybinds.act.blindfire_overhead"] = "盲射：头顶盲射",
     ["keybinds.desc.blindfire_overhead"] = "举枪越过掩体头顶盲射（开镜时跳过）",
     ["keybinds.act.blindfire_side"] = "盲射：掩体侧射",
-    ["keybinds.desc.blindfire_side"] = "切换掩体侧身盲射姿态（开镜时跳过）"
+    ["keybinds.desc.blindfire_side"] = "切换掩体侧身盲射姿态（开镜时跳过）",
+    ["appearance.custom.sex_auto_m"] = "自动 (男)",
+    ["appearance.custom.sex_auto_f"] = "自动 (女)",
+    ["keybinds.act.toggle_faceshield"] = "掀开/放下防弹面罩",
+    ["keybinds.desc.toggle_faceshield"] = "切换头盔防弹面罩的升降状态",
+    ["radial.rmb_menu"] = "右键 - 菜单",
+    ["radial.lower_faceshield"] = "放下防弹面罩",
+    ["radial.raise_faceshield"] = "掀开防弹面罩",
+    ["radial.nvg_brightness_down"] = "降低亮度",
+    ["radial.nvg_brightness_up"] = "提高亮度",
+    ["radial.nvg_ir_on"] = "IR 补光灯：开",
+    ["radial.nvg_ir_off"] = "IR 补光灯：关",
+    ["armor.err.cannot_swap_old"] = "[护甲] 无法卸下同部位的旧系统装备。",
+    ["armor.err.cannot_swap_new"] = "[护甲] 无法卸下同部位的新系统装备。"
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then

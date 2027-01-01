@@ -7,7 +7,11 @@ function hg.RunZManipAnim(ply, anim, revers, timeOveride, additionalTbl)
 		net.WriteBool(revers or false)
 		net.WriteFloat(timeOveride or 0)
 		net.WriteTable(additionalTbl or {})
-	net.SendPVS(ply:GetPos())
+	if anim == "visordown" and IsValid(ply) then
+		net.Send(ply)
+	else
+		net.SendPVS(ply:GetPos())
+	end
 end
 
 hook.Add("PlayerUse", "ZManipUseAnim", function(ply, ent)

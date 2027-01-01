@@ -44,7 +44,7 @@ local hg_coolcamera = ConVarExists("hg_coolcamera") and GetConVar("hg_coolcamera
 		end
 
 		if SERVER then
-			if ply:GetNetVar("Armor", {})["torso"] then
+			if ply:GetNetVar("Armor", {})["torso"] or (ply.GetEquipmentBySlot and IsValid(ply:GetEquipmentBySlot(ZC_ARMOR_SLOT_TORSO or 8))) then
 				EmitSound("arc9_eft_shared/weapon_generic_rifle_spin"..math.random(9)..".ogg", pos, ply:EntIndex(), CHAN_AUTO, changePitch(math.min(len / 100, 0.89)), 80)
 			end
 

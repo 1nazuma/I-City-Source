@@ -738,6 +738,8 @@ local pickupWhiteList = {
 }
 
 function SWEP:CanPickup(ent)
+	if not IsValid(ent) then return false end
+	if ent.GetEquiped and ent:GetEquiped() then return false end
 	if ent:IsNPC() or ent:IsNextBot() then return false end
 	if ent:IsPlayer() then return false end
 	if ent:IsWorld() then return false end

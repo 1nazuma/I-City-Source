@@ -161,19 +161,232 @@ if SERVER then
 	end
 end
 
+local FEMALE_ANM_TOKENS = {
+	"f_anm",
+	"female_shared",
+	"female_gestures",
+	"female_postures",
+	"female_ss",
+	"alyx_animations"
+}
+
+local FEMALE_BONE_TOKENS = {
+	"breast",
+	"boob",
+	"oppai",
+	"j_bust",
+	"j_sec_bust",
+	"bust_l",
+	"bust_r",
+	"l_bust",
+	"r_bust",
+	"cf_j_bust",
+	"skirt",
+	"panty",
+	"twintail",
+	"胸",
+	"スカート"
+}
+
+local MALE_TEXT_TOKENS = {
+	"kleiner",
+	"barney",
+	"breen",
+	"gman",
+	"eli",
+	"monk",
+	"grigori",
+	"odessa",
+	"magnusson",
+	"combine_soldier",
+	"metrocop",
+	"/male",
+	"_male",
+	"male_"
+}
+
+local FEMALE_TEXT_TOKENS = {
+	"female",
+	"woman",
+	"girl",
+	"alyx",
+	"mossman",
+	"chell",
+	"zoey",
+	"rochelle",
+	"/f/",
+	"_fem",
+	"fem_",
+	"skirt",
+	"stocking",
+	"thighhigh",
+	"panties",
+	"panty",
+	"bikini",
+	"bra_",
+	"/bra",
+	"maid",
+	"miku",
+	"tda_",
+	"/tda/",
+	"vroid",
+	"blue_archive",
+	"bluearchive",
+	"genshin",
+	"arknights",
+	"nikke",
+	"hololive",
+	"touhou",
+	"umamusume",
+	"girls_frontline",
+	"gfl_",
+	"kancolle",
+	"azur_lane",
+	"azurlane",
+	"honkai",
+	"starrail",
+	"wuwa",
+	"zenless"
+}
+
+local modelAutoSexCache = {}
+
+local function TextContainsAny(hay, tokens)
+	for i = 1, #tokens do
+		if string.find(hay, tokens[i], 1, true) then
+			return true
+		end
+	end
+
+	return false
+end
+
+local function CheckKeywordsFemale(hay)
+	if hay == "" then
+		return nil
+	end
+
+	if TextContainsAny(hay, FEMALE_TEXT_TOKENS) then
+		return true
+	end
+
+	local stripped = string.Replace(hay, "female", "")
+	if TextContainsAny(stripped, MALE_TEXT_TOKENS) then
+		return false
+	end
+
+	return nil
+end
+
 function hg.Appearance.GuessModelFemale(mdlPath)
 	local norm = NormalizeModelPath(mdlPath)
 	if norm == "" then return false end
-	if string.find(norm, "female", 1, true)
-		or string.find(norm, "alyx", 1, true)
-		or string.find(norm, "mossman", 1, true)
-		or string.find(norm, "chell", 1, true)
-		or string.find(norm, "/f/", 1, true)
-		or string.find(norm, "woman", 1, true)
-		or string.find(norm, "girl", 1, true) then
-		return true
+
+	local hay = norm
+	if player_manager and player_manager.TranslateToPlayerModelName then
+		local pmName = player_manager.TranslateToPlayerModelName(norm)
+		if isstring(pmName) and pmName ~= "" then
+			hay = hay .. " " .. string.lower(pmName)
+		end
 	end
-	return false
+
+	return CheckKeywordsFemale(hay) == true
+end
+
+function hg.Appearance.DetectEntityFemale(ent, mdlPathOverride)
+	local validEnt = IsValid(ent)
+	local rawMdl = (isstring(mdlPathOverride) and mdlPathOverride ~= "") and mdlPathOverride or (validEnt and ent:GetModel() or "")
+	local normMdl = NormalizeModelPath(rawMdl)
+	local hasBones = validEnt and ((ent:GetBoneCount() or 0) > 1) or false
+
+	if normMdl ~= "" and modelAutoSexCache[normMdl] ~= nil then
+		return modelAutoSexCache[normMdl]
+	end
+
+	local isCitizen = normMdl ~= "" and hg.Appearance.IsZCityCitizenModel(normMdl)
+
+	-- 1. Native Z-City citizen models preserve exact m_anm/f_anm submodel check
+	if isCitizen then
+		if validEnt and ent.GetSubModels then
+			local tSubModels = ent:GetSubModels()
+			if tSubModels then
+				for i = 1, #tSubModels do
+					local name = string.lower(tSubModels[i]["name"] or "")
+					if name == "models/m_anm.mdl" then
+						if hasBones then modelAutoSexCache[normMdl] = false end
+						return false
+					end
+					if name == "models/f_anm.mdl" then
+						if hasBones then modelAutoSexCache[normMdl] = true end
+						return true
+					end
+				end
+			end
+		end
+
+		local guess = hg.Appearance.GuessModelFemale(normMdl)
+		if hasBones then modelAutoSexCache[normMdl] = guess end
+		return guess
+	end
+
+	-- 2. Custom model female animation submodels (m_anm.mdl is neutral due to proportion-trick)
+	if validEnt and ent.GetSubModels then
+		local tSubModels = ent:GetSubModels()
+		if tSubModels then
+			for i = 1, #tSubModels do
+				local name = string.lower(tSubModels[i]["name"] or "")
+				if name ~= "" and TextContainsAny(name, FEMALE_ANM_TOKENS) then
+					if hasBones then modelAutoSexCache[normMdl] = true end
+					return true
+				end
+			end
+		end
+	end
+
+	-- 3. Skeleton & jigglebone signatures (breast/bust/skirt/twintail/MMD bone names)
+	if hasBones and ent.GetBoneName then
+		local boneCount = ent:GetBoneCount() or 0
+		for i = 0, boneCount - 1 do
+			local bName = ent:GetBoneName(i)
+			if isstring(bName) and bName ~= "" then
+				local low = string.lower(bName)
+				if TextContainsAny(low, FEMALE_BONE_TOKENS) then
+					modelAutoSexCache[normMdl] = true
+					return true
+				end
+			end
+		end
+	end
+
+	-- 4. Path + TranslateToPlayerModelName + Material paths
+	local hay = normMdl
+	if normMdl ~= "" and player_manager and player_manager.TranslateToPlayerModelName then
+		local pmName = player_manager.TranslateToPlayerModelName(normMdl)
+		if isstring(pmName) and pmName ~= "" then
+			hay = hay .. " " .. string.lower(pmName)
+		end
+	end
+
+	if validEnt and ent.GetMaterials then
+		local mats = ent:GetMaterials()
+		if istable(mats) then
+			local limit = math.min(#mats, 48)
+			for i = 1, limit do
+				local m = mats[i]
+				if isstring(m) and m ~= "" then
+					hay = hay .. " " .. string.lower(m)
+				end
+			end
+		end
+	end
+
+	local kw = CheckKeywordsFemale(hay)
+	local result = (kw == true)
+	if hasBones and normMdl ~= "" then
+		modelAutoSexCache[normMdl] = result
+	end
+
+	return result
 end
 
 function hg.Appearance.IsAllowedCustomModel(mdlPath)
@@ -824,36 +1037,41 @@ hg.Appearance.AppearanceValidater = AppearanceValidater
 function ThatPlyIsFemale(ply)
 	if not IsValid(ply) then return false end
 
+	local sexOv = 0
 	if ply.GetNWInt then
-		local sexOv = ply:GetNWInt("ICitySexOverride", 0)
-		if sexOv == 2 then
-			return true
-		elseif sexOv == 1 then
-			return false
+		sexOv = ply:GetNWInt("ICitySexOverride", 0)
+	end
+
+	if sexOv == 0 and ply.IsRagdoll and ply:IsRagdoll() and hg.RagdollOwner then
+		local owner = hg.RagdollOwner(ply)
+		if IsValid(owner) and owner.GetNWInt then
+			sexOv = owner:GetNWInt("ICitySexOverride", 0)
 		end
 	end
 
-	ply.CahceModel = ply.CahceModel or ""
-	if ply.CahceModel == ply:GetModel() then return ply.bSex end
-	local tSubModels = ply:GetSubModels()
-	if not tSubModels then return false end
-	ply.CahceModel = ply:GetModel()
-	for i = 1, #tSubModels do
-		local name = tSubModels[i]["name"]
-		if name == "models/m_anm.mdl" then
-			ply.bSex = false
-			return false
-		end
-
-		if name == "models/f_anm.mdl" then
-			ply.bSex = true
-			return true
-		end
+	if sexOv == 2 then
+		ply.bSex = true
+		return true
+	elseif sexOv == 1 then
+		ply.bSex = false
+		return false
 	end
 
-	local guess = hg.Appearance and hg.Appearance.GuessModelFemale and hg.Appearance.GuessModelFemale(ply:GetModel()) or false
-	ply.bSex = guess
-	return guess
+	local mdl = ply:GetModel() or ""
+	local cacheKey = mdl .. "#" .. tostring(sexOv)
+	local hasBones = (ply:GetBoneCount() or 0) > 1
+	if hasBones and ply._icitySexCacheKey == cacheKey and ply.bSex ~= nil then
+		return ply.bSex
+	end
+
+	local detected = hg.Appearance and hg.Appearance.DetectEntityFemale and hg.Appearance.DetectEntityFemale(ply, mdl) or false
+	if hasBones then
+		ply._icitySexCacheKey = cacheKey
+		ply.CahceModel = mdl
+		ply.bSex = detected
+	end
+
+	return detected
 end
 
 local plymeta = FindMetaTable("Player")

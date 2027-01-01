@@ -1746,7 +1746,15 @@ function PANEL:PostInit()
             draw.RoundedBox(3, 0, 0, w, h, sel and Color(155, 0, 0, 220) or Color(38, 38, 50, 225))
             surface.SetDrawColor(sel and Color(220, 70, 70) or colors.scrollbarBorder)
             surface.DrawOutlinedRect(0, 0, w, h, 1)
-            draw.SimpleText(ApL(sdef.Key, sdef.Fallback), "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+
+            local label = ApL(sdef.Key, sdef.Fallback)
+            if sdef.Val == 0 and IsValid(main) and main.AppearanceTable and isstring(main.AppearanceTable.ACustomModel) and main.AppearanceTable.ACustomModel ~= "" and hg.Appearance and hg.Appearance.DetectEntityFemale then
+                local previewEnt = (previewingCustomNow and IsValid(viewer) and IsValid(viewer.Entity)) and viewer.Entity or nil
+                local isFem = hg.Appearance.DetectEntityFemale(previewEnt, main.AppearanceTable.ACustomModel)
+                label = isFem and ApL("appearance.custom.sex_auto_f", "Auto (F)") or ApL("appearance.custom.sex_auto_m", "Auto (M)")
+            end
+
+            draw.SimpleText(label, "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
         function sb:DoClick()
             if not IsValid(main) or not main.AppearanceTable then return end

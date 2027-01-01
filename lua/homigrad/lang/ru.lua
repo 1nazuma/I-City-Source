@@ -661,7 +661,7 @@ hg.Lang.Register("ru", {
     ["keybinds.act.phrase"] = "Случайная фраза",
     ["keybinds.desc.phrase"] = "Произнести голосовую реплику",
     ["keybinds.act.toggle_nvg"] = "Переключить ПНВ",
-    ["keybinds.desc.toggle_nvg"] = "Включить или выключить надетый ПНВ",
+    ["keybinds.desc.toggle_nvg"] = "Вкл/выкл ПНВ или тепловизор (или забрало, если ПНВ нет)",
     ["keybinds.act.ammo_menu"] = "Меню сброса патронов",
     ["keybinds.desc.ammo_menu"] = "Открыть меню быстрого сброса патронов",
     ["keybinds.act.attachments_menu"] = "Меню обвесов",
@@ -910,7 +910,20 @@ hg.Lang.Register("ru", {
     ["keybinds.act.blindfire_overhead"] = "Слепой огонь: сверху",
     ["keybinds.desc.blindfire_overhead"] = "Стрельба поверх укрытия (пропуск в прицеле)",
     ["keybinds.act.blindfire_side"] = "Слепой огонь: сбоку",
-    ["keybinds.desc.blindfire_side"] = "Стрельба из-за укрытия сбоку (пропуск в прицеле)"
+    ["keybinds.desc.blindfire_side"] = "Стрельба из-за укрытия сбоку (пропуск в прицеле)",
+    ["appearance.custom.sex_auto_m"] = "Авто (М)",
+    ["appearance.custom.sex_auto_f"] = "Авто (Ж)",
+    ["keybinds.act.toggle_faceshield"] = "Поднять/опустить забрало",
+    ["keybinds.desc.toggle_faceshield"] = "Переключить положение баллистического забрала шлема",
+    ["radial.rmb_menu"] = "ПКМ - Меню",
+    ["radial.lower_faceshield"] = "Опустить забрало",
+    ["radial.raise_faceshield"] = "Поднять забрало",
+    ["radial.nvg_brightness_down"] = "Уменьшить яркость",
+    ["radial.nvg_brightness_up"] = "Увеличить яркость",
+    ["radial.nvg_ir_on"] = "ИК-подсветка: ВКЛ",
+    ["radial.nvg_ir_off"] = "ИК-подсветка: ВЫКЛ",
+    ["armor.err.cannot_swap_old"] = "[Броня] Невозможно снять старое снаряжение на этом слоте.",
+    ["armor.err.cannot_swap_new"] = "[Броня] Невозможно снять новое снаряжение на этом слоте."
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then

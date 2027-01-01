@@ -134,8 +134,10 @@ if CLIENT then
 		islply = ((ply:IsRagdoll() and hg.RagdollOwner(ply)) or ply) == lply and (LocalPlayer():Alive() and (GetViewEntity() == lply) or (viewmode == 1))
 		
 		for placement, armor in pairs(armors) do
+			if armor == "__zc_new_nvg__" then continue end
 			if placement == "torso" and blVestmodels[ply:GetModel()] then continue end
-			local armorData = hg.armor[placement][armor]
+			local armorData = hg.armor[placement] and hg.armor[placement][armor]
+			if not armorData then continue end
 
 			if armorData["model"] == "" then continue end
 
@@ -300,7 +302,7 @@ if CLIENT then
 			return
 		end
 	
-		lply.NVGEnabled = NVGEnabled
+		lply.NVGEnabled = NVGEnabled or (hg.IsNewNVGActive and hg.IsNewNVGActive(lply) or false)
 
 		if armors and armors["face"] then
 
@@ -408,25 +410,39 @@ if CLIENT then
 	end
 	
 	hook.Add("radialOptions", "equipment", function()
-		local armors = LocalPlayer().armors or {}
-		local inventory = LocalPlayer():GetNetVar("Inventory",{})
+		local ply = LocalPlayer()
+		local armors = ply:GetNetVar("Armor", {})
+		local inventory = ply:GetNetVar("Inventory", {})
 		inventory["Weapons"] = inventory["Weapons"] or {}
-		local organism = LocalPlayer().organism or {}
-	
-		local tbl = table.Copy(armors)
-		if inventory["Weapons"]["hg_flashlight"] then
-			tbl["hg_flashlight"] = inventory["Weapons"]["hg_flashlight"]
+		local organism = ply.organism or {}
+
+		local hasAny = false
+		if istable(armors) then
+			for _, name in pairs(armors) do
+				if isstring(name) and name ~= "__zc_new_nvg__" then
+					hasAny = true
+					break
+				end
+			end
 		end
 
-		if inventory["Weapons"]["hg_sling"] then
-			tbl["hg_sling"] = inventory["Weapons"]["hg_sling"]
+		if not hasAny and (inventory["Weapons"]["hg_flashlight"] or inventory["Weapons"]["hg_sling"] or inventory["Weapons"]["hg_brassknuckles"]) then
+			hasAny = true
 		end
 
-		if inventory["Weapons"]["hg_brassknuckles"] then
-			tbl["hg_brassknuckles"] = inventory["Weapons"]["hg_brassknuckles"]
+		if not hasAny then
+			local eqList = ply:GetNetVar("zc_equipment", {})
+			if istable(eqList) then
+				for i = 1, #eqList do
+					if IsValid(Entity(eqList[i])) then
+						hasAny = true
+						break
+					end
+				end
+			end
 		end
-	
-		if not organism.otrub and table.Count(tbl) > 0 then
+
+		if not organism.otrub and hasAny then
 			hg.radialOptions = hg.radialOptions or {}
 			local newEntry = {equipmentMenu, (hg.Lang and hg.Lang.Exists("radial.drop_equipment")) and hg.L("radial.drop_equipment") or "Drop Equipment"}
 			hg.radialOptions[#hg.radialOptions + 1] = newEntry
@@ -477,7 +493,7 @@ if CLIENT then
 		inventory["Weapons"] = inventory["Weapons"] or {}
 
 		for i, att in pairs(tbl) do
-			if not att then continue end
+			if not att or att == "__zc_new_nvg__" then continue end
 			table.insert(tblcpy, att)
 		end
 
@@ -497,7 +513,7 @@ if CLIENT then
 	end
 
 	hook.Add("OnNetVarSet", "equipmentPanelRefresh", function(index, key, var)
-		if IsValid(hg.armorMenuPanel) and (key == "Armor" or key == "Inventory") then
+		if IsValid(hg.armorMenuPanel) and (key == "Armor" or key == "Inventory" or key == "zc_equipment") then
 			if hg.armorMenuPanel.RefreshTbl and Entity(index) == lply then
 				hg.armorMenuPanel:RefreshTbl()
 			end
@@ -624,6 +640,44 @@ if CLIENT then
 
 				scroll:AddItem(but)
 			end
+
+			local eqList = lply:GetNetVar("zc_equipment", {})
+			if istable(eqList) then
+				for i = 1, #eqList do
+					local eqEnt = Entity(eqList[i])
+					if not IsValid(eqEnt) then continue end
+
+					local eqIndex = i
+					local label = eqEnt.PrintName or eqEnt:GetClass()
+					local but = vgui.Create("DButton")
+					but:SetText(label)
+					but:SetFont("ZCity_Tiny")
+					but:SetTextColor(color_white)
+					but:Dock(TOP)
+					but:DockMargin(0, 0, 0, 5)
+					but:SetSize(0, ScreenScaleH(20))
+
+					but.Paint = function(self, w, h)
+						surface.SetMaterial(mat)
+						surface.SetDrawColor(self:IsHovered() and 160 or 100, 0, 0, 255)
+						surface.DrawTexturedRect(0, 0, w, h)
+					end
+
+					if isstring(eqEnt.IconOverride) and eqEnt.IconOverride ~= "" then
+						local img = vgui.Create("DImage", but)
+						img:SetSize(ScreenScaleH(20), ScreenScaleH(20))
+						img:Dock(LEFT)
+						img:DockMargin(5, 0, 0, 0)
+						img:SetImage(eqEnt.IconOverride)
+					end
+
+					but.DoClick = function()
+						RunConsoleCommand("hg_drop_new_equipment", eqIndex)
+					end
+
+					scroll:AddItem(but)
+				end
+			end
 		end
 
 		frame:RefreshTbl()
@@ -634,40 +688,42 @@ if CLIENT then
 			CreateMenu()
 		end
 	end)
-
-	hook.Add("radialOptions", "9NVG", function()
-		local ply = LocalPlayer()
-		local organism = ply.organism or {}
-		local armors = ply.armors
-		if not armors or not armors["face"] or not hg.armor.face[armors["face"]].NVGRender then return end
-		if ply:Alive() and not organism.otrub then
-			local nvgKey = ply:GetNWBool("NVG_Enabled", false) and "radial.disable_nvg" or "radial.enable_nvg"
-			local nvgLabel = (hg.Lang and hg.Lang.Exists(nvgKey)) and hg.L(nvgKey) or (ply:GetNWBool("NVG_Enabled", false) and "Disable NVG" or "Enable NVG")
-			local tbl = {function(mouseClick)
-				RunConsoleCommand("hg_enable_nvg")
-			end, nvgLabel}
-			hg.radialOptions[#hg.radialOptions + 1] = tbl
-		end
-	end)
 end
 
 if SERVER then
 	concommand.Add("hg_enable_nvg", function( ply, cmd, args )
+		if not IsValid(ply) or not ply:Alive() then return end
+		if ply.organism and ply.organism.otrub then return end
 		if ply.NVG_CD and ply.NVG_CD > CurTime() then return end
-		local armors = ply.armors
-		if not armors or not armors["face"] or not hg.armor.face[armors["face"]].NVGRender then return end
 
-		ply.NVG_CD = CurTime() + 1
-		hg.RunZManipAnim( ply, "visordown", ply:GetNWBool("NVG_Enabled", false), ply:GetNWBool("NVG_Enabled", false) and 1 or 1.5 )
-		timer.Simple(0.5,function()
-			if not IsValid(ply) then return end
-			ply:SetNWBool("NVG_Enabled", not ply:GetNWBool("NVG_Enabled", false))
-		end)
+		local armors = ply.armors
+		local faceArmor = armors and armors["face"]
+		if faceArmor and faceArmor ~= "__zc_new_nvg__" and hg.armor and hg.armor.face and hg.armor.face[faceArmor] and hg.armor.face[faceArmor].NVGRender then
+			ply.NVG_CD = CurTime() + 1
+			hg.RunZManipAnim( ply, "visordown", ply:GetNWBool("NVG_Enabled", false), ply:GetNWBool("NVG_Enabled", false) and 1 or 1.5 )
+			timer.Simple(0.5,function()
+				if not IsValid(ply) then return end
+				ply:SetNWBool("NVG_Enabled", not ply:GetNWBool("NVG_Enabled", false))
+			end)
+			return
+		end
+
+		local nvg = hg.GetToggleableNewNVG and hg.GetToggleableNewNVG(ply) or nil
+		if IsValid(nvg) then
+			ply.NVG_CD = CurTime() + 1
+			nvg:Enable(ply)
+			return
+		end
+
+		if hg.ToggleNewFaceShield and hg.ToggleNewFaceShield(ply) then
+			ply.NVG_CD = CurTime() + 0.35
+		end
 	end)
 
 	hook.Add("PlayerDeath","NVG_DisableAfterDeath",function(ply)
 		if ply:GetNWBool("NVG_Enabled", false) then
 			ply:SetNWBool("NVG_Enabled", false)
 		end
+		ply._zcNewNVGSyncActive = nil
 	end)
 end

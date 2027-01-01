@@ -63,11 +63,7 @@ local function ComputeCustomSexOverride(tbl)
         return sx
     end
 
-    if APmodule.GuessModelFemale and APmodule.GuessModelFemale(tbl.ACustomModel or "") then
-        return 2
-    end
-
-    return 1
+    return 0
 end
 
 local function ForceApplyAppearance(ply, tbl, noModelChange)
@@ -98,6 +94,7 @@ local function ForceApplyAppearance(ply, tbl, noModelChange)
         ply:SetNWBool("ICityCustomModel", true)
         ply:SetNWInt("ICitySexOverride", ComputeCustomSexOverride(tbl))
         ply.CahceModel = nil
+        ply._icitySexCacheKey = nil
 
         if tbl.ACustomAccessories then
             ply:SetNetVar("Accessories", tbl.AAttachments)
@@ -118,6 +115,7 @@ local function ForceApplyAppearance(ply, tbl, noModelChange)
     ply:SetNWBool("ICityCustomModel", false)
     ply:SetNWInt("ICitySexOverride", 0)
     ply.CahceModel = nil
+    ply._icitySexCacheKey = nil
 
     local tMdl = APmodule.PlayerModels[1][tbl.AModel] or APmodule.PlayerModels[2][tbl.AModel] or tbl.AModel
     local mdl = istable(tMdl) and tMdl.mdl or tMdl
@@ -210,6 +208,7 @@ function APmodule.ReapplyCustomModelOnly(ply)
     ply:SetNWBool("ICityCustomModel", true)
     ply:SetNWInt("ICitySexOverride", ComputeCustomSexOverride(tbl))
     ply.CahceModel = nil
+    ply._icitySexCacheKey = nil
 
     if tbl.ACustomAccessories then
         ply:SetNetVar("Accessories", tbl.AAttachments)
@@ -300,6 +299,7 @@ function ApplyAppearanceRagdoll(ent, ply)
         ent:SetNWInt("ICitySexOverride", ply:GetNWInt("ICitySexOverride", 0))
     end
     ent.CahceModel = nil
+    ent._icitySexCacheKey = nil
 
     if IsValid(ply) and ply.GetSkin and ent.SetSkin then
         ent:SetSkin(ply:GetSkin() or 0)

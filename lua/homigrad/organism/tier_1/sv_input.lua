@@ -318,16 +318,20 @@ end )
 PrintMessage(HUD_PRINTCENTER,"SYNC ON")]]--
 --
 
+_G.ZC_HEADCRAB_FIX_LOADED = true
+
 local headcrabs = {
 	["npc_headcrab"] = true,
 	["npc_headcrab_fast"] = true,
 	["npc_headcrab_black"] = true,
+	["npc_headcrab_poison"] = true,
 }
 
 local headcrabsmodels = {
 	["npc_headcrab"] = "models/nova/w_headcrab.mdl",
 	["npc_headcrab_fast"] = "models/headcrab.mdl",
 	["npc_headcrab_black"] = "models/headcrabblack.mdl",
+	["npc_headcrab_poison"] = "models/headcrabblack.mdl",
 }
 
 local hg_norespawn = ConVarExists("hg_norespawn") and GetConVar("hg_norespawn") or CreateConVar("hg_norespawn",0,FCVAR_SERVER_CAN_EXECUTE,"Disable respawns in any gamemode (useful for hg_sync)",0,1)
@@ -1143,6 +1147,25 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 				ply.ArmorCD = CurTime() + 5
 
 				return
+			end
+
+			if (ply.ArmorCD or 0) <= CurTime() and ply.GetEquipmentBySlot then
+				local gear = ply:GetEquipmentBySlot(ZC_ARMOR_SLOT_HEAD or 4)
+				if not (IsValid(gear) and isfunction(gear.Unwear)) then
+					gear = ply:GetEquipmentBySlot(ZC_ARMOR_SLOT_FACE or 5)
+				end
+
+				if IsValid(gear) and isfunction(gear.Unwear) then
+					ply.ArmorCD = CurTime() + 5
+					ply.PreZombClass = nil
+					hook.Run("ZC_HeadcrabBlocked", ply, gear, dmgInfo:GetAttacker())
+					gear:Unwear(ply)
+					dmgInfo:SetDamage(0)
+					dmgInfo:ScaleDamage(0)
+					dmgInfo:SetDamageForce(vector_origin)
+
+					return
+				end
 			end
 
 			ply.PreZombClass = ply.PlayerClassName

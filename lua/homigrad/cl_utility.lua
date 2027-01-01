@@ -560,8 +560,10 @@ players : 1 humans, 0 bots (20 max)
 --\\ custom sens
 	local hg_zoomsensitivity = ConVarExists("hg_zoomsensitivity") and GetConVar("hg_zoomsensitivity") or CreateConVar("hg_zoomsensitivity", 1, FCVAR_ARCHIVE, "Multiply aiming zoom sensivity", 0, 3)
 
+	_G.ZC_LPLY_GUARD_LOADED = true
+
 	hook.Add("AdjustMouseSensitivity", "AdjustRunSensivityHUY", function(defaultSensitivity)
-		if not lply:Alive() then return end--kakoy sencivity NOOB
+		if not IsValid(lply) or not lply:Alive() then return end--kakoy sencivity NOOB
 		local org = lply.organism or {}
 		if not org or not org.brain then return end
 

@@ -661,7 +661,7 @@ hg.Lang.Register("en", {
     ["keybinds.act.phrase"] = "Speak Random Phrase",
     ["keybinds.desc.phrase"] = "Speak a context-aware voice line",
     ["keybinds.act.toggle_nvg"] = "Toggle Night Vision",
-    ["keybinds.desc.toggle_nvg"] = "Turn equipped NVG goggles on or off",
+    ["keybinds.desc.toggle_nvg"] = "Toggle equipped NVG/thermal (or face shield if no NVG)",
     ["keybinds.act.ammo_menu"] = "Drop Ammo Menu",
     ["keybinds.desc.ammo_menu"] = "Open the quick ammo drop menu",
     ["keybinds.act.attachments_menu"] = "Attachments Menu",
@@ -910,7 +910,20 @@ hg.Lang.Register("en", {
     ["keybinds.act.blindfire_overhead"] = "Blindfire: Overhead",
     ["keybinds.desc.blindfire_overhead"] = "Fire over cover overhead (skipped while ADS)",
     ["keybinds.act.blindfire_side"] = "Blindfire: Side / Cover",
-    ["keybinds.desc.blindfire_side"] = "Shoot from side cover posture (skipped while ADS)"
+    ["keybinds.desc.blindfire_side"] = "Shoot from side cover posture (skipped while ADS)",
+    ["appearance.custom.sex_auto_m"] = "Auto (M)",
+    ["appearance.custom.sex_auto_f"] = "Auto (F)",
+    ["keybinds.act.toggle_faceshield"] = "Toggle Face Shield",
+    ["keybinds.desc.toggle_faceshield"] = "Raise or lower equipped ballistic helmet face shield",
+    ["radial.rmb_menu"] = "RMB - Menu",
+    ["radial.lower_faceshield"] = "Lower Face Shield",
+    ["radial.raise_faceshield"] = "Raise Face Shield",
+    ["radial.nvg_brightness_down"] = "Decrease Brightness",
+    ["radial.nvg_brightness_up"] = "Increase Brightness",
+    ["radial.nvg_ir_on"] = "IR Illuminator: ON",
+    ["radial.nvg_ir_off"] = "IR Illuminator: OFF",
+    ["armor.err.cannot_swap_old"] = "[Armor] Cannot remove the old-system gear on the same slot.",
+    ["armor.err.cannot_swap_new"] = "[Armor] Cannot remove the new-system gear on the same slot."
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then

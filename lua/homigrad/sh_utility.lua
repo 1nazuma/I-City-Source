@@ -1050,6 +1050,45 @@ local IsValid = IsValid
 	end
 --//
 --\\ Calculate Weight 
+	_G.ZC_WEIGHT_FIX_LOADED = true
+
+	local EQUIP_SLOT_WEIGHT = {
+		[4]  = 2,
+		[5]  = 1,
+		[6]  = 0.5,
+		[7]  = 1,
+		[8]  = 8,
+		[9]  = 1,
+		[10] = 0.5,
+		[11] = 1,
+		[12] = 0.5,
+		[13] = 3,
+		[14] = 5,
+		[15] = 1.5,
+		[16] = 1,
+		[17] = 1.5,
+		[18] = 1
+	}
+
+	local function GetNewEquipmentWeight(ent)
+		if not IsValid(ent) then return 0 end
+		if isnumber(ent.Weight) then return ent.Weight end
+		if isnumber(ent.ArmorWeight) then return ent.ArmorWeight end
+
+		local slots = ent.SlotOccupation
+		if not istable(slots) then return 0 end
+
+		local minSlot = ZC_ARMOR_SLOT_HEAD or 4
+		local best = 0
+		for slot in pairs(slots) do
+			if isnumber(slot) and slot >= minSlot then
+				local w = EQUIP_SLOT_WEIGHT[slot] or 1.5
+				if w > best then best = w end
+			end
+		end
+		return best
+	end
+
 	function hg.CalculateWeight(ply,maxweight)
 		local weight = 0
 
@@ -1066,9 +1105,19 @@ local IsValid = IsValid
 			weight = weight + (game.GetAmmoForce(id) * count) / 1500
 		end
 
-		ply.armors = ply:GetNetVar("Armor",{})
-		for plc,arm in pairs(ply.armors) do
-			weight = weight + (hg.armor[plc][arm].mass or 1)
+		local armors = ply:GetNetVar("Armor",{})
+		ply.armors = armors
+		for plc,arm in pairs(armors) do
+			if arm ~= "__zc_new_nvg__" and hg.armor and hg.armor[plc] and hg.armor[plc][arm] then
+				weight = weight + (hg.armor[plc][arm].mass or 1)
+			end
+		end
+
+		local eqList = ply:GetNetVar("zc_equipment")
+		if istable(eqList) then
+			for i = 1, #eqList do
+				weight = weight + GetNewEquipmentWeight(Entity(eqList[i]))
+			end
 		end
 
 		local weightmul = (1 / (weight / maxweight + 1))

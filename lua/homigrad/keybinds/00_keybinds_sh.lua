@@ -63,6 +63,15 @@ K.Actions = {
         EngineBind = "hg_enable_nvg"
     },
     {
+        Id = "toggle_faceshield",
+        Category = "core",
+        TitleKey = "keybinds.act.toggle_faceshield",
+        DescKey = "keybinds.desc.toggle_faceshield",
+        Kind = "cmd_press",
+        Cmd = "hg_toggle_faceshield",
+        EngineBind = "hg_toggle_faceshield"
+    },
+    {
         Id = "flashlight",
         Category = "core",
         TitleKey = "keybinds.act.flashlight",
@@ -549,6 +558,7 @@ K.BuiltinPresets = {
             loot = 0,
             phrase = 0,
             toggle_nvg = 0,
+            toggle_faceshield = 0,
             ammo_menu = 0,
             attachments_menu = 0,
             equipment_menu = 0,
@@ -576,6 +586,7 @@ K.BuiltinPresets = {
             phrase = KEY_F1 or 0,
             radial_menu = KEY_Z or 0,
             toggle_nvg = KEY_N or 0,
+            toggle_faceshield = {Mod = KEY_LALT_C, Key = KEY_N or 0},
             flashlight = KEY_T or 0,
             freelook = MOUSE_MIDDLE or 0,
             zoom = {Mod = KEY_LALT_C, Key = MOUSE_MIDDLE or 0},

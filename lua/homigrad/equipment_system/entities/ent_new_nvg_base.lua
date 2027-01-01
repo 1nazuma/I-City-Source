@@ -63,15 +63,32 @@ local bluring = 0
 function ENT:Think()
     local BlurAfterNVG = self:GetBlurAfterNVG()
     if CLIENT and BlurAfterNVG > 0 then
+        local lp = LocalPlayer()
+        local isMine = false
+        if IsValid(lp) and lp.GetNetVar then
+            local eqList = lp:GetNetVar("zc_equipment", {})
+            if istable(eqList) then
+                local myIdx = self:EntIndex()
+                for i = 1, #eqList do
+                    if eqList[i] == myIdx then
+                        isMine = true
+                        break
+                    end
+                end
+            end
+        end
+
+        if not isMine then return end
+
         hookadded = true
         hook.Add("Post Pre Post Processing","renderblurNvg",function()
             local color = color_black
             color.a = bluring*55
-            if not lply:IsLocal() then
+            if IsValid(lply) and not lply:IsLocal() then
                 draw.RoundedBox(0,-1,-1,ScrW()+2, ScrH()+2,color)
             end
             bluring = LerpFT( 0.1, bluring, BlurAfterNVG)
-            if BlurAfterNVG <= 0.01 or IsValid(lply.EZNVGlamp) then
+            if BlurAfterNVG <= 0.01 or (IsValid(lply) and IsValid(lply.EZNVGlamp)) then
                 hook.Remove("Post Pre Post Processing","renderblurNvg")
                 hookadded = false
             end
