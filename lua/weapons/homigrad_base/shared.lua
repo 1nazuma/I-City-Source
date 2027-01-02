@@ -1034,18 +1034,21 @@ if CLIENT then
 				if lerpAmmoCheck > 0.01 then
 					hg.TacticalInspect.DrawMagHUD(self, ammoLongCheck, lerpAmmoCheck)
 				end
-				if lerpAmmoCheck < 0.15 and (self._hgFiremodeToastUntil or 0) > CurTime() and isstring(self._hgFiremodeToastText) and self._hgFiremodeToastText ~= "" then
+				if (self._hgFiremodeToastUntil or 0) > CurTime() and isstring(self._hgFiremodeToastText) and self._hgFiremodeToastText ~= "" then
 					local toastAlpha = math.Clamp((self._hgFiremodeToastUntil - CurTime()) / 0.4, 0, 1)
+					local toastX = (lerpAmmoCheck > 0.01) and (scrW - math.max(1, math.floor(28 * (scrH / 1080) + 0.5))) or (scrW * 0.8)
+					local toastY = (lerpAmmoCheck > 0.01) and (scrH - math.max(1, math.floor(172 * (scrH / 1080) + 0.5))) or (scrH * HudHPos + scrH * 0.088)
+					local toastAlign = (lerpAmmoCheck > 0.01) and TEXT_ALIGN_RIGHT or TEXT_ALIGN_LEFT
 					coloruse.r = 0
 					coloruse.g = 0
 					coloruse.b = 0
 					coloruse.a = 185 * toastAlpha
-					draw.SimpleText(self._hgFiremodeToastText, "HomigradFontSmall", scrW * 0.8 + 2, scrH * HudHPos + scrH * 0.088 + 2, coloruse, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+					draw.SimpleText(self._hgFiremodeToastText, "HomigradFontSmall", toastX + 2, toastY + 2, coloruse, toastAlign, TEXT_ALIGN_CENTER)
 					coloruse.r = 220
 					coloruse.g = 220
 					coloruse.b = 220
 					coloruse.a = 195 * toastAlpha
-					draw.SimpleText(self._hgFiremodeToastText, "HomigradFontSmall", scrW * 0.8, scrH * HudHPos + scrH * 0.088, coloruse, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+					draw.SimpleText(self._hgFiremodeToastText, "HomigradFontSmall", toastX, toastY, coloruse, toastAlign, TEXT_ALIGN_CENTER)
 				end
 				return
 			end
@@ -2326,10 +2329,6 @@ function SWEP:SetHandPos(noset, pass)
 	self.lhandik = self.setlhik
 	
 	local ply = self:GetOwner()
-	if IsValid(ply) and hg and hg.TacticalInspect and hg.TacticalInspect.IsLeftHandOverridden and hg.TacticalInspect.IsLeftHandOverridden(ply) then
-		self.lhandik = false
-	end
-
     if not IsValid(ply) or not IsValid(self.worldModel) then return end
     if not ply.shouldTransmit or ply.NotSeen then return end
 

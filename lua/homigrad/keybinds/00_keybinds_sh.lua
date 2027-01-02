@@ -409,6 +409,7 @@ K.Actions = {
         DefaultMode = "hold",
         CmdDown = "+hg_body_inspect",
         CmdUp = "-hg_body_inspect",
+        CmdToggle = "hg_body_inspect_toggle",
         EngineBind = "+hg_body_inspect"
     },
     {

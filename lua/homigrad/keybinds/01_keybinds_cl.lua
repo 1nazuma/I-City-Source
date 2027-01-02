@@ -980,6 +980,10 @@ local function ExecuteActionPress(act, buttonCode)
     if act.Kind == "cmd_hold" then
         local mode = activeModes[act.Id] or act.DefaultMode or "hold"
         if mode == "toggle" then
+            if act.CmdToggle then
+                RunConsoleCommand(act.CmdToggle)
+                return
+            end
             if activeHolds[act.Id] then
                 activeHolds[act.Id] = nil
                 if act.CmdUp then
