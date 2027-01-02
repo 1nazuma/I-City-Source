@@ -746,6 +746,34 @@ end)
 local vecZero = Vector(0, 0, 0)
 local wristOffsetAng = Angle(-16, -64, -52)
 
+local function GetModelEyePos(ent, ply)
+	local attId = ent:LookupAttachment("eyes")
+	if attId and attId > 0 then
+		local att = ent:GetAttachment(attId)
+		if att and att.Pos then
+			return att.Pos
+		end
+	end
+	local headIdx = hg.LookupBoneCached and hg.LookupBoneCached(ent, "ValveBiped.Bip01_Head1")
+	local headMat = headIdx and ent:GetBoneMatrix(headIdx)
+	if headMat then
+		return headMat:GetTranslation() + Vector(0, 0, 2)
+	end
+	return ply:EyePos()
+end
+
+local function GetModelArmLengths(ent)
+	local lUpper = hg.LookupBoneCached and hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_UpperArm")
+	local lFore = hg.LookupBoneCached and hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Forearm")
+	local upperLen = lUpper and ent:BoneLength(lUpper) or 0
+	local foreLen = lFore and ent:BoneLength(lFore) or 0
+	if not foreLen or foreLen <= 0.5 then foreLen = 12 end
+	if not upperLen or upperLen <= 0.5 then upperLen = foreLen end
+	local totalLen = upperLen + foreLen
+	local armScale = math_Clamp(totalLen / 24.0, 0.50, 1.25)
+	return lUpper, lFore, upperLen, foreLen, totalLen, armScale
+end
+
 local function CanPlayInspectAnim(ply)
 	if not cv_anim:GetBool() then return false end
 	if not IsValid(ply) or not ply:Alive() then return false end
@@ -788,26 +816,28 @@ function TI.ApplyLeftArmIK(ent, ply, wpn, pass)
 	local lhmat = lh and ent:GetBoneMatrix(lh)
 	if not lhmat then return end
 
+	local lUpper, _, _, _, totalLen, armScale = GetModelArmLengths(ent)
+
 	local org = ply.organism or {}
 	local pain = tonumber(org.pain) or 0
 	local blood = tonumber(org.blood) or 5000
 
-	local eyePos = ply:EyePos()
+	local eyePos = GetModelEyePos(ent, ply)
 	local rawEyeAng = ply:EyeAngles()
 	local clampedP = math_Clamp(rawEyeAng.p, -45, 38)
 	local armAng = Angle(clampedP, rawEyeAng.y, rawEyeAng.r * 0.35)
 	local fwd, right, up = armAng:Forward(), armAng:Right(), armAng:Up()
 
-	local swayX = math_cos(breathPhase * 1.15) * 0.18
-	local swayZ = math_sin(breathPhase * 2.0) * 0.28
+	local swayX = math_cos(breathPhase * 1.15) * 0.18 * armScale
+	local swayZ = math_sin(breathPhase * 2.0) * 0.28 * armScale
 	if pain > 35 or blood < 3600 then
 		local tAmt = math_Clamp((pain - 35) / 80, 0, 0.35) + math_Clamp((3600 - blood) / 2200, 0, 0.35)
-		local tr = math_sin(CurTime() * 19.0) * 0.28 * tAmt
+		local tr = math_sin(CurTime() * 19.0) * 0.28 * tAmt * armScale
 		swayX = swayX + tr
 		swayZ = swayZ + tr * 0.65
 	end
 
-	local wristTargetPos = eyePos + fwd * 15.0 - right * 3.0 - up * 3.8 + right * swayX + up * swayZ
+	local wristTargetPos = eyePos + fwd * (13.8 * armScale) - right * (4.4 * armScale) - up * (5.2 * armScale) + right * swayX + up * swayZ
 	local _, wristTargetAng = LocalToWorld(vecZero, wristOffsetAng, wristTargetPos, armAng)
 
 	local targetPos = wristTargetPos
@@ -819,10 +849,27 @@ function TI.ApplyLeftArmIK(ent, ply, wpn, pass)
 		local flatAng = Angle(0, rawEyeAng.y, 0)
 		local flatFwd, flatRight = flatAng:Forward(), flatAng:Right()
 		local chestRef = TI._chestWorldPos or (ply:GetPos() + Vector(0, 0, 46))
-		local chestTargetPos = chestRef + flatFwd * 9.0 - flatRight * 3.8 + Vector(0, 0, 1.5)
+		local chestTargetPos = chestRef + flatFwd * (9.0 * armScale) - flatRight * (3.8 * armScale) + Vector(0, 0, 1.5 * armScale)
 		local _, chestTargetAng = LocalToWorld(vecZero, Angle(-12, -32, 96), chestTargetPos, flatAng)
 		targetPos = LerpVector(chestBlend, wristTargetPos, chestTargetPos)
 		targetAng = LerpAngle(chestBlend, wristTargetAng, chestTargetAng)
+	end
+
+	-- Clamp reach to real shoulder distance so short/anime PMs never raise arms into the sky
+	local shoulderMat = lUpper and ent:GetBoneMatrix(lUpper)
+	if shoulderMat then
+		local shoulderPos = shoulderMat:GetTranslation()
+		local toTarget = targetPos - shoulderPos
+		local dist = toTarget:Length()
+		local maxReach = totalLen * 0.86
+		local minReach = totalLen * 0.36
+		if dist > 0.001 then
+			if dist > maxReach then
+				targetPos = shoulderPos + (toTarget / dist) * maxReach
+			elseif dist < minReach then
+				targetPos = shoulderPos + (toTarget / dist) * minReach
+			end
+		end
 	end
 
 	local ease = math.ease.InOutSine(inspectAlpha)
@@ -851,9 +898,15 @@ hook.Add("IKPoleLeftArm", "ICity_BodyInspect_LPole", function(ply, ent, pos, seg
 	if not ply._hgBodyInspectLHIK or inspectAlpha <= 0.05 then return end
 	if not segments or not segments[1] or not segments[1].Pos then return end
 
+	local armScale = 1.0
+	if IsValid(ent) then
+		local _, _, _, _, _, sc = GetModelArmLengths(ent)
+		armScale = sc
+	end
+
 	local rawEyeAng = ply:EyeAngles()
 	local armAng = Angle(math_Clamp(rawEyeAng.p, -45, 38), rawEyeAng.y, rawEyeAng.r * 0.35)
-	local desiredPole = segments[1].Pos - armAng:Right() * 16 - armAng:Up() * 19 + armAng:Forward() * 6
+	local desiredPole = segments[1].Pos - armAng:Right() * (16 * armScale) - armAng:Up() * (19 * armScale) + armAng:Forward() * (6 * armScale)
 	local ease = math.ease.InOutSine(inspectAlpha)
 	return LerpVector(ease, pos, desiredPole)
 end)
@@ -905,12 +958,80 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 	if hg and hg.CanUseLeftHand and not hg.CanUseLeftHand(ply) then return end
 	if not (hg and hg.LookupBoneCached) then return end
 
-	local lh = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand")
-	local lhmat = lh and ent:GetBoneMatrix(lh)
-	if not lhmat then return end
+	local lHand = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand")
+	local handMat = lHand and ent:GetBoneMatrix(lHand)
+	if not handMat then return end
 
-	local lhAng = lhmat:GetAngles()
+	local lFore = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Forearm")
+	local lUlna = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Ulna")
+	local lWrist = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Wrist")
+	local foreMat = lFore and ent:GetBoneMatrix(lFore)
+
 	local ease = math.ease.InOutSine(inspectAlpha)
+	local lhAng = handMat:GetAngles()
+
+	-- Distribute anatomical supination along Forearm -> Ulna -> Wrist & straighten L_Hand
+	if foreMat then
+		local foreVec = handMat:GetTranslation() - foreMat:GetTranslation()
+		if foreVec:LengthSqr() > 0.01 then
+			local foreDir = foreVec:GetNormalized()
+			local foreAng = foreMat:GetAngles()
+			local handAng = handMat:GetAngles()
+
+			local fUp = foreAng:Up() - foreDir * foreAng:Up():Dot(foreDir)
+			local hUp = handAng:Up() - foreDir * handAng:Up():Dot(foreDir)
+			if fUp:LengthSqr() > 0.000001 and hUp:LengthSqr() > 0.000001 then
+				fUp:Normalize()
+				hUp:Normalize()
+
+				local cosA = math_Clamp(fUp:Dot(hUp), -1, 1)
+				local sinA = fUp:Cross(hUp):Dot(foreDir)
+				local deltaRoll = math.deg(math.atan2(sinA, cosA))
+
+				local foreRot = Angle(foreAng.p, foreAng.y, foreAng.r)
+				foreRot:RotateAroundAxis(foreDir, deltaRoll * 0.45 * ease)
+				foreMat:SetAngles(foreRot)
+				ent:SetBoneMatrix(lFore, foreMat)
+
+				if lUlna then
+					local ulnaMat = ent:GetBoneMatrix(lUlna)
+					if ulnaMat then
+						local ulnaRot = Angle(foreAng.p, foreAng.y, foreAng.r)
+						ulnaRot:RotateAroundAxis(foreDir, deltaRoll * 0.78 * ease)
+						ulnaMat:SetAngles(ulnaRot)
+						ent:SetBoneMatrix(lUlna, ulnaMat)
+					end
+				end
+
+				if lWrist then
+					local wristMat = ent:GetBoneMatrix(lWrist)
+					if wristMat then
+						local wristRot = Angle(foreAng.p, foreAng.y, foreAng.r)
+						wristRot:RotateAroundAxis(foreDir, deltaRoll * 0.94 * ease)
+						wristMat:SetAngles(wristRot)
+						ent:SetBoneMatrix(lWrist, wristMat)
+					end
+				end
+
+				local straightHandAng = Angle(foreAng.p, foreAng.y, foreAng.r)
+				straightHandAng:RotateAroundAxis(foreDir, deltaRoll)
+				lhAng = LerpAngle(0.75 * ease, handAng, straightHandAng)
+				handMat:SetAngles(lhAng)
+
+				if hg.bone_apply_matrix then
+					hg.bone_apply_matrix(ent, lHand, handMat, nil, pass)
+				else
+					ent:SetBoneMatrix(lHand, handMat)
+				end
+			end
+		end
+	end
+
+	local isMainPass = not (hg and hg.NVG and hg.NVG._renderPass == "unaided")
+	if isMainPass then
+		TI._wristWorldPos = handMat:GetTranslation()
+		TI._wristPosTime = CurTime()
+	end
 
 	for f = 1, 4 do
 		local fan = OPEN_FINGER_FANS[f]
