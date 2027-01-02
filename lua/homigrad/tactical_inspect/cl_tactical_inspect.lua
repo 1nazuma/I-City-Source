@@ -1246,9 +1246,83 @@ end)
 -- PART D: C1-Continuous Post-TPIK Analytic 2-Bone IK + Swing-Twist + Fingers
 -- ============================================================================
 local MAX_TWIST_RAD = math_rad(115)
+local INV_SQRT2 = 0.7071067811865475 -- cos(45 deg) = sin(45 deg) for ValveBiped Forearm->Hand +90 deg X bind roll
 local scratchLocalMat = Matrix()
 local origWorldMap = {}
 local outWorldMap = {}
+local ulnaBaseState = {}
+local wristBaseState = {}
+
+local function SnapshotBoneBase(ent, boneId, dst)
+	local mat = boneId and ent:GetBoneMatrix(boneId) or nil
+	if mat then
+		dst.ok = true
+		dst.w, dst.x, dst.y, dst.z, dst.sx, dst.sy, dst.sz = QuatFromBoneMatrix(mat)
+	else
+		dst.ok = false
+	end
+end
+
+local function ApplyTwistHelperBone(ent, boneId, baseState, x2, twistAngle, qFore0W, qFore0X, qFore0Y, qFore0Z, qAl2W, qAl2X, qAl2Y, qAl2Z, fSx, fSy, fSz, w)
+	local mat = ent:GetBoneMatrix(boneId)
+	if not mat then return nil end
+	local qTwW, qTwX, qTwY, qTwZ = QuatFromAxisAngle(x2.x, x2.y, x2.z, twistAngle)
+	local qTgtW, qTgtX, qTgtY, qTgtZ = QuatMul(qTwW, qTwX, qTwY, qTwZ, qFore0W, qFore0X, qFore0Y, qFore0Z)
+	local nw, nx, ny, nz
+	if baseState.ok then
+		local qAlW, qAlX, qAlY, qAlZ = QuatMul(qAl2W, qAl2X, qAl2Y, qAl2Z, baseState.w, baseState.x, baseState.y, baseState.z)
+		nw, nx, ny, nz = QuatSLerp(qAlW, qAlX, qAlY, qAlZ, qTgtW, qTgtX, qTgtY, qTgtZ, w)
+	else
+		nw, nx, ny, nz = qTgtW, qTgtX, qTgtY, qTgtZ
+	end
+	local pos = mat:GetTranslation()
+	local sx = baseState.ok and baseState.sx or fSx
+	local sy = baseState.ok and baseState.sy or fSy
+	local sz = baseState.ok and baseState.sz or fSz
+	WriteQuatMatrix(mat, nw, nx, ny, nz, pos.x, pos.y, pos.z, sx, sy, sz)
+	ent:SetBoneMatrix(boneId, mat)
+	return mat
+end
+
+local function ApplyFingerSlerp(ent, ply, poseCache, lHand, handMat, w, mirrorPly)
+	if not (poseCache and poseCache.fingers and #poseCache.fingers > 0) then return end
+	table.Empty(origWorldMap)
+	table.Empty(outWorldMap)
+	origWorldMap[lHand] = handMat
+	outWorldMap[lHand] = handMat
+
+	local fingers = poseCache.fingers
+	for i = 1, #fingers do
+		local f = fingers[i]
+		local bMat = ent:GetBoneMatrix(f.boneId)
+		if bMat then
+			origWorldMap[f.boneId] = bMat
+		end
+	end
+
+	for i = 1, #fingers do
+		local f = fingers[i]
+		local oParent = origWorldMap[f.parentId]
+		local oBone = origWorldMap[f.boneId]
+		local pOut = outWorldMap[f.parentId]
+		if oParent and oBone and pOut then
+			local invParent = oParent:GetInverse()
+			if invParent then
+				local curLocal = invParent * oBone
+				local lPos = curLocal:GetTranslation()
+				local qlw, qlx, qly, qlz, lsx, lsy, lsz = QuatFromBoneMatrix(curLocal)
+				local ow, ox, oy, oz = QuatSLerp(qlw, qlx, qly, qlz, f.rw, f.rx, f.ry, f.rz, w)
+				WriteQuatMatrix(scratchLocalMat, ow, ox, oy, oz, lPos.x, lPos.y, lPos.z, lsx, lsy, lsz)
+				local wOut = pOut * scratchLocalMat
+				outWorldMap[f.boneId] = wOut
+				ent:SetBoneMatrix(f.boneId, wOut)
+				if mirrorPly then
+					ply:SetBoneMatrix(f.boneId, wOut)
+				end
+			end
+		end
+	end
+end
 
 function TI.PostLeftArmIK(ent, ply, wpn, pass)
 	if ply ~= LocalPlayer() then return end
@@ -1298,6 +1372,9 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 	local qUpperBaseW, qUpperBaseX, qUpperBaseY, qUpperBaseZ, uSx, uSy, uSz = QuatFromBoneMatrix(upperMat)
 	local qForeBaseW, qForeBaseX, qForeBaseY, qForeBaseZ, fSx, fSy, fSz = QuatFromBoneMatrix(foreMat)
 	local qHandBaseW, qHandBaseX, qHandBaseY, qHandBaseZ, hSx, hSy, hSz = QuatFromBoneMatrix(handMat)
+
+	SnapshotBoneBase(ent, lUlna, ulnaBaseState)
+	SnapshotBoneBase(ent, lWrist, wristBaseState)
 
 	local pShoulderBase = upperMat:GetTranslation()
 	local pElbowBase = foreMat:GetTranslation()
@@ -1442,12 +1519,12 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 
 	local x1 = (E - S):GetNormalized()
 	local x2 = (pBlend - E):GetNormalized()
-	local yElbow = uDir:Cross(bDir):GetNormalized()
-	local zUpper = x1:Cross(yElbow):GetNormalized()
-	local zFore = x2:Cross(yElbow):GetNormalized()
+	local zElbow = uDir:Cross(bDir):GetNormalized()
+	local yUpper = zElbow:Cross(x1):GetNormalized()
+	local yFore = zElbow:Cross(x2):GetNormalized()
 
-	local qUpper0W, qUpper0X, qUpper0Y, qUpper0Z = QuatFromBasis(x1, yElbow, zUpper)
-	local qFore0W, qFore0X, qFore0Y, qFore0Z = QuatFromBasis(x2, yElbow, zFore)
+	local qUpper0W, qUpper0X, qUpper0Y, qUpper0Z = QuatFromBasis(x1, yUpper, zElbow)
+	local qFore0W, qFore0X, qFore0Y, qFore0Z = QuatFromBasis(x2, yFore, zElbow)
 
 	-- Inner-wrist / palmar (-Y) facing eye with bounded flexion
 	local xHand = (x2 + up * 0.12 + right * 0.16):GetNormalized()
@@ -1468,8 +1545,13 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 	)
 
 	-- Closed-form local-X swing-twist decomposition (zero candy-wrapper, zero gimbal flip)
-	local ifw, ifx, ify, ifz = QuatConj(qFore0W, qFore0X, qFore0Y, qFore0Z)
-	local qRelW, qRelX = QuatMul(ifw, ifx, ify, ifz, qHandTgtW, qHandTgtX, qHandTgtY, qHandTgtZ)
+	-- Account for ValveBiped's +90 deg local-X bind roll from L_Forearm to L_Hand
+	local qHandZeroW, qHandZeroX, qHandZeroY, qHandZeroZ = QuatMul(
+		qFore0W, qFore0X, qFore0Y, qFore0Z,
+		INV_SQRT2, INV_SQRT2, 0.0, 0.0
+	)
+	local ihw, ihx, ihy, ihz = QuatConj(qHandZeroW, qHandZeroX, qHandZeroY, qHandZeroZ)
+	local qRelW, qRelX = QuatMul(ihw, ihx, ihy, ihz, qHandTgtW, qHandTgtX, qHandTgtY, qHandTgtZ)
 	if qRelW < 0 then
 		qRelW = -qRelW
 		qRelX = -qRelX
@@ -1478,11 +1560,11 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 
 	local wFore, wUlna, wWrist
 	if lUlna and lWrist then
-		wFore, wUlna, wWrist = 0.20, 0.55, 0.90
+		wFore, wUlna, wWrist = 0.15, 0.55, 0.92
 	elseif lWrist then
-		wFore, wUlna, wWrist = 0.33, nil, 0.72
+		wFore, wUlna, wWrist = 0.25, nil, 0.85
 	elseif lUlna then
-		wFore, wUlna, wWrist = 0.33, 0.72, nil
+		wFore, wUlna, wWrist = 0.25, 0.70, nil
 	else
 		wFore, wUlna, wWrist = 0.50, nil, nil
 	end
@@ -1516,32 +1598,14 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 	WriteQuatMatrix(foreMat, qForeOutW, qForeOutX, qForeOutY, qForeOutZ, E.x, E.y, E.z, fSx, fSy, fSz)
 	hg.bone_apply_matrix(ent, lFore, foreMat, lHand, pass)
 
-	local ulnaMatOut, wristMatOut
-	if lUlna and wUlna then
-		local ulnaMat = ent:GetBoneMatrix(lUlna)
-		if ulnaMat then
-			local quw, qux, quy, quz, usx, usy, usz = QuatFromBoneMatrix(ulnaMat)
-			local dtw, dtx, dty, dtz = QuatFromAxisAngle(x2.x, x2.y, x2.z, twistRad * (wUlna - wFore) * w)
-			local nuw, nux, nuy, nuz = QuatMul(dtw, dtx, dty, dtz, quw, qux, quy, quz)
-			local upos = ulnaMat:GetTranslation()
-			WriteQuatMatrix(ulnaMat, nuw, nux, nuy, nuz, upos.x, upos.y, upos.z, usx, usy, usz)
-			ent:SetBoneMatrix(lUlna, ulnaMat)
-			ulnaMatOut = ulnaMat
-		end
-	end
-
-	if lWrist and wWrist then
-		local wristMat = ent:GetBoneMatrix(lWrist)
-		if wristMat then
-			local qww, qwx, qwy, qwz, wsx, wsy, wsz = QuatFromBoneMatrix(wristMat)
-			local dtw, dtx, dty, dtz = QuatFromAxisAngle(x2.x, x2.y, x2.z, twistRad * (wWrist - wFore) * w)
-			local nww, nwx, nwy, nwz = QuatMul(dtw, dtx, dty, dtz, qww, qwx, qwy, qwz)
-			local wpos = wristMat:GetTranslation()
-			WriteQuatMatrix(wristMat, nww, nwx, nwy, nwz, wpos.x, wpos.y, wpos.z, wsx, wsy, wsz)
-			ent:SetBoneMatrix(lWrist, wristMat)
-			wristMatOut = wristMat
-		end
-	end
+	local ulnaMatOut = (lUlna and wUlna) and ApplyTwistHelperBone(
+		ent, lUlna, ulnaBaseState, x2, twistRad * wUlna,
+		qFore0W, qFore0X, qFore0Y, qFore0Z, qAl2W, qAl2X, qAl2Y, qAl2Z, fSx, fSy, fSz, w
+	) or nil
+	local wristMatOut = (lWrist and wWrist) and ApplyTwistHelperBone(
+		ent, lWrist, wristBaseState, x2, twistRad * wWrist,
+		qFore0W, qFore0X, qFore0Y, qFore0Z, qAl2W, qAl2X, qAl2Y, qAl2Z, fSx, fSy, fSz, w
+	) or nil
 
 	WriteQuatMatrix(handMat, qHandOutW, qHandOutX, qHandOutY, qHandOutZ, pBlend.x, pBlend.y, pBlend.z, hSx, hSy, hSz)
 	hg.bone_apply_matrix(ent, lHand, handMat, nil, pass)
@@ -1556,44 +1620,7 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 	end
 
 	-- Same-model idle_all_01 topological parent-local finger SLERP
-	if poseCache and poseCache.fingers and #poseCache.fingers > 0 then
-		table.Empty(origWorldMap)
-		table.Empty(outWorldMap)
-		origWorldMap[lHand] = handMat
-		outWorldMap[lHand] = handMat
-
-		local fingers = poseCache.fingers
-		for i = 1, #fingers do
-			local f = fingers[i]
-			local bMat = ent:GetBoneMatrix(f.boneId)
-			if bMat then
-				origWorldMap[f.boneId] = bMat
-			end
-		end
-
-		for i = 1, #fingers do
-			local f = fingers[i]
-			local oParent = origWorldMap[f.parentId]
-			local oBone = origWorldMap[f.boneId]
-			local pOut = outWorldMap[f.parentId]
-			if oParent and oBone and pOut then
-				local invParent = oParent:GetInverse()
-				if invParent then
-					local curLocal = invParent * oBone
-					local lPos = curLocal:GetTranslation()
-					local qlw, qlx, qly, qlz, lsx, lsy, lsz = QuatFromBoneMatrix(curLocal)
-					local ow, ox, oy, oz = QuatSLerp(qlw, qlx, qly, qlz, f.rw, f.rx, f.ry, f.rz, w)
-					WriteQuatMatrix(scratchLocalMat, ow, ox, oy, oz, lPos.x, lPos.y, lPos.z, lsx, lsy, lsz)
-					local wOut = pOut * scratchLocalMat
-					outWorldMap[f.boneId] = wOut
-					ent:SetBoneMatrix(f.boneId, wOut)
-					if mirrorPly then
-						ply:SetBoneMatrix(f.boneId, wOut)
-					end
-				end
-			end
-		end
-	end
+	ApplyFingerSlerp(ent, ply, poseCache, lHand, handMat, w, mirrorPly)
 
 	if isMainPass then
 		wristWorldPos:SetUnpacked(pBlend.x, pBlend.y, pBlend.z)
