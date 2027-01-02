@@ -468,6 +468,8 @@ TI._chestWorldPos = nil
 TI._chestPosTime = 0
 TI._wristWorldPos = nil
 TI._wristPosTime = 0
+TI._camOrigin = nil
+TI._camOriginTime = 0
 TI._lastMagHudFrame = -1
 
 local ECG_SAMPLES = 92
@@ -747,17 +749,16 @@ local vecZero = Vector(0, 0, 0)
 local wristOffsetAng = Angle(-16, -64, -52)
 
 local function GetModelEyePos(ent, ply)
-	local attId = ent:LookupAttachment("eyes")
-	if attId and attId > 0 then
-		local att = ent:GetAttachment(attId)
-		if att and att.Pos then
-			return att.Pos
-		end
+	-- Never call ent:LookupAttachment / ent:GetAttachment inside RenderOverride/TPIK:
+	-- it forces an engine SetupBones() rebuild that un-hides the local head/helmet
+	-- and wipes weapon bone matrices.
+	if TI._camOrigin and (CurTime() - (TI._camOriginTime or 0)) < 0.2 then
+		return TI._camOrigin
 	end
 	local headIdx = hg.LookupBoneCached and hg.LookupBoneCached(ent, "ValveBiped.Bip01_Head1")
 	local headMat = headIdx and ent:GetBoneMatrix(headIdx)
 	if headMat then
-		return headMat:GetTranslation() + Vector(0, 0, 2)
+		return headMat:GetTranslation() + Vector(0, 0, 3.0)
 	end
 	return ply:EyePos()
 end
@@ -765,12 +766,14 @@ end
 local function GetModelArmLengths(ent)
 	local lUpper = hg.LookupBoneCached and hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_UpperArm")
 	local lFore = hg.LookupBoneCached and hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Forearm")
-	local upperLen = lUpper and ent:BoneLength(lUpper) or 0
-	local foreLen = lFore and ent:BoneLength(lFore) or 0
-	if not foreLen or foreLen <= 0.5 then foreLen = 12 end
-	if not upperLen or upperLen <= 0.5 then upperLen = foreLen end
+	local lHand = hg.LookupBoneCached and hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand")
+	-- BoneLength(boneID) measures distance from boneID to its PARENT bone.
+	local upperLen = lFore and ent:BoneLength(lFore) or 0
+	local foreLen = lHand and ent:BoneLength(lHand) or 0
+	if not upperLen or upperLen <= 0.5 then upperLen = 12 end
+	if not foreLen or foreLen <= 0.5 then foreLen = upperLen end
 	local totalLen = upperLen + foreLen
-	local armScale = math_Clamp(totalLen / 24.0, 0.50, 1.25)
+	local armScale = math_Clamp(totalLen / 24.0, 0.55, 1.25)
 	return lUpper, lFore, upperLen, foreLen, totalLen, armScale
 end
 
@@ -1065,8 +1068,14 @@ end
 -- Subtle glance-down & breathing sway camera offset
 hook.Add("PostHGCalcView", "ICity_BodyInspect_Cam", function(ply, view)
 	if not view or not view.angles then return end
-	if inspectAlpha <= 0.01 then return end
 	if ply ~= LocalPlayer() then return end
+
+	if view.origin then
+		TI._camOrigin = Vector(view.origin.x, view.origin.y, view.origin.z)
+		TI._camOriginTime = CurTime()
+	end
+
+	if inspectAlpha <= 0.01 then return end
 	if not CanPlayInspectAnim(ply) then return end
 
 	local org = ply.organism or {}
