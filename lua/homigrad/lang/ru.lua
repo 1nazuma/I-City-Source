@@ -1115,10 +1115,7 @@ hg.Lang.Register("ru", {
     ["sbpvp.spawns_cleared"] = "[PVP] Все точки спавна {1} очищены.",
     ["sbpvp.cannot_switch_active"] = "[PVP] Нельзя менять фракцию во время раунда.",
     ["sbpvp.need_players"] = "[PVP] Сначала назначьте хотя бы одного игрока во фракцию.",
-    ["sbpvp.config_saved"] = "[PVP] Конфиг PVP для этой карты сохранён."
-})
-
-hg.Lang.Add("ru", {
+    ["sbpvp.config_saved"] = "[PVP] Конфиг PVP для этой карты сохранён.",
     ["radial.body_inspect"] = "Пульс / Самоосмотр",
     ["radial.body_inspect_stop"] = "Закрыть самоосмотр",
     ["keybinds.act.body_inspect"] = "Проверка пульса / часов",
