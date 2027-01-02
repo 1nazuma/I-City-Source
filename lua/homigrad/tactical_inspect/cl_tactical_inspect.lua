@@ -117,6 +117,10 @@ local function ColAlpha(col, a)
 	return Color(col.r, col.g, col.b, math_Clamp(math_floor(a + 0.5), 0, 255))
 end
 
+local function IsFlagTrue(v)
+	return v == true or (isnumber(v) and v > 0)
+end
+
 -- ============================================================================
 -- Fonts (resolution-scaled & rebuilt on font/screen changes)
 -- ============================================================================
@@ -132,11 +136,11 @@ end
 
 local function CreateTIFonts()
 	local fam = GetFontFamily()
-	surface.CreateFont("TI_Title", { font = fam, size = math_max(15, S(20)), weight = 700, antialias = true, extended = true })
-	surface.CreateFont("TI_Main",  { font = fam, size = math_max(16, S(24)), weight = 700, antialias = true, extended = true })
-	surface.CreateFont("TI_Sub",   { font = fam, size = math_max(12, S(15)), weight = 600, antialias = true, extended = true })
-	surface.CreateFont("TI_Micro", { font = fam, size = math_max(11, S(13)), weight = 500, antialias = true, extended = true })
-	surface.CreateFont("TI_Watch", { font = fam, size = math_max(18, S(28)), weight = 700, antialias = true, extended = true })
+	surface.CreateFont("TI_Title", { font = fam, size = math_max(20, S(26)), weight = 700, antialias = true, extended = true })
+	surface.CreateFont("TI_Main",  { font = fam, size = math_max(22, S(30)), weight = 700, antialias = true, extended = true })
+	surface.CreateFont("TI_Sub",   { font = fam, size = math_max(17, S(21)), weight = 600, antialias = true, extended = true })
+	surface.CreateFont("TI_Micro", { font = fam, size = math_max(14, S(17)), weight = 500, antialias = true, extended = true })
+	surface.CreateFont("TI_Watch", { font = fam, size = math_max(28, S(38)), weight = 700, antialias = true, extended = true })
 end
 
 CreateTIFonts()
@@ -295,9 +299,9 @@ function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
 		subLine = (subLine ~= "") and (subLine .. "  ·  " .. fmLabel) or fmLabel
 	end
 
-	local cardW = S(296)
-	local cardH = S(132)
-	local pad = S(14)
+	local cardW = S(368)
+	local cardH = S(168)
+	local pad = S(18)
 	local slideX = (1 - ease) * S(46)
 	local x = scrW - cardW - S(34) + slideX
 	local y = scrH - cardH - S(42)
@@ -305,7 +309,7 @@ function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
 	DrawTacticalCard(x, y, cardW, cardH, alpha * (0.88 + 0.12 * longMul), theme, statusCol)
 
 	local tx = x + pad
-	local ty = y + S(12)
+	local ty = y + S(14)
 
 	-- Row 1: Fuzzy fill state + optional +1 chamber tag
 	draw_SimpleText(fillText, "TI_Main", tx + 1, ty + 1, Color(0, 0, 0, math_floor(165 * alpha)), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
@@ -315,28 +319,28 @@ function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
 		local chText = L("ti.chamber_plus_one")
 		surface.SetFont("TI_Micro")
 		local cw, ch = surface.GetTextSize(chText)
-		local bx = x + cardW - pad - cw - S(10)
+		local bx = x + cardW - pad - cw - S(12)
 		local by = ty + S(4)
 		surface_SetDrawColor(theme.text.r, theme.text.g, theme.text.b, math_floor(28 * alpha))
-		surface_DrawRect(bx, by, cw + S(10), ch + S(4))
+		surface_DrawRect(bx, by, cw + S(12), ch + S(6))
 		surface_SetDrawColor(theme.text.r, theme.text.g, theme.text.b, math_floor(120 * alpha))
-		surface_DrawOutlinedRect(bx, by, cw + S(10), ch + S(4), 1)
-		draw_SimpleText(chText, "TI_Micro", bx + (cw + S(10)) * 0.5, by + (ch + S(4)) * 0.5, ColAlpha(theme.text, 235 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		surface_DrawOutlinedRect(bx, by, cw + S(12), ch + S(6), 1)
+		draw_SimpleText(chText, "TI_Micro", bx + (cw + S(12)) * 0.5, by + (ch + S(6)) * 0.5, ColAlpha(theme.text, 235 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
 	-- Row 2: Caliber & Firemode
-	ty = ty + S(28)
+	ty = ty + S(36)
 	if subLine ~= "" then
 		draw_SimpleText(subLine, "TI_Micro", tx, ty, ColAlpha(theme.muted, 225 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 	end
 
 	-- Row 3: 5-segment active mag bar
-	ty = ty + S(20)
+	ty = ty + S(26)
 	local barW = cardW - pad * 2
 	local segCount = 5
-	local segGap = S(4)
+	local segGap = S(5)
 	local segW = (barW - segGap * (segCount - 1)) / segCount
-	local segH = S(9)
+	local segH = S(12)
 	local filledExact = ratio * segCount
 
 	for i = 1, segCount do
@@ -354,13 +358,13 @@ function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
 	end
 
 	-- Row 4: Reserve magazines or loose shells
-	ty = ty + segH + S(12)
+	ty = ty + segH + S(16)
 	local summaryText = ""
 
 	if isLoose then
 		-- Shotgun / tubular / loose rounds display
-		local shellW = S(8)
-		local shellH = S(18)
+		local shellW = S(10)
+		local shellH = S(22)
 		local drawn = math_min(ammo, 8)
 		for i = 1, drawn do
 			local ix = tx + (i - 1) * (shellW + S(5))
@@ -370,7 +374,7 @@ function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
 			surface_DrawRect(ix, ty + shellH - S(4), shellW, S(4))
 		end
 		if ammo > 8 then
-			draw_SimpleText("+" .. (ammo - 8), "TI_Micro", tx + drawn * (shellW + S(5)) + S(4), ty + S(10), ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw_SimpleText("+" .. (ammo - 8), "TI_Micro", tx + drawn * (shellW + S(5)) + S(5), ty + shellH * 0.5, ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 		end
 		summaryText = ammo > 0 and L("ti.shells_count", ammo) or L("ti.reserve_none")
 	else
@@ -380,9 +384,9 @@ function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
 		local partialFrac = rem > 0 and (rem / cap) or 0
 		local totalMags = fullMags + (rem > 0 and 1 or 0)
 
-		local magW = S(11)
-		local magH = S(21)
-		local magGap = S(5)
+		local magW = S(14)
+		local magH = S(26)
+		local magGap = S(6)
 		local maxDraw = 8
 		local drawn = math_min(totalMags, maxDraw)
 
@@ -404,7 +408,7 @@ function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
 		end
 
 		if totalMags > maxDraw then
-			draw_SimpleText("+" .. (totalMags - maxDraw), "TI_Micro", tx + maxDraw * (magW + magGap) + S(3), ty + magH * 0.5, ColAlpha(theme.muted, 235 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw_SimpleText("+" .. (totalMags - maxDraw), "TI_Micro", tx + maxDraw * (magW + magGap) + S(4), ty + magH * 0.5, ColAlpha(theme.muted, 235 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 		end
 
 		if fullMags > 0 and rem > 0 then
@@ -418,7 +422,7 @@ function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
 		end
 	end
 
-	draw_SimpleText(summaryText, "TI_Micro", x + cardW - pad, ty + S(20), ColAlpha(ammo > 0 and theme.muted or COL_CRIT, 230 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
+	draw_SimpleText(summaryText, "TI_Micro", x + cardW - pad, y + cardH - S(16), ColAlpha(ammo > 0 and theme.muted or COL_CRIT, 230 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
 end
 
 -- ============================================================================
@@ -711,7 +715,7 @@ local function BuildCirculationStatus(org)
 	local blood = tonumber(org.blood) or 5000
 	local bleed = tonumber(org.bleed) or 0
 	local intBleed = tonumber(org.internalBleed) or 0
-	local arteria = org.arteria and true or false
+	local arteria = IsFlagTrue(org.arteria)
 
 	if arteria then
 		return L("ti.circ_arterial"), COL_CRIT, 3
@@ -733,7 +737,7 @@ local function BuildBreathingStatus(org)
 	local o2tbl = org.o2
 	local o2val = istable(o2tbl) and (tonumber(o2tbl[1]) or 30) or 30
 	local co = tonumber(org.CO) or 0
-	local holding = org.holdingbreath and true or false
+	local holding = IsFlagTrue(org.holdingbreath)
 
 	if o2val < 10 or co > 10 then
 		return L("ti.breath_crit"), COL_CRIT, 3
@@ -784,7 +788,7 @@ local function BuildLimbsStatus(org)
 	for i = 1, #LIMB_DEFS do
 		local def = LIMB_DEFS[i]
 		local dmg = tonumber(org[def.field]) or 0
-		local disloc = def.disloc and org[def.disloc] or false
+		local disloc = def.disloc and IsFlagTrue(org[def.disloc]) or false
 		if disloc then
 			tags[#tags + 1] = L(def.label) .. " " .. L("ti.trauma_dislocated")
 			if sev < 3 then sev = 3 end
@@ -863,9 +867,9 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 	-- ------------------------------------------------------------------------
 	-- LEFT CARD: Tactical Watch & Live P-QRS-T ECG
 	-- ------------------------------------------------------------------------
-	local lw = S(320)
-	local lh = cv_ecg:GetBool() and S(196) or S(128)
-	local pad = S(16)
+	local lw = S(408)
+	local lh = cv_ecg:GetBool() and S(268) or S(176)
+	local pad = S(20)
 	local lx = S(42) - (1 - ease) * S(48)
 	local ly = scrH * 0.56 - lh * 0.5
 
@@ -873,26 +877,26 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 
 	-- Header: Title + compass
 	local dirName, azDeg = GetCompassDir(ply:EyeAngles().y)
-	draw_SimpleText(L("ti.watch_title"), "TI_Micro", lx + pad, ly + S(12), ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-	draw_SimpleText(string.format("%03d° %s", azDeg, dirName), "TI_Micro", lx + lw - pad, ly + S(12), ColAlpha(theme.watch, 235 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
+	draw_SimpleText(L("ti.watch_title"), "TI_Micro", lx + pad, ly + S(14), ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+	draw_SimpleText(string.format("%03d° %s", azDeg, dirName), "TI_Micro", lx + lw - pad, ly + S(14), ColAlpha(theme.watch, 235 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
 
 	-- Live clock
 	local clockStr = os.date("%H:%M:%S")
-	draw_SimpleText(clockStr, "TI_Watch", lx + pad, ly + S(32), ColAlpha(theme.watch, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+	draw_SimpleText(clockStr, "TI_Watch", lx + pad, ly + S(40), ColAlpha(theme.watch, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 
 	-- Date tag on right
 	local dateStr = os.date("%Y.%m.%d")
-	draw_SimpleText(dateStr, "TI_Micro", lx + lw - pad, ly + S(44), ColAlpha(theme.muted, 195 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
+	draw_SimpleText(dateStr, "TI_Micro", lx + lw - pad, ly + S(54), ColAlpha(theme.muted, 195 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
 
-	local curY = ly + S(70)
+	local curY = ly + S(90)
 	surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(55 * alpha))
 	surface_DrawRect(lx + pad, curY, lw - pad * 2, 1)
-	curY = curY + S(10)
+	curY = curY + S(12)
 
 	-- ECG waveform box
 	if cv_ecg:GetBool() then
 		local ew = lw - pad * 2
-		local eh = S(58)
+		local eh = S(82)
 		local ex = lx + pad
 		local ey = curY
 		local midY = ey + eh * 0.62
@@ -933,44 +937,44 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 		-- Sweeping head dot
 		if prevX and prevY then
 			surface_SetDrawColor(lineCol.r, lineCol.g, lineCol.b, math_floor(255 * alpha))
-			surface_DrawRect(prevX - 2, prevY - 2, 4, 4)
+			surface_DrawRect(prevX - 2, prevY - 2, 5, 5)
 		end
 
-		curY = curY + eh + S(10)
+		curY = curY + eh + S(12)
 	end
 
 	-- BPM & Pulse state footer
 	local pulseLabel = (bpm > 10 and not isWeak) and (bpmText .. " " .. L("ti.bpm_unit")) or bpmText
-	draw_SimpleText(pulseLabel, "TI_Title", lx + pad, curY + S(12), ColAlpha(pulseCol, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-	draw_SimpleText(pulseState, "TI_Sub", lx + lw - pad, curY + S(12), ColAlpha(pulseCol, 230 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+	draw_SimpleText(pulseLabel, "TI_Title", lx + pad, curY + S(18), ColAlpha(pulseCol, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+	draw_SimpleText(pulseState, "TI_Sub", lx + lw - pad, curY + S(18), ColAlpha(pulseCol, 230 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 
 	-- ------------------------------------------------------------------------
 	-- RIGHT CARD: Qualitative Self-Check (NO raw HP / mL numbers)
 	-- ------------------------------------------------------------------------
-	local rw = S(356)
-	local rh = S(204)
+	local rw = S(464)
+	local rh = S(286)
 	local rx = scrW - rw - S(42) + (1 - ease) * S(48)
 	local ry = scrH * 0.56 - rh * 0.5
 
 	DrawTacticalCard(rx, ry, rw, rh, alpha, theme, overallCol)
 
-	draw_SimpleText(L("ti.body_title"), "TI_Micro", rx + pad, ry + S(12), ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+	draw_SimpleText(L("ti.body_title"), "TI_Micro", rx + pad, ry + S(14), ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 
 	-- Overall status badge
 	surface.SetFont("TI_Micro")
 	local ow, oh = surface.GetTextSize(overallTxt)
-	local obx = rx + rw - pad - ow - S(12)
-	local oby = ry + S(10)
+	local obx = rx + rw - pad - ow - S(14)
+	local oby = ry + S(11)
 	surface_SetDrawColor(overallCol.r, overallCol.g, overallCol.b, math_floor(36 * alpha))
-	surface_DrawRect(obx, oby, ow + S(12), oh + S(4))
+	surface_DrawRect(obx, oby, ow + S(14), oh + S(6))
 	surface_SetDrawColor(overallCol.r, overallCol.g, overallCol.b, math_floor(155 * alpha))
-	surface_DrawOutlinedRect(obx, oby, ow + S(12), oh + S(4), 1)
-	draw_SimpleText(overallTxt, "TI_Micro", obx + (ow + S(12)) * 0.5, oby + (oh + S(4)) * 0.5, ColAlpha(overallCol, 245 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	surface_DrawOutlinedRect(obx, oby, ow + S(14), oh + S(6), 1)
+	draw_SimpleText(overallTxt, "TI_Micro", obx + (ow + S(14)) * 0.5, oby + (oh + S(6)) * 0.5, ColAlpha(overallCol, 245 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-	local rowY = ry + S(38)
+	local rowY = ry + S(48)
 	surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(55 * alpha))
 	surface_DrawRect(rx + pad, rowY, rw - pad * 2, 1)
-	rowY = rowY + S(10)
+	rowY = rowY + S(14)
 
 	local rows = {
 		{ label = L("ti.row_circ"),   val = circTxt,   col = circCol   },
@@ -979,19 +983,18 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 		{ label = L("ti.row_limbs"),  val = limbsTxt,  col = limbsCol  }
 	}
 
-	local rowStep = S(36)
+	local rowStep = S(54)
 	for i = 1, #rows do
 		local r = rows[i]
-		local dotY = rowY + S(9)
 		surface_SetDrawColor(r.col.r, r.col.g, r.col.b, math_floor(235 * alpha))
-		surface_DrawRect(rx + pad, dotY - S(3), S(4), S(14))
+		surface_DrawRect(rx + pad, rowY + S(4), S(5), S(34))
 
-		draw_SimpleText(r.label, "TI_Micro", rx + pad + S(11), rowY, ColAlpha(theme.muted, 220 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-		draw_SimpleText(r.val, "TI_Sub", rx + pad + S(11), rowY + S(14), ColAlpha(r.col, 242 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+		draw_SimpleText(r.label, "TI_Micro", rx + pad + S(14), rowY, ColAlpha(theme.muted, 220 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+		draw_SimpleText(r.val, "TI_Sub", rx + pad + S(14), rowY + S(21), ColAlpha(r.col, 242 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 
 		rowY = rowY + rowStep
 	end
 
 	-- Bottom subtle dismiss hint
-	draw_SimpleText(L("ti.hint_close"), "TI_Micro", scrW * 0.5, scrH - S(26), ColAlpha(theme.muted, 170 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw_SimpleText(L("ti.hint_close"), "TI_Micro", scrW * 0.5, scrH - S(32), ColAlpha(theme.muted, 175 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 end)

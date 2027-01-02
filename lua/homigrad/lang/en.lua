@@ -1115,10 +1115,7 @@ hg.Lang.Register("en", {
     ["sbpvp.spawns_cleared"] = "[PVP] Cleared spawns for {1}.",
     ["sbpvp.cannot_switch_active"] = "[PVP] Cannot switch faction during an active round.",
     ["sbpvp.need_players"] = "[PVP] Assign at least one player to a faction first.",
-    ["sbpvp.config_saved"] = "[PVP] Map configuration saved."
-})
-
-hg.Lang.Add("en", {
+    ["sbpvp.config_saved"] = "[PVP] Map configuration saved.",
     ["radial.body_inspect"] = "Check Pulse / Self-Check",
     ["radial.body_inspect_stop"] = "Stop Self-Check",
     ["keybinds.act.body_inspect"] = "Pulse / Tactical Watch Check",

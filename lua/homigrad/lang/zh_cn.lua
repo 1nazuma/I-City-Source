@@ -1115,10 +1115,7 @@ hg.Lang.Register("zh-CN", {
     ["sbpvp.spawns_cleared"] = "[PVP] 已清空 {1} 的所有出生点。",
     ["sbpvp.cannot_switch_active"] = "[PVP] 战斗进行中无法切换阵营。",
     ["sbpvp.need_players"] = "[PVP] 请先至少有一名玩家加入阵营。",
-    ["sbpvp.config_saved"] = "[PVP] 当前地图的 PVP 配置已保存。"
-})
-
-hg.Lang.Add("zh-CN", {
+    ["sbpvp.config_saved"] = "[PVP] 当前地图的 PVP 配置已保存。",
     ["radial.body_inspect"] = "把脉 / 状态自检",
     ["radial.body_inspect_stop"] = "停止自检",
     ["keybinds.act.body_inspect"] = "把脉 / 战术表自检",
