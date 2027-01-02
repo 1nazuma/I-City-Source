@@ -1952,7 +1952,6 @@ duplicator.Allow( "homigrad_base" )
 		["76561198397189007"] = true, -- Goblin
 		["76561199054314253"] = true, -- ZFT
 		["76561198214474459"] = true, -- Sh1r0ko
-		["76561199480206661"] = true, -- Rhode3
 		["76561199505526305"] = true, -- Aoba
 		["76561199529474890"] = true, -- Mouse
 		["76561199879222172"] = true, -- BCX
@@ -1983,6 +1982,8 @@ duplicator.Allow( "homigrad_base" )
 		["76561199062201869"] = true, -- Albert
 		["76561199657827646"] = true, -- OPSOrange
 		["76561199486527600"] = true, -- boen2012
+		["76561199480206661"] = true, -- Rhode3
+		["76561198253940049"] = true, -- D19
 		["76561199316280366"] = true, -- EDIT ORI
 		["76561199635774683"] = true, -- User90195
 		["76561199103425808"] = true, -- WilliamEnderman
