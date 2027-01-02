@@ -2723,14 +2723,15 @@ function NVG.PreRenderScene(ply, view, renderView)
     if not rt or not mat then return false end
 
     RestoreIRLamps()
-    local sceneFov = (view and view.fov) or renderView.fov
-    EnsureLocalNVGLamp(nvgEnt, ply, profile, true, renderView.origin, renderView.angles, sceneFov)
+    local lampFov = (view and view.fov) or renderView.fov
+    EnsureLocalNVGLamp(nvgEnt, ply, profile, true, renderView.origin, renderView.angles, lampFov)
 
     nvgView.w = rt:Width()
     nvgView.h = rt:Height()
     nvgView.origin = renderView.origin
     nvgView.angles = renderView.angles
-    nvgView.fov = sceneFov
+    nvgView.fov = renderView.fov or lampFov
+    nvgView.aspect = ScrW() / math.max(1, ScrH())
     nvgView.znear = renderView.znear
     nvgView.zfar = renderView.zfar
 
