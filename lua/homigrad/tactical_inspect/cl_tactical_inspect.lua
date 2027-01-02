@@ -748,19 +748,24 @@ end)
 local vecZero = Vector(0, 0, 0)
 local wristOffsetAng = Angle(-14, -52, -52)
 
-local function GetModelEyePos(ent, ply)
+local function GetModelEyePos(ent, ply, armScale)
 	-- Never call ent:LookupAttachment / ent:GetAttachment inside RenderOverride/TPIK:
 	-- it forces an engine SetupBones() rebuild that un-hides the local head/helmet
 	-- and wipes weapon bone matrices.
-	if TI._camOrigin and (CurTime() - (TI._camOriginTime or 0)) < 0.2 then
-		return TI._camOrigin
-	end
 	local headIdx = hg.LookupBoneCached and hg.LookupBoneCached(ent, "ValveBiped.Bip01_Head1")
 	local headMat = headIdx and ent:GetBoneMatrix(headIdx)
-	if headMat then
-		return headMat:GetTranslation() + Vector(0, 0, 3.0)
+	local headEyePos = headMat and (headMat:GetTranslation() + Vector(0, 0, 3.0 * (armScale or 1))) or ply:EyePos()
+
+	if not cv_thirdperson then
+		cv_thirdperson = GetConVar("hg_thirdperson")
 	end
-	return ply:EyePos()
+	if TI._camOrigin and (CurTime() - (TI._camOriginTime or 0)) < 0.2
+		and not (cv_thirdperson and cv_thirdperson:GetBool())
+		and GetViewEntity() == ply
+		and TI._camOrigin:DistToSqr(headEyePos) < 100 then
+		return TI._camOrigin
+	end
+	return headEyePos
 end
 
 local function GetModelArmLengths(ent)
@@ -792,7 +797,7 @@ end
 
 function TI.IsLeftHandOverridden(ply)
 	if ply ~= LocalPlayer() then return false end
-	if inspectAlpha <= 0.05 then return false end
+	if inspectAlpha <= 0.01 then return false end
 	if ply.zmanipstart then return false end
 	return CanPlayInspectAnim(ply)
 end
@@ -804,12 +809,13 @@ function TI.ApplyLeftArmIK(ent, ply, wpn, pass)
 
 	local isMainPass = not (hg and hg.NVG and hg.NVG._renderPass == "unaided")
 
-	-- Cache real 3D torso anchor for chest reserve ammo HUD
+	-- Cache real 3D torso anchor for chest reserve ammo HUD (ValveBiped Spine2 +Forward points up)
 	if isMainPass then
 		local spineIdx = hg.LookupBoneCached and (hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine2") or hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine4"))
 		local spineMat = spineIdx and ent:GetBoneMatrix(spineIdx)
 		if spineMat then
-			TI._chestWorldPos = spineMat:GetTranslation() + spineMat:GetAngles():Forward() * 4
+			local flatFwd = Angle(0, ply:EyeAngles().y, 0):Forward()
+			TI._chestWorldPos = spineMat:GetTranslation() + flatFwd * 5
 		else
 			TI._chestWorldPos = ply:GetPos() + Vector(0, 0, 46)
 		end
@@ -822,6 +828,11 @@ function TI.ApplyLeftArmIK(ent, ply, wpn, pass)
 	if hg and hg.CanUseLeftHand and not hg.CanUseLeftHand(ply) then return end
 	if not (hg and hg.LookupBoneCached and hg.bone_apply_matrix) then return end
 
+	local rawEyeAng = ply:EyeAngles()
+	local lookDownRelax = math_Clamp((rawEyeAng.p - 42) / 18, 0, 1)
+	local armEase = math.ease.InOutSine(inspectAlpha) * (1 - lookDownRelax * 0.90)
+	if armEase <= 0.01 then return end
+
 	local lh = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand")
 	local lhmat = lh and ent:GetBoneMatrix(lh)
 	if not lhmat then return end
@@ -832,8 +843,7 @@ function TI.ApplyLeftArmIK(ent, ply, wpn, pass)
 	local pain = tonumber(org.pain) or 0
 	local blood = tonumber(org.blood) or 5000
 
-	local eyePos = GetModelEyePos(ent, ply)
-	local rawEyeAng = ply:EyeAngles()
+	local eyePos = GetModelEyePos(ent, ply, armScale)
 	local clampedP = math_Clamp(rawEyeAng.p, -45, 38)
 	local armAng = Angle(clampedP, rawEyeAng.y, rawEyeAng.r * 0.35)
 	local fwd, right, up = armAng:Forward(), armAng:Right(), armAng:Up()
@@ -847,23 +857,8 @@ function TI.ApplyLeftArmIK(ent, ply, wpn, pass)
 		swayZ = swayZ + tr * 0.65
 	end
 
-	local wristTargetPos = eyePos + fwd * (13.2 * armScale) - right * (6.6 * armScale) - up * (4.8 * armScale) + right * swayX + up * swayZ
-	local _, wristTargetAng = LocalToWorld(vecZero, wristOffsetAng, wristTargetPos, armAng)
-
-	local targetPos = wristTargetPos
-	local targetAng = wristTargetAng
-
-	-- Blend left hand gently toward chest rig when glancing down while inspecting
-	local chestBlend = math_Clamp((rawEyeAng.p - 40) / 18, 0, 1)
-	if chestBlend > 0.01 then
-		local flatAng = Angle(0, rawEyeAng.y, 0)
-		local flatFwd, flatRight = flatAng:Forward(), flatAng:Right()
-		local chestRef = TI._chestWorldPos or (ply:GetPos() + Vector(0, 0, 46))
-		local chestTargetPos = chestRef + flatFwd * (9.0 * armScale) - flatRight * (3.8 * armScale) + Vector(0, 0, 1.5 * armScale)
-		local _, chestTargetAng = LocalToWorld(vecZero, Angle(-10, -40, -35), chestTargetPos, flatAng)
-		targetPos = LerpVector(chestBlend, wristTargetPos, chestTargetPos)
-		targetAng = LerpAngle(chestBlend, wristTargetAng, chestTargetAng)
-	end
+	local targetPos = eyePos + fwd * (13.2 * armScale) - right * (6.6 * armScale) - up * (4.8 * armScale) + right * swayX + up * swayZ
+	local _, targetAng = LocalToWorld(vecZero, wristOffsetAng, targetPos, armAng)
 
 	-- Clamp reach to real shoulder distance so short/anime PMs never raise arms into the sky
 	local shoulderMat = lUpper and ent:GetBoneMatrix(lUpper)
@@ -882,9 +877,8 @@ function TI.ApplyLeftArmIK(ent, ply, wpn, pass)
 		end
 	end
 
-	local ease = math.ease.InOutSine(inspectAlpha)
-	local finalPos = LerpVector(ease, lhmat:GetTranslation(), targetPos)
-	local finalAng = LerpAngle(ease, lhmat:GetAngles(), targetAng)
+	local finalPos = LerpVector(armEase, lhmat:GetTranslation(), targetPos)
+	local finalAng = LerpAngle(armEase, lhmat:GetAngles(), targetAng)
 
 	lhmat:SetTranslation(finalPos)
 	lhmat:SetAngles(finalAng)
@@ -897,7 +891,7 @@ function TI.ApplyLeftArmIK(ent, ply, wpn, pass)
 	end
 
 	if isMainPass then
-		ply.lerp_lh = math_max(ply.lerp_lh or 0, ease)
+		ply.lerp_lh = math_max(ply.lerp_lh or 0, armEase)
 		TI._wristWorldPos = finalPos
 		TI._wristPosTime = CurTime()
 	end
@@ -915,10 +909,13 @@ hook.Add("IKPoleLeftArm", "ICity_BodyInspect_LPole", function(ply, ent, pos, seg
 	end
 
 	local rawEyeAng = ply:EyeAngles()
+	local lookDownRelax = math_Clamp((rawEyeAng.p - 42) / 18, 0, 1)
+	local armEase = math.ease.InOutSine(inspectAlpha) * (1 - lookDownRelax * 0.90)
+	if armEase <= 0.01 then return pos end
+
 	local armAng = Angle(math_Clamp(rawEyeAng.p, -45, 38), rawEyeAng.y, rawEyeAng.r * 0.35)
 	local desiredPole = segments[1].Pos - armAng:Right() * (18 * armScale) - armAng:Up() * (19 * armScale) + armAng:Forward() * (6 * armScale)
-	local ease = math.ease.InOutSine(inspectAlpha)
-	return LerpVector(ease, pos, desiredPole)
+	return LerpVector(armEase, pos, desiredPole)
 end)
 
 -- Distribute anatomical supination along Forearm -> Ulna -> Wrist & straighten L_Hand
@@ -931,6 +928,10 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 	if hg and hg.CanUseLeftHand and not hg.CanUseLeftHand(ply) then return end
 	if not (hg and hg.LookupBoneCached) then return end
 
+	local lookDownRelax = math_Clamp((ply:EyeAngles().p - 42) / 18, 0, 1)
+	local ease = math.ease.InOutSine(inspectAlpha) * (1 - lookDownRelax * 0.90)
+	if ease <= 0.01 then return end
+
 	local lHand = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand")
 	local handMat = lHand and ent:GetBoneMatrix(lHand)
 	if not handMat then return end
@@ -940,7 +941,6 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 	local lWrist = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Wrist")
 	local foreMat = lFore and ent:GetBoneMatrix(lFore)
 
-	local ease = math.ease.InOutSine(inspectAlpha)
 	local lhAng = handMat:GetAngles()
 
 	if foreMat then
@@ -1080,10 +1080,10 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 
 	if inspectAlpha > 0.01 then
 		local org = ply.organism or {}
-		local alpha = inspectAlpha
-		local ease = math.ease.OutExpo(alpha)
+		local alpha = inspectAlpha * (1 - lookDownAlpha * 0.85)
+		local ease = math.ease.OutExpo(inspectAlpha)
 
-		DrawVignette(alpha, theme)
+		DrawVignette(inspectAlpha, theme)
 
 		local _, pulseTxt, pulseCol, isWeak = GetZCityPulseDiag(org)
 		local bloodTxt, bloodCol = GetZCityBloodDiag(org)

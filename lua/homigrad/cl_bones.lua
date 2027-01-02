@@ -834,6 +834,7 @@
 		}
 
 		function hg.set_hold(ent, hold, copyent)
+			if hg.TacticalInspect and hg.TacticalInspect.IsLeftHandOverridden and hg.TacticalInspect.IsLeftHandOverridden(ent) then return end
 			local lhmat = ent:GetBoneMatrix(hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand"))
 			ent.hold = hold
 			if not hand_poses[hold] then return end

@@ -2326,6 +2326,9 @@ function SWEP:SetHandPos(noset, pass)
 	self.lhandik = self.setlhik
 	
 	local ply = self:GetOwner()
+	if IsValid(ply) and hg and hg.TacticalInspect and hg.TacticalInspect.IsLeftHandOverridden and hg.TacticalInspect.IsLeftHandOverridden(ply) then
+		self.lhandik = false
+	end
 
     if not IsValid(ply) or not IsValid(self.worldModel) then return end
     if not ply.shouldTransmit or ply.NotSeen then return end
@@ -2426,8 +2429,7 @@ function SWEP:SetHandPos(noset, pass)
 		local TPIKBonesRHDict = hg.TPIKBonesRHDict
 		local TPIKBonesRHDictTranslate = hg.TPIKBonesRHDictTranslate
 		local canuseright = hg.CanUseRightHand(ply) and wpn.rhandik
-		local bodyInspectLH = hg and hg.TacticalInspect and hg.TacticalInspect.IsLeftHandOverridden and hg.TacticalInspect.IsLeftHandOverridden(ply)
-		local canuseleft = hg.CanUseLeftHand(ply) and wpn.lhandik and (not bodyInspectLH)
+		local canuseleft = hg.CanUseLeftHand(ply) and wpn.lhandik
 
 		local addvec_fem = (ThatPlyIsFemale(ply) and ply:GetAimVector():Angle():Right() * 0.2 or ply:GetAimVector():Angle():Right() * 0)
 		if self.stupidgun then
