@@ -389,6 +389,20 @@ function hg.Appearance.DetectEntityFemale(ent, mdlPathOverride)
 	return result
 end
 
+function hg.Appearance.IsCustomModelFileAvailable(mdlPath)
+	local norm = NormalizeModelPath(mdlPath)
+	if norm == "" or #norm > 160 or not string.EndsWith(norm, ".mdl") then
+		return false
+	end
+	if string.find(norm, "..", 1, true) then
+		return false
+	end
+	if file.Exists(mdlPath, "GAME") or file.Exists(norm, "GAME") then
+		return true
+	end
+	return util.IsValidModel(mdlPath) or util.IsValidModel(norm)
+end
+
 function hg.Appearance.IsAllowedCustomModel(mdlPath)
 	local norm = NormalizeModelPath(mdlPath)
 	if norm == "" or #norm > 160 or not string.EndsWith(norm, ".mdl") then
@@ -420,7 +434,7 @@ function hg.Appearance.IsAllowedCustomModel(mdlPath)
 		return false
 	end
 
-	if not util.IsValidModel(mdlPath) and not util.IsValidModel(norm) then
+	if not hg.Appearance.IsCustomModelFileAvailable(mdlPath) then
 		return false
 	end
 
@@ -431,12 +445,31 @@ function hg.Appearance.GetValidCustomModels()
 	local out = {}
 	local seen = {}
 
+	if CLIENT and istable(hg.Appearance.ServerCustomModels) and #hg.Appearance.ServerCustomModels > 0 then
+		for _, entry in ipairs(hg.Appearance.ServerCustomModels) do
+			local norm = entry.Norm or NormalizeModelPath(entry.Model)
+			if norm == "" or seen[norm] or hg.Appearance.CustomModelBlacklist[norm] then continue end
+			if not hg.Appearance.IsCustomModelFileAvailable(entry.Model) then continue end
+
+			seen[norm] = true
+			out[#out + 1] = {
+				Name = tostring(entry.Name),
+				Model = entry.Model,
+				Norm = norm
+			}
+		end
+
+		if #out > 0 then
+			return out
+		end
+	end
+
 	if not hg.Appearance.WhitelistOnlyCustomModels and player_manager and player_manager.AllValidModels then
 		for name, mdlPath in pairs(player_manager.AllValidModels()) do
 			local norm = NormalizeModelPath(mdlPath)
 			if norm == "" or seen[norm] then continue end
 			if hg.Appearance.CustomModelBlacklist[norm] then continue end
-			if not util.IsValidModel(mdlPath) then continue end
+			if not hg.Appearance.IsCustomModelFileAvailable(mdlPath) then continue end
 
 			seen[norm] = true
 			out[#out + 1] = {
@@ -449,7 +482,7 @@ function hg.Appearance.GetValidCustomModels()
 
 	for norm, disp in pairs(hg.Appearance.ExtraAllowedCustomModels) do
 		if seen[norm] or hg.Appearance.CustomModelBlacklist[norm] then continue end
-		if not util.IsValidModel(norm) then continue end
+		if not hg.Appearance.IsCustomModelFileAvailable(norm) then continue end
 
 		seen[norm] = true
 		out[#out + 1] = {
@@ -464,6 +497,73 @@ function hg.Appearance.GetValidCustomModels()
 	end)
 
 	return out
+end
+
+if CLIENT then
+	hg.Appearance.ServerCustomModels = hg.Appearance.ServerCustomModels or nil
+	local nextSyncRequestTime = 0
+	local syncChunks = {}
+	local syncExpectedTotal = 0
+
+	function hg.Appearance.RequestServerCustomModels()
+		local now = CurTime()
+		if now < nextSyncRequestTime then return end
+		nextSyncRequestTime = now + 2
+
+		net.Start("ICity_CustomModels_Sync")
+		net.SendToServer()
+	end
+
+	net.Receive("ICity_CustomModels_Sync", function()
+		local chunkIdx = net.ReadUInt(8)
+		local chunkTotal = net.ReadUInt(8)
+		local len = net.ReadUInt(16)
+		local data = net.ReadData(len)
+		if chunkTotal == 0 or chunkIdx < 1 or chunkIdx > chunkTotal then return end
+
+		if syncExpectedTotal ~= chunkTotal then
+			syncChunks = {}
+			syncExpectedTotal = chunkTotal
+		end
+
+		syncChunks[chunkIdx] = data
+		for i = 1, chunkTotal do
+			if syncChunks[i] == nil then
+				return
+			end
+		end
+
+		local combined = table.concat(syncChunks)
+		syncChunks = {}
+		syncExpectedTotal = 0
+
+		local rawJson = util.Decompress(combined)
+		if not isstring(rawJson) or rawJson == "" then return end
+
+		local decoded = util.JSONToTable(rawJson)
+		if not istable(decoded) then return end
+
+		local list = {}
+		local seen = {}
+		for _, item in ipairs(decoded) do
+			if not istable(item) or not isstring(item.m) then continue end
+			local norm = NormalizeModelPath(item.m)
+			if norm == "" or seen[norm] then continue end
+			seen[norm] = true
+			list[#list + 1] = {
+				Name = tostring(item.n or norm),
+				Model = item.m,
+				Norm = norm
+			}
+		end
+
+		table.sort(list, function(a, b)
+			return string.lower(a.Name) < string.lower(b.Name)
+		end)
+
+		hg.Appearance.ServerCustomModels = list
+		hook.Run("ICity_CustomModelsSynced")
+	end)
 end
 
 local CUSTOM_MODEL_LORE_LOCKED = {

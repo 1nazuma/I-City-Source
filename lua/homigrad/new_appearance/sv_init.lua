@@ -1,6 +1,7 @@
 -- 
 util.AddNetworkString("Get_Appearance")
 util.AddNetworkString("OnlyGet_Appearance")
+util.AddNetworkString("ICity_CustomModels_Sync")
 hg.Appearance = hg.Appearance or {}
 local APmodule = hg.Appearance
 
@@ -77,6 +78,7 @@ local function ForceApplyAppearance(ply, tbl, noModelChange)
 
     if useCustom then
         if tbl.ACustomModel ~= ply:GetModel() and not noModelChange then
+            util.PrecacheModel(tbl.ACustomModel)
             ply:SetModel(tbl.ACustomModel)
         end
 
@@ -198,6 +200,7 @@ function APmodule.ReapplyCustomModelOnly(ply)
     end
 
     if tbl.ACustomModel ~= ply:GetModel() then
+        util.PrecacheModel(tbl.ACustomModel)
         ply:SetModel(tbl.ACustomModel)
     end
 
@@ -328,3 +331,76 @@ if engine.ActiveGamemode() == "sandbox" then
         end)
     end)
 end
+
+local CUSTOM_MODELS_CHUNK_SIZE = 58000
+local cachedCustomModelsCompressed = nil
+
+local function GetCompressedCustomModelsPayload()
+    if cachedCustomModelsCompressed ~= nil then
+        return cachedCustomModelsCompressed
+    end
+
+    local models = APmodule.GetValidCustomModels and APmodule.GetValidCustomModels() or {}
+    local compact = {}
+    for i = 1, #models do
+        local entry = models[i]
+        compact[i] = {
+            n = entry.Name,
+            m = entry.Model,
+        }
+    end
+
+    local json = util.TableToJSON(compact)
+    if not isstring(json) or json == "" then
+        return nil
+    end
+
+    local compressed = util.Compress(json)
+    if not isstring(compressed) or compressed == "" then
+        return nil
+    end
+
+    cachedCustomModelsCompressed = compressed
+    return compressed
+end
+
+local function SendCustomModelsList(ply)
+    if not IsValid(ply) or not ply:IsPlayer() then return end
+    local payload = GetCompressedCustomModelsPayload()
+    if not payload then return end
+
+    local totalLen = #payload
+    local chunkTotal = math.max(1, math.ceil(totalLen / CUSTOM_MODELS_CHUNK_SIZE))
+    if chunkTotal > 255 then return end
+
+    for idx = 1, chunkTotal do
+        local s = (idx - 1) * CUSTOM_MODELS_CHUNK_SIZE + 1
+        local e = math.min(totalLen, idx * CUSTOM_MODELS_CHUNK_SIZE)
+        local chunk = string.sub(payload, s, e)
+        local chunkLen = #chunk
+
+        net.Start("ICity_CustomModels_Sync")
+        net.WriteUInt(idx, 8)
+        net.WriteUInt(chunkTotal, 8)
+        net.WriteUInt(chunkLen, 16)
+        net.WriteData(chunk, chunkLen)
+        net.Send(ply)
+    end
+end
+
+net.Receive("ICity_CustomModels_Sync", function(_, ply)
+    if not IsValid(ply) or not ply:IsPlayer() then return end
+    local now = CurTime()
+    if (ply._nextCustomModelSyncReq or 0) > now then return end
+    ply._nextCustomModelSyncReq = now + 2
+
+    SendCustomModelsList(ply)
+end)
+
+hook.Add("PlayerInitialSpawn", "ICity_CustomModels_InitialSync", function(ply)
+    timer.Simple(2, function()
+        if IsValid(ply) then
+            SendCustomModelsList(ply)
+        end
+    end)
+end)

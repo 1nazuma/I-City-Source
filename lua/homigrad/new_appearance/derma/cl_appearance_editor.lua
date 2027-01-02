@@ -521,7 +521,8 @@ function PANEL:PostInit()
         local tbl = main.AppearanceTable
         EnsureCustomFields(tbl)
 
-        local hasValidCustom = tbl.ACustomModel ~= "" and util.IsValidModel(tbl.ACustomModel)
+        local hasValidCustom = tbl.ACustomModel ~= ""
+            and ((APmodule.IsCustomModelFileAvailable and APmodule.IsCustomModelFileAvailable(tbl.ACustomModel)) or util.IsValidModel(tbl.ACustomModel))
         previewingCustomNow = hasValidCustom and ((activeTab == "custom") or tbl.AUseCustomModel == true)
 
         Entity:SetNWVector("PlayerColor",Vector(tbl.AColor.r / 255, tbl.AColor.g / 255, tbl.AColor.b / 255))
@@ -530,6 +531,7 @@ function PANEL:PostInit()
 
         if previewingCustomNow then
             if Entity:GetModel() ~= tbl.ACustomModel then
+                util.PrecacheModel(tbl.ACustomModel)
                 Entity:SetModel(tbl.ACustomModel)
                 self:SetModel(tbl.ACustomModel)
                 lastCustomModelBuilt = nil
@@ -1646,6 +1648,18 @@ function PANEL:PostInit()
         end
     end
 
+    if not APmodule.ServerCustomModels and APmodule.RequestServerCustomModels then
+        APmodule.RequestServerCustomModels()
+    end
+
+    local customCountLabel = vgui.Create("DLabel", customLeftPanel)
+    customCountLabel:Dock(TOP)
+    customCountLabel:SetTall(math.max(ScreenScale(10), 18))
+    customCountLabel:DockMargin(8, 0, 8, 3)
+    customCountLabel:SetFont("ZCity_Tiny")
+    customCountLabel:SetTextColor(Color(180, 180, 195))
+    customCountLabel:SetText("")
+
     local customMdlScroll = CreateStyledScrollPanel(customLeftPanel)
     customMdlScroll:Dock(FILL)
     customMdlScroll:DockMargin(6, 0, 6, 6)
@@ -1655,23 +1669,57 @@ function PANEL:PostInit()
     customMdlLayout:SetSpaceX(4)
     customMdlLayout:SetSpaceY(4)
 
+    local loadMoreBtn = vgui.Create("DButton", customMdlScroll)
+    loadMoreBtn:Dock(TOP)
+    loadMoreBtn:DockMargin(0, 6, 0, 4)
+    loadMoreBtn:SetTall(28)
+    loadMoreBtn:SetFont("ZCity_Tiny")
+    loadMoreBtn:SetText("")
+    loadMoreBtn:SetVisible(false)
+
+    local PAGE_STEP = 96
     local allCustomModels = APmodule.GetValidCustomModels and APmodule.GetValidCustomModels() or {}
-    local function PopulateCustomModelGrid(filterText)
-        customMdlLayout:Clear()
-        local q = string.lower(string.Trim(filterText or ""))
+    local filteredModels = {}
+    local renderedCount = 0
+    local displayLimit = PAGE_STEP
+
+    local function UpdateCustomCountLabel(isFiltered)
+        if not IsValid(customCountLabel) then return end
+        if isFiltered then
+            local fmt = ApL("appearance.custom.count_filtered", "Matched: %d / %d")
+            customCountLabel:SetText(string.format(fmt, #filteredModels, #allCustomModels))
+        else
+            local fmt = ApL("appearance.custom.count", "Available models: %d")
+            customCountLabel:SetText(string.format(fmt, #allCustomModels))
+        end
+    end
+
+    local function UpdateLoadMoreButton()
+        if not IsValid(loadMoreBtn) then return end
+        local remaining = #filteredModels - renderedCount
+        if remaining > 0 then
+            loadMoreBtn:SetVisible(true)
+            local fmt = ApL("appearance.custom.load_more", "Load More (%d remaining)")
+            loadMoreBtn._label = string.format(fmt, remaining)
+        else
+            loadMoreBtn:SetVisible(false)
+            loadMoreBtn._label = ""
+        end
+    end
+
+    function loadMoreBtn:Paint(w, h)
+        local bg = self:IsHovered() and Color(68, 52, 56, 240) or Color(42, 42, 50, 225)
+        draw.RoundedBox(4, 0, 0, w, h, bg)
+        surface.SetDrawColor(colors.scrollbarBorder)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
+        draw.SimpleText(self._label or "", "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    end
+
+    local function AppendCustomModelIcons(startIdx, endIdx)
         local iconSize = math.max(ScreenScale(28), 54)
-        local shown = 0
-
-        for _, entry in ipairs(allCustomModels) do
-            if q ~= "" then
-                local hay = string.lower(entry.Name .. " " .. entry.Norm)
-                if not string.find(hay, q, 1, true) then
-                    continue
-                end
-            end
-
-            shown = shown + 1
-            if shown > 240 then break end
+        for i = startIdx, endIdx do
+            local entry = filteredModels[i]
+            if not entry then break end
 
             local cell = vgui.Create("DPanel", customMdlLayout)
             cell:SetSize(iconSize, iconSize)
@@ -1689,6 +1737,7 @@ function PANEL:PostInit()
             ico:SetTooltip(entry.Name .. "\n" .. entry.Model)
             ico.DoClick = function()
                 if not IsValid(main) or not main.AppearanceTable then return end
+                util.PrecacheModel(entry.Model)
                 main.AppearanceTable.ACustomModel = entry.Model
                 main.AppearanceTable.AUseCustomModel = true
                 main.AppearanceTable.ACustomSkin = 0
@@ -1698,13 +1747,63 @@ function PANEL:PostInit()
             end
         end
 
+        renderedCount = endIdx
         customMdlLayout:Layout()
+        UpdateLoadMoreButton()
+        customMdlScroll:InvalidateLayout(true)
+    end
+
+    local function PopulateCustomModelGrid(filterText, keepLimit)
+        customMdlLayout:Clear()
+        local q = string.lower(string.Trim(filterText or ""))
+        filteredModels = {}
+
+        for _, entry in ipairs(allCustomModels) do
+            if q ~= "" then
+                local hay = string.lower(entry.Name .. " " .. entry.Norm)
+                if not string.find(hay, q, 1, true) then
+                    continue
+                end
+            end
+            filteredModels[#filteredModels + 1] = entry
+        end
+
+        if not keepLimit then
+            displayLimit = PAGE_STEP
+        end
+
+        local endIdx = math.min(#filteredModels, displayLimit)
+        renderedCount = 0
+        if endIdx > 0 then
+            AppendCustomModelIcons(1, endIdx)
+        else
+            customMdlLayout:Layout()
+            UpdateLoadMoreButton()
+            customMdlScroll:InvalidateLayout(true)
+        end
+
+        UpdateCustomCountLabel(q ~= "")
+    end
+
+    loadMoreBtn.DoClick = function()
+        if renderedCount >= #filteredModels then return end
+        local oldCount = renderedCount
+        displayLimit = displayLimit + PAGE_STEP
+        local newEnd = math.min(#filteredModels, displayLimit)
+        AppendCustomModelIcons(oldCount + 1, newEnd)
+        surface.PlaySound("shitty/tap-resonant.wav")
     end
 
     customSearchEntry.OnValueChange = function(_, val)
-        PopulateCustomModelGrid(val)
+        PopulateCustomModelGrid(val, false)
     end
-    PopulateCustomModelGrid("")
+    PopulateCustomModelGrid("", false)
+
+    hook.Add("ICity_CustomModelsSynced", customLeftPanel, function(pnl)
+        if not IsValid(pnl) then return end
+        allCustomModels = APmodule.GetValidCustomModels and APmodule.GetValidCustomModels() or {}
+        PopulateCustomModelGrid(IsValid(customSearchEntry) and customSearchEntry:GetValue() or "", true)
+    end)
 
     customRightPanel = vgui.Create("DPanel", viewer)
     customRightPanel:Dock(RIGHT)
