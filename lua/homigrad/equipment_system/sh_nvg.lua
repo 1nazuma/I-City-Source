@@ -347,6 +347,8 @@ local hg_nvg_fast_postfx = ConVarExists("hg_nvg_fast_postfx") and GetConVar("hg_
     or CreateClientConVar("hg_nvg_fast_postfx", "1", true, false, "Use GPU procedural film grain and single-pass lens blur for higher NVG FPS.", 0, 1)
 local hg_nvg_autogate = ConVarExists("hg_nvg_autogate") and GetConVar("hg_nvg_autogate")
     or CreateClientConVar("hg_nvg_autogate", "1", true, false, "Enable automatic NVG tube brightness gating in bright environments.", 0, 1)
+local hg_nvg_per_tube_autogate = ConVarExists("hg_nvg_per_tube_autogate") and GetConVar("hg_nvg_per_tube_autogate")
+    or CreateClientConVar("hg_nvg_per_tube_autogate", "1", true, false, "Enable independent per-tube brightness auto-gating on multi-tube NVGs (bino/quad).", 0, 1)
 local hg_nvg_ir_isolation = ConVarExists("hg_nvg_ir_isolation") and GetConVar("hg_nvg_ir_isolation")
     or CreateClientConVar("hg_nvg_ir_isolation", "1", true, false, "Isolate IR lasers and illuminators strictly inside NVG tubes (0 = off, 1 = full res, 2 = half res).", 0, 2)
 local hg_nvg_ir_brightness = ConVarExists("hg_nvg_ir_brightness") and GetConVar("hg_nvg_ir_brightness")
@@ -618,6 +620,13 @@ local rawSceneLuma = 0
 local rawTargetGate = 0
 local currentAutoGate = 0
 
+local tubeTargetGates = {}
+local tubeCurrentGates = {}
+local tubeEffGates = {}
+local tubeRawLumas = {}
+local lastPerTubeCount = 0
+local lastPerTubeFrame = -100
+
 local function LightVecLuma(v)
     if not isvector(v) then return 0 end
     return v.x * 0.2126 + v.y * 0.7152 + v.z * 0.0722
@@ -634,42 +643,93 @@ local function SamplePointLuminance(pos, dir)
     return sum
 end
 
-local function UpdateAutoGate(ply, profile)
+local function SampleDirectionLuminance(ply, eyePos, dir, sunInfo)
+    local backDir = -dir
+    local lumaEye = SamplePointLuminance(eyePos, dir) * 0.78
+    local tr = util.TraceLine({
+        start = eyePos,
+        endpos = eyePos + dir * 1800,
+        filter = ply,
+        mask = MASK_VISIBLE,
+    })
+
+    local midPos = (eyePos + tr.HitPos) * 0.5
+    local hitPos = tr.HitPos - tr.Normal * 8
+    local lumaMid = SamplePointLuminance(midPos, backDir)
+    local lumaHit = SamplePointLuminance(hitPos, tr.HitNormal or backDir)
+
+    local lumaSky = 0
+    if tr.HitSky then
+        lumaSky = 0.65
+        if sunInfo and sunInfo.direction and (sunInfo.obstruction or 0) > 0 then
+            local dot = math.max(0, sunInfo.direction:Dot(dir))
+            lumaSky = lumaSky + dot * dot * sunInfo.obstruction * 1.15
+        end
+    end
+
+    return math.max(lumaEye, lumaMid, lumaHit, lumaSky)
+end
+
+local function SampleTubeRayLuminance(ply, eyePos, eyeAng, viewFov, sw, sh, px, py, zoomInfo, sunInfo)
+    local sx, sy = px, py
+    if zoomInfo and zoomInfo.active then
+        local scaleX = zoomInfo.scaleX or 1
+        local scaleY = zoomInfo.scaleY or 1
+        if scaleX > 0.001 then
+            sx = sw * 0.5 + (px - sw * 0.5) / scaleX
+        end
+        if scaleY > 0.001 then
+            sy = sh * 0.5 + (py - sh * 0.5) / scaleY
+        end
+    end
+    sx = math.Clamp(sx, 2, sw - 2)
+    sy = math.Clamp(sy, 2, sh - 2)
+    local dir = util.AimVector(eyeAng, viewFov, sx, sy, sw, sh)
+    return SampleDirectionLuminance(ply, eyePos, dir, sunInfo)
+end
+
+local function SampleTubeLuminance(ply, eyePos, eyeAng, viewFov, sw, sh, c, zoomInfo, sunInfo)
+    local sideSign = (c.x < sw * 0.5) and -1 or 1
+    local l0 = SampleTubeRayLuminance(ply, eyePos, eyeAng, viewFov, sw, sh, c.x, c.y, zoomInfo, sunInfo)
+    local l1 = SampleTubeRayLuminance(ply, eyePos, eyeAng, viewFov, sw, sh, c.x + sideSign * c.r * 0.42, c.y, zoomInfo, sunInfo)
+    local l2 = SampleTubeRayLuminance(ply, eyePos, eyeAng, viewFov, sw, sh, c.x + sideSign * c.r * 0.18, c.y - c.r * 0.36, zoomInfo, sunInfo)
+    local peakLuma = math.max(l0, l1, l2)
+    local avgLuma = (l0 + l1 + l2) / 3
+    return 0.48 * peakLuma + 0.52 * avgLuma
+end
+
+local function UpdateAutoGate(ply, profile, circles, zoomInfo)
     local now = CurTime()
+    local circleCount = circles and #circles or 0
+    local usePerTube = hg_nvg_autogate:GetBool() and hg_nvg_per_tube_autogate:GetBool() and circleCount > 1
+
     if now >= nextGateSample then
         nextGateSample = now + 0.05
 
-        local eyePos = ply:EyePos()
-        local aimVec = EyeVector()
-        local backDir = -aimVec
+        local view = render.GetViewSetup(true)
+        local eyePos = (view and view.origin) or ply:EyePos()
+        local eyeAng = (view and view.angles) or EyeAngles()
+        local viewFov = (view and view.fov) or ((hgFovCvar and hgFovCvar:GetFloat()) or 90)
+        local sunInfo = isfunction(util.GetSunInfo) and util.GetSunInfo() or nil
+        local sw, sh = ScrW(), ScrH()
 
-        local lumaEye = SamplePointLuminance(eyePos, aimVec)
-        local tr = util.TraceLine({
-            start = eyePos,
-            endpos = eyePos + aimVec * 1800,
-            filter = ply,
-            mask = MASK_VISIBLE,
-        })
-
-        local midPos = (eyePos + tr.HitPos) * 0.5
-        local hitPos = tr.HitPos - tr.Normal * 8
-        local lumaMid = SamplePointLuminance(midPos, backDir)
-        local lumaHit = SamplePointLuminance(hitPos, tr.HitNormal or backDir)
-
-        local lumaSky = 0
-        if tr.HitSky then
-            lumaSky = 0.65
-            if isfunction(util.GetSunInfo) then
-                local sun = util.GetSunInfo()
-                if sun and sun.direction and (sun.obstruction or 0) > 0 then
-                    local dot = math.max(0, sun.direction:Dot(aimVec))
-                    lumaSky = lumaSky + dot * dot * sun.obstruction * 1.15
-                end
+        if circleCount >= 1 then
+            local sumLuma = 0
+            local sumGate = 0
+            for i = 1, circleCount do
+                local luma = SampleTubeLuminance(ply, eyePos, eyeAng, viewFov, sw, sh, circles[i], zoomInfo, sunInfo)
+                local target = math.Clamp((luma - 0.10) / 0.68, 0, 1)
+                tubeRawLumas[i] = luma
+                tubeTargetGates[i] = target
+                sumLuma = sumLuma + luma
+                sumGate = sumGate + target
             end
+            rawSceneLuma = sumLuma / circleCount
+            rawTargetGate = sumGate / circleCount
+        else
+            rawSceneLuma = SampleDirectionLuminance(ply, eyePos, EyeVector(), sunInfo)
+            rawTargetGate = math.Clamp((rawSceneLuma - 0.12) / 0.72, 0, 1)
         end
-
-        rawSceneLuma = math.max(lumaEye, lumaMid, lumaHit, lumaSky)
-        rawTargetGate = math.Clamp((rawSceneLuma - 0.12) / 0.72, 0, 1)
     end
 
     local desired = hg_nvg_autogate:GetBool() and rawTargetGate or 0
@@ -680,8 +740,37 @@ local function UpdateAutoGate(ply, profile)
     end
 
     local strength = (profile and profile.autoGate) or 1.0
-    local effGate = currentAutoGate * strength
-    return effGate, currentAutoGate
+    if usePerTube then
+        local frameNow = FrameNumber()
+        if circleCount ~= lastPerTubeCount or frameNow - lastPerTubeFrame > 15 then
+            for i = 1, circleCount do
+                tubeCurrentGates[i] = currentAutoGate
+            end
+        end
+        lastPerTubeCount = circleCount
+        lastPerTubeFrame = frameNow
+
+        local minEffGate = 1
+        for i = 1, circleCount do
+            local target = tubeTargetGates[i] or rawTargetGate
+            local cur = tubeCurrentGates[i] or currentAutoGate
+            local tRate = (target > cur) and 0.24 or 0.08
+            cur = LerpFT(tRate, cur, target)
+            if cur < 0.004 then
+                cur = 0
+            end
+            tubeCurrentGates[i] = cur
+            local eff = cur * strength
+            tubeEffGates[i] = eff
+            if eff < minEffGate then
+                minEffGate = eff
+            end
+        end
+
+        return minEffGate, currentAutoGate, tubeEffGates
+    end
+
+    return currentAutoGate * strength, currentAutoGate, nil
 end
 
 local function ComputeNVGLampBrightness(nvgEnt, profile, cfg)
@@ -1934,15 +2023,171 @@ local function RenderThermalFusion(nvgEnt, ply, profile, tubeBit, zoomInfo)
     return false
 end
 
-local function ApplyNVGPostFX(nvgEnt, ply, profile, stencilRef)
-    local effGate, rawGate = 0, 0
-    if IsValid(ply) then
-        effGate, rawGate = UpdateAutoGate(ply, profile)
+local GATE_GRID_COLS = 44
+local GATE_GRID_ROWS = 22
+local gateGridX = {}
+local gateGridY = {}
+local gateGridAlpha = {}
+local gateVtxPos = Vector(0, 0, 0)
+
+local function DrawPerTubeAutoGateMesh(circles, baseEffGate, effGates, stencilRef)
+    if not housingMat or not circles or #circles <= 1 or not effGates then return end
+
+    local count = #circles
+    local maxDelta = 0
+    for i = 1, count do
+        local d = (effGates[i] or baseEffGate) - baseEffGate
+        if d > maxDelta then
+            maxDelta = d
+        end
+    end
+    if maxDelta < 0.015 then return end
+
+    local sw, sh = ScrW(), ScrH()
+    local minX, minY = sw, sh
+    local maxX, maxY = 0, 0
+    for i = 1, count do
+        local c = circles[i]
+        local pad = c.r * 1.05
+        local x0 = c.x - pad
+        local x1 = c.x + pad
+        local y0 = c.y - pad
+        local y1 = c.y + pad
+        if x0 < minX then minX = x0 end
+        if x1 > maxX then maxX = x1 end
+        if y0 < minY then minY = y0 end
+        if y1 > maxY then maxY = y1 end
     end
 
-    NVG.BlurScreen(profile.blurDensity or (IsValid(nvgEnt) and nvgEnt.BlurAmmout) or 0.02, profile.blurAlpha or 58)
-    NVG.ApplyColorModify(nvgEnt, profile, effGate)
+    minX = math.max(0, minX)
+    minY = math.max(0, minY)
+    maxX = math.min(sw, maxX)
+    maxY = math.min(sh, maxY)
+    if maxX <= minX or maxY <= minY then return end
 
+    local spanX = maxX - minX
+    local spanY = maxY - minY
+    local stride = GATE_GRID_COLS + 1
+
+    for col = 0, GATE_GRID_COLS do
+        gateGridX[col] = minX + (col / GATE_GRID_COLS) * spanX
+    end
+    for row = 0, GATE_GRID_ROWS do
+        gateGridY[row] = minY + (row / GATE_GRID_ROWS) * spanY
+    end
+
+    for row = 0, GATE_GRID_ROWS do
+        local vy = gateGridY[row]
+        local rowBase = row * stride
+        for col = 0, GATE_GRID_COLS do
+            local vx = gateGridX[col]
+            local wSum = 0
+            local gSum = 0
+            local nearestIdx = 1
+            local nearestNormDist = math.huge
+
+            for i = 1, count do
+                local c = circles[i]
+                local dx = vx - c.x
+                local dy = vy - c.y
+                local dist = math.sqrt(dx * dx + dy * dy)
+                local invR = (c.r > 0.001) and (1 / c.r) or 1
+                local normDist = dist * invR
+                if normDist < nearestNormDist then
+                    nearestNormDist = normDist
+                    nearestIdx = i
+                end
+                local t = math.Clamp((c.r * 1.04 - dist) / (c.r * 0.14), 0, 1)
+                if t > 0 then
+                    local w = t * t * (3 - 2 * t)
+                    wSum = wSum + w
+                    gSum = gSum + w * (effGates[i] or baseEffGate)
+                end
+            end
+
+            local fusedGate = (wSum > 0.0001) and (gSum / wSum) or (effGates[nearestIdx] or baseEffGate)
+            local delta = math.Clamp(fusedGate - baseEffGate, 0, 1)
+            gateGridAlpha[rowBase + col] = math.Clamp(math.floor(delta * 0.62 * 255 + 0.5), 0, 175)
+        end
+    end
+
+    local activeQuads = 0
+    for row = 0, GATE_GRID_ROWS - 1 do
+        local r0 = row * stride
+        local r1 = r0 + stride
+        for col = 0, GATE_GRID_COLS - 1 do
+            if gateGridAlpha[r0 + col] > 0
+                or gateGridAlpha[r0 + col + 1] > 0
+                or gateGridAlpha[r1 + col + 1] > 0
+                or gateGridAlpha[r1 + col] > 0 then
+                activeQuads = activeQuads + 1
+            end
+        end
+    end
+    if activeQuads <= 0 then return end
+
+    render.SetStencilWriteMask(0)
+    render.SetStencilTestMask(stencilRef)
+    render.SetStencilReferenceValue(stencilRef)
+    render.SetStencilCompareFunction(STENCIL_EQUAL)
+    render.SetStencilPassOperation(STENCIL_KEEP)
+    render.SetStencilFailOperation(STENCIL_KEEP)
+    render.SetStencilZFailOperation(STENCIL_KEEP)
+
+    render.SetMaterial(housingMat)
+    local ok, err = pcall(function()
+        mesh.Begin(MATERIAL_QUADS, activeQuads)
+
+        for row = 0, GATE_GRID_ROWS - 1 do
+            local y0 = gateGridY[row]
+            local y1 = gateGridY[row + 1]
+            local r0 = row * stride
+            local r1 = r0 + stride
+            for col = 0, GATE_GRID_COLS - 1 do
+                local a00 = gateGridAlpha[r0 + col]
+                local a10 = gateGridAlpha[r0 + col + 1]
+                local a11 = gateGridAlpha[r1 + col + 1]
+                local a01 = gateGridAlpha[r1 + col]
+                if a00 > 0 or a10 > 0 or a11 > 0 or a01 > 0 then
+                    local x0 = gateGridX[col]
+                    local x1 = gateGridX[col + 1]
+
+                    gateVtxPos.x = x0
+                    gateVtxPos.y = y0
+                    mesh.Position(gateVtxPos)
+                    mesh.Color(2, 4, 3, a00)
+                    mesh.AdvanceVertex()
+
+                    gateVtxPos.x = x1
+                    gateVtxPos.y = y0
+                    mesh.Position(gateVtxPos)
+                    mesh.Color(2, 4, 3, a10)
+                    mesh.AdvanceVertex()
+
+                    gateVtxPos.x = x1
+                    gateVtxPos.y = y1
+                    mesh.Position(gateVtxPos)
+                    mesh.Color(2, 4, 3, a11)
+                    mesh.AdvanceVertex()
+
+                    gateVtxPos.x = x0
+                    gateVtxPos.y = y1
+                    mesh.Position(gateVtxPos)
+                    mesh.Color(2, 4, 3, a01)
+                    mesh.AdvanceVertex()
+                end
+            end
+        end
+
+        mesh.End()
+    end)
+
+    if not ok then
+        ErrorNoHalt("[hg.NVG] Per-tube auto-gate mesh error: " .. tostring(err) .. "\n")
+    end
+end
+
+local function ApplyNVGPostFX(nvgEnt, ply, profile, stencilRef, circles)
     local doZoom, zoomX, zoomY, zoomW, zoomH, scaleX, scaleY = false, 0, 0, 0, 0, 1, 1
     if stencilRef ~= nil then
         doZoom, zoomX, zoomY, zoomW, zoomH, scaleX, scaleY = ComputeTubeZoomRect(profile, ScrW(), ScrH())
@@ -1950,6 +2195,14 @@ local function ApplyNVGPostFX(nvgEnt, ply, profile, stencilRef)
     activeZoomInfo.active = doZoom
     activeZoomInfo.scaleX = scaleX
     activeZoomInfo.scaleY = scaleY
+
+    local effGate, rawGate, tubeGates = 0, 0, nil
+    if IsValid(ply) then
+        effGate, rawGate, tubeGates = UpdateAutoGate(ply, profile, circles, activeZoomInfo)
+    end
+
+    NVG.BlurScreen(profile.blurDensity or (IsValid(nvgEnt) and nvgEnt.BlurAmmout) or 0.02, profile.blurAlpha or 58)
+    NVG.ApplyColorModify(nvgEnt, profile, effGate)
 
     local deferRing, cotiX, cotiY, cotiR, pal, intensity = RenderThermalFusion(nvgEnt, ply, profile, stencilRef, activeZoomInfo)
 
@@ -1972,10 +2225,14 @@ local function ApplyNVGPostFX(nvgEnt, ply, profile, stencilRef)
             render.SetMaterial(matColorMod)
             render.DrawScreenQuadEx(zoomX, zoomY, zoomW, zoomH)
         end
+    end
 
-        if deferRing then
-            DrawCOTIBoundaryRing(cotiX, cotiY, cotiR, pal, intensity)
-        end
+    if tubeGates and stencilRef ~= nil and circles and #circles > 1 then
+        DrawPerTubeAutoGateMesh(circles, effGate, tubeGates, stencilRef)
+    end
+
+    if doZoom and deferRing then
+        DrawCOTIBoundaryRing(cotiX, cotiY, cotiR, pal, intensity)
     end
 
     local bloomDarken = profile.bloomDarken or 0.42
@@ -1984,6 +2241,7 @@ local function ApplyNVGPostFX(nvgEnt, ply, profile, stencilRef)
 
     if hg_nvg_autogate:GetBool() then
         local strength = (profile and profile.autoGate) or 1.0
+        local avgEffGate = rawGate * strength
         if strength < 0.5 then
             -- Legacy Gen-2 tubes (PNV-10T) dazzle & bloom noticeably in bright light
             local dazzle = math.Clamp((rawGate - 0.35) / 0.65, 0, 1)
@@ -1991,14 +2249,14 @@ local function ApplyNVGPostFX(nvgEnt, ply, profile, stencilRef)
             bloomMul = Lerp(dazzle, bloomMul, 1.35)
         else
             -- Modern auto-gated tubes stay crisp under bright lights
-            bloomDarken = Lerp(effGate, bloomDarken, 0.72)
-            bloomMul = Lerp(effGate, bloomMul, 0.30)
+            bloomDarken = Lerp(avgEffGate, bloomDarken, 0.72)
+            bloomMul = Lerp(avgEffGate, bloomMul, 0.30)
         end
 
         if rawSceneLuma < 0.05 then
             grainAlpha = grainAlpha + (1 - rawSceneLuma / 0.05) * 9
         else
-            grainAlpha = grainAlpha * (1 - effGate * 0.40)
+            grainAlpha = grainAlpha * (1 - avgEffGate * 0.40)
         end
     end
 
@@ -2275,7 +2533,7 @@ local function RenderMultiTubeDualVision(nvgEnt, ply, profile)
             surface.SetMaterial(NVG._nvgRTMat)
             surface.DrawTexturedRect(0, 0, sw, sh)
         end
-        ApplyNVGPostFX(nvgEnt, ply, profile, 1)
+        ApplyNVGPostFX(nvgEnt, ply, profile, 1, circles)
 
         -- Natural eye-relief peripheral shadow on dual/quad tubes (mono leaves outside 100% untouched)
         if periphDim > 0 then

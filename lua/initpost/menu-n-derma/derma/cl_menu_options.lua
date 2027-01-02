@@ -205,6 +205,7 @@ hg.settings:AddOpt("View","hg_nvg_phosphor", "settings.opt.hg_nvg_phosphor", fal
 	{"amber", "settings.nvg_phosphor.amber"}
 })
 hg.settings:AddOpt("View","hg_nvg_autogate", "settings.opt.hg_nvg_autogate", nil, nil, "bool")
+hg.settings:AddOpt("View","hg_nvg_per_tube_autogate", "settings.opt.hg_nvg_per_tube_autogate", nil, nil, "bool")
 hg.settings:AddOpt("View","hg_nvg_ir_isolation", "settings.opt.hg_nvg_ir_isolation", false, false, "combo", {
 	{"1", "settings.nvg_ir_iso.full"},
 	{"2", "settings.nvg_ir_iso.half"},
