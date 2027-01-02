@@ -1363,6 +1363,12 @@ hook.Add("PlayerSpawn", "HGLoadouts_Spawn", function(ply)
 		return
 	end
 
+	-- The fake-ragdoll get-up path calls Player:Spawn() with OverrideSpawn
+	-- set. It is not a real respawn and must not re-open the preset.
+	if OverrideSpawn then
+		return
+	end
+
 	local data = getPlayerData(ply)
 	if not data then
 		return
@@ -1386,6 +1392,9 @@ hook.Add("PlayerSpawn", "HGLoadouts_Spawn", function(ply)
 			return
 		end
 		if ply:InVehicle() or (ply.IsFake and ply:IsFake()) then
+			return
+		end
+		if IsValid(ply.FakeRagdoll) or (ply.LastFakeUp and (CurTime() - ply.LastFakeUp) < 1) then
 			return
 		end
 
