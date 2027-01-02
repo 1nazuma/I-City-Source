@@ -746,7 +746,7 @@ end)
 
 -- Native Left-Arm TPIK wrist raise & chest-rig glance
 local vecZero = Vector(0, 0, 0)
-local wristOffsetAng = Angle(-16, -64, -52)
+local wristOffsetAng = Angle(-14, -52, -52)
 
 local function GetModelEyePos(ent, ply)
 	-- Never call ent:LookupAttachment / ent:GetAttachment inside RenderOverride/TPIK:
@@ -840,7 +840,7 @@ function TI.ApplyLeftArmIK(ent, ply, wpn, pass)
 		swayZ = swayZ + tr * 0.65
 	end
 
-	local wristTargetPos = eyePos + fwd * (13.8 * armScale) - right * (4.4 * armScale) - up * (5.2 * armScale) + right * swayX + up * swayZ
+	local wristTargetPos = eyePos + fwd * (13.2 * armScale) - right * (6.6 * armScale) - up * (4.8 * armScale) + right * swayX + up * swayZ
 	local _, wristTargetAng = LocalToWorld(vecZero, wristOffsetAng, wristTargetPos, armAng)
 
 	local targetPos = wristTargetPos
@@ -909,7 +909,7 @@ hook.Add("IKPoleLeftArm", "ICity_BodyInspect_LPole", function(ply, ent, pos, seg
 
 	local rawEyeAng = ply:EyeAngles()
 	local armAng = Angle(math_Clamp(rawEyeAng.p, -45, 38), rawEyeAng.y, rawEyeAng.r * 0.35)
-	local desiredPole = segments[1].Pos - armAng:Right() * (16 * armScale) - armAng:Up() * (19 * armScale) + armAng:Forward() * (6 * armScale)
+	local desiredPole = segments[1].Pos - armAng:Right() * (18 * armScale) - armAng:Up() * (19 * armScale) + armAng:Forward() * (6 * armScale)
 	local ease = math.ease.InOutSine(inspectAlpha)
 	return LerpVector(ease, pos, desiredPole)
 end)
