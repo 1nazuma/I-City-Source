@@ -571,30 +571,66 @@ local function GetCompassDir(yaw)
 	return L(keys[idx] or "ti.dir_n"), math_floor(norm + 0.5)
 end
 
-local function GetPulseInfo(org)
+local function GetZCityPulseDiag(org)
 	local bpm = tonumber(org.heartbeat or org.pulse) or 0
 	local blood = tonumber(org.blood) or 5000
 	local shock = tonumber(org.shock) or 0
 	local alive = (org.alive ~= false) and (bpm > 10)
 
 	if not alive then
-		return 0, L("ti.bpm_none"), L("ti.pulse_absent"), COL_CRIT, true
+		return 0, L("ti.pulse_absent"), COL_CRIT, true
 	end
 
-	local weak = (blood < 2600) or (shock > 1.2) or (bpm < 40)
-	local bpmText = weak and L("ti.bpm_weak") or tostring(math_floor(bpm + 0.5))
+	if bpm < 35 or blood < 2400 or shock > 1.2 then
+		return bpm, L("ti.pulse_barely"), COL_CRIT, true
+	end
 
-	if weak then
-		return bpm, bpmText, L("ti.pulse_weak"), COL_CRIT, true
-	elseif bpm >= 135 then
-		return bpm, bpmText, L("ti.pulse_racing"), COL_CRIT, false
-	elseif bpm >= 102 then
-		return bpm, bpmText, L("ti.pulse_elevated"), COL_WARN, false
-	elseif blood < 3600 or shock > 0.55 then
-		return bpm, bpmText, L("ti.pulse_thready"), COL_WARN, false
+	local bpmStr = tostring(math_floor(bpm + 0.5)) .. " " .. L("ti.bpm_unit")
+	if bpm <= 50 then
+		return bpm, L("ti.pulse_low") .. " · " .. bpmStr, COL_WARN, false
+	elseif bpm <= 95 then
+		return bpm, L("ti.pulse_normal") .. " · " .. bpmStr, COL_OK, false
+	elseif bpm <= 130 then
+		return bpm, L("ti.pulse_high") .. " · " .. bpmStr, COL_WARN, false
 	else
-		return bpm, bpmText, L("ti.pulse_steady"), COL_OK, false
+		return bpm, L("ti.pulse_racing") .. " · " .. bpmStr, COL_CRIT, false
 	end
+end
+
+local function GetZCityBloodDiag(org)
+	local blood = tonumber(org.blood) or 5000
+	local bleed = tonumber(org.bleed) or 0
+	local arteria = IsFlagTrue(org.arteria)
+
+	if arteria then
+		return L("ti.blood_arterial"), COL_CRIT
+	elseif blood < 2000 then
+		return L("ti.blood_critical"), COL_CRIT
+	elseif blood < 3000 then
+		return L("ti.blood_heavy"), COL_CRIT
+	elseif blood < 4000 then
+		return L("ti.blood_moderate"), COL_WARN
+	elseif blood < 4650 or bleed > 1.0 then
+		return L("ti.blood_light"), COL_WARN
+	end
+	return L("ti.blood_normal"), COL_OK
+end
+
+local function GetZCityTempDiag(org)
+	local temp = tonumber(org.temperature) or 36.7
+
+	if temp < 30.0 then
+		return L("ti.temp_freezing"), COL_INFO
+	elseif temp < 34.0 then
+		return L("ti.temp_cold"), COL_INFO
+	elseif temp < 35.6 then
+		return L("ti.temp_cool"), COL_WARN
+	elseif temp <= 37.8 then
+		return L("ti.temp_normal"), COL_OK
+	elseif temp < 39.2 then
+		return L("ti.temp_warm"), COL_WARN
+	end
+	return L("ti.temp_fever"), COL_CRIT
 end
 
 hook.Add("Think", "ICity_TacticalInspect_Think", function()
@@ -652,7 +688,7 @@ hook.Add("Think", "ICity_TacticalInspect_Think", function()
 	end
 
 	local org = (IsValid(ply) and ply.organism) or {}
-	local bpm, _, _, _, isWeak = GetPulseInfo(org)
+	local bpm, _, _, isWeak = GetZCityPulseDiag(org)
 	local blood = tonumber(org.blood) or 5000
 	local o2tbl = org.o2
 	local o2val = istable(o2tbl) and (tonumber(o2tbl[1]) or 30) or 30
@@ -838,103 +874,6 @@ hook.Add("PostHGCalcView", "ICity_BodyInspect_Cam", function(ply, view)
 	view.angles.r = view.angles.r + swayR - tremor * 0.6
 end)
 
--- Build qualitative vital rows (NO raw HP / mL numbers)
-local function BuildCirculationStatus(org)
-	local blood = tonumber(org.blood) or 5000
-	local bleed = tonumber(org.bleed) or 0
-	local intBleed = tonumber(org.internalBleed) or 0
-	local arteria = IsFlagTrue(org.arteria)
-
-	if arteria then
-		return L("ti.circ_arterial"), COL_CRIT, 3
-	elseif blood < 2400 then
-		return L("ti.circ_blood_crit"), COL_CRIT, 3
-	elseif bleed > 18 or intBleed > 8 then
-		return L("ti.circ_bleed_heavy"), COL_CRIT, 3
-	elseif intBleed > 1 then
-		return L("ti.circ_bleed_internal"), COL_WARN, 2
-	elseif bleed > 1.5 then
-		return L("ti.circ_bleed_light"), COL_WARN, 2
-	elseif blood < 3800 then
-		return L("ti.circ_blood_low"), COL_WARN, 1
-	end
-	return L("ti.circ_stable"), COL_OK, 0
-end
-
-local function BuildBreathingStatus(org)
-	local o2tbl = org.o2
-	local o2val = istable(o2tbl) and (tonumber(o2tbl[1]) or 30) or 30
-	local co = tonumber(org.CO) or 0
-	local holding = IsFlagTrue(org.holdingbreath)
-
-	if o2val < 10 or co > 10 then
-		return L("ti.breath_crit"), COL_CRIT, 3
-	elseif o2val < 18 or co > 4 then
-		return L("ti.breath_labored"), COL_WARN, 2
-	elseif holding then
-		return L("ti.breath_held"), COL_INFO, 1
-	elseif o2val < 24 then
-		return L("ti.breath_shallow"), COL_WARN, 1
-	end
-	return L("ti.breath_steady"), COL_OK, 0
-end
-
-local function BuildNervesStatus(org)
-	local pain = tonumber(org.pain) or 0
-	local shock = tonumber(org.shock) or 0
-	local adr = tonumber(org.adrenaline) or 0
-	local analg = tonumber(org.analgesia) or 0
-	local disorient = tonumber(org.disorientation) or 0
-
-	if shock > 1.2 or pain > 75 then
-		return L("ti.nerves_shock"), COL_CRIT, 3
-	elseif pain > 40 or disorient > 1.5 then
-		return L("ti.nerves_pain_high"), COL_WARN, 2
-	elseif adr > 1.2 then
-		return L("ti.nerves_adrenaline"), COL_INFO, 1
-	elseif analg > 0.6 then
-		return L("ti.nerves_numb"), COL_INFO, 1
-	elseif pain > 14 or shock > 0.35 then
-		return L("ti.nerves_pain_mild"), COL_WARN, 1
-	end
-	return L("ti.nerves_clear"), COL_OK, 0
-end
-
-local LIMB_DEFS = {
-	{ field = "skull",  disloc = nil,               label = "ti.limb_head"  },
-	{ field = "chest",  disloc = nil,               label = "ti.limb_chest" },
-	{ field = "pelvis", disloc = nil,               label = "ti.limb_torso" },
-	{ field = "larm",   disloc = "larmdislocation", label = "ti.limb_larm"  },
-	{ field = "rarm",   disloc = "rarmdislocation", label = "ti.limb_rarm"  },
-	{ field = "lleg",   disloc = "llegdislocation", label = "ti.limb_lleg"  },
-	{ field = "rleg",   disloc = "rlegdislocation", label = "ti.limb_rleg"  }
-}
-
-local function BuildLimbsStatus(org)
-	local tags = {}
-	local sev = 0
-	for i = 1, #LIMB_DEFS do
-		local def = LIMB_DEFS[i]
-		local dmg = tonumber(org[def.field]) or 0
-		local disloc = def.disloc and IsFlagTrue(org[def.disloc]) or false
-		if disloc then
-			tags[#tags + 1] = L(def.label) .. " " .. L("ti.trauma_dislocated")
-			if sev < 3 then sev = 3 end
-		elseif dmg >= 0.75 then
-			tags[#tags + 1] = L(def.label) .. " " .. L("ti.trauma_severe")
-			if sev < 3 then sev = 3 end
-		elseif dmg >= 0.25 then
-			tags[#tags + 1] = L(def.label) .. " " .. L("ti.trauma_hurt")
-			if sev < 2 then sev = 2 end
-		end
-	end
-	if #tags == 0 then
-		return L("ti.limbs_intact"), COL_OK, 0
-	end
-	local col = (sev >= 3) and COL_CRIT or COL_WARN
-	return table.concat(tags, " · "), col, sev
-end
-
 local function DrawVignette(alpha, theme)
 	local w, h = ScrW(), ScrH()
 	local edge = math_floor(math_min(w, h) * 0.22)
@@ -975,31 +914,15 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 
 		DrawVignette(alpha, theme)
 
-		local bpm, bpmText, pulseState, pulseCol, isWeak = GetPulseInfo(org)
-		local circTxt, circCol, circSev = BuildCirculationStatus(org)
-		local breathTxt, breathCol, breathSev = BuildBreathingStatus(org)
-		local nervesTxt, nervesCol, nervesSev = BuildNervesStatus(org)
-		local limbsTxt, limbsCol, limbsSev = BuildLimbsStatus(org)
-
-		local maxSev = math_max(circSev, math_max(breathSev, math_max(nervesSev, limbsSev)))
-		local overallTxt = L("ti.status_ok")
-		local overallCol = COL_OK
-		if maxSev >= 3 then
-			overallTxt = L("ti.status_critical")
-			overallCol = COL_CRIT
-		elseif maxSev == 2 then
-			overallTxt = L("ti.status_warning")
-			overallCol = COL_WARN
-		elseif maxSev == 1 then
-			overallTxt = L("ti.status_caution")
-			overallCol = theme.half
-		end
+		local _, pulseTxt, pulseCol, isWeak = GetZCityPulseDiag(org)
+		local bloodTxt, bloodCol = GetZCityBloodDiag(org)
+		local tempTxt, tempCol = GetZCityTempDiag(org)
 
 		-- ------------------------------------------------------------------------
-		-- LEFT CARD: Tactical Watch & Live P-QRS-T ECG (tracks raised left wrist)
+		-- SINGLE WRIST CARD: Watch, ECG & Minimalist Z-City Pulse Diagnosis
 		-- ------------------------------------------------------------------------
-		local lw = S(408)
-		local lh = cv_ecg:GetBool() and S(268) or S(176)
+		local lw = S(420)
+		local lh = cv_ecg:GetBool() and S(320) or S(232)
 		local pad = S(20)
 
 		local targetLX = S(42) - (1 - ease) * S(48)
@@ -1009,8 +932,8 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 			local sp = TI._wristWorldPos:ToScreen()
 			if sp and sp.visible then
 				wristScreenX, wristScreenY = sp.x, sp.y
-				targetLX = math_Clamp(sp.x - lw * 0.72, S(28), math_max(S(28), scrW * 0.36 - lw * 0.25))
-				targetLY = math_Clamp(sp.y + S(18), S(90), math_max(S(90), scrH - lh - S(60)))
+				targetLX = math_Clamp(sp.x - lw * 0.72, S(28), math_max(S(28), scrW * 0.38 - lw * 0.25))
+				targetLY = math_Clamp(sp.y + S(18), S(80), math_max(S(80), scrH - lh - S(64)))
 			end
 		end
 
@@ -1043,21 +966,21 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 
 		-- Live clock
 		local clockStr = os.date("%H:%M:%S")
-		draw_SimpleText(clockStr, "TI_Watch", lx + pad, ly + S(40), ColAlpha(theme.watch, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+		draw_SimpleText(clockStr, "TI_Watch", lx + pad, ly + S(38), ColAlpha(theme.watch, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 
 		-- Date tag on right
 		local dateStr = os.date("%Y.%m.%d")
-		draw_SimpleText(dateStr, "TI_Micro", lx + lw - pad, ly + S(54), ColAlpha(theme.muted, 195 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
+		draw_SimpleText(dateStr, "TI_Micro", lx + lw - pad, ly + S(52), ColAlpha(theme.muted, 195 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
 
-		local curY = ly + S(90)
+		local curY = ly + S(86)
 		surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(55 * alpha))
 		surface_DrawRect(lx + pad, curY, lw - pad * 2, 1)
-		curY = curY + S(12)
+		curY = curY + S(10)
 
 		-- ECG waveform box
 		if cv_ecg:GetBool() then
 			local ew = lw - pad * 2
-			local eh = S(82)
+			local eh = S(76)
 			local ex = lx + pad
 			local ey = curY
 			local midY = ey + eh * 0.62
@@ -1104,56 +1027,23 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 			curY = curY + eh + S(12)
 		end
 
-		-- BPM & Pulse state footer
-		local pulseLabel = (bpm > 10 and not isWeak) and (bpmText .. " " .. L("ti.bpm_unit")) or bpmText
-		draw_SimpleText(pulseLabel, "TI_Title", lx + pad, curY + S(18), ColAlpha(pulseCol, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-		draw_SimpleText(pulseState, "TI_Sub", lx + lw - pad, curY + S(18), ColAlpha(pulseCol, 230 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
-
-		-- ------------------------------------------------------------------------
-		-- RIGHT CARD: Qualitative Self-Check (NO raw HP / mL numbers)
-		-- ------------------------------------------------------------------------
-		local rw = S(464)
-		local rh = S(286)
-		local rx = scrW - rw - S(42) + (1 - ease) * S(48)
-		local ry = scrH * 0.56 - rh * 0.5
-
-		DrawTacticalCard(rx, ry, rw, rh, alpha, theme, overallCol)
-
-		draw_SimpleText(L("ti.body_title"), "TI_Micro", rx + pad, ry + S(14), ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-
-		-- Overall status badge
-		surface.SetFont("TI_Micro")
-		local ow, oh = surface.GetTextSize(overallTxt)
-		local obx = rx + rw - pad - ow - S(14)
-		local oby = ry + S(11)
-		surface_SetDrawColor(overallCol.r, overallCol.g, overallCol.b, math_floor(36 * alpha))
-		surface_DrawRect(obx, oby, ow + S(14), oh + S(6))
-		surface_SetDrawColor(overallCol.r, overallCol.g, overallCol.b, math_floor(155 * alpha))
-		surface_DrawOutlinedRect(obx, oby, ow + S(14), oh + S(6), 1)
-		draw_SimpleText(overallTxt, "TI_Micro", obx + (ow + S(14)) * 0.5, oby + (oh + S(6)) * 0.5, ColAlpha(overallCol, 245 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-		local rowY = ry + S(48)
-		surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(55 * alpha))
-		surface_DrawRect(rx + pad, rowY, rw - pad * 2, 1)
-		rowY = rowY + S(14)
-
+		-- Minimalist Z-City diagnostic rows (Pulse, Blood Loss, Temperature)
 		local rows = {
-			{ label = L("ti.row_circ"),   val = circTxt,   col = circCol   },
-			{ label = L("ti.row_breath"), val = breathTxt, col = breathCol },
-			{ label = L("ti.row_nerves"), val = nervesTxt, col = nervesCol },
-			{ label = L("ti.row_limbs"),  val = limbsTxt,  col = limbsCol  }
+			{ label = L("ti.diag_pulse"), val = pulseTxt, col = pulseCol },
+			{ label = L("ti.diag_blood"), val = bloodTxt, col = bloodCol },
+			{ label = L("ti.diag_temp"),  val = tempTxt,  col = tempCol  }
 		}
 
-		local rowStep = S(54)
+		local rowStep = S(48)
 		for i = 1, #rows do
 			local r = rows[i]
 			surface_SetDrawColor(r.col.r, r.col.g, r.col.b, math_floor(235 * alpha))
-			surface_DrawRect(rx + pad, rowY + S(4), S(5), S(34))
+			surface_DrawRect(lx + pad, curY + S(3), S(4), S(32))
 
-			draw_SimpleText(r.label, "TI_Micro", rx + pad + S(14), rowY, ColAlpha(theme.muted, 220 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-			draw_SimpleText(r.val, "TI_Sub", rx + pad + S(14), rowY + S(21), ColAlpha(r.col, 242 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+			draw_SimpleText(r.label, "TI_Micro", lx + pad + S(13), curY, ColAlpha(theme.muted, 220 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+			draw_SimpleText(r.val, "TI_Sub", lx + pad + S(13), curY + S(18), ColAlpha(r.col, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 
-			rowY = rowY + rowStep
+			curY = curY + rowStep
 		end
 
 		-- Bottom subtle dismiss hint
