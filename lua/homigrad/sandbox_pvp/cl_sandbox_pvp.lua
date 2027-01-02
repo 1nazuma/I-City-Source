@@ -25,6 +25,11 @@ local clientState = {
 	resetOnStart = true,
 	lockBuild = true,
 	cleanCorpses = false,
+	infiniteHandcuffs = true,
+	softTimeLimit = 180,
+	hardTimeLimit = 300,
+	softLimitTriggered = false,
+	lastWinReason = "",
 	factions = {
 		[1] = { name = "Alpha", className = "default", spawnCount = 0 },
 		[2] = { name = "Bravo", className = "default", spawnCount = 0 },
@@ -33,6 +38,10 @@ local clientState = {
 	players = {},
 	playerByIdx = {},
 }
+
+function PVP.GetClientState()
+	return clientState
+end
 
 local adminSpawns = { [1] = {}, [2] = {} }
 local pvpFrame = nil
@@ -75,6 +84,7 @@ local function RefreshPVPMenu()
 end
 
 net.Receive("ICity_SBPVP_Sync", function()
+	local prevSoft = clientState.softLimitTriggered
 	clientState.state = net.ReadUInt(4)
 	clientState.countdownEnd = net.ReadFloat()
 	clientState.roundStartTime = net.ReadFloat()
@@ -86,6 +96,19 @@ net.Receive("ICity_SBPVP_Sync", function()
 	clientState.resetOnStart = net.ReadBool()
 	clientState.lockBuild = net.ReadBool()
 	clientState.cleanCorpses = net.ReadBool()
+	clientState.infiniteHandcuffs = net.ReadBool()
+	clientState.softTimeLimit = net.ReadUInt(12)
+	clientState.hardTimeLimit = net.ReadUInt(12)
+	clientState.softLimitTriggered = net.ReadBool()
+	clientState.lastWinReason = net.ReadString()
+
+	if not prevSoft and clientState.softLimitTriggered and clientState.state == PVP.STATE_ACTIVE then
+		surface.PlaySound("buttons/blip2.wav")
+	end
+
+	if clientState.state == PVP.STATE_ACTIVE and PVP.OnActiveRoundStarted then
+		PVP.OnActiveRoundStarted()
+	end
 
 	for fac = 1, 2 do
 		clientState.factions[fac].name = net.ReadString()
@@ -162,7 +185,7 @@ local function OpenPVPMenu()
 
 	local sw, sh = ScrW(), ScrH()
 	local fw = math.min(780, sw - 40)
-	local fh = math.min(540, sh - 40)
+	local fh = math.min(620, sh - 32)
 
 	local frame = vgui.Create("DFrame")
 	frame:SetSize(fw, fh)
@@ -245,6 +268,21 @@ local function OpenPVPMenu()
 	end)
 	loadoutsBtn.DoClick = function()
 		RunConsoleCommand("hg_loadouts_menu")
+		surface.PlaySound("shitty/tap-resonant.wav")
+	end
+
+	local aarBtn = vgui.Create("DButton", tabBar)
+	aarBtn:SetPos(tabBar:GetWide() - 366, 0)
+	aarBtn:SetSize(170, 28)
+	StyleButton(aarBtn, Color(46, 52, 36, 240), Color(66, 78, 48, 245), colWarn, function()
+		return PVPL("sbpvp.open_aar", "AAR / Replay")
+	end)
+	aarBtn.DoClick = function()
+		if PVP.OpenAARMenu then
+			PVP.OpenAARMenu()
+		else
+			RunConsoleCommand("hg_pvp_aar")
+		end
 		surface.PlaySound("shitty/tap-resonant.wav")
 	end
 
@@ -354,6 +392,7 @@ local function OpenPVPMenu()
 	-- === ADMIN TAB ===
 	local nameEntries = {}
 	local classCombos = {}
+	local softWang, hardWang
 	local syncingAdminUI = false
 
 	if isAdmin then
@@ -412,8 +451,8 @@ local function OpenPVPMenu()
 		end
 
 		local rulesBar = vgui.Create("DPanel", adminPanel)
-		rulesBar:SetPos(0, 46)
-		rulesBar:SetSize(cw, 36)
+		rulesBar:SetPos(0, 44)
+		rulesBar:SetSize(cw, 68)
 		rulesBar.Paint = function(self, w, h)
 			surface.SetDrawColor(colCard)
 			surface.DrawRect(0, 0, w, h)
@@ -421,18 +460,16 @@ local function OpenPVPMenu()
 			surface.DrawOutlinedRect(0, 0, w, h, 1)
 		end
 
-		local ruleDefs = {
+		local ruleRow1 = {
 			{ key = "autoStart", labelKey = "sbpvp.rule.auto_start", fb = "Auto-Start When All Ready" },
 			{ key = "resetOnStart", labelKey = "sbpvp.rule.reset_spawn", fb = "Respawn Players on Start" },
 			{ key = "lockBuild", labelKey = "sbpvp.rule.lock_build", fb = "Lock Build/Noclip in Round" },
-			{ key = "cleanCorpses", labelKey = "sbpvp.rule.clean_corpses", fb = "Keep Map (Clear Corpses Only)" },
 		}
-		local ruleCount = #ruleDefs
-		local rw = math.floor((cw - (ruleCount + 1) * 6) / ruleCount)
-		for i, rdef in ipairs(ruleDefs) do
+		local rw1 = math.floor((cw - (#ruleRow1 + 1) * 6) / #ruleRow1)
+		for i, rdef in ipairs(ruleRow1) do
 			local rbtn = vgui.Create("DButton", rulesBar)
-			rbtn:SetPos(6 + (i - 1) * (rw + 6), 5)
-			rbtn:SetSize(rw, 26)
+			rbtn:SetPos(6 + (i - 1) * (rw1 + 6), 5)
+			rbtn:SetSize(rw1, 26)
 			StyleButton(rbtn, Color(38, 38, 46, 240), Color(58, 58, 70, 240), colBorder, function()
 				local on = clientState[rdef.key] == true
 				return (on and "[ON] " or "[OFF] ") .. PVPL(rdef.labelKey, rdef.fb)
@@ -446,11 +483,94 @@ local function OpenPVPMenu()
 			end
 		end
 
+		local ruleRow2 = {
+			{ key = "cleanCorpses", labelKey = "sbpvp.rule.clean_corpses", fb = "Keep Map (Clear Corpses Only)" },
+			{ key = "infiniteHandcuffs", labelKey = "sbpvp.rule.inf_cuffs", fb = "Infinite Handcuffs" },
+		}
+		local rw2 = math.floor((cw - (#ruleRow2 + 1) * 6) / #ruleRow2)
+		for i, rdef in ipairs(ruleRow2) do
+			local rbtn = vgui.Create("DButton", rulesBar)
+			rbtn:SetPos(6 + (i - 1) * (rw2 + 6), 36)
+			rbtn:SetSize(rw2, 26)
+			StyleButton(rbtn, Color(38, 38, 46, 240), Color(58, 58, 70, 240), colBorder, function()
+				local on = clientState[rdef.key] == true
+				return (on and "[ON] " or "[OFF] ") .. PVPL(rdef.labelKey, rdef.fb)
+			end)
+			rbtn.DoClick = function()
+				SendAction("set_rule", function()
+					net.WriteString(rdef.key)
+					net.WriteBool(not (clientState[rdef.key] == true))
+				end)
+				surface.PlaySound("shitty/tap-resonant.wav")
+			end
+		end
+
+		local timersBar = vgui.Create("DPanel", adminPanel)
+		timersBar:SetPos(0, 118)
+		timersBar:SetSize(cw, 38)
+		timersBar.Paint = function(self, w, h)
+			surface.SetDrawColor(colCard)
+			surface.DrawRect(0, 0, w, h)
+			surface.SetDrawColor(colBorder)
+			surface.DrawOutlinedRect(0, 0, w, h, 1)
+		end
+
+		local softLbl = vgui.Create("DLabel", timersBar)
+		softLbl:SetPos(12, 8)
+		softLbl:SetSize(160, 22)
+		softLbl:SetFont("ZCity_Tiny")
+		softLbl:SetTextColor(colSub)
+		softLbl:SetText(PVPL("sbpvp.admin.soft_limit", "Soft Reveal Limit (s):"))
+
+		softWang = vgui.Create("DNumberWang", timersBar)
+		softWang:SetPos(174, 7)
+		softWang:SetSize(74, 24)
+		softWang:SetMinMax(0, 3600)
+		softWang:SetDecimals(0)
+		softWang:SetValue(clientState.softTimeLimit)
+
+		local hardLbl = vgui.Create("DLabel", timersBar)
+		hardLbl:SetPos(264, 8)
+		hardLbl:SetSize(160, 22)
+		hardLbl:SetFont("ZCity_Tiny")
+		hardLbl:SetTextColor(colSub)
+		hardLbl:SetText(PVPL("sbpvp.admin.hard_limit", "Hard Round Limit (s):"))
+
+		hardWang = vgui.Create("DNumberWang", timersBar)
+		hardWang:SetPos(426, 7)
+		hardWang:SetSize(74, 24)
+		hardWang:SetMinMax(0, 3600)
+		hardWang:SetDecimals(0)
+		hardWang:SetValue(clientState.hardTimeLimit)
+
+		local hintLbl = vgui.Create("DLabel", timersBar)
+		hintLbl:SetPos(512, 8)
+		hintLbl:SetSize(112, 22)
+		hintLbl:SetFont("ZCity_Tiny")
+		hintLbl:SetTextColor(colNotReady)
+		hintLbl:SetText(PVPL("sbpvp.admin.timers_hint", "0 = disabled"))
+
+		local timersApplyBtn = vgui.Create("DButton", timersBar)
+		timersApplyBtn:SetPos(cw - 116, 6)
+		timersApplyBtn:SetSize(108, 26)
+		StyleButton(timersApplyBtn, Color(42, 62, 92, 240), Color(56, 84, 124, 240), colWarn, function()
+			return PVPL("sbpvp.admin.timers_apply", "Apply Timers")
+		end)
+		timersApplyBtn.DoClick = function()
+			local sVal = IsValid(softWang) and math.Clamp(math.floor(softWang:GetValue() or 0), 0, 3600) or clientState.softTimeLimit
+			local hVal = IsValid(hardWang) and math.Clamp(math.floor(hardWang:GetValue() or 0), 0, 3600) or clientState.hardTimeLimit
+			SendAction("set_timers", function()
+				net.WriteUInt(sVal, 12)
+				net.WriteUInt(hVal, 12)
+			end)
+			surface.PlaySound("buttons/button14.wav")
+		end
+
 		for fac = 1, 2 do
 			local fcColor = (fac == 1) and colFacA or colFacB
 			local card = vgui.Create("DPanel", adminPanel)
-			card:SetPos(0, 92 + (fac - 1) * 144)
-			card:SetSize(cw, 134)
+			card:SetPos(0, 164 + (fac - 1) * 138)
+			card:SetSize(cw, 130)
 			card.Paint = function(self, w, h)
 				surface.SetDrawColor(colCard)
 				surface.DrawRect(0, 0, w, h)
@@ -557,8 +677,8 @@ local function OpenPVPMenu()
 		end
 
 		local bottomBar = vgui.Create("DPanel", adminPanel)
-		bottomBar:SetPos(0, 386)
-		bottomBar:SetSize(cw, 58)
+		bottomBar:SetPos(0, 442)
+		bottomBar:SetSize(cw, 56)
 		bottomBar.Paint = function(self, w, h)
 			surface.SetDrawColor(colCard)
 			surface.DrawRect(0, 0, w, h)
@@ -646,6 +766,12 @@ local function OpenPVPMenu()
 
 		if isAdmin and not syncingAdminUI then
 			syncingAdminUI = true
+			if IsValid(softWang) and not softWang:HasFocus() then
+				softWang:SetValue(clientState.softTimeLimit)
+			end
+			if IsValid(hardWang) and not hardWang:HasFocus() then
+				hardWang:SetValue(clientState.hardTimeLimit)
+			end
 			for fac = 1, 2 do
 				local ne = nameEntries[fac]
 				if IsValid(ne) and not ne:HasFocus() then
@@ -706,18 +832,41 @@ hook.Add("HUDPaint", "ICity_SBPVP_HUD", function()
 	surface.DrawOutlinedRect(barX, barY, barW, barH, 1)
 
 	local midText = GetStateLabel(clientState.state)
+	local midCol = colSub
 	if clientState.state == PVP.STATE_COUNTDOWN then
 		local rem = math.max(0, math.ceil(clientState.countdownEnd - CurTime()))
 		midText = tostring(rem) .. "s"
 	elseif clientState.state == PVP.STATE_ACTIVE then
 		local el = math.max(0, math.floor(CurTime() - clientState.roundStartTime))
-		midText = string.format("%02d:%02d", math.floor(el / 60), el % 60)
+		if clientState.hardTimeLimit > 0 then
+			local rem = math.max(0, clientState.hardTimeLimit - el)
+			midText = string.format("%02d:%02d", math.floor(rem / 60), rem % 60)
+			if rem <= 20 then
+				midCol = colAccentRed
+			elseif rem <= 60 then
+				midCol = colWarn
+			end
+		else
+			midText = string.format("%02d:%02d", math.floor(el / 60), el % 60)
+		end
+
+		if clientState.softLimitTriggered then
+			midText = midText .. "  |  " .. PVPL("sbpvp.hud.revealed", "REVEALED")
+			local pulse = math.sin(CurTime() * 6) > 0
+			midCol = pulse and colWarn or colAccentRed
+		elseif clientState.softTimeLimit > 0 then
+			local sRem = math.max(0, clientState.softTimeLimit - el)
+			if sRem > 0 and sRem <= 60 then
+				local sStr = string.format("%02d:%02d", math.floor(sRem / 60), sRem % 60)
+				midText = midText .. "  |  " .. PVPL("sbpvp.hud.reveal_in", "Reveal " .. sStr, sStr)
+			end
+		end
 	end
 
 	draw.SimpleText(clientState.factions[1].name .. "  [" .. aliveA .. "/" .. totA .. "]", "HomigradFontSmall", barX + 14, barY + 15, colFacA, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 	draw.SimpleText(tostring(clientState.scores[1]) .. "  -  " .. tostring(clientState.scores[2]), "HomigradFont", barX + barW * 0.5, barY + 15, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	draw.SimpleText("[" .. aliveB .. "/" .. totB .. "]  " .. clientState.factions[2].name, "HomigradFontSmall", barX + barW - 14, barY + 15, colFacB, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
-	draw.SimpleText(midText .. "   |   [F4] PVP", "ZCity_Tiny", barX + barW * 0.5, barY + 33, colSub, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(midText .. "   |   [F4] PVP", "ZCity_Tiny", barX + barW * 0.5, barY + 33, midCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 	if clientState.state == PVP.STATE_COUNTDOWN then
 		local rem = math.max(0, math.ceil(clientState.countdownEnd - CurTime()))
@@ -746,13 +895,46 @@ hook.Add("HUDPaint", "ICity_SBPVP_HUD", function()
 			winCol = colWarn
 		end
 		local by = sh * 0.30
+		local subTxt = (clientState.lastWinReason == "time")
+			and PVPL("sbpvp.banner_sub_time", "Hard time limit reached — more combat-capable survivors")
+			or PVPL("sbpvp.banner_sub", "Enemy faction eliminated or incapacitated")
 		surface.SetDrawColor(12, 12, 16, 220)
-		surface.DrawRect(sw * 0.5 - 240, by - 40, 480, 86)
+		surface.DrawRect(sw * 0.5 - 260, by - 42, 520, 102)
 		surface.SetDrawColor(winCol)
-		surface.DrawRect(sw * 0.5 - 240, by - 40, 480, 3)
-		surface.DrawOutlinedRect(sw * 0.5 - 240, by - 40, 480, 86, 1)
-		draw.SimpleText(winText, "DermaLarge", sw * 0.5, by - 8, winCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		draw.SimpleText(PVPL("sbpvp.banner_sub", "Enemy faction eliminated or incapacitated"), "HomigradFontSmall", sw * 0.5, by + 24, colSub, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		surface.DrawRect(sw * 0.5 - 260, by - 42, 520, 3)
+		surface.DrawOutlinedRect(sw * 0.5 - 260, by - 42, 520, 102, 1)
+		draw.SimpleText(winText, "DermaLarge", sw * 0.5, by - 10, winCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(subTxt, "HomigradFontSmall", sw * 0.5, by + 22, colSub, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw.SimpleText(PVPL("sbpvp.banner_aar_hint", "Press [F4] or type !aar to view After-Action Replay"), "ZCity_Tiny", sw * 0.5, by + 44, colWarn, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	end
+end)
+
+hook.Add("SetupOutlines", "ICity_SBPVP_SoftRevealOutlines", function(Add)
+	if clientState.state ~= PVP.STATE_ACTIVE or not clientState.softLimitTriggered then return end
+	if hg and hg.NVG and hg.NVG._renderPass == "nvg" then return end
+	if not isfunction(Add) then return end
+
+	local lp = LocalPlayer()
+	local entsA, entsB = {}, {}
+	for _, pdata in ipairs(clientState.players) do
+		if not pdata.isParticipant then continue end
+		if not pdata.alive or pdata.inSpec or pdata.incap or pdata.cuffed then continue end
+		local ent = Entity(pdata.entIdx)
+		if not IsValid(ent) or ent == lp then continue end
+		local charEnt = (hg.GetCurrentCharacter and hg.GetCurrentCharacter(ent)) or ent
+		if not IsValid(charEnt) or charEnt:IsDormant() then continue end
+		if pdata.faction == 1 then
+			entsA[#entsA + 1] = charEnt
+		elseif pdata.faction == 2 then
+			entsB[#entsB + 1] = charEnt
+		end
+	end
+
+	if #entsA > 0 then
+		Add(entsA, colFacA, OUTLINE_MODE_BOTH or 0)
+	end
+	if #entsB > 0 then
+		Add(entsB, colFacB, OUTLINE_MODE_BOTH or 0)
 	end
 end)
 

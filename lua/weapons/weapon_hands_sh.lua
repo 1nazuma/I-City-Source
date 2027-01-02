@@ -1040,6 +1040,7 @@ function SWEP:ApplyForce()
 				if org and isTorsoBone and onGround then
 					doingCPR = true
 					if self.firstTimePrint then
+						hook.Run("ICity_PlayerCPRStart", ply, RagdollOwner(ply2) or ply2, ply2)
 						if not ply2.noHead then
 							ply:ChatPrint("You are beginning to perform CPR.")
 						else

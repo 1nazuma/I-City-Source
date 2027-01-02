@@ -835,6 +835,10 @@ function SWEP:FireBullet()
 		end
 	end
 
+	if SERVER then
+		hook.Run("ICity_WeaponFiredBullet", owner, self, bullet)
+	end
+
 	self:PostFireBullet(bullet)
 end
 

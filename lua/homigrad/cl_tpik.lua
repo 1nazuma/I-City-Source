@@ -1104,8 +1104,14 @@ function hg.DoTPIK(ply, ent, pass)
     end]=]
 
     if not (hg.NVG and hg.NVG._renderPass == "unaided") then
-        ply.lerp_lh = math.Approach(ply.lerp_lh or 0, lhik2 and 1 or 0, FrameTime() * 2.0 * game.GetTimeScale())-- LerpFT(0.1, ply.lerp_lh or 1, lhik2 and 1 or 0)
-        ply.lerp_rh = math.Approach(ply.lerp_rh or 0, rhik2 and 1 or 0, FrameTime() * 2.0 * game.GetTimeScale())-- LerpFT(0.1, ply.lerp_rh or 1, rhik2 and 1 or 0)
+        local carrying = IsValid(ply:GetNetVar("carryent")) or IsValid(ply:GetNetVar("carryent2"))
+        if carrying then
+            ply._hgLastCarryTime = CurTime()
+        end
+        local fastHands = carrying or ((CurTime() - (ply._hgLastCarryTime or -10)) < 0.35)
+        local lerpSpeed = fastHands and 4.5 or 2.0
+        ply.lerp_lh = math.Approach(ply.lerp_lh or 0, lhik2 and 1 or 0, FrameTime() * lerpSpeed * game.GetTimeScale())
+        ply.lerp_rh = math.Approach(ply.lerp_rh or 0, rhik2 and 1 or 0, FrameTime() * lerpSpeed * game.GetTimeScale())
     end
 
     local lerp_lh = math.ease.InOutSine(ply.lerp_lh)

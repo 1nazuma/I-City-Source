@@ -158,6 +158,7 @@ function SWEP:UnTie(ent)
 			org.handcuffed = false
 			ent:SetNetVar("handcuffed",false)
 			if ply then ply:SetNetVar("handcuffed",false) end
+			hook.Run("ICity_PlayerUncuffed", owner, ply or ent, ent)
 
 			owner:Give("weapon_handcuffs")
 		end

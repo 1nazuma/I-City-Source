@@ -24,6 +24,12 @@ local autoStart = true
 local resetOnStart = true
 local lockBuild = true
 local cleanCorpses = false
+local infiniteHandcuffs = true
+local softTimeLimit = 180
+local hardTimeLimit = 300
+local softLimitTriggered = false
+local lastWinReason = ""
+local roundCounter = 0
 
 local factions = {
 	[1] = {
@@ -85,6 +91,9 @@ local function SaveConfig()
 		resetOnStart = resetOnStart,
 		lockBuild = lockBuild,
 		cleanCorpses = cleanCorpses,
+		infiniteHandcuffs = infiniteHandcuffs,
+		softTimeLimit = softTimeLimit,
+		hardTimeLimit = hardTimeLimit,
 		factions = {},
 	}
 
@@ -127,6 +136,9 @@ local function LoadConfig()
 	if isbool(data.resetOnStart) then resetOnStart = data.resetOnStart end
 	if isbool(data.lockBuild) then lockBuild = data.lockBuild end
 	if isbool(data.cleanCorpses) then cleanCorpses = data.cleanCorpses end
+	if isbool(data.infiniteHandcuffs) then infiniteHandcuffs = data.infiniteHandcuffs end
+	if isnumber(data.softTimeLimit) then softTimeLimit = math.Clamp(math.floor(data.softTimeLimit), 0, 3600) end
+	if isnumber(data.hardTimeLimit) then hardTimeLimit = math.Clamp(math.floor(data.hardTimeLimit), 0, 3600) end
 
 	if istable(data.factions) then
 		for fac = 1, 2 do
@@ -189,6 +201,34 @@ function PVP.ShouldLockSpectator(ply)
 	return roundParticipants[sid] == 1 or roundParticipants[sid] == 2
 end
 
+function PVP.IsInfiniteHandcuffsActive()
+	return state ~= PVP.STATE_IDLE and infiniteHandcuffs == true
+end
+
+function PVP.GetState()
+	return state
+end
+
+function PVP.GetRoundStartTime()
+	return roundStartTime
+end
+
+function PVP.GetParticipants()
+	return roundParticipants
+end
+
+function PVP.GetFactions()
+	return factions
+end
+
+function PVP.IsPlayerCombatCapable(ply)
+	return IsPlayerCombatCapable(ply)
+end
+
+function PVP.GetSID(ply)
+	return GetSID(ply)
+end
+
 local function UnlockAllPlayers()
 	for _, ply in player.Iterator() do
 		if IsValid(ply) then
@@ -241,6 +281,11 @@ local function BroadcastState(targetPly)
 	net.WriteBool(resetOnStart)
 	net.WriteBool(lockBuild)
 	net.WriteBool(cleanCorpses)
+	net.WriteBool(infiniteHandcuffs)
+	net.WriteUInt(math.Clamp(math.floor(softTimeLimit), 0, 3600), 12)
+	net.WriteUInt(math.Clamp(math.floor(hardTimeLimit), 0, 3600), 12)
+	net.WriteBool(softLimitTriggered)
+	net.WriteString(lastWinReason)
 
 	for fac = 1, 2 do
 		net.WriteString(factions[fac].name)
@@ -435,6 +480,9 @@ local function BeginActiveRound()
 	UnlockAllPlayers()
 	state = PVP.STATE_ACTIVE
 	roundStartTime = CurTime()
+	softLimitTriggered = false
+	lastWinReason = ""
+	roundCounter = roundCounter + 1
 
 	for _, p in player.Iterator() do
 		if not IsValid(p) then continue end
@@ -481,11 +529,13 @@ local function BeginActiveRound()
 	end
 
 	BroadcastState()
+	hook.Run("ICity_SBPVP_RoundStarted", roundCounter, roundParticipants, factions, roundStartTime)
 	NotifyAll("sbpvp.round_started", "[PVP] Round started! Good luck.")
 end
 
 local function ResetToPrep()
 	UnlockAllPlayers()
+	softLimitTriggered = false
 	for sid in pairs(playerReady) do
 		playerReady[sid] = false
 	end
@@ -521,11 +571,17 @@ local function ResetToPrep()
 	BroadcastState()
 end
 
-local function EndRound(winnerFaction, forced)
+local function EndRound(winnerFaction, forced, winReason)
 	UnlockAllPlayers()
+	local wasActive = (state == PVP.STATE_ACTIVE)
+	softLimitTriggered = false
 	lastWinner = winnerFaction or 0
+	lastWinReason = winReason or "elimination"
 
 	if forced then
+		if wasActive then
+			hook.Run("ICity_SBPVP_RoundEnded", roundCounter, 0, true, "forced", { scores[1] or 0, scores[2] or 0 })
+		end
 		ResetToPrep()
 		NotifyAll("sbpvp.round_force_ended", "[PVP] Round was ended by an admin.")
 		return
@@ -533,9 +589,21 @@ local function EndRound(winnerFaction, forced)
 
 	if winnerFaction == 1 or winnerFaction == 2 then
 		scores[winnerFaction] = (scores[winnerFaction] or 0) + 1
-		NotifyAll("sbpvp.round_won", "[PVP] " .. factions[winnerFaction].name .. " wins the round!", factions[winnerFaction].name)
+		if lastWinReason == "time" then
+			NotifyAll("sbpvp.round_won_time", "[PVP] Time limit reached! " .. factions[winnerFaction].name .. " wins by survivors!", factions[winnerFaction].name)
+		else
+			NotifyAll("sbpvp.round_won", "[PVP] " .. factions[winnerFaction].name .. " wins the round!", factions[winnerFaction].name)
+		end
 	else
-		NotifyAll("sbpvp.round_draw", "[PVP] Round ended in a draw!")
+		if lastWinReason == "time" then
+			NotifyAll("sbpvp.round_draw_time", "[PVP] Time limit reached! Equal survivors — Draw!")
+		else
+			NotifyAll("sbpvp.round_draw", "[PVP] Round ended in a draw!")
+		end
+	end
+
+	if wasActive then
+		hook.Run("ICity_SBPVP_RoundEnded", roundCounter, winnerFaction or 0, false, lastWinReason, { scores[1] or 0, scores[2] or 0 })
 	end
 
 	state = PVP.STATE_ENDED
@@ -569,6 +637,7 @@ local function SetEnabled(enabled)
 		playerAssignedSpawn = {}
 		playerReady = {}
 		countdownForced = false
+		softLimitTriggered = false
 		state = PVP.STATE_IDLE
 		BroadcastState()
 		NotifyAll("sbpvp.mode_disabled", "[PVP] Sandbox PVP mode disabled.")
@@ -735,6 +804,8 @@ net.Receive("ICity_SBPVP_Action", function(_, ply)
 			lockBuild = val
 		elseif rule == "cleanCorpses" then
 			cleanCorpses = val
+		elseif rule == "infiniteHandcuffs" then
+			infiniteHandcuffs = val
 		else
 			return
 		end
@@ -743,6 +814,13 @@ net.Receive("ICity_SBPVP_Action", function(_, ply)
 		if rule == "autoStart" and val then
 			CheckAllReadyAndStart()
 		end
+	elseif action == "set_timers" then
+		local newSoft = math.Clamp(net.ReadUInt(12), 0, 3600)
+		local newHard = math.Clamp(net.ReadUInt(12), 0, 3600)
+		softTimeLimit = newSoft
+		hardTimeLimit = newHard
+		SaveConfig()
+		BroadcastState()
 	elseif action == "set_faction" then
 		local fac = net.ReadUInt(2)
 		if fac ~= 1 and fac ~= 2 then return end
@@ -805,6 +883,14 @@ timer.Create("ICity_SBPVP_Tick", 0.25, 0, function()
 			BeginActiveRound()
 		end
 	elseif state == PVP.STATE_ACTIVE then
+		local elapsed = CurTime() - roundStartTime
+		if softTimeLimit > 0 and not softLimitTriggered and elapsed >= softTimeLimit then
+			softLimitTriggered = true
+			hook.Run("ICity_SBPVP_SoftLimitTriggered", elapsed)
+			BroadcastState()
+			NotifyAll("sbpvp.soft_limit_reached", "[PVP] Soft time limit reached! Remaining combatants are now revealed.")
+		end
+
 		local aliveA, aliveB = 0, 0
 		for _, p in player.Iterator() do
 			if not IsValid(p) then continue end
@@ -816,11 +902,19 @@ timer.Create("ICity_SBPVP_Tick", 0.25, 0, function()
 		end
 
 		if aliveA == 0 and aliveB > 0 then
-			EndRound(2, false)
+			EndRound(2, false, "elimination")
 		elseif aliveB == 0 and aliveA > 0 then
-			EndRound(1, false)
+			EndRound(1, false, "elimination")
 		elseif aliveA == 0 and aliveB == 0 then
-			EndRound(0, false)
+			EndRound(0, false, "elimination")
+		elseif hardTimeLimit > 0 and elapsed >= hardTimeLimit then
+			if aliveA > aliveB then
+				EndRound(1, false, "time")
+			elseif aliveB > aliveA then
+				EndRound(2, false, "time")
+			else
+				EndRound(0, false, "time")
+			end
 		end
 	elseif state == PVP.STATE_ENDED then
 		if CurTime() >= endedUntil then
@@ -933,6 +1027,20 @@ hook.Add("PlayerInitialSpawn", "ICity_SBPVP_InitSync", function(ply)
 			BroadcastSpawnsToAdmins(ply)
 		end
 	end)
+end)
+
+hook.Add("SetupPlayerVisibility", "ICity_SBPVP_SoftRevealPVS", function()
+	if state ~= PVP.STATE_ACTIVE or not softLimitTriggered then return end
+	for _, p in player.Iterator() do
+		if not IsValid(p) then continue end
+		local fac = roundParticipants[GetSID(p)]
+		if (fac == 1 or fac == 2) and IsPlayerCombatCapable(p) then
+			AddOriginToPVS(p:GetPos())
+			if IsValid(p.FakeRagdoll) then
+				AddOriginToPVS(p.FakeRagdoll:GetPos())
+			end
+		end
+	end
 end)
 
 hook.Add("InitPostEntity", "ICity_SBPVP_LoadMapCfg", function()

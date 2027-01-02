@@ -140,6 +140,7 @@ function SWEP:Tie(tr)
 			if IsValid(ent) and (ent:IsRagdoll() or (ent:IsPlayer() and ent:GetVelocity():Length() < 1)) and hg.RagdollOwner(ent) ~= self:GetOwner() then
 				--if ent.handcuffed then return end
 				local criswat = zb and zb.CROUND == "criresp" and self:GetOwner():Team() == 0
+				local sbpvpInfCuffs = hg and hg.SandboxPVP and hg.SandboxPVP.IsInfiniteHandcuffsActive and hg.SandboxPVP.IsInfiniteHandcuffsActive() or false
 
 				local victim = hg.RagdollOwner(ent)
 				local owner = self:GetOwner()
@@ -185,8 +186,9 @@ function SWEP:Tie(tr)
 
 				org.handcuffed = true
 				ent:SetNetVar("handcuffed",true)
+				hook.Run("ICity_PlayerHandcuffed", owner, victim or ent, ent)
 
-				if not criswat then
+				if not criswat and not sbpvpInfCuffs then
 					self:Remove()
 				end
 			end
