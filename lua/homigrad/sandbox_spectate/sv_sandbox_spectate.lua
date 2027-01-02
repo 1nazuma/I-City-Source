@@ -68,14 +68,16 @@ function SB.IsSpectating(ply)
 	return IsValid(ply) and ply:GetNWBool("ICitySandboxSpec", false)
 end
 
-function SB.Enter(ply)
+function SB.Enter(ply, forceBypass)
 	if not IsValid(ply) or not ply:IsPlayer() then return false end
 	if ply:GetNWBool("ICitySandboxSpec", false) then return true end
 
-	local allowed, denyKey, denyFallback = CanUseSandboxSpectate(ply)
-	if not allowed then
-		SendSpecNotice(ply, denyKey, denyFallback)
-		return false
+	if not forceBypass then
+		local allowed, denyKey, denyFallback = CanUseSandboxSpectate(ply)
+		if not allowed then
+			SendSpecNotice(ply, denyKey, denyFallback)
+			return false
+		end
 	end
 
 	if ply:InVehicle() then
@@ -101,7 +103,9 @@ function SB.Enter(ply)
 	ply:SetNWBool("ICitySandboxSpec", true)
 	ply:StripWeapons()
 	ply:SetTeam(TEAM_SPECTATOR)
-	ply:KillSilent()
+	if ply:Alive() then
+		ply:KillSilent()
+	end
 	ply:Spectate(OBS_MODE_ROAMING)
 	ply:SetMoveType(MOVETYPE_NOCLIP)
 	ply:SetPos(savedPos + Vector(0, 0, 56))
@@ -117,9 +121,14 @@ function SB.Enter(ply)
 	return true
 end
 
-function SB.Exit(ply, skipSpawn)
+function SB.Exit(ply, skipSpawn, forceExit)
 	if not IsValid(ply) or not ply:IsPlayer() then return false end
 	if not ply:GetNWBool("ICitySandboxSpec", false) then return false end
+
+	if not forceExit and hg.SandboxPVP and hg.SandboxPVP.ShouldLockSpectator and hg.SandboxPVP.ShouldLockSpectator(ply) then
+		SendSpecNotice(ply, "sbpvp.spec_locked", "[PVP] You are locked in spectator until the current round ends.")
+		return false
+	end
 
 	ply:SetNWBool("ICitySandboxSpec", false)
 	ply:SetNWEntity("spect", NULL)
