@@ -85,8 +85,6 @@ function PANEL:Paint(width, height)
 		newAlpha = self.alpha - (255 - hg.chat.realAlpha)
 	end
 
-	if newAlpha <= 0.5 then return end
-
 	DisableClipping(true)
 		local chatboxX, chatboxY = hg.chat:GetPos()
 		local wide, tall = hg.chat:GetSize()
@@ -288,13 +286,11 @@ function PANEL:Paint(w, h)
 	surface.SetDrawColor(0, 0, 0, 200)
 	surface.DrawRect(0, 0, w, h)
 
-	if self.bActive or (self.realAlpha or 0) > 1 then
-		surface.SetAlphaMultiplier(1)
-			self.history:PaintManual()
-			local bar = self.history:GetVBar()
-			bar:SetAlpha(self:GetAlpha())
-		surface.SetAlphaMultiplier(self:GetAlpha() / 255)
-	end
+	surface.SetAlphaMultiplier(1)
+		self.history:PaintManual()
+		local bar = self.history:GetVBar()
+		bar:SetAlpha(self:GetAlpha())
+	surface.SetAlphaMultiplier(self:GetAlpha() / 255)
 
 	local isWhispering = self.bActive and input.IsKeyDown(KEY_LALT)
 	if isWhispering then

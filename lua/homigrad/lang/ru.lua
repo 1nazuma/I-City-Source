@@ -1023,8 +1023,7 @@ hg.Lang.Register("ru", {
     ["radial.nvg_fusion_mode_highlight"] = "Подсветка",
     ["radial.nvg_fusion_mode_full"] = "Полный",
     ["armor.err.cannot_swap_old"] = "[Броня] Невозможно снять старое снаряжение на этом слоте.",
-    ["armor.err.cannot_swap_new"] = "[Броня] Невозможно снять новое снаряжение на этом слоте.",
-    ["settings.opt.hg_dream_screenshots"] = "Снимки экрана для снов без сознания"
+    ["armor.err.cannot_swap_new"] = "[Броня] Невозможно снять новое снаряжение на этом слоте."
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then

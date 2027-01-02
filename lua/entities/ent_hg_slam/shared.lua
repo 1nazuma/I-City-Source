@@ -50,6 +50,6 @@ function ENT:Think()
         self:CreateLaserHook()
     end
 
-    self:NextThink(CurTime() + 0.05)
+    self:NextThink(CurTime())
     return true
 end

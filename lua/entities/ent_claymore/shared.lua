@@ -17,11 +17,6 @@ ENT.offsetPos = Vector(0, 2, 11.5)
 ENT.offsetAng = Angle(1, 90, 0)
 
 function ENT:Think()
-    if CLIENT then
-        self:SetNextClientThink(CurTime() + 0.5)
-        return true
-    end
-
     local pos, ang = self:GetPos(), self:GetAngles()
     local pos, ang = LocalToWorld(self.offsetPos, self.offsetAng, pos, ang)
  
@@ -45,16 +40,16 @@ function ENT:Think()
         --    debugoverlay.Line(pos, trace.HitPos, 1, color, true)
         --end
 
-        if trace.Hit and (trace.Entity:IsPlayer() or trace.Entity:IsNPC() or (trace.Entity:IsRagdoll() and trace.Entity:GetVelocity():LengthSqr() > 1)) then
+        if SERVER and trace.Hit and (trace.Entity:IsPlayer() or trace.Entity:IsNPC() or (trace.Entity:IsRagdoll() and trace.Entity:GetVelocity():LengthSqr() > 1)) then
             triggered = true
             break
         end
     end
     
-    if triggered and self.MotionTriggerIsActivated then
+    if SERVER and triggered and self.MotionTriggerIsActivated then
         self:ActivateExplosive()
     end
 
-    self:NextThink(CurTime() + 0.05)
+    self:NextThink(CurTime())
     return true
 end

@@ -136,15 +136,10 @@ local speedupbones = {
 local vecfive = Vector(5,5,5)
 
 local player_GetHumans = player.GetHumans
-local shadowParams = { secondstoarrive = 0.01, teleportdistance = 0 }
 
 hook.Add("Think", "Fake", function()
-	local hasFake = hg.ragdollFake and next(hg.ragdollFake) ~= nil
-	local hasQueue = hg.queue_ragdolls and next(hg.queue_ragdolls) ~= nil
-	if hasFake or hasQueue then
-		hg.humans_cached = player_GetHumans()
-	end
-	if not hasFake then return end
+	hg.humans_cached = player_GetHumans()
+	if not hg.ragdollFake or next(hg.ragdollFake) == nil then return end
 
 	-- for ply, ragdoll in pairs(hg.ragdollFake) do
 	for i, ply in player.Iterator() do
@@ -154,7 +149,7 @@ hook.Add("Think", "Fake", function()
 			continue
 		end
 
-		local torso = hg.LookupBoneCached(ragdoll, "ValveBiped.Bip01_Spine2")
+		local torso = ragdoll:LookupBone("ValveBiped.Bip01_Spine2")
 		if torso then
 			local torsopos, ang = ragdoll:GetBonePosition(torso)
 
@@ -216,12 +211,15 @@ hook.Add("Think", "Fake", function()
 						local bone_impulse = ply.HitBones and ply.HitBones[name] or CurTime()
 						local amt_impulse = (2 - math.Clamp(bone_impulse - CurTime(),0,2)) / 2
 						
-						shadowParams.pos = bonepos
-						shadowParams.angle = boneang
-						shadowParams.maxangular = 250 * (ragdollcombat and 1 or 0.25) * mass * power * amt_impulse
-						shadowParams.maxangulardamp = 100 * (ragdollcombat and 1 or 0.75) * mass * power * amt_impulse
-						shadowParams.maxspeed = 250 * (ragdollcombat and 1 or 0.25) * mass * power * amt_impulse
-						shadowParams.maxspeeddamp = 100 * (ragdollcombat and 1 or 0.75) * mass * amt_impulse
+						local p = {}
+						p.secondstoarrive = 0.01
+						p.pos = bonepos
+						p.angle = boneang
+						p.maxangular = 250 * (ragdollcombat and 1 or 0.25) * mass * power * amt_impulse
+						p.maxangulardamp = 100 * (ragdollcombat and 1 or 0.75) * mass * power * amt_impulse
+						p.maxspeed = 250 * (ragdollcombat and 1 or 0.25) * mass * power * amt_impulse
+						p.maxspeeddamp = 100 * (ragdollcombat and 1 or 0.75) * mass * amt_impulse
+						p.teleportdistance = 0
 
 						physobj:Wake()
 						
@@ -233,7 +231,7 @@ hook.Add("Think", "Fake", function()
 							end
 						else
 							ply.jumpedfake = nil
-							physobj:ComputeShadowControl(shadowParams)
+							physobj:ComputeShadowControl(p)
 						end
 					end
 				end
@@ -241,7 +239,7 @@ hook.Add("Think", "Fake", function()
 
 			if ply.FakeRagdoll ~= ragdoll then continue end
 		elseif ply:Alive() then			
-			local pos = ragdoll:GetBoneMatrix(hg.LookupBoneCached(ragdoll, "ValveBiped.Bip01_Head1")):GetTranslation()		
+			local pos = ragdoll:GetBoneMatrix(ragdoll:LookupBone("ValveBiped.Bip01_Head1")):GetTranslation()		
 			
 			if not ply:KeyDown(IN_JUMP) then
 				ply.jumpedfake = nil

@@ -480,12 +480,11 @@ hg.queue_ragdolls = hg.queue_ragdolls or {}
 hg.humans_cached = hg.humans_cached or {}
 
 hook.Add("SetupPlayerVisibility", "fuckragdolls", function( ply )
-	if ply:IsBot() then return end
 	local queue = hg.queue_ragdolls
 
 	for ent, tbl in pairs(queue) do--ему, наверное, больно
 		if not IsValid(ent) then queue[ent] = nil continue end
-		if (queue[ent].count or 0) >= #hg.humans_cached then queue[ent] = nil continue end
+		if queue[ent].count == #hg.humans_cached then queue[ent] = nil continue end
 		if queue[ent][ply] then continue end
 
 		if IsValid(ent) then

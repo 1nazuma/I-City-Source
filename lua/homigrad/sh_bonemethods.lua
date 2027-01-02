@@ -438,8 +438,8 @@ function hg.bone.Set(ply, lookup_name, vec, ang, layer, lerp, dtime2)
 
 		--print(layer, lookup_name, oldang, ply.layers[layer][lookup_name].Ang, ang, setAng)
 
-		ply.manipulated[boneID].layers[layer].Pos:Set(vec)
-		ply.manipulated[boneID].layers[layer].Ang:Set(ang)
+		ply.manipulated[boneID].layers[layer].Pos = -(-vec)
+		ply.manipulated[boneID].layers[layer].Ang = -(-ang)
 		ply.manipulated[boneID].layers[layer].lastset = CurTime()
 	end
 end

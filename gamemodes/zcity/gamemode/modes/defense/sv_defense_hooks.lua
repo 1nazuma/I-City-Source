@@ -5,9 +5,9 @@ util.AddNetworkString("defense_highlight_last_npcs")
 
 local npc_autoseek_timer = 0
 hook.Add("Think", "NPCAutoSeekPlayer", function()
-    if npc_autoseek_timer > CurTime() then return end
     local currentRound = CurrentRound()
     if not currentRound or currentRound.name ~= "defense" then return end
+    if npc_autoseek_timer > CurTime() then return end
     npc_autoseek_timer = CurTime() + 1
     
     local npcs = ents.FindByClass("npc_*")

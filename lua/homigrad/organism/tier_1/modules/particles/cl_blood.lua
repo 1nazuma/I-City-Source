@@ -33,39 +33,46 @@ local lightcolor = Color(0, 0, 0, 255)
 bloodparticles_hook[1] = function(anim_pos, mul)
 	 
 	local int = hg_blood_draw_distance:GetInt()
+	local pos = lply:EyePos()
+	--render.OverrideBlend( true, BLEND_SRC_ALPHA, BLEND_ONE, BLENDFUNC_ADD )
 	local dstsqr = int * int
-	local view = render.GetViewSetup(true)
-	local lplypos = (view and view.origin) or lply:EyePos()
-	local lplyang = (view and view.angles and view.angles:Forward()) or lply:EyeAngles():Forward()
-	local now = CurTime()
+	local lplypos = LocalPlayer():EyePos()
+	local lplyang = LocalPlayer():EyeAngles():Forward()
 	for i = 1, #hg.bloodparticles1 do
 		local part = hg.bloodparticles1[i]
 		if not part then continue end
-		if (part[2] - lplypos):Dot(lplyang) < 0 then continue end
-		if (part[2] - lplypos):LengthSqr() > dstsqr then continue end
+		if (pos - lplypos):Dot(lplyang) < 0 then continue end
+		if (part[2] - pos):LengthSqr() > dstsqr then continue end
 		--if !hg.isVisible(part[1],LocalPlayer():GetShootPos(),LocalPlayer(),MASK_VISIBLE) then continue end
 		--render_SetMaterial(part[4])
 		local pos = LerpVector(anim_pos, part[2], part[1])
 		
-		local lightR = part._cachedLightR
-		if not lightR or (part._nextLightAt or 0) <= now then
-			local light1 = render.GetLightColor(pos)
-			local light2 = render.ComputeLighting(pos, vector_up * 1)
-			local light3 = render.ComputeDynamicLighting(pos, vector_up * 1)
-			lightR = (light1[1] + light2[1] + light3[1]) * 3
-			part._cachedLightR = lightR
-			part._nextLightAt = now + 0.08
-		end
+		local light1 = render.GetLightColor(pos)
+		local light2 = render.ComputeLighting(pos, vector_up * 1)
+		local light3 = render.ComputeDynamicLighting(pos, vector_up * 1)
+
+		local light = (light1 + light2 + light3) * 3
 
 		if part.kishki then
 			render_SetMaterial(part[4])
-			lightcolor.r = math.min((part.artery and 45 or 10) * lightR, 255)
+			lightcolor.r = math.min((part.artery and 45 or 10) * light[1], 255)
 			render_DrawSprite(pos, part[5], part[6], lightcolor)
 		else
 			local len = (part[2] - part[1]):LengthSqr()
+			--part.lerpeddiff = LerpVector(FrameTime() * 1, part.lerpeddiff or Vector(), (part[2] - part[1]))
+			--if len > 1 * 1 then
 				render_SetMaterial(mat_huy)
-				lightcolor.r = math.min((part.artery and 45 or 20) * lightR, 255)
+				lightcolor.r = math.min((part.artery and 45 or 20) * light[1], 255)
+				--part.lerpedshit = LerpFT(!part.lasthit and 1 or mul * 1, part.lerpedshit or 1, part.lasthit and 7 or 1)
+				--render_DrawBeam(pos - (len < 2 and (part[2] - part[1]):GetNormalized() * part.lerpedshit or (part[2] - part[1])) * 0.5 / mul / 24,pos + (part[2] - part[1]) * 0.5 / mul / 24, part.lerpedshit, 0, 1, part[9] or lightcolor )
+				--render_DrawBeam(pos - (part[2] - part[1]) * part.lerpedshit / mul / 24 * 0.5,pos + (part[2] - part[1]) * part.lerpedshit / mul / 24 * 0.5, part.lerpedshit, 0, 1, part[9] or lightcolor )
+				
+				--render_DrawBeam(pos - (len < 2 and (part[2] - part[1]):GetNormalized() * 2 or (part[2] - part[1])) * 0.5 / mul / 24,pos + (part[2] - part[1]) * 0.5 / mul / 24, 1, 0, 1, part[9] or lightcolor )
 				render_DrawBeam(pos - (part[2] - part[1]) * 1 / mul / 24 * 0.5,pos + (part[2] - part[1]) * 1 / mul / 24 * 0.5, 1, 0, 1, part[9] or lightcolor )
+
+				--lightcolor.r = lightcolor.r * 0.25
+				--debugoverlay.Line(part[2], part[1], 1, lightcolor, false)	
+			--end
 		end
 	end
 	--render.OverrideBlend( false )

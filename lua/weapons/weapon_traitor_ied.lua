@@ -332,14 +332,8 @@ local function ExplodeTheItem(self,ent)
 				end
 
 				timer.Create("IEDCheck_" .. index, 0, 0, function()
-					if not IsValid(ent) then
-						timer.Remove("IEDCheck_" .. index)
-						return
-					end
-					if coroutine.status(co) ~= "dead" then
-						coroutine.resume(co)
-					end
-					if ent.ShrapnelDone or coroutine.status(co) == "dead" then
+					coroutine.resume(co)
+					if ent.ShrapnelDone then
 						ent:Remove()
 						timer.Remove("IEDCheck_" .. index)
 					end

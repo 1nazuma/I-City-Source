@@ -330,9 +330,6 @@ players : 1 humans, 0 bots (20 max)
 			if not IsValid(self) or self:GetOwner() == lply:GetViewEntity() then return end
 			local eyePos = view.origin
 			local dis, pos = util.DistanceToLine(tr.StartPos, tr.HitPos, eyePos)
-			if dis >= 180 then return end
-			if not IsLookingAt(self:GetOwner(), eyePos) then return end
-
 			local isVisible = not util.TraceLine({
 				start = pos,
 				endpos = eyePos,
@@ -342,24 +339,27 @@ players : 1 humans, 0 bots (20 max)
 
 			if not isVisible then return end
 
-			local dist = dis
+			local dist = pos:Distance(eyePos)
 			local shooterdist = tr.StartPos:Distance(eyePos)
 			local mr = math.random(9)
 
+			if not IsLookingAt(self:GetOwner(),eyePos) then return end
 			local SND = subsonic and "weapons/bullets/fx/subsonic_0" .. mr .. ".wav"
 				or bullet.Damage >= 50 and "cracks/" .. "heavy/heav" .. "_crack_0" .. mr .. ".ogg"
 				or bullet.Damage >= 30 and "cracks/" .. "medium/med" .. "_crack_0" .. mr .. ".ogg"
 				or "cracks/" .. "light/light" .. "_crack_0" .. mr .. ".ogg"
 
-			timer.Simple(0.02,function()
-				EmitSound("weapons/bullets/fx/subsonic_0" .. mr .. ".wav", pos - tr.Normal * 25, 0, CHAN_ITEM, 1, 155)
-			end)
-			if not subsonic then
-				EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_ITEM, 1, 155)
-				EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_WEAPON, 1, 155)
-				EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_REPLACE, 1, 155)
-				EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_BODY, 1, 155)
-			end
+			if dist < 180 then
+				timer.Simple(0.02,function()
+					EmitSound("weapons/bullets/fx/subsonic_0" .. mr .. ".wav", pos - tr.Normal * 25, 0, CHAN_ITEM, 1, 155)
+				end)
+				if not subsonic then
+					EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_ITEM, 1, 155)
+					EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_WEAPON, 1, 155)
+					EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_REPLACE, 1, 155)
+					EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_BODY, 1, 155)
+				end
+			else return end
 			-- if dist > 120 then return end
 			-- if !subsonic then
 			-- 	EmitSound(SND, pos - tr.Normal * 25, 0, CHAN_AUTO, 1, 75)
@@ -836,35 +836,23 @@ players : 1 humans, 0 bots (20 max)
 
 			if lply:GetPos():DistToSqr(ent:GetPos()) > 1500 * 1500 then return end
 			
-			local mdl = ent:GetModel()
-			local fc = ent._hgMouthFlexCache
-			if not fc or fc.mdl ~= mdl then
-				fc = {
-					mdl = mdl,
-					jaw_drop = ent:GetFlexIDByName("jaw_drop"),
-					left_part = ent:GetFlexIDByName("left_part"),
-					right_part = ent:GetFlexIDByName("right_part"),
-					left_mouth_drop = ent:GetFlexIDByName("left_mouth_drop"),
-					right_mouth_drop = ent:GetFlexIDByName("right_mouth_drop"),
-					lower_lip = ent:GetFlexIDByName("lower_lip"),
-					blink = ent:GetFlexIDByName("blink"),
-					wrinkler = ent:GetFlexIDByName("wrinkler"),
-					half_closed = ent:GetFlexIDByName("half_closed"),
-				}
-				fc.mouth = { fc.jaw_drop, fc.left_part, fc.right_part, fc.left_mouth_drop, fc.right_mouth_drop, fc.lower_lip }
-				ent._hgMouthFlexCache = fc
-				ent._mouthZeroed = false
-			end
+			local flexes = {
+				[1] = ent:GetFlexIDByName( "jaw_drop" ),
+				[2] = ent:GetFlexIDByName( "left_part" ),
+				[3] = ent:GetFlexIDByName( "right_part" ),
+				[4] = ent:GetFlexIDByName( "left_mouth_drop" ),
+				[5] = ent:GetFlexIDByName( "right_mouth_drop" ),
+				[6] = ent:GetFlexIDByName( "lower_lip" )
+			}
 
 			local weight = (ply:IsSpeaking() and math.Clamp( ply:VoiceVolume() * 5, 0, 2 )) or 0
-			if weight ~= 0 or not ent._mouthZeroed then
-				for k = 1, 6 do
-					local v = fc.mouth[k]
-					if isnumber(v) then
-						ent:SetFlexWeight(v, weight)
-					end
+
+			for k = 1, 6 do
+				local v = flexes[k]
+
+				if isnumber(v) then
+					ent:SetFlexWeight(v, weight)
 				end
-				ent._mouthZeroed = (weight == 0)
 			end
 
 			local org = ent.organism
@@ -890,17 +878,16 @@ players : 1 humans, 0 bots (20 max)
 				ent.Blinking = 1
 			end
 			
-			local blinkVal = ent.Blinking or 0
-			if fc.blink then
-				ent:SetFlexWeight(fc.blink, blinkVal)
+			if ent:GetFlexIDByName("blink") then
+				ent:SetFlexWeight(ent:GetFlexIDByName("blink"), ent.Blinking or 0)
 			end
 
-			if fc.wrinkler then
-				ent:SetFlexWeight(fc.wrinkler, blinkVal)
+			if ent:GetFlexIDByName("wrinkler") then
+				ent:SetFlexWeight(ent:GetFlexIDByName("wrinkler"), ent.Blinking or 0)
 			end
 
-			if fc.half_closed then
-				ent:SetFlexWeight(fc.half_closed, blinkVal)
+			if ent:GetFlexIDByName("half_closed") then
+				ent:SetFlexWeight(ent:GetFlexIDByName("half_closed"), ent.Blinking or 0)
 			end
 		end
 

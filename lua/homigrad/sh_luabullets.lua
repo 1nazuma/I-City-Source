@@ -10,16 +10,6 @@ COORD_EXTENT = 2 * 16384
 -- COORD_EXTENT * sqrt(3)
 MAX_TRACE_LENGTH = math.sqrt(3) * COORD_EXTENT
 
-local ammoCvarCache = {}
-local function GetAmmoConVarFloat(name)
-	local cvar = ammoCvarCache[name]
-	if not cvar then
-		cvar = GetConVar(name)
-		ammoCvarCache[name] = cvar
-	end
-	return cvar and cvar:GetFloat() or 0
-end
-
 SF_BREAK_NO_BULLET_PENETRATION = 0x0800
 
 -- From the math lib
@@ -578,13 +568,13 @@ function ENTITY:FireLuaBullets(tInfo)
 	if pWeapon then pWeapon.bullet = tInfo end
 
 	if (isstring(iAmmoNPCDamage)) then
-		iAmmoNPCDamage = GetAmmoConVarFloat(iAmmoNPCDamage)
+		iAmmoNPCDamage = GetConVar(iAmmoNPCDamage):GetFloat()
 	end
 	
 	local iAmmoPlayerDamage = tAmmoData.plydmg
 	
 	if (isstring(iAmmoPlayerDamage)) then
-		iAmmoPlayerDamage = GetAmmoConVarFloat(iAmmoPlayerDamage)
+		iAmmoPlayerDamage = GetConVar(iAmmoPlayerDamage):GetFloat()
 	end
 	
 	if (bit.band(iAmmoFlags, AMMO_INTERPRET_PLRDAMAGE_AS_DAMAGE_TO_PLAYER) ~= 0) then
@@ -1010,13 +1000,13 @@ function PLAYER:FireCSSBullets(tInfo)
 	local iAmmoNPCDamage = tAmmoData.npcdmg
 	
 	if (isstring(iAmmoNPCDamage)) then
-		iAmmoNPCDamage = GetAmmoConVarFloat(iAmmoNPCDamage)
+		iAmmoNPCDamage = GetConVar(iAmmoNPCDamage):GetFloat()
 	end
 	
 	local iAmmoPlayerDamage = tAmmoData.plydmg
 	
 	if (isstring(iAmmoPlayerDamage)) then
-		iAmmoPlayerDamage = GetAmmoConVarFloat(iAmmoPlayerDamage)
+		iAmmoPlayerDamage = GetConVar(iAmmoPlayerDamage):GetFloat()
 	end
 	
 	-- FIXME: These should be tied to ammo types
@@ -1164,12 +1154,18 @@ function PLAYER:FireCSSBullets(tInfo)
 				break -- no, stop
 			end
 			
+			if (tEnts == nil) then
+				tEnts = ents.GetAll()
+				iEntsLen = #tEnts
+			end
+			
 			if (pEntity:IsWorld()) then
 				local flExitDistance = 0
 				
 				local tr = tr
 				local tTrace = {
-					mask = MASK_SOLID_BRUSHONLY,
+					mask = iMask,
+					filter = tEnts,
 					output = tr
 				}
 				
@@ -1196,10 +1192,6 @@ function PLAYER:FireCSSBullets(tInfo)
 				tTrace.endpos = vHitPos
 				util.TraceLine(tTrace)
 			else
-				if (tEnts == nil) then
-					tEnts = ents.GetAll()
-					iEntsLen = #tEnts
-				end
 				local bReplace = false
 				
 				-- Trace for only the entity we hit

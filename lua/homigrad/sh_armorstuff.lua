@@ -4,12 +4,10 @@ hg.armor = {}
 local hg_gopro = ConVarExists("hg_gopro") and GetConVar("hg_gopro") or CreateClientConVar("hg_gopro", "0", true, false, "Toggle GoPro-like first-person camera view", 0, 1)
 
 local vecAdjust2 = Vector(5, -6.3, -5)
-local helmetBlurMat = Material("pp/blurscreen")
 local function DrawFirstPersonHelmet(ply, strModel, vecAdjust, fFov, setMat)
 	if ply:GetNetVar("headcrab") then return end
 	if not ply:Alive() then return end
 	if ply.organism and ply.organism.otrub then return end
-	if hg.NVG and hg.NVG.GetActiveDevice and select(2, hg.NVG.GetActiveDevice(ply)) ~= nil then return end
 
 	if not IsValid(ply.FirstPersonHelmetModel) then
 		ply.FirstPersonHelmetModel = ClientsideModel(strModel)
@@ -79,18 +77,8 @@ local function DrawFirstPersonHelmet(ply, strModel, vecAdjust, fFov, setMat)
 			render.SetBlend(1)
 			render.SetStencilCompareFunction( STENCIL_EQUAL )
 			mdl:DrawModel()
-			if not hg.ConVars.potatopc:GetBool() and helmetBlurMat then
-				render.SetStencilPassOperation(STENCIL_KEEP)
-				render.SetStencilFailOperation(STENCIL_KEEP)
-				render.SetStencilZFailOperation(STENCIL_KEEP)
-				cam.Start2D()
-					helmetBlurMat:SetFloat("$blur", 2.5)
-					helmetBlurMat:Recompute()
-					render.UpdateScreenEffectTexture()
-					surface.SetDrawColor(255, 255, 255, 255)
-					surface.SetMaterial(helmetBlurMat)
-					surface.DrawTexturedRect(0, 0, ScrW(), ScrH())
-				cam.End2D()
+			if not hg.ConVars.potatopc:GetBool() then
+				DrawBokehDOF(8,0.9,15)
 			end
 			-- Let everything render normally again
 			render.SetStencilEnable( false )

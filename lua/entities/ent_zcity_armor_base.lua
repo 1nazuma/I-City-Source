@@ -231,23 +231,9 @@ end
 
         local model = self.renderModel
 
-        local mdlPath = entDrawOn:GetModel()
-        local stemCache = hg._armorStemCache
-        if not stemCache then stemCache = {}; hg._armorStemCache = stemCache end
-        local mdl = stemCache[mdlPath]
-        if mdl == nil then
-            mdl = string.match(mdlPath or "", "([^/]+)%.[^./]+$") or false
-            stemCache[mdlPath] = mdl
-        end
-        if mdl then
-            local flexCache = model._hgFlexCache
-            if not flexCache or flexCache.mdl ~= mdlPath or flexCache.stem ~= mdl then
-                flexCache = { mdl = mdlPath, stem = mdl, id = model:GetFlexIDByName(mdl) }
-                model._hgFlexCache = flexCache
-            end
-            if flexCache.id then
-                model:SetFlexWeight(flexCache.id, 1)
-            end
+        local mdl = string.Split(string.sub(entDrawOn:GetModel(),1,-5),"/")[#string.Split(string.sub(entDrawOn:GetModel(),1,-5),"/")]
+        if mdl and model:GetFlexIDByName(mdl) then
+            model:SetFlexWeight(model:GetFlexIDByName(mdl),1)
         end
 
         if model:GetParent() ~= entDrawOn then model:SetParent(entDrawOn) end

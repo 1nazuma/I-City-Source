@@ -197,14 +197,10 @@ module[2] = function(owner, org, timeValue)
 	local head
 	if not skipWater then
 		local ent = hg.GetCurrentCharacter(owner)
-		if ent:WaterLevel() == 0 and owner:WaterLevel() == 0 then
-			skipWater = true
-		else
-			local bone = hg.LookupBoneCached and hg.LookupBoneCached(ent, "ValveBiped.Bip01_Head1") or ent:LookupBone("ValveBiped.Bip01_Head1")
-			if (not bone) or (bone < 0) then bone = 6 end
-			head = ent:GetBonePosition(bone)
-			if not head then head = ent:GetBonePosition(0) end
-		end
+		local bone = ent:LookupBone("ValveBiped.Bip01_Head1")
+		if (not bone) or (bone < 0) then bone = 6 end
+		head = ent:GetBonePosition(bone)
+		if not head then head = ent:GetBonePosition(0) end
 	end
 
 	if org.o2.curregen == 0 and org.holdingbreath then

@@ -175,27 +175,14 @@ function SWEP:DoRT()
 		end
 	end
 	
-	self.isscoping = true
-
-	if fadeT then
-		render.PushRenderTarget(rtmat, 0, 0, rtsize, rtsize)
-		RENDERING_SCOPE = self
-		local old = DisableClipping(true)
-		cam.Start2D()
-			drawScopeCloseOverlay(self.scopemat, fadeT)
-		cam.End2D()
-		DisableClipping(old)
-		RENDERING_SCOPE = false
-		render.PopRenderTarget()
-		return
-	end
-
 	local gun = self:GetWeaponEntity()
 	local att = self:GetMuzzleAtt(gun, true)
 	local owner = self:GetOwner()
 	
 	if not att then return end
 	if not self.sizeperekrestie then return end
+	
+	self.isscoping = true
 
 	local pos, ang = self:GetTrace(true, nil, nil, true)
 	
@@ -435,8 +422,7 @@ local blured
 --local hg_blur_holo = GetConVar("hg_blur_holo") or CreateClientConVar("hg_blur_holo", "1", true, false, "Disable this if holo blur makes your fps cry.", 0, 1)
 
 local invcolor = Color(0,0,0,0)
-hook.Add("PostDrawTranslucentRenderables","stencil-test-holo2",function(bDepth, bSkybox)
-	if bDepth or bSkybox then return end
+hook.Add("PostDrawTranslucentRenderables","stencil-test-holo2",function()
 	local ply = not LocalPlayer():Alive() and LocalPlayer():GetNWEntity("spect",LocalPlayer()) or LocalPlayer()
 	if not IsValid(ply) then return end
 	local self = ply.GetActiveWeapon and ply:GetActiveWeapon() or nil

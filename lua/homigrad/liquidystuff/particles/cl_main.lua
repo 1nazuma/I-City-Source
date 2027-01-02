@@ -4,8 +4,7 @@ local math_min = math.min
 local CurTime, FrameTime = CurTime, FrameTime
 gasparticles_hook = gasparticles_hook or {}
 local gasparticles_hook = gasparticles_hook
-hook.Add("PostDrawOpaqueRenderables", "gasparticles", function(bDepth, bSkybox)
-	if bDepth or bSkybox then return end
+hook.Add("PostDrawOpaqueRenderables", "gasparticles", function()
 	local time = CurTime()
 	if not gasparticles_hook then return end
 	if delay > time then

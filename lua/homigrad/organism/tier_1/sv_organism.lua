@@ -97,11 +97,6 @@ hook.Add("Org Clear", "Main", function(org)
 	org.dmgstack = {}
 
 	org.SpawnedBrainChunks = nil
-	org._lastSentOwnerTbl = nil
-	org._lastFullOwnerAt = nil
-	org._lastSentBareTbl = nil
-	org._lastFullBareAt = nil
-	org._bareSeenPlys = nil
 end)
 
 hook.Add("Should Fake Up", "organism", function(ply)
@@ -118,57 +113,8 @@ util.AddNetworkString("organism_sendply")
 local CurTime = CurTime
 local nullTbl = {}
 local hg_developer = ConVarExists("hg_developer") and GetConVar("hg_developer") or CreateConVar("hg_developer", 0, FCVAR_SERVER_CAN_EXECUTE, "Toggle developer mode (enables damage traces)", 0, 1)
-local NIL_SENTINEL = "__zc_nil__"
-
-local function OrgValuesEqual(a, b)
-	if a == b then return true end
-	if isnumber(a) and isnumber(b) then
-		return math.abs(a - b) < 0.005
-	end
-	if not istable(a) or not istable(b) then return false end
-	for k, v in pairs(a) do
-		if not OrgValuesEqual(v, b[k]) then return false end
-	end
-	for k in pairs(b) do
-		if a[k] == nil then return false end
-	end
-	return true
-end
-
-local function CopyOrgSnapshot(tbl)
-	local out = {}
-	for k, v in pairs(tbl) do
-		out[k] = istable(v) and table.Copy(v) or v
-	end
-	return out
-end
-
-local function BuildOrganismDelta(prevTbl, curTbl)
-	local delta = {}
-	local count = 0
-	for k, v in pairs(curTbl) do
-		if k == "timeValue" or k == "owner" then continue end
-		if not OrgValuesEqual(prevTbl[k], v) then
-			delta[k] = istable(v) and table.Copy(v) or v
-			count = count + 1
-		end
-	end
-	for k in pairs(prevTbl) do
-		if k == "timeValue" or k == "owner" then continue end
-		if curTbl[k] == nil then
-			delta[k] = NIL_SENTINEL
-			count = count + 1
-		end
-	end
-	if count > 0 then
-		delta.owner = curTbl.owner
-	end
-	return delta, count
-end
-
 local function send_organism(org, ply)
 	if not IsValid(org.owner) then return end
-	local devMode = hg_developer:GetBool()
 	local sendtable = {}
 
 	sendtable.alive = org.alive
@@ -233,57 +179,24 @@ local function send_organism(org, ply)
 
 	sendtable.superfighter = org.superfighter
 
-	local now = CurTime()
-	local isToOwner = IsValid(ply) and ply == org.owner
-	local isBroadcast = not IsValid(ply) or not ply:IsPlayer()
-	local isDelta = false
-	local payload = devMode and org or sendtable
-
-	if not devMode and isToOwner and not org.owner.fullsend and istable(org._lastSentOwnerTbl) and (now - (org._lastFullOwnerAt or 0)) < 8 then
-		local delta, changedCount = BuildOrganismDelta(org._lastSentOwnerTbl, sendtable)
-		if changedCount == 0 then
-			return
-		end
-		payload = delta
-		isDelta = true
-	end
-
 	net.Start("organism_send", hg_unreliable_nets:GetBool())
-	net.WriteTable(payload)
+	net.WriteTable(not hg_developer:GetBool() and sendtable or org)
 	net.WriteBool(org.owner.fullsend)
 	net.WriteBool(false)
 	net.WriteBool(true)
 	net.WriteBool(false)
-	net.WriteBool(isDelta)
 	if IsValid(ply) and ply:IsPlayer() then
 		net.Send(ply)
 	else
 		net.Broadcast()
 	end
-
-	if not devMode and (isToOwner or isBroadcast) then
-		org._lastSentOwnerTbl = CopyOrgSnapshot(sendtable)
-		if not isDelta then
-			org._lastFullOwnerAt = now
-		end
-	end
-
-	if isToOwner or isBroadcast then
+	if org.owner == ply or not IsValid(ply) or not ply:IsPlayer() then
 		org.owner.fullsend = nil
 	end
 end
 
 local function send_bareinfo(org)
 	if not IsValid(org.owner) then return end
-
-	local rf = RecipientFilter()
-	--rf:AddAllPlayers()
-	rf:AddPVS(org.owner:GetPos())
-	if org.owner:IsPlayer() then rf:RemovePlayer(org.owner) end
-	local recipients = rf:GetPlayers()
-	if #recipients == 0 then return end
-
-	local devMode = hg_developer:GetBool()
 	local sendtable = {}
 
 	sendtable.alive = org.alive
@@ -317,52 +230,18 @@ local function send_bareinfo(org)
 	sendtable.CantCheckPulse = org.CantCheckPulse
 	sendtable.noradrenalineActive = org.noradrenalineActive
 
-	local now = CurTime()
-	local seen = org._bareSeenPlys
-	if not seen then
-		seen = setmetatable({}, { __mode = "k" })
-		org._bareSeenPlys = seen
-	end
-
-	local needFull = devMode or org.owner.fullsend or not istable(org._lastSentBareTbl) or (now - (org._lastFullBareAt or 0)) >= 5
-	if not needFull then
-		for i = 1, #recipients do
-			if not seen[recipients[i]] then
-				needFull = true
-				break
-			end
-		end
-	end
-
-	local isDelta = false
-	local payload = devMode and org or sendtable
-	if not needFull then
-		local delta, changedCount = BuildOrganismDelta(org._lastSentBareTbl, sendtable)
-		if changedCount == 0 then
-			return
-		end
-		payload = delta
-		isDelta = true
-	end
+	local rf = RecipientFilter()
+	--rf:AddAllPlayers()
+	rf:AddPVS(org.owner:GetPos())
+	if org.owner:IsPlayer() then rf:RemovePlayer(org.owner) end
 
 	net.Start("organism_send", hg_unreliable_nets:GetBool())
-	net.WriteTable(payload)
+	net.WriteTable(not hg_developer:GetBool() and sendtable or org)
 	net.WriteBool(org.owner.fullsend)
 	net.WriteBool(true)
 	net.WriteBool(false)
 	net.WriteBool(false)
-	net.WriteBool(isDelta)
 	net.Send(rf)
-
-	if not devMode then
-		org._lastSentBareTbl = CopyOrgSnapshot(sendtable)
-		if not isDelta then
-			org._lastFullBareAt = now
-			for i = 1, #recipients do
-				seen[recipients[i]] = true
-			end
-		end
-	end
 end
 
 hg.send_organism = send_organism
@@ -677,11 +556,9 @@ hook.Add("Org Think", "Main", function(owner, org, timeValue)
 	time = CurTime()
 
 	if IsValid(owner) then
-		if org.sendPlyTime == nil then
-			org.sendPlyTime = time + (owner:EntIndex() % 10) * 0.1
-		end
+		org.sendPlyTime = org.sendPlyTime or CurTime()
 		if (org.sendPlyTime > time) and not just_went_uncon then return end
-		org.sendPlyTime = time + 1 + (not isPly and 2 or 0)
+		org.sendPlyTime = CurTime() + 1 + (not isPly and 2 or 0)
 		send_bareinfo(org)
 
 		org.owner:SetNetVar("wounds", org.wounds)

@@ -63,7 +63,6 @@ hg = hg or {}
 hg.organism = hg.organism or {}
 
 if CLIENT then
-    local helmetBlurMat = Material("pp/blurscreen")
     local function DrawFirstPersonHelmet(self, ply)
         if ply:GetNetVar("headcrab") then return end
         if not ply:Alive() then return end
@@ -154,18 +153,8 @@ if CLIENT then
                 render.SetBlend(1)
                 render.SetStencilCompareFunction( STENCIL_EQUAL )
                 mdl:DrawModel()
-                if not hg.ConVars.potatopc:GetBool() and helmetBlurMat then
-                    render.SetStencilPassOperation(STENCIL_KEEP)
-                    render.SetStencilFailOperation(STENCIL_KEEP)
-                    render.SetStencilZFailOperation(STENCIL_KEEP)
-                    cam.Start2D()
-                        helmetBlurMat:SetFloat("$blur", 2.5)
-                        helmetBlurMat:Recompute()
-                        render.UpdateScreenEffectTexture()
-                        surface.SetDrawColor(255, 255, 255, 255)
-                        surface.SetMaterial(helmetBlurMat)
-                        surface.DrawTexturedRect(0, 0, ScrW(), ScrH())
-                    cam.End2D()
+                if not hg.ConVars.potatopc:GetBool() then
+                    DrawBokehDOF(8,0.9,15)
                 end
                 -- Let everything render normally again
                 render.SetStencilEnable( false )
@@ -205,10 +194,9 @@ if CLIENT then
         if hg_thirdperson and hg_thirdperson:GetBool() then return end
         if not ply.GetEquipmentBySlot then return end
 
-        local nvgActive = hg.NVG and hg.NVG.GetActiveDevice and select(2, hg.NVG.GetActiveDevice(ply)) ~= nil
         local frame = FrameNumber()
         local headEnt = ply:GetEquipmentBySlot(ZC_ARMOR_SLOT_HEAD)
-        if not nvgActive and IsValid(headEnt) and isfunction(headEnt.DrawOverlay) and not SELF_MANAGED_OVERLAY_CLASSES[headEnt:GetClass()] then
+        if IsValid(headEnt) and isfunction(headEnt.DrawOverlay) and not SELF_MANAGED_OVERLAY_CLASSES[headEnt:GetClass()] then
             if headEnt.__hgOverlayDrawnFrame ~= frame then
                 headEnt.__hgOverlayDrawnFrame = frame
                 headEnt:DrawOverlay(ply)

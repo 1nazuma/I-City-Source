@@ -189,17 +189,15 @@ end
 local vecZoom1 = Vector(1, -1, 0)
 local angZoom1 = Angle(0, 0, 0)
 function SWEP:AnimZoom()
-	if not self:IsZoom() or not self.desiredPos then return end
 	local owner = self:GetOwner()
-	local bon = hg.LookupBoneCached(owner, "ValveBiped.Bip01_Head1")
+	local bon = owner:LookupBone("ValveBiped.Bip01_Head1")
 	if not bon then return end
-	local mat = owner:GetBoneMatrix(bon)
-	local pos = mat and mat:GetTranslation() or nil
+	local pos = owner:GetBonePosition(bon)
 	if not pos then return end
 
-	angZoom1[1] = (self.desiredPos - pos):GetNormalized():Dot(owner:EyeAngles():Right())
-	angZoom1[1] = -angZoom1[1] * 50
-	angZoom1[1] = math.Clamp(angZoom1[1], -20, 20)
+	angZoom1[1] = self:IsZoom() and (self.desiredPos - pos):GetNormalized():Dot(owner:EyeAngles():Right()) or 0
+	angZoom1[1] = self:IsZoom() and (-angZoom1[1] * 50) or 0
+	angZoom1[1] = self:IsZoom() and math.Clamp(angZoom1[1],-20,20) or 0
 	
 	if not angZoom1:IsEqualTol(angle_zero, 0.01) then
 		self:BoneSet("head", vecZero, angZoom1, "aiming", 0.1)
@@ -260,29 +258,47 @@ function SWEP:CloseAnim(dtime)
 	
 	if not ang or not pos or not self.fuckingfuckangle then return 0 end
 	
-	ang = self.fuckingfuckangle
+	local mat = Matrix()
+	--mat:SetTranslation(self.CloseAnimAddVec)
+	--mat:SetAngles(self.CloseAnimAddAng)
+	mat:Invert()
+
+	local pos, ang = LocalToWorld(mat:GetTranslation(), mat:GetAngles(), pos, self.fuckingfuckangle)
+	--local pos, ang = LocalToWorld(self.RHPos + (self.AdditionalPos + self.AdditionalPos2) + self.LocalMuzzlePos + self.WorldPos, mat:GetAngles(), self.fuckingfuckpos, self.fuckingfuckangle)
+
+	--local pos2, ang2 = self:GetTrace(true, self.desiredPos, self.desiredAng, true)
+	--
+	--local lpos, lang = WorldToLocal(pos, ang, owner:EyePos(), owner:EyeAngles())
+	--local lpos2, lang2 = WorldToLocal(pos2, ang2, owner:EyePos(), owner:EyeAngles())
+--
+	--lpos2[3] = lpos[3]
+--
+	--local pos, ang = LocalToWorld(lpos2, lang, owner:EyePos(), owner:EyeAngles())
+
+	--[[if SERVER then
+		local ent = tr.Entity
+
+		if IsValid(ent) and ent:IsNPC() and ((ent:Disposition(owner) == D_LI) or (ent:Disposition(owner) == D_NU)) then
+			--self:SetNWFloat("lower_weapon", CurTime() + 2)
+		else
+			self:SetNWFloat("lower_weapon", 0)
+		end
+	end--]]
 	
 	local _, point, dis = util.DistanceToLine(pos, pos - ang:Forward() * 70, owner:EyePos())
 	
-	local tr = self._cachedCloseTr
-	local dist = self._cachedCloseDist
-	local now = CurTime()
-	local isRemote = CLIENT and owner ~= LocalPlayer()
-	if not isRemote or not tr or (self._nextCloseTraceAt or 0) <= now then
-		if isRemote then
-			self._nextCloseTraceAt = now + 0.05
-		end
-		tr = util.TraceLine({
-			start = point,
-			endpos = pos,
-			filter = {self, owner, hg.GetCurrentCharacter(owner), owner:GetNWEntity("FakeRagdollOld")},
-			mask = MASK_PLAYERSOLID,
-			collisiongroup = COLLISION_GROUP_PLAYER,
-		})
-		dist = 1 - tr.Fraction
-		self._cachedCloseTr = tr
-		self._cachedCloseDist = dist
-	end
+	--dis = math.ceil(dis)
+	
+	local tr = util.TraceLine({
+		start = point,
+		endpos = pos,
+		filter = {self, self:GetOwner(), hg.GetCurrentCharacter(self:GetOwner()), self:GetOwner():GetNWEntity("FakeRagdollOld")},
+		mask = MASK_PLAYERSOLID,
+		collisiongroup = COLLISION_GROUP_PLAYER,
+	})
+	
+	local frac = tr.Fraction
+	local dist = 1 - frac
 	
 	if dtime and isnumber(dtime) then
 		local set = math.min(dist, (self:IsPistolHoldType() and 0.71 or 0.4))
@@ -330,7 +346,7 @@ local post2_ang1, post2_ang2, post2_ang3, post2_ang4, post2_ang5, post2_ang6 = A
 Angle(3, 0, 0), Angle(2, -5, 0), Angle(4, -5, 0), Angle(-5, -8, 0), Angle(35, -25, 0)
 
 hook.Add("Bones", "homigrad-lean-bone", function(ply, dtime)
-	ply.weightmul = hg.CalculateWeight(ply, 140)
+	ply.weightmul = weightmul or hg.CalculateWeight(ply, 140)
 	
 	local mul = ply.weightmul ^ 2
 	local ragdollcombat = hg.RagdollCombatInUse(ply)
@@ -343,9 +359,6 @@ hook.Add("Bones", "homigrad-lean-bone", function(ply, dtime)
 		ply.lean or 0,
 		hg.IsLocal(ply) and ( (left and right and 0) or (left and 1.3) or (right and -1.3) or 0) or ply:GetNWFloat("PlayerLean", 0)
 	)
-	if not left and not right and math.abs(ply.lean) < 0.004 then
-		ply.lean = 0
-	end
 
 	if SERVER and not IsValid(ply.FakeRagdoll) then
 		ply.takeOldLeanStamina = ply.takeOldLeanStamina or 0
@@ -358,12 +371,9 @@ hook.Add("Bones", "homigrad-lean-bone", function(ply, dtime)
 		if ply.takeOldLeanStamina ~= leanStamina then
 			-- ply:SetNetVar("leanSpeedMul", ply.organism.stamina[1]/ply.organism.stamina.range)
 		end
-		local nwLean = ply:GetNWFloat("PlayerLean", 0)
-		if (not ply.SetPlayerLeanCD or ply.SetPlayerLeanCD < CurTime()) and math.abs(ply.lean - nwLean) > 0.01 then
-			ply:SetNWFloat("PlayerLean", math.Round(ply.lean, 3))
+		if (not ply.SetPlayerLeanCD or ply.SetPlayerLeanCD < CurTime()) and ply.lean ~= ply:GetNWFloat("PlayerLean",0) then
+			ply:SetNWFloat("PlayerLean",ply.lean)
 			ply.SetPlayerLeanCD = CurTime() + 0.15
-		elseif ply.lean == 0 and nwLean ~= 0 then
-			ply:SetNWFloat("PlayerLean", 0)
 		end
 
 		ply.takeOldLeanStamina = leanStamina

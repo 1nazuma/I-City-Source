@@ -237,9 +237,8 @@ function DrawAccesories(ply, ent, accessories,accessData, islply, force, setup, 
 
 	if ply.organism and hg.amputatedlimbs2[accessData["bone"]] and ent.organism and ent.organism[hg.amputatedlimbs2[accessData["bone"]].."amputated"] then return end
 
-	local bone
 	if setup ~= false then
-		bone = hg.LookupBoneCached(ent, accessData["bone"])
+		local bone = hg.LookupBoneCached(ent, accessData["bone"])
 		if not bone then return end
 		if ent:GetManipulateBoneScale(bone):LengthSqr() < 0.1 then return end
 		local matrix = ent:GetBoneMatrix(bone)

@@ -58,9 +58,7 @@ function MODE.RemoveFootstep(footstep_key)
 end
 --//
 
-hook.Add("PostDrawTranslucentRenderables", "HMCD_Professions_Abilities", function(bDepth, bSkybox)
-	if bDepth or bSkybox then return end
-	if not MODE.IsRoundTypeSuitableForProfessions() or LocalPlayer().Profession ~= "huntsman" then return end
+hook.Add("PostDrawTranslucentRenderables", "HMCD_Professions_Abilities", function()
 	local view = render.GetViewSetup(true)
 	local ply_pos = view.origin
 	local ply_angs = view.angles

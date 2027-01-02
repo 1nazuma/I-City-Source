@@ -26,12 +26,6 @@ end
 
 function hg.organism.ShootMatrix(ent, organs)
 	if not organs or not istable(organs) or table.IsEmpty(organs) then return end
-	local mdl = SERVER and ent:GetModel() or nil
-	local tick = SERVER and engine.TickCount() or nil
-	if SERVER and ent._hgShootMatTick == tick and ent._hgShootMatMdl == mdl and ent._hgShootMatBoxs then
-		return ent._hgShootMatBoxs, ent._hgShootMatCenter, ent._hgShootMatSphere
-	end
-
 	local boxs = {}
 	local mins, maxs, matrix, box
 	local pos, ang, center
@@ -50,8 +44,8 @@ function hg.organism.ShootMatrix(ent, organs)
 	end
 
 	for nameBone, organs in pairs(organs) do
-		local bone = hg.LookupBoneCached and hg.LookupBoneCached(ent, nameBone) or ent:LookupBone(nameBone)
-		if not bone then continue end
+		local bone = ent:LookupBone(nameBone)
+		--if not bone then continue end
 		matrix = ent:GetBoneMatrix(bone)
 		if not matrix then continue end
 		pos = matrix:GetTranslation()
@@ -76,14 +70,6 @@ function hg.organism.ShootMatrix(ent, organs)
 			local pos, ang = LocalToWorld(organ[3], organ[4], pos, ang)
 			boxs[#boxs + 1] = {pos, ang, mins, maxs, center, nameBone, key}
 		end
-	end
-
-	if SERVER then
-		ent._hgShootMatTick = tick
-		ent._hgShootMatMdl = mdl
-		ent._hgShootMatBoxs = boxs
-		ent._hgShootMatCenter = obbCenter
-		ent._hgShootMatSphere = sphereChunk
 	end
 
 	-- table.sort(boxs, function(a, b) return (organs[a[6]] and organs[a[6]][a[7]][2] or 0) > (organs[b[6]] and organs[b[6]][b[7]][2] or 0) end)

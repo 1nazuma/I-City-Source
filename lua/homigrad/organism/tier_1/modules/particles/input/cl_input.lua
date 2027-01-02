@@ -181,7 +181,7 @@ net.Receive("bloodsquirt", function()
 	-- local mat = ent:GetBoneMatrix(bone)
 	local localPos, localDir = WorldToLocal(pos, dir:Angle(), mat:GetTranslation(), mat:GetAngles())
 
-	local name = "squirtblood"..ent:EntIndex()
+	local name = "squirtblood"..ent:EntIndex()..dir[1]
 	local i = 250
 	local maxI = i
 	local vechuy = Vector(0,0,0)
@@ -197,6 +197,7 @@ net.Receive("bloodsquirt", function()
 		addBloodPart(pos, dir * amt * 90 + vechuy * amt, mat_huy, math.Rand(3,3), math.Rand(3,3), true, false)
 		i = i - 1
 	end)
+	timer.Adjust(name, 0)
 end)
 
 --net.Receive("blood particle explode", function() explode(net.ReadVector()) end)

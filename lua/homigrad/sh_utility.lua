@@ -820,11 +820,6 @@ local IsValid = IsValid
 		if ent:GetMaterial() == "NULL" then ent:DrawShadow( false ) return end
 		if not IsValid(ent) then return end
 
-		if hg.NVG and hg.NVG._inThermalPass then
-			ent:DrawModel()
-			return
-		end
-
 		--local drawornot = hook_Run("PreDrawPlayer2", ent, self) // true means nodraw
 		--if drawornot then return end
 
@@ -1094,14 +1089,7 @@ local IsValid = IsValid
 		return best
 	end
 
-	local EMPTY_ARMOR_TBL = {}
 	function hg.CalculateWeight(ply,maxweight)
-		local now = CurTime()
-		local actWep = ply.GetActiveWeapon and ply:GetActiveWeapon() or nil
-		if ply._hgWeightCacheTime and now < ply._hgWeightCacheTime and ply._hgWeightCacheMax == maxweight and ply._hgWeightCacheWep == actWep then
-			return ply._hgWeightCacheVal
-		end
-
 		local weight = 0
 
 		local weps = ply:GetWeapons()
@@ -1117,7 +1105,7 @@ local IsValid = IsValid
 			weight = weight + (game.GetAmmoForce(id) * count) / 1500
 		end
 
-		local rawArmors = ply:GetNetVar("Armor", EMPTY_ARMOR_TBL)
+		local rawArmors = ply:GetNetVar("Armor", {})
 		if CLIENT and ply == LocalPlayer() and istable(ply.armors) and ply.armors["face"] == "__zc_new_nvg__" then
 			local copy = {}
 			for k, v in pairs(rawArmors) do
@@ -1142,10 +1130,6 @@ local IsValid = IsValid
 		end
 
 		local weightmul = (1 / (weight / maxweight + 1))
-		ply._hgWeightCacheTime = now + 0.2
-		ply._hgWeightCacheMax = maxweight
-		ply._hgWeightCacheWep = actWep
-		ply._hgWeightCacheVal = weightmul
 		return weightmul
 	end
 --//
@@ -1803,42 +1787,35 @@ local IsValid = IsValid
 	end
 
 	local util_TraceLine = util.TraceLine
-	local lookPly, lookFakeRag, lookNwFake, lookOldRag, lookActiveWep
-	local lookLosFilter = {}
-
-	local function lookTraceFilter(e)
-		if not IsValid(e) then return false end
-		if e:IsWorld() then return true end
-		if e == lookPly or e == lookFakeRag or e == lookNwFake or e == lookOldRag or e == lookActiveWep then
-			return false
-		end
-		if e:IsPlayer() then return false end
-		if IsValid(e:GetOwner()) then return false end
-		if e.GetEquiped and e:GetEquiped() then return false end
-		local p = e:GetParent()
-		if IsValid(p) and (p:IsPlayer() or p:IsRagdoll()) then return false end
-		return true
-	end
 
 	function hg.FindLookInteractEntity(ply, maxDist)
 		if not IsValid(ply) then return NULL, nil end
 		local dist = maxDist or 84
-		lookPly = ply
-		lookFakeRag = ply.FakeRagdoll
-		lookNwFake = ply.GetNWEntity and ply:GetNWEntity("FakeRagdoll") or NULL
-		lookOldRag = ply.OldRagdoll
-		lookActiveWep = ply.GetActiveWeapon and ply:GetActiveWeapon() or NULL
+		local fakeRag = ply.FakeRagdoll
+		local nwFake = ply.GetNWEntity and ply:GetNWEntity("FakeRagdoll") or NULL
+		local oldRag = ply.OldRagdoll
+		local activeWep = ply.GetActiveWeapon and ply:GetActiveWeapon() or NULL
 
-		local tr = hg.eyeTrace(ply, dist, nil, nil, nil, lookTraceFilter)
+		local function traceFilter(e)
+			if not IsValid(e) then return false end
+			if e:IsWorld() then return true end
+			if e == ply or e == fakeRag or e == nwFake or e == oldRag or e == activeWep then
+				return false
+			end
+			if e:IsPlayer() then return false end
+			if IsValid(e:GetOwner()) then return false end
+			if e.GetEquiped and e:GetEquiped() then return false end
+			local p = e:GetParent()
+			if IsValid(p) and (p:IsPlayer() or p:IsRagdoll()) then return false end
+			return true
+		end
+
+		local tr = hg.eyeTrace(ply, dist, nil, nil, nil, traceFilter)
 		if not tr then return NULL, nil end
 
 		local directEnt = tr.Entity
 		local directPrio = GetInteractPriority(directEnt, ply)
 		if directPrio >= 3 then
-			return directEnt, tr.HitPos
-		end
-
-		if tr.Fraction >= 0.999 then
 			return directEnt, tr.HitPos
 		end
 
@@ -1853,12 +1830,11 @@ local IsValid = IsValid
 		local bestPos = tr.HitPos
 		local maxDistSqr = (dist + 12) * (dist + 12)
 
-		for i = #lookLosFilter, 1, -1 do lookLosFilter[i] = nil end
-		lookLosFilter[1] = ply
-		if IsValid(lookFakeRag) then lookLosFilter[#lookLosFilter + 1] = lookFakeRag end
-		if IsValid(lookNwFake) and lookNwFake ~= lookFakeRag then lookLosFilter[#lookLosFilter + 1] = lookNwFake end
-		if IsValid(lookOldRag) and lookOldRag ~= lookFakeRag and lookOldRag ~= lookNwFake then lookLosFilter[#lookLosFilter + 1] = lookOldRag end
-		local losBaseCount = #lookLosFilter
+		local losFilter = {ply}
+		if IsValid(fakeRag) then losFilter[#losFilter + 1] = fakeRag end
+		if IsValid(nwFake) and nwFake ~= fakeRag then losFilter[#losFilter + 1] = nwFake end
+		if IsValid(oldRag) and oldRag ~= fakeRag and oldRag ~= nwFake then losFilter[#losFilter + 1] = oldRag end
+		local losBaseCount = #losFilter
 
 		local candidates = ents.FindInSphere(tr.HitPos, 9)
 		for _, cand in ipairs(candidates) do
@@ -1874,11 +1850,11 @@ local IsValid = IsValid
 			local dot = toC:GetNormalized():Dot(aimDir)
 			if dot < 0.965 then continue end
 
-			lookLosFilter[losBaseCount + 1] = cand
+			losFilter[losBaseCount + 1] = cand
 			local los = util_TraceLine({
 				start = eyePos,
 				endpos = cPos,
-				filter = lookLosFilter,
+				filter = losFilter,
 				mask = MASK_SOLID_BRUSHONLY
 			})
 			if los.Hit then continue end

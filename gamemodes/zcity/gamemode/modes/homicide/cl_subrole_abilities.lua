@@ -110,3 +110,40 @@ hook.Add("hg_AdjustMouseSensitivity", "HMCD_SubRole_Abilities", function(sensiti
 		return 0.1
 	end
 end)
+
+hook.Add("PrePlayerDraw", "HMCD_SubRoles_Abilities", function(ply, flags)
+	-- if(ply.Ability_NeckBreak)then
+		-- local ability = ply.Ability_NeckBreak
+		-- local victim = ability.Victim
+		
+		-- if(IsValid(victim))then
+			-- local ragdoll = victim.FakeRagdoll or victim:GetNWEntity("RagdollDeath", victim.FakeRagdoll)
+			
+			-- print(ply, ragdoll)
+			
+			-- if(IsValid(ragdoll))then
+				
+			-- else
+				-- ragdoll = victim
+			-- end
+			
+			-- local bone_id = ragdoll:LookupBone("ValveBiped.Bip01_Head1")
+			
+			-- if(bone_id)then
+				-- local bone_matrix = ragdoll:GetBoneMatrix(bone_id)
+				
+				-- if(bone_matrix)then
+					-- local pos, ang = bone_matrix:GetTranslation(), bone_matrix:GetAngles()
+					
+					-- hg.DragHandsToPos(ply, ply:GetActiveWeapon(), pos, true, 3.5, ang:Up(), Angle(90,-15,180), Angle(90,15,0))
+				-- end
+			-- end
+		-- end
+		
+		-- if(!ability.TimeToExpire)then
+			-- ability.TimeToExpire = CurTime() + 5
+		-- elseif(ability.TimeToExpire <= CurTime())then
+			-- ply.Ability_NeckBreak = nil
+		-- end
+	-- end
+end)

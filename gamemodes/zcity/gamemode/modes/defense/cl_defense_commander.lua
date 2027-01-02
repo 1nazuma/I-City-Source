@@ -891,15 +891,12 @@ end)
 
 
 hook.Add("HUDPaint", "CheckForCommanderStatus", function()
-    if COMMANDER_HINT.haveCheckedInitially then
-        hook.Remove("HUDPaint", "CheckForCommanderStatus")
-        return
+    if not COMMANDER_HINT.haveCheckedInitially then
+        timer.Simple(5, function()
+            CheckAndShowCommanderHint()
+            COMMANDER_HINT.haveCheckedInitially = true
+        end)
     end
-    COMMANDER_HINT.haveCheckedInitially = true
-    hook.Remove("HUDPaint", "CheckForCommanderStatus")
-    timer.Simple(5, function()
-        CheckAndShowCommanderHint()
-    end)
 end)
 
 

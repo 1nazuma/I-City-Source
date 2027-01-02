@@ -442,7 +442,7 @@ if SERVER then
     end)
 
     timer.Create("ZC_NewNVG_SyncOldFlag", 0.10, 0, function()
-        for _, ply in player.Iterator() do
+        for _, ply in ipairs(player.GetAll()) do
             if not IsValid(ply) then continue end
 
             local nvg = hg.GetToggleableNewNVG(ply)
@@ -514,39 +514,19 @@ else
         end)
     end
 
-    local trackedRagdolls = {}
-    local ragTrackedInited = false
-
-    local function EnsureRagdollTracked()
-        if ragTrackedInited then return end
-        ragTrackedInited = true
-        for _, rag in ipairs(ents.FindByClass("prop_ragdoll")) do
-            if IsValid(rag) then trackedRagdolls[rag] = true end
-        end
-    end
-
-    hook.Add("OnEntityCreated", "ZC_TrackRagdollsForArmor", function(ent)
-        timer.Simple(0, function()
-            if IsValid(ent) and ent:GetClass() == "prop_ragdoll" then
-                trackedRagdolls[ent] = true
-            end
-        end)
-    end)
-
-    hook.Add("EntityRemoved", "ZC_UntrackRagdollsForArmor", function(ent)
-        trackedRagdolls[ent] = nil
-    end)
-
     local nextWornScan = 0
     hook.Add("Think", "ZC_WornArmorNoSolid", function()
         local now = CurTime()
         if now < nextWornScan then return end
         nextWornScan = now + 0.15
 
-        EnsureRagdollTracked()
-
         local worn = {}
-        local function scanHolder(holder)
+        local holders = player.GetAll()
+        for _, rag in ipairs(ents.FindByClass("prop_ragdoll")) do
+            holders[#holders + 1] = rag
+        end
+
+        for _, holder in ipairs(holders) do
             if IsValid(holder) and holder.GetNetVar then
                 local list = holder:GetNetVar("zc_equipment")
                 if istable(list) then
@@ -562,17 +542,6 @@ else
                         end
                     end
                 end
-            end
-        end
-
-        for _, ply in player.Iterator() do
-            scanHolder(ply)
-        end
-        for rag in pairs(trackedRagdolls) do
-            if not IsValid(rag) then
-                trackedRagdolls[rag] = nil
-            else
-                scanHolder(rag)
             end
         end
 
@@ -692,7 +661,7 @@ else
         end
 
         local wanted = {}
-        for _, ply in player.Iterator() do
+        for _, ply in ipairs(player.GetAll()) do
             local cfg = GetRemoteNVGIRConfig(ply)
             if cfg then
                 local nvg = ply.GetEquipmentBySlot and ply:GetEquipmentBySlot(SLOT_EYES)
