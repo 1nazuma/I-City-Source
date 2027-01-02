@@ -2489,7 +2489,7 @@ local nvgView = {
     drawviewmodel = false,
     dopostprocess = false,
     drawmonitors = false,
-    bloomtone = false,
+    bloomtone = true,
 }
 
 function NVG.ResolveWeaponIRState(wep)
