@@ -24,6 +24,7 @@ local clientState = {
 	autoStart = true,
 	resetOnStart = true,
 	lockBuild = true,
+	cleanCorpses = false,
 	factions = {
 		[1] = { name = "Alpha", className = "default", spawnCount = 0 },
 		[2] = { name = "Bravo", className = "default", spawnCount = 0 },
@@ -84,6 +85,7 @@ net.Receive("ICity_SBPVP_Sync", function()
 	clientState.autoStart = net.ReadBool()
 	clientState.resetOnStart = net.ReadBool()
 	clientState.lockBuild = net.ReadBool()
+	clientState.cleanCorpses = net.ReadBool()
 
 	for fac = 1, 2 do
 		clientState.factions[fac].name = net.ReadString()
@@ -110,6 +112,7 @@ net.Receive("ICity_SBPVP_Sync", function()
 			incap = net.ReadBool(),
 			inSpec = net.ReadBool(),
 			isParticipant = net.ReadBool(),
+			cuffed = net.ReadBool(),
 		}
 		list[i] = entry
 		if entry.entIdx > 0 then
@@ -422,8 +425,10 @@ local function OpenPVPMenu()
 			{ key = "autoStart", labelKey = "sbpvp.rule.auto_start", fb = "Auto-Start When All Ready" },
 			{ key = "resetOnStart", labelKey = "sbpvp.rule.reset_spawn", fb = "Respawn Players on Start" },
 			{ key = "lockBuild", labelKey = "sbpvp.rule.lock_build", fb = "Lock Build/Noclip in Round" },
+			{ key = "cleanCorpses", labelKey = "sbpvp.rule.clean_corpses", fb = "Keep Map (Clear Corpses Only)" },
 		}
-		local rw = math.floor((cw - 24) / 3)
+		local ruleCount = #ruleDefs
+		local rw = math.floor((cw - (ruleCount + 1) * 6) / ruleCount)
 		for i, rdef in ipairs(ruleDefs) do
 			local rbtn = vgui.Create("DButton", rulesBar)
 			rbtn:SetPos(6 + (i - 1) * (rw + 6), 5)
@@ -610,6 +615,9 @@ local function OpenPVPMenu()
 							elseif pdata.incap then
 								tagCol = colWarn
 								tagTxt = "KO"
+							elseif pdata.cuffed then
+								tagCol = colWarn
+								tagTxt = "CUFFED"
 							else
 								tagCol = colReady
 								tagTxt = "ALIVE"
@@ -673,7 +681,7 @@ hook.Add("HUDPaint", "ICity_SBPVP_HUD", function()
 	local sw, sh = ScrW(), ScrH()
 	local aliveA, totA, aliveB, totB = 0, 0, 0, 0
 	for _, pdata in ipairs(clientState.players) do
-		local okAlive = pdata.alive and not pdata.inSpec and not pdata.incap
+		local okAlive = pdata.alive and not pdata.inSpec and not pdata.incap and not pdata.cuffed
 		if pdata.faction == 1 then
 			totA = totA + 1
 			if okAlive then aliveA = aliveA + 1 end

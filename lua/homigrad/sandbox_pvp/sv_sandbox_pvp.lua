@@ -23,6 +23,7 @@ local scores = { [1] = 0, [2] = 0 }
 local autoStart = true
 local resetOnStart = true
 local lockBuild = true
+local cleanCorpses = false
 
 local factions = {
 	[1] = {
@@ -83,6 +84,7 @@ local function SaveConfig()
 		autoStart = autoStart,
 		resetOnStart = resetOnStart,
 		lockBuild = lockBuild,
+		cleanCorpses = cleanCorpses,
 		factions = {},
 	}
 
@@ -124,6 +126,7 @@ local function LoadConfig()
 	if isbool(data.autoStart) then autoStart = data.autoStart end
 	if isbool(data.resetOnStart) then resetOnStart = data.resetOnStart end
 	if isbool(data.lockBuild) then lockBuild = data.lockBuild end
+	if isbool(data.cleanCorpses) then cleanCorpses = data.cleanCorpses end
 
 	if istable(data.factions) then
 		for fac = 1, 2 do
@@ -162,11 +165,20 @@ local function GetPlayerFaction(ply)
 	return PVP.FACTION_SPEC
 end
 
+local function IsPlayerHandcuffedTrapped(ply)
+	if not IsValid(ply) then return false end
+	local cuffed = ply:GetNetVar("handcuffed", false) or (ply.organism and ply.organism.handcuffed == true)
+	if not cuffed then return false end
+	if ply:HasWeapon("weapon_handcuffs_key") then return false end
+	return true
+end
+
 local function IsPlayerCombatCapable(ply)
 	if not IsValid(ply) or not ply:Alive() then return false end
 	if ply:GetNWBool("ICitySandboxSpec", false) then return false end
 	if ply:Team() == TEAM_SPECTATOR then return false end
 	if ply.organism and ply.organism.incapacitated then return false end
+	if IsPlayerHandcuffedTrapped(ply) then return false end
 	return true
 end
 
@@ -228,6 +240,7 @@ local function BroadcastState(targetPly)
 	net.WriteBool(autoStart)
 	net.WriteBool(resetOnStart)
 	net.WriteBool(lockBuild)
+	net.WriteBool(cleanCorpses)
 
 	for fac = 1, 2 do
 		net.WriteString(factions[fac].name)
@@ -259,6 +272,7 @@ local function BroadcastState(targetPly)
 		net.WriteBool(incap)
 		net.WriteBool(inSpec)
 		net.WriteBool(isParticipant)
+		net.WriteBool(IsPlayerHandcuffedTrapped(p))
 	end
 
 	if IsValid(targetPly) then
@@ -488,6 +502,21 @@ local function ResetToPrep()
 	roundParticipants = {}
 	playerAssignedSpawn = {}
 	countdownForced = false
+
+	if cleanCorpses then
+		local activeFakeRagdolls = {}
+		for _, p in player.Iterator() do
+			if IsValid(p) and p:Alive() and IsValid(p.FakeRagdoll) then
+				activeFakeRagdolls[p.FakeRagdoll] = true
+			end
+		end
+		for _, rag in ipairs(ents.FindByClass("prop_ragdoll")) do
+			if IsValid(rag) and not activeFakeRagdolls[rag] and rag:GetNWString("PlayerName", "") ~= "" then
+				SafeRemoveEntity(rag)
+			end
+		end
+	end
+
 	state = PVP.STATE_PREP
 	BroadcastState()
 end
@@ -704,6 +733,8 @@ net.Receive("ICity_SBPVP_Action", function(_, ply)
 			resetOnStart = val
 		elseif rule == "lockBuild" then
 			lockBuild = val
+		elseif rule == "cleanCorpses" then
+			cleanCorpses = val
 		else
 			return
 		end
