@@ -99,6 +99,17 @@ hg.settings:AddOpt("UI", "hg_language", "settings.opt.hg_language", false, false
 hg.settings:AddOpt("UI", "hg_font", "settings.opt.hg_font", false, true)
 hg.settings:AddOpt("UI", "zchat_fontsize", "settings.opt.zchat_fontsize")
 hg.settings:AddOpt("UI", "zchat_showtextboxinactive", "settings.opt.zchat_showtextboxinactive")
+hg.settings:AddOpt("UI", "hg_tactical_inspect_hud", "settings.opt.hg_tactical_inspect_hud", nil, nil, "bool")
+hg.settings:AddOpt("UI", "hg_tactical_inspect_theme", "settings.opt.hg_tactical_inspect_theme", false, false, "combo", {
+	{"0", "settings.ti_theme.bone"},
+	{"1", "settings.ti_theme.olive"},
+	{"2", "settings.ti_theme.sand"},
+	{"3", "settings.ti_theme.rust"},
+	{"4", "settings.ti_theme.slate"},
+	{"5", "settings.ti_theme.white"}
+})
+hg.settings:AddOpt("UI", "hg_tactical_inspect_anim", "settings.opt.hg_tactical_inspect_anim", nil, nil, "bool")
+hg.settings:AddOpt("UI", "hg_tactical_inspect_ecg", "settings.opt.hg_tactical_inspect_ecg", nil, nil, "bool")
 
 hg.settings:AddOpt("Gameplay","hg_old_notificate", "settings.opt.hg_old_notificate")
 hg.settings:AddOpt("Gameplay","hg_cheats", "settings.opt.hg_cheats")

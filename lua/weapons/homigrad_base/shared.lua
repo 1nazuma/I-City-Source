@@ -1028,6 +1028,27 @@ if CLIENT then
 				ammoCheck = CurTime() + 1	
 			end
 			ammoLongCheck = LerpFT(0.025,ammoLongCheck, (self:KeyDown(IN_RELOAD) or self.hudinspect > CurTime()) and 5 or 0)
+			lerpAmmoCheck = LerpFT((ammoCheck > CurTime()) and 0.2 or 0.1, lerpAmmoCheck, ammoCheck > CurTime() and 1 or 0)
+
+			if hg and hg.TacticalInspect and hg.TacticalInspect.IsMagHUDEnabled and hg.TacticalInspect.IsMagHUDEnabled() then
+				if lerpAmmoCheck > 0.01 then
+					hg.TacticalInspect.DrawMagHUD(self, ammoLongCheck, lerpAmmoCheck)
+				end
+				if lerpAmmoCheck < 0.15 and (self._hgFiremodeToastUntil or 0) > CurTime() and isstring(self._hgFiremodeToastText) and self._hgFiremodeToastText ~= "" then
+					local toastAlpha = math.Clamp((self._hgFiremodeToastUntil - CurTime()) / 0.4, 0, 1)
+					coloruse.r = 0
+					coloruse.g = 0
+					coloruse.b = 0
+					coloruse.a = 185 * toastAlpha
+					draw.SimpleText(self._hgFiremodeToastText, "HomigradFontSmall", scrW * 0.8 + 2, scrH * HudHPos + scrH * 0.088 + 2, coloruse, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+					coloruse.r = 220
+					coloruse.g = 220
+					coloruse.b = 220
+					coloruse.a = 195 * toastAlpha
+					draw.SimpleText(self._hgFiremodeToastText, "HomigradFontSmall", scrW * 0.8, scrH * HudHPos + scrH * 0.088, coloruse, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+				end
+				return
+			end
 			
 			if ammoLongCheck > 4 then
 				local alphaMul = math.max(ammoLongCheck - 4, 0)
@@ -1102,7 +1123,6 @@ if CLIENT then
 				draw.SimpleText(self._hgFiremodeToastText, "HomigradFontSmall", scrW * 0.8, scrH * HudHPos + scrH * 0.088, coloruse, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 			end
 
-			lerpAmmoCheck = LerpFT((ammoCheck > CurTime()) and 0.2 or 0.1, lerpAmmoCheck, ammoCheck > CurTime() and 1 or 0)
 			local Yellow = (clip > 0 and clipsize > 0) and (((clipsize / clip) - 1) / (clipsize / 5)) or 1
 			--print(Yellow)
 			color_bg.r = 55*Yellow

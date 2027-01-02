@@ -400,6 +400,18 @@ K.Actions = {
         EngineBind = "hg_voicepacks"
     },
     {
+        Id = "body_inspect",
+        Category = "utility",
+        TitleKey = "keybinds.act.body_inspect",
+        DescKey = "keybinds.desc.body_inspect",
+        Kind = "cmd_hold",
+        SupportsMode = true,
+        DefaultMode = "hold",
+        CmdDown = "+hg_body_inspect",
+        CmdUp = "-hg_body_inspect",
+        EngineBind = "+hg_body_inspect"
+    },
+    {
         Id = "suicide",
         Category = "utility",
         TitleKey = "keybinds.act.suicide",
