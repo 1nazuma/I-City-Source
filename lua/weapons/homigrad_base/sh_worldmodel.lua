@@ -570,18 +570,45 @@ function SWEP:WorldModel_Transform(bNoApply, bNoAdditional, model)
 		local inuse = self:InUse()
 		local should = hg.ShouldTPIK(owner) and not (ent ~= owner and not inuse)
 
-		if not should and not IsValid(owner.FakeRagdoll) then
-			if IsValid(model) then
-				model:Remove()
-				self.worldModel = nil
-			end
-
-			return
-		end
-
 		if not IsValid(model) then
 			self.worldModel = self:CreateWorldModel()
 			model = self.worldModel
+		end
+		if not IsValid(model) then return end
+
+		if not should and not IsValid(owner.FakeRagdoll) then
+			local RHand = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Hand")
+			if not RHand then return end
+
+			local forearmBone = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Forearm")
+			local matrixR = ent:GetBoneMatrix(RHand) or (forearmBone and ent:GetBoneMatrix(forearmBone))
+			if not matrixR then return end
+
+			local desiredPos = matrixR:GetTranslation()
+			local desiredAng = ent:IsNPC() and matrixR:GetAngles() or owner:GetAimVector():Angle()
+			desiredAng[3] = desiredAng[3] + owner:EyeAngles()[3]
+			desiredAng:RotateAroundAxis(desiredAng:Forward(), ent:IsNPC() and 0 or 180)
+
+			local newPos, newAng = LocalToWorld(self.WorldPos, self.WorldAng + (self.WorldAng2 or angle_zero), desiredPos, desiredAng)
+			newAng:RotateAroundAxis(newAng:Forward(), 180)
+
+			if self:ShouldUseFakeModel() then
+				newPos, newAng = LocalToWorld(self.FakePos, self.FakeAng, newPos, newAng)
+			end
+
+			if bNoApply then
+				return newPos, newAng, desiredPos, desiredAng
+			end
+
+			self.desiredPos, self.desiredAng = newPos, newAng
+			self.handPos, self.handAng = desiredPos, desiredAng
+
+			model:SetRenderOrigin(newPos)
+			model:SetRenderAngles(newAng)
+			model:SetPos(newPos)
+			model:SetAngles(newAng)
+			self:DrawShadow(true)
+			return
 		end
 
 		local dtime = SysTime() - (self.last_transform or SysTime())
@@ -589,11 +616,11 @@ function SWEP:WorldModel_Transform(bNoApply, bNoAdditional, model)
 
 		-- if not should then ent:SetupBones() end
 		
-		local RHand = ent:LookupBone("ValveBiped.Bip01_R_Hand")
+		local RHand = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Hand")
 		
 		if not RHand then return end
 
-		local forearmBone = ent:LookupBone("ValveBiped.Bip01_R_Forearm")
+		local forearmBone = hg.LookupBoneCached(ent, "ValveBiped.Bip01_R_Forearm")
 		local matrixR = ent:GetBoneMatrix(RHand) or (forearmBone and ent:GetBoneMatrix(forearmBone))
 		
 		if not matrixR then 

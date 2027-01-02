@@ -16,8 +16,24 @@ function zb:GetMode(round)
 	end
 end
 
+local mapHasChangelevel = nil
+
+local function RefreshChangelevelCache()
+	mapHasChangelevel = IsValid(ents.FindByClass("trigger_changelevel")[1])
+end
+
+local function HasChangelevelTrigger()
+	if mapHasChangelevel == nil then
+		RefreshChangelevelCache()
+	end
+	return mapHasChangelevel
+end
+
+hook.Add("InitPostEntity", "zb_cache_changelevel", RefreshChangelevelCache)
+hook.Add("PostCleanupMap", "zb_cache_changelevel", RefreshChangelevelCache)
+
 function CurrentRound()
-	if IsValid(ents.FindByClass( "trigger_changelevel" )[1]) then
+	if HasChangelevelTrigger() then
 		zb.nextround = "coop"
 		zb.CROUND = zb.CROUND or "coop"
 		return zb.modes["coop"]
@@ -35,7 +51,7 @@ function CurrentRound()
 end
 
 function NextRound(round)
-	if IsValid(ents.FindByClass( "trigger_changelevel" )[1]) then
+	if HasChangelevelTrigger() then
 		zb.nextround = "coop"
 	else
 		zb.nextround = round
@@ -60,7 +76,8 @@ end
 
 function zb:RoundThink()
 	if zb.ROUND_STATE == 1 then
-		if CurrentRound().RoundThink then CurrentRound():RoundThink(CurrentRound()) end
+		local rnd = CurrentRound()
+		if rnd and rnd.RoundThink then rnd:RoundThink(rnd) end
 	end
 end
 
