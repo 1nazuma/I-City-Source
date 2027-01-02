@@ -9,11 +9,13 @@ local TI = hg.TacticalInspect
 -- ============================================================================
 local cv_hud = CreateClientConVar("hg_tactical_inspect_hud", "1", true, false, "Replace vanilla magazine check HUD with tactical card", 0, 1)
 local cv_theme = CreateClientConVar("hg_tactical_inspect_theme", "0", true, false, "Tactical inspect UI color theme (0-5)", 0, 5)
-local cv_anim = CreateClientConVar("hg_tactical_inspect_anim", "1", true, false, "Enable arm raise & camera glance during self-pulse inspect", 0, 1)
+local cv_anim = CreateClientConVar("hg_tactical_inspect_anim", "1", true, false, "Enable native left-arm TPIK wrist raise & camera glance during self-pulse inspect", 0, 1)
 local cv_ecg = CreateClientConVar("hg_tactical_inspect_ecg", "1", true, false, "Show live P-QRS-T ECG curve on tactical watch card", 0, 1)
+local cv_lookdown = CreateClientConVar("hg_tactical_lookdown_ammo", "1", true, false, "Show chest rig reserve ammo card when looking down at your body", 0, 1)
 local cv_potatopc = GetConVar("hg_potatopc")
 local cv_hb_vol = GetConVar("hg_heartbeat_volume")
 local cv_hg_font = GetConVar("hg_font")
+local cv_thirdperson = GetConVar("hg_thirdperson")
 
 -- ============================================================================
 -- Helpers & Localization
@@ -257,18 +259,10 @@ local function GetWeaponFireModeLabel(wep)
 	return ""
 end
 
-function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
+local function DrawTacticalMagCard(wep, x, y, alpha, longMul, theme, headerOverride)
 	if not IsValid(wep) then return end
-	local alpha = math_Clamp(lerpAmmoCheck or 0, 0, 1)
-	if alpha <= 0.01 then return end
-
 	local owner = wep:GetOwner()
 	if not IsValid(owner) then return end
-
-	local theme = GetTheme()
-	local scrW, scrH = ScrW(), ScrH()
-	local ease = math.ease.OutExpo(alpha)
-	local longMul = math_Clamp(((ammoLongCheck or 0) - 2.0) / 3.0, 0, 1)
 
 	local rawMax = math_max(0, wep:GetMaxClip1() or 0)
 	local clip = math_max(0, wep:Clip1() or 0)
@@ -299,17 +293,23 @@ function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
 		subLine = (subLine ~= "") and (subLine .. "  ·  " .. fmLabel) or fmLabel
 	end
 
+	local hasHeader = isstring(headerOverride) and headerOverride ~= ""
 	local cardW = S(368)
-	local cardH = S(168)
+	local cardH = hasHeader and S(194) or S(168)
 	local pad = S(18)
-	local slideX = (1 - ease) * S(46)
-	local x = scrW - cardW - S(34) + slideX
-	local y = scrH - cardH - S(42)
 
 	DrawTacticalCard(x, y, cardW, cardH, alpha * (0.88 + 0.12 * longMul), theme, statusCol)
 
 	local tx = x + pad
 	local ty = y + S(14)
+
+	if hasHeader then
+		draw_SimpleText(headerOverride, "TI_Micro", tx, ty, ColAlpha(theme.muted, 232 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+		ty = ty + S(22)
+		surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(52 * alpha))
+		surface_DrawRect(tx, ty - S(2), cardW - pad * 2, 1)
+		ty = ty + S(4)
+	end
 
 	-- Row 1: Fuzzy fill state + optional +1 chamber tag
 	draw_SimpleText(fillText, "TI_Main", tx + 1, ty + 1, Color(0, 0, 0, math_floor(165 * alpha)), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
@@ -362,7 +362,6 @@ function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
 	local summaryText = ""
 
 	if isLoose then
-		-- Shotgun / tubular / loose rounds display
 		local shellW = S(10)
 		local shellH = S(22)
 		local drawn = math_min(ammo, 8)
@@ -425,6 +424,27 @@ function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
 	draw_SimpleText(summaryText, "TI_Micro", x + cardW - pad, y + cardH - S(16), ColAlpha(ammo > 0 and theme.muted or COL_CRIT, 230 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
 end
 
+function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
+	if not IsValid(wep) then return end
+	local alpha = math_Clamp(lerpAmmoCheck or 0, 0, 1)
+	if alpha <= 0.01 then return end
+
+	TI._lastMagHudFrame = FrameNumber()
+
+	local theme = GetTheme()
+	local scrW, scrH = ScrW(), ScrH()
+	local ease = math.ease.OutExpo(alpha)
+	local longMul = math_Clamp(((ammoLongCheck or 0) - 2.0) / 3.0, 0, 1)
+
+	local cardW = S(368)
+	local cardH = S(168)
+	local slideX = (1 - ease) * S(46)
+	local x = scrW - cardW - S(34) + slideX
+	local y = scrH - cardH - S(42)
+
+	DrawTacticalMagCard(wep, x, y, alpha, longMul, theme, nil)
+end
+
 -- ============================================================================
 -- PART B: Self-Pulse & Tactical Watch / Body Inspect
 -- ============================================================================
@@ -438,7 +458,16 @@ local inspectAlpha = 0
 local ecgPhase = 0
 local breathPhase = 0
 local lastBeatTime = 0
-local lastBoneActive = false
+local lookDownActive = false
+local lookDownAlpha = 0
+local smoothChestX, smoothChestY = nil, nil
+local smoothWristX, smoothWristY = nil, nil
+
+TI._chestWorldPos = nil
+TI._chestPosTime = 0
+TI._wristWorldPos = nil
+TI._wristPosTime = 0
+TI._lastMagHudFrame = -1
 
 local ECG_SAMPLES = 92
 local ecgHistory = {}
@@ -590,6 +619,35 @@ hook.Add("Think", "ICity_TacticalInspect_Think", function()
 
 	if inspectAlpha <= 0.005 then
 		inspectAlpha = 0
+	end
+
+	-- Evaluate passive Look-Down Chest Rig Reserve Ammo state
+	if not cv_thirdperson then
+		cv_thirdperson = GetConVar("hg_thirdperson")
+	end
+	local canLookDown = false
+	if cv_lookdown:GetBool() and valid and not ply:InVehicle() and GetViewEntity() == ply and not (cv_thirdperson and cv_thirdperson:GetBool()) then
+		local wep = ply:GetActiveWeapon()
+		local hasClipWep = IsValid(wep) and ((ishgweapon and ishgweapon(wep)) or (wep.GetMaxClip1 and (wep:GetMaxClip1() or 0) > 0))
+		if hasClipWep and not wep.reload and not (wep.IsZoom and wep:IsZoom()) then
+			local pitch = ply:EyeAngles().p
+			local enterP = (inspectAlpha > 0.25) and 42 or 50
+			local exitP = (inspectAlpha > 0.25) and 36 or 43
+			if lookDownActive then
+				canLookDown = pitch >= exitP
+			else
+				canLookDown = pitch >= enterP
+			end
+		end
+	end
+	lookDownActive = canLookDown
+	local ldTarget = lookDownActive and 1 or 0
+	lookDownAlpha = Lerp(math_Clamp(ft * (lookDownActive and 8.0 or 6.5), 0, 1), lookDownAlpha, ldTarget)
+	if lookDownAlpha <= 0.005 then
+		lookDownAlpha = 0
+	end
+
+	if inspectAlpha <= 0 then
 		return
 	end
 
@@ -640,11 +698,9 @@ hook.Add("Think", "ICity_TacticalInspect_Think", function()
 	end
 end)
 
--- First-person gentle arm raise via native hg.bone.Set
+-- Native Left-Arm TPIK wrist raise & chest-rig glance
 local vecZero = Vector(0, 0, 0)
-local angZero = Angle(0, 0, 0)
-local angUpperTmp = Angle(0, 0, 0)
-local angForeTmp = Angle(0, 0, 0)
+local wristOffsetAng = Angle(-18, -56, 118)
 
 local function CanPlayInspectAnim(ply)
 	if not cv_anim:GetBool() then return false end
@@ -659,31 +715,103 @@ local function CanPlayInspectAnim(ply)
 	return true
 end
 
-hook.Add("Bones", "ICity_BodyInspect_Pose", function(ply, dtime2)
+function TI.ApplyLeftArmIK(ent, ply, wpn, pass)
 	if ply ~= LocalPlayer() then return end
-	if not (hg and hg.bone and hg.bone.Set) then return end
+	if not IsValid(ent) or not ply:Alive() then return end
+	if IsValid(ply.FakeRagdoll) then return end
 
-	if inspectAlpha > 0.01 and CanPlayInspectAnim(ply) then
-		local breath = math_sin(breathPhase * 2.1) * 1.4
-		local ease = math.ease.OutQuad(inspectAlpha)
-		angUpperTmp[1] = -28 * ease
-		angUpperTmp[2] = 24 * ease
-		angUpperTmp[3] = (-18 + breath * 0.5) * ease
+	local isMainPass = not (hg and hg.NVG and hg.NVG._renderPass == "unaided")
 
-		angForeTmp[1] = -16 * ease
-		angForeTmp[2] = 44 * ease
-		angForeTmp[3] = (-14 + breath) * ease
-
-		hg.bone.Set(ply, "l_upperarm", vecZero, angUpperTmp, "body_inspect", 11, dtime2)
-		hg.bone.Set(ply, "l_forearm", vecZero, angForeTmp, "body_inspect", 11, dtime2)
-		lastBoneActive = true
-	elseif lastBoneActive then
-		hg.bone.Set(ply, "l_upperarm", vecZero, angZero, "body_inspect", 10, dtime2)
-		hg.bone.Set(ply, "l_forearm", vecZero, angZero, "body_inspect", 10, dtime2)
-		if inspectAlpha <= 0.005 then
-			lastBoneActive = false
+	-- Cache real 3D torso anchor for chest reserve ammo HUD
+	if isMainPass then
+		local spineIdx = hg.LookupBoneCached and (hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine2") or hg.LookupBoneCached(ent, "ValveBiped.Bip01_Spine4"))
+		local spineMat = spineIdx and ent:GetBoneMatrix(spineIdx)
+		if spineMat then
+			TI._chestWorldPos = spineMat:GetTranslation() + spineMat:GetAngles():Forward() * 4
+		else
+			TI._chestWorldPos = ply:GetPos() + Vector(0, 0, 46)
 		end
+		TI._chestPosTime = CurTime()
 	end
+
+	if inspectAlpha <= 0.01 then return end
+	if not CanPlayInspectAnim(ply) then return end
+	if ply.zmanipstart then return end
+	if hg and hg.CanUseLeftHand and not hg.CanUseLeftHand(ply) then return end
+	if not (hg and hg.LookupBoneCached and hg.bone_apply_matrix) then return end
+
+	local lh = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand")
+	local lhmat = lh and ent:GetBoneMatrix(lh)
+	if not lhmat then return end
+
+	local org = ply.organism or {}
+	local pain = tonumber(org.pain) or 0
+	local blood = tonumber(org.blood) or 5000
+
+	local eyePos = ply:EyePos()
+	local rawEyeAng = ply:EyeAngles()
+	local clampedP = math_Clamp(rawEyeAng.p, -45, 38)
+	local armAng = Angle(clampedP, rawEyeAng.y, rawEyeAng.r * 0.35)
+	local fwd, right, up = armAng:Forward(), armAng:Right(), armAng:Up()
+
+	local swayX = math_cos(breathPhase * 1.15) * 0.18
+	local swayZ = math_sin(breathPhase * 2.0) * 0.28
+	if pain > 35 or blood < 3600 then
+		local tAmt = math_Clamp((pain - 35) / 80, 0, 0.35) + math_Clamp((3600 - blood) / 2200, 0, 0.35)
+		local tr = math_sin(CurTime() * 19.0) * 0.28 * tAmt
+		swayX = swayX + tr
+		swayZ = swayZ + tr * 0.65
+	end
+
+	local wristTargetPos = eyePos + fwd * 12.2 - right * 4.2 - up * 5.6 + right * swayX + up * swayZ
+	local _, wristTargetAng = LocalToWorld(vecZero, wristOffsetAng, wristTargetPos, armAng)
+
+	local targetPos = wristTargetPos
+	local targetAng = wristTargetAng
+
+	-- Blend left hand gently toward chest rig when glancing down while inspecting
+	local chestBlend = math_Clamp((rawEyeAng.p - 40) / 18, 0, 1)
+	if chestBlend > 0.01 then
+		local flatAng = Angle(0, rawEyeAng.y, 0)
+		local flatFwd, flatRight = flatAng:Forward(), flatAng:Right()
+		local chestRef = TI._chestWorldPos or (ply:GetPos() + Vector(0, 0, 46))
+		local chestTargetPos = chestRef + flatFwd * 9.0 - flatRight * 3.8 + Vector(0, 0, 1.5)
+		local _, chestTargetAng = LocalToWorld(vecZero, Angle(-12, -32, 96), chestTargetPos, flatAng)
+		targetPos = LerpVector(chestBlend, wristTargetPos, chestTargetPos)
+		targetAng = LerpAngle(chestBlend, wristTargetAng, chestTargetAng)
+	end
+
+	local ease = math.ease.InOutSine(inspectAlpha)
+	local finalPos = LerpVector(ease, lhmat:GetTranslation(), targetPos)
+	local finalAng = LerpAngle(ease, lhmat:GetAngles(), targetAng)
+
+	lhmat:SetTranslation(finalPos)
+	lhmat:SetAngles(finalAng)
+	hg.bone_apply_matrix(ent, lh, lhmat, nil, pass)
+
+	ply.lhold = nil
+	ply._hgBodyInspectLHIK = true
+	if IsValid(wpn) then
+		wpn.lhandik = true
+	end
+
+	if isMainPass then
+		ply.lerp_lh = math_max(ply.lerp_lh or 0, ease)
+		TI._wristWorldPos = finalPos
+		TI._wristPosTime = CurTime()
+	end
+end
+
+hook.Add("IKPoleLeftArm", "ICity_BodyInspect_LPole", function(ply, ent, pos, segments)
+	if ply ~= LocalPlayer() then return end
+	if not ply._hgBodyInspectLHIK or inspectAlpha <= 0.05 then return end
+	if not segments or not segments[1] or not segments[1].Pos then return end
+
+	local rawEyeAng = ply:EyeAngles()
+	local armAng = Angle(math_Clamp(rawEyeAng.p, -45, 38), rawEyeAng.y, rawEyeAng.r * 0.35)
+	local desiredPole = segments[1].Pos - armAng:Right() * 18 - armAng:Up() * 20 + armAng:Forward() * 5
+	local ease = math.ease.InOutSine(inspectAlpha)
+	return LerpVector(ease, pos, desiredPole)
 end)
 
 -- Subtle glance-down & breathing sway camera offset
@@ -831,170 +959,239 @@ local function DrawVignette(alpha, theme)
 end
 
 hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
-	if inspectAlpha <= 0.01 then return end
+	if inspectAlpha <= 0.01 and lookDownAlpha <= 0.01 then return end
 	local ply = LocalPlayer()
 	if not IsValid(ply) or not ply:Alive() then return end
 	if ply.organism and ply.organism.otrub then return end
 
-	local org = ply.organism or {}
 	local theme = GetTheme()
-	local alpha = inspectAlpha
-	local ease = math.ease.OutExpo(alpha)
 	local scrW, scrH = ScrW(), ScrH()
+	local ft = math_min(FrameTime(), 0.1)
 
-	DrawVignette(alpha, theme)
+	if inspectAlpha > 0.01 then
+		local org = ply.organism or {}
+		local alpha = inspectAlpha
+		local ease = math.ease.OutExpo(alpha)
 
-	local bpm, bpmText, pulseState, pulseCol, isWeak = GetPulseInfo(org)
-	local circTxt, circCol, circSev = BuildCirculationStatus(org)
-	local breathTxt, breathCol, breathSev = BuildBreathingStatus(org)
-	local nervesTxt, nervesCol, nervesSev = BuildNervesStatus(org)
-	local limbsTxt, limbsCol, limbsSev = BuildLimbsStatus(org)
+		DrawVignette(alpha, theme)
 
-	local maxSev = math_max(circSev, math_max(breathSev, math_max(nervesSev, limbsSev)))
-	local overallTxt = L("ti.status_ok")
-	local overallCol = COL_OK
-	if maxSev >= 3 then
-		overallTxt = L("ti.status_critical")
-		overallCol = COL_CRIT
-	elseif maxSev == 2 then
-		overallTxt = L("ti.status_warning")
-		overallCol = COL_WARN
-	elseif maxSev == 1 then
-		overallTxt = L("ti.status_caution")
-		overallCol = theme.half
+		local bpm, bpmText, pulseState, pulseCol, isWeak = GetPulseInfo(org)
+		local circTxt, circCol, circSev = BuildCirculationStatus(org)
+		local breathTxt, breathCol, breathSev = BuildBreathingStatus(org)
+		local nervesTxt, nervesCol, nervesSev = BuildNervesStatus(org)
+		local limbsTxt, limbsCol, limbsSev = BuildLimbsStatus(org)
+
+		local maxSev = math_max(circSev, math_max(breathSev, math_max(nervesSev, limbsSev)))
+		local overallTxt = L("ti.status_ok")
+		local overallCol = COL_OK
+		if maxSev >= 3 then
+			overallTxt = L("ti.status_critical")
+			overallCol = COL_CRIT
+		elseif maxSev == 2 then
+			overallTxt = L("ti.status_warning")
+			overallCol = COL_WARN
+		elseif maxSev == 1 then
+			overallTxt = L("ti.status_caution")
+			overallCol = theme.half
+		end
+
+		-- ------------------------------------------------------------------------
+		-- LEFT CARD: Tactical Watch & Live P-QRS-T ECG (tracks raised left wrist)
+		-- ------------------------------------------------------------------------
+		local lw = S(408)
+		local lh = cv_ecg:GetBool() and S(268) or S(176)
+		local pad = S(20)
+
+		local targetLX = S(42) - (1 - ease) * S(48)
+		local targetLY = scrH * 0.56 - lh * 0.5
+		local wristScreenX, wristScreenY = nil, nil
+		if TI._wristWorldPos and (CurTime() - (TI._wristPosTime or 0)) < 0.15 then
+			local sp = TI._wristWorldPos:ToScreen()
+			if sp and sp.visible then
+				wristScreenX, wristScreenY = sp.x, sp.y
+				targetLX = math_Clamp(sp.x - lw * 0.72, S(28), math_max(S(28), scrW * 0.36 - lw * 0.25))
+				targetLY = math_Clamp(sp.y + S(18), S(90), math_max(S(90), scrH - lh - S(60)))
+			end
+		end
+
+		if not smoothWristX then
+			smoothWristX, smoothWristY = targetLX, targetLY
+		else
+			local lf = math_Clamp(ft * 9.0, 0, 1)
+			smoothWristX = Lerp(lf, smoothWristX, targetLX)
+			smoothWristY = Lerp(lf, smoothWristY, targetLY)
+		end
+
+		local lx = math_floor(smoothWristX + 0.5)
+		local ly = math_floor(smoothWristY + 0.5)
+
+		-- Subtle hairline callout tick from watch card toward the 3D left wrist
+		if wristScreenX and wristScreenY then
+			local ax = math_Clamp(wristScreenX, lx + S(24), lx + lw - S(24))
+			local ay = ly
+			surface_SetDrawColor(theme.watch.r, theme.watch.g, theme.watch.b, math_floor(135 * alpha))
+			surface_DrawLine(wristScreenX, wristScreenY, ax, ay)
+			surface_DrawRect(wristScreenX - 2, wristScreenY - 2, 4, 4)
+		end
+
+		DrawTacticalCard(lx, ly, lw, lh, alpha, theme, theme.watch)
+
+		-- Header: Title + compass
+		local dirName, azDeg = GetCompassDir(ply:EyeAngles().y)
+		draw_SimpleText(L("ti.watch_title"), "TI_Micro", lx + pad, ly + S(14), ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+		draw_SimpleText(string.format("%03d° %s", azDeg, dirName), "TI_Micro", lx + lw - pad, ly + S(14), ColAlpha(theme.watch, 235 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
+
+		-- Live clock
+		local clockStr = os.date("%H:%M:%S")
+		draw_SimpleText(clockStr, "TI_Watch", lx + pad, ly + S(40), ColAlpha(theme.watch, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+
+		-- Date tag on right
+		local dateStr = os.date("%Y.%m.%d")
+		draw_SimpleText(dateStr, "TI_Micro", lx + lw - pad, ly + S(54), ColAlpha(theme.muted, 195 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
+
+		local curY = ly + S(90)
+		surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(55 * alpha))
+		surface_DrawRect(lx + pad, curY, lw - pad * 2, 1)
+		curY = curY + S(12)
+
+		-- ECG waveform box
+		if cv_ecg:GetBool() then
+			local ew = lw - pad * 2
+			local eh = S(82)
+			local ex = lx + pad
+			local ey = curY
+			local midY = ey + eh * 0.62
+
+			surface_SetDrawColor(0, 0, 0, math_floor(95 * alpha))
+			surface_DrawRect(ex, ey, ew, eh)
+			surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(45 * alpha))
+			surface_DrawOutlinedRect(ex, ey, ew, eh, 1)
+
+			-- Subtle grid baseline
+			surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(28 * alpha))
+			surface_DrawLine(ex, midY, ex + ew, midY)
+			for g = 1, 3 do
+				local gx = ex + ew * (g / 4)
+				surface_DrawLine(gx, ey, gx, ey + eh)
+			end
+
+			local lineCol = isWeak and COL_CRIT or theme.bpm
+			local dx = ew / (ECG_SAMPLES - 1)
+			local prevX, prevY
+
+			for i = 0, ECG_SAMPLES - 1 do
+				local idx = ((ecgWriteIdx + i - 1) % ECG_SAMPLES) + 1
+				local sample = ecgHistory[idx] or 0
+				local px = ex + i * dx
+				local py = math_Clamp(midY - sample * (eh * 0.50), ey + 2, ey + eh - 2)
+				if prevX then
+					local fade = math_Clamp((i / ECG_SAMPLES) ^ 0.9, 0.12, 1.0)
+					surface_SetDrawColor(lineCol.r, lineCol.g, lineCol.b, math_floor(245 * alpha * fade))
+					surface_DrawLine(prevX, prevY, px, py)
+					if fade > 0.72 then
+						surface_DrawLine(prevX, prevY + 1, px, py + 1)
+					end
+				end
+				prevX, prevY = px, py
+			end
+
+			-- Sweeping head dot
+			if prevX and prevY then
+				surface_SetDrawColor(lineCol.r, lineCol.g, lineCol.b, math_floor(255 * alpha))
+				surface_DrawRect(prevX - 2, prevY - 2, 5, 5)
+			end
+
+			curY = curY + eh + S(12)
+		end
+
+		-- BPM & Pulse state footer
+		local pulseLabel = (bpm > 10 and not isWeak) and (bpmText .. " " .. L("ti.bpm_unit")) or bpmText
+		draw_SimpleText(pulseLabel, "TI_Title", lx + pad, curY + S(18), ColAlpha(pulseCol, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+		draw_SimpleText(pulseState, "TI_Sub", lx + lw - pad, curY + S(18), ColAlpha(pulseCol, 230 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+
+		-- ------------------------------------------------------------------------
+		-- RIGHT CARD: Qualitative Self-Check (NO raw HP / mL numbers)
+		-- ------------------------------------------------------------------------
+		local rw = S(464)
+		local rh = S(286)
+		local rx = scrW - rw - S(42) + (1 - ease) * S(48)
+		local ry = scrH * 0.56 - rh * 0.5
+
+		DrawTacticalCard(rx, ry, rw, rh, alpha, theme, overallCol)
+
+		draw_SimpleText(L("ti.body_title"), "TI_Micro", rx + pad, ry + S(14), ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+
+		-- Overall status badge
+		surface.SetFont("TI_Micro")
+		local ow, oh = surface.GetTextSize(overallTxt)
+		local obx = rx + rw - pad - ow - S(14)
+		local oby = ry + S(11)
+		surface_SetDrawColor(overallCol.r, overallCol.g, overallCol.b, math_floor(36 * alpha))
+		surface_DrawRect(obx, oby, ow + S(14), oh + S(6))
+		surface_SetDrawColor(overallCol.r, overallCol.g, overallCol.b, math_floor(155 * alpha))
+		surface_DrawOutlinedRect(obx, oby, ow + S(14), oh + S(6), 1)
+		draw_SimpleText(overallTxt, "TI_Micro", obx + (ow + S(14)) * 0.5, oby + (oh + S(6)) * 0.5, ColAlpha(overallCol, 245 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+
+		local rowY = ry + S(48)
+		surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(55 * alpha))
+		surface_DrawRect(rx + pad, rowY, rw - pad * 2, 1)
+		rowY = rowY + S(14)
+
+		local rows = {
+			{ label = L("ti.row_circ"),   val = circTxt,   col = circCol   },
+			{ label = L("ti.row_breath"), val = breathTxt, col = breathCol },
+			{ label = L("ti.row_nerves"), val = nervesTxt, col = nervesCol },
+			{ label = L("ti.row_limbs"),  val = limbsTxt,  col = limbsCol  }
+		}
+
+		local rowStep = S(54)
+		for i = 1, #rows do
+			local r = rows[i]
+			surface_SetDrawColor(r.col.r, r.col.g, r.col.b, math_floor(235 * alpha))
+			surface_DrawRect(rx + pad, rowY + S(4), S(5), S(34))
+
+			draw_SimpleText(r.label, "TI_Micro", rx + pad + S(14), rowY, ColAlpha(theme.muted, 220 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+			draw_SimpleText(r.val, "TI_Sub", rx + pad + S(14), rowY + S(21), ColAlpha(r.col, 242 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+
+			rowY = rowY + rowStep
+		end
+
+		-- Bottom subtle dismiss hint
+		draw_SimpleText(L("ti.hint_close"), "TI_Micro", scrW * 0.5, scrH - S(32), ColAlpha(theme.muted, 175 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	else
+		smoothWristX, smoothWristY = nil, nil
 	end
 
 	-- ------------------------------------------------------------------------
-	-- LEFT CARD: Tactical Watch & Live P-QRS-T ECG
+	-- CHEST RIG RESERVE AMMO CARD (look down at torso)
 	-- ------------------------------------------------------------------------
-	local lw = S(408)
-	local lh = cv_ecg:GetBool() and S(268) or S(176)
-	local pad = S(20)
-	local lx = S(42) - (1 - ease) * S(48)
-	local ly = scrH * 0.56 - lh * 0.5
+	if lookDownAlpha > 0.01 and TI._lastMagHudFrame ~= FrameNumber() then
+		local wep = ply:GetActiveWeapon()
+		if IsValid(wep) then
+			local cw = S(368)
+			local ch = S(194)
+			local targetCX = scrW * 0.5 - cw * 0.5
+			local targetCY = scrH - ch - S(72)
 
-	DrawTacticalCard(lx, ly, lw, lh, alpha, theme, theme.watch)
-
-	-- Header: Title + compass
-	local dirName, azDeg = GetCompassDir(ply:EyeAngles().y)
-	draw_SimpleText(L("ti.watch_title"), "TI_Micro", lx + pad, ly + S(14), ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-	draw_SimpleText(string.format("%03d° %s", azDeg, dirName), "TI_Micro", lx + lw - pad, ly + S(14), ColAlpha(theme.watch, 235 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
-
-	-- Live clock
-	local clockStr = os.date("%H:%M:%S")
-	draw_SimpleText(clockStr, "TI_Watch", lx + pad, ly + S(40), ColAlpha(theme.watch, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-
-	-- Date tag on right
-	local dateStr = os.date("%Y.%m.%d")
-	draw_SimpleText(dateStr, "TI_Micro", lx + lw - pad, ly + S(54), ColAlpha(theme.muted, 195 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
-
-	local curY = ly + S(90)
-	surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(55 * alpha))
-	surface_DrawRect(lx + pad, curY, lw - pad * 2, 1)
-	curY = curY + S(12)
-
-	-- ECG waveform box
-	if cv_ecg:GetBool() then
-		local ew = lw - pad * 2
-		local eh = S(82)
-		local ex = lx + pad
-		local ey = curY
-		local midY = ey + eh * 0.62
-
-		surface_SetDrawColor(0, 0, 0, math_floor(95 * alpha))
-		surface_DrawRect(ex, ey, ew, eh)
-		surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(45 * alpha))
-		surface_DrawOutlinedRect(ex, ey, ew, eh, 1)
-
-		-- Subtle grid baseline
-		surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(28 * alpha))
-		surface_DrawLine(ex, midY, ex + ew, midY)
-		for g = 1, 3 do
-			local gx = ex + ew * (g / 4)
-			surface_DrawLine(gx, ey, gx, ey + eh)
-		end
-
-		local lineCol = isWeak and COL_CRIT or theme.bpm
-		local dx = ew / (ECG_SAMPLES - 1)
-		local prevX, prevY
-
-		for i = 0, ECG_SAMPLES - 1 do
-			local idx = ((ecgWriteIdx + i - 1) % ECG_SAMPLES) + 1
-			local sample = ecgHistory[idx] or 0
-			local px = ex + i * dx
-			local py = math_Clamp(midY - sample * (eh * 0.50), ey + 2, ey + eh - 2)
-			if prevX then
-				local fade = math_Clamp((i / ECG_SAMPLES) ^ 0.9, 0.12, 1.0)
-				surface_SetDrawColor(lineCol.r, lineCol.g, lineCol.b, math_floor(245 * alpha * fade))
-				surface_DrawLine(prevX, prevY, px, py)
-				if fade > 0.72 then
-					surface_DrawLine(prevX, prevY + 1, px, py + 1)
+			if inspectAlpha <= 0.25 and TI._chestWorldPos and (CurTime() - (TI._chestPosTime or 0)) < 0.2 then
+				local sp = TI._chestWorldPos:ToScreen()
+				if sp and sp.visible then
+					targetCX = math_Clamp(sp.x - cw * 0.5, S(40), scrW - cw - S(40))
+					targetCY = math_Clamp(sp.y - ch * 0.5, scrH * 0.36, scrH - ch - S(48))
 				end
 			end
-			prevX, prevY = px, py
+
+			if not smoothChestX then
+				smoothChestX, smoothChestY = targetCX, targetCY
+			else
+				local lf = math_Clamp(ft * 9.0, 0, 1)
+				smoothChestX = Lerp(lf, smoothChestX, targetCX)
+				smoothChestY = Lerp(lf, smoothChestY, targetCY)
+			end
+
+			DrawTacticalMagCard(wep, math_floor(smoothChestX + 0.5), math_floor(smoothChestY + 0.5), lookDownAlpha, 1.0, theme, L("ti.chest_title"))
 		end
-
-		-- Sweeping head dot
-		if prevX and prevY then
-			surface_SetDrawColor(lineCol.r, lineCol.g, lineCol.b, math_floor(255 * alpha))
-			surface_DrawRect(prevX - 2, prevY - 2, 5, 5)
-		end
-
-		curY = curY + eh + S(12)
+	else
+		smoothChestX, smoothChestY = nil, nil
 	end
-
-	-- BPM & Pulse state footer
-	local pulseLabel = (bpm > 10 and not isWeak) and (bpmText .. " " .. L("ti.bpm_unit")) or bpmText
-	draw_SimpleText(pulseLabel, "TI_Title", lx + pad, curY + S(18), ColAlpha(pulseCol, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-	draw_SimpleText(pulseState, "TI_Sub", lx + lw - pad, curY + S(18), ColAlpha(pulseCol, 230 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
-
-	-- ------------------------------------------------------------------------
-	-- RIGHT CARD: Qualitative Self-Check (NO raw HP / mL numbers)
-	-- ------------------------------------------------------------------------
-	local rw = S(464)
-	local rh = S(286)
-	local rx = scrW - rw - S(42) + (1 - ease) * S(48)
-	local ry = scrH * 0.56 - rh * 0.5
-
-	DrawTacticalCard(rx, ry, rw, rh, alpha, theme, overallCol)
-
-	draw_SimpleText(L("ti.body_title"), "TI_Micro", rx + pad, ry + S(14), ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-
-	-- Overall status badge
-	surface.SetFont("TI_Micro")
-	local ow, oh = surface.GetTextSize(overallTxt)
-	local obx = rx + rw - pad - ow - S(14)
-	local oby = ry + S(11)
-	surface_SetDrawColor(overallCol.r, overallCol.g, overallCol.b, math_floor(36 * alpha))
-	surface_DrawRect(obx, oby, ow + S(14), oh + S(6))
-	surface_SetDrawColor(overallCol.r, overallCol.g, overallCol.b, math_floor(155 * alpha))
-	surface_DrawOutlinedRect(obx, oby, ow + S(14), oh + S(6), 1)
-	draw_SimpleText(overallTxt, "TI_Micro", obx + (ow + S(14)) * 0.5, oby + (oh + S(6)) * 0.5, ColAlpha(overallCol, 245 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-	local rowY = ry + S(48)
-	surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(55 * alpha))
-	surface_DrawRect(rx + pad, rowY, rw - pad * 2, 1)
-	rowY = rowY + S(14)
-
-	local rows = {
-		{ label = L("ti.row_circ"),   val = circTxt,   col = circCol   },
-		{ label = L("ti.row_breath"), val = breathTxt, col = breathCol },
-		{ label = L("ti.row_nerves"), val = nervesTxt, col = nervesCol },
-		{ label = L("ti.row_limbs"),  val = limbsTxt,  col = limbsCol  }
-	}
-
-	local rowStep = S(54)
-	for i = 1, #rows do
-		local r = rows[i]
-		surface_SetDrawColor(r.col.r, r.col.g, r.col.b, math_floor(235 * alpha))
-		surface_DrawRect(rx + pad, rowY + S(4), S(5), S(34))
-
-		draw_SimpleText(r.label, "TI_Micro", rx + pad + S(14), rowY, ColAlpha(theme.muted, 220 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-		draw_SimpleText(r.val, "TI_Sub", rx + pad + S(14), rowY + S(21), ColAlpha(r.col, 242 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-
-		rowY = rowY + rowStep
-	end
-
-	-- Bottom subtle dismiss hint
-	draw_SimpleText(L("ti.hint_close"), "TI_Micro", scrW * 0.5, scrH - S(32), ColAlpha(theme.muted, 175 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 end)

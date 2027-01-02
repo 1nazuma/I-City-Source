@@ -110,6 +110,7 @@ hg.settings:AddOpt("UI", "hg_tactical_inspect_theme", "settings.opt.hg_tactical_
 })
 hg.settings:AddOpt("UI", "hg_tactical_inspect_anim", "settings.opt.hg_tactical_inspect_anim", nil, nil, "bool")
 hg.settings:AddOpt("UI", "hg_tactical_inspect_ecg", "settings.opt.hg_tactical_inspect_ecg", nil, nil, "bool")
+hg.settings:AddOpt("UI", "hg_tactical_lookdown_ammo", "settings.opt.hg_tactical_lookdown_ammo", nil, nil, "bool")
 
 hg.settings:AddOpt("Gameplay","hg_old_notificate", "settings.opt.hg_old_notificate")
 hg.settings:AddOpt("Gameplay","hg_cheats", "settings.opt.hg_cheats")

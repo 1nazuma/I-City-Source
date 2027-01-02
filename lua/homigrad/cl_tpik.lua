@@ -325,7 +325,7 @@ function hg._DeprecatedDoTPIK(ply, ent, rhmat, lhmat)
     local ply_head_matrix = ent:GetBoneMatrix(ply_head_index)
 
 	local self = ply:GetActiveWeapon()
-    local lhik2 = ((IsValid(self) and self.lhandik) or ply:InVehicle()) and hg.CanUseLeftHand(ply)
+    local lhik2 = ((IsValid(self) and self.lhandik) or ply:InVehicle() or ply._hgBodyInspectLHIK) and hg.CanUseLeftHand(ply)
     local rhik2 = ((IsValid(self) and self.rhandik) or ply:InVehicle()) and hg.CanUseRightHand(ply)
     
     ply.lerp_lh = LerpFT(0.1, ply.lerp_lh or 1, lhik2 and 1 or 0.001)
@@ -595,8 +595,11 @@ function hg._DeprecatedDoTPIK(ply, ent, rhmat, lhmat)
         end
     end
 
-    self.lhandik = false
-    self.rhandik = false
+    if IsValid(self) then
+        self.lhandik = false
+        self.rhandik = false
+    end
+    ply._hgBodyInspectLHIK = false
 end
 
 local cached_huy = {}
@@ -748,6 +751,9 @@ function hg.MainTPIKFunction(ent, ply, wpn)
         
         -- print("DragHands: ", SysTime() - systime)
         hg.DoZManip(ent, ply)
+        if hg.TacticalInspect and hg.TacticalInspect.ApplyLeftArmIK then
+            hg.TacticalInspect.ApplyLeftArmIK(ent, ply, wpn, pass)
+        end
         -- local systime = SysTime()
         hg.DoTPIK(ply, ent, pass)
         --hg._DeprecatedDoTPIK(ply, ent)
@@ -1068,7 +1074,7 @@ function hg.DoTPIK(ply, ent, pass)
 
 	local self = ply:GetActiveWeapon()
 
-    local lhik2 = ((IsValid(self) and self.lhandik) or ply:InVehicle()) and hg.CanUseLeftHand(ply)
+    local lhik2 = ((IsValid(self) and self.lhandik) or ply:InVehicle() or ply._hgBodyInspectLHIK) and hg.CanUseLeftHand(ply)
     local rhik2 = ((IsValid(self) and self.rhandik) or ply:InVehicle()) and hg.CanUseRightHand(ply)
     
     local shouldrebuild = false
@@ -1360,8 +1366,11 @@ function hg.DoTPIK(ply, ent, pass)
         end
     end
     
-    self.lhandik = false
-    self.rhandik = false
+    if IsValid(self) then
+        self.lhandik = false
+        self.rhandik = false
+    end
+    ply._hgBodyInspectLHIK = false
 end
 
 hg.IKSolve = solve
