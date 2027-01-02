@@ -209,6 +209,7 @@ if CLIENT then
 	local lerpthing = 1
 	local colBrown = Color(40,40,40)
 	SWEP.showstats = true
+	SWEP.DrawMedicalAimHUD = true
 	SWEP.ofsV = Vector(10,-2,1)
 	SWEP.ofsA = Angle(-90,-40,270)
 	local vector_one = Vector(1,1,1)
@@ -220,28 +221,62 @@ local MED_BONE_GROUP = {
 	["ValveBiped.Bip01_Spine1"] = "med.part.stomach",
 	["ValveBiped.Bip01_Spine"] = "med.part.stomach",
 	["ValveBiped.Bip01_Pelvis"] = "med.part.pelvis",
-	["ValveBiped.Bip01_L_Clavicle"] = "med.part.l_arm",
-	["ValveBiped.Bip01_L_UpperArm"] = "med.part.l_arm",
-	["ValveBiped.Bip01_L_Forearm"] = "med.part.l_arm",
-	["ValveBiped.Bip01_L_Hand"] = "med.part.l_arm",
-	["ValveBiped.Bip01_R_Clavicle"] = "med.part.r_arm",
-	["ValveBiped.Bip01_R_UpperArm"] = "med.part.r_arm",
-	["ValveBiped.Bip01_R_Forearm"] = "med.part.r_arm",
-	["ValveBiped.Bip01_R_Hand"] = "med.part.r_arm",
-	["ValveBiped.Bip01_L_Thigh"] = "med.part.l_leg",
-	["ValveBiped.Bip01_L_Calf"] = "med.part.l_leg",
-	["ValveBiped.Bip01_L_Foot"] = "med.part.l_leg",
-	["ValveBiped.Bip01_R_Thigh"] = "med.part.r_leg",
-	["ValveBiped.Bip01_R_Calf"] = "med.part.r_leg",
-	["ValveBiped.Bip01_R_Foot"] = "med.part.r_leg"
+	["ValveBiped.Bip01_L_Clavicle"] = "med.part.l_upperarm",
+	["ValveBiped.Bip01_L_UpperArm"] = "med.part.l_upperarm",
+	["ValveBiped.Bip01_L_Forearm"] = "med.part.l_forearm",
+	["ValveBiped.Bip01_L_Hand"] = "med.part.l_hand",
+	["ValveBiped.Bip01_R_Clavicle"] = "med.part.r_upperarm",
+	["ValveBiped.Bip01_R_UpperArm"] = "med.part.r_upperarm",
+	["ValveBiped.Bip01_R_Forearm"] = "med.part.r_forearm",
+	["ValveBiped.Bip01_R_Hand"] = "med.part.r_hand",
+	["ValveBiped.Bip01_L_Thigh"] = "med.part.l_thigh",
+	["ValveBiped.Bip01_L_Calf"] = "med.part.l_calf",
+	["ValveBiped.Bip01_L_Foot"] = "med.part.l_foot",
+	["ValveBiped.Bip01_R_Thigh"] = "med.part.r_thigh",
+	["ValveBiped.Bip01_R_Calf"] = "med.part.r_calf",
+	["ValveBiped.Bip01_R_Foot"] = "med.part.r_foot"
 }
+
+local function GetClosestMedicalBone(ent, hitPos)
+	if not IsValid(ent) or not hitPos then return nil, nil end
+	local bestName, bestKey
+	local bestDistSqr = math.huge
+	for bName, key in pairs(MED_BONE_GROUP) do
+		local bId = hg.LookupBoneCached and hg.LookupBoneCached(ent, bName) or ent:LookupBone(bName)
+		if not bId or bId < 0 then continue end
+		local mat = ent:GetBoneMatrix(bId)
+		local bPos = mat and mat:GetTranslation() or ent:GetBonePosition(bId)
+		if not bPos then continue end
+		local dSqr = bPos:DistToSqr(hitPos)
+		if dSqr < bestDistSqr then
+			bestDistSqr = dSqr
+			bestName = bName
+			bestKey = key
+		end
+	end
+	return bestName, bestKey
+end
 
 function hg.GetMedicalAimTarget(owner, dist)
 	if not IsValid(owner) then
 		return nil, nil, nil, nil
 	end
 
-	local tr = hg.eyeTrace(owner, dist or 60)
+	local tr
+	if hg.eye then
+		local start, aim, filter = hg.eye(owner, dist or 60)
+		if isvector(start) and isvector(aim) then
+			tr = util.TraceLine({
+				start = start,
+				endpos = start + aim,
+				filter = filter,
+				mask = MASK_SHOT
+			})
+		end
+	end
+	if not tr then
+		tr = hg.eyeTrace(owner, dist or 60)
+	end
 	if not tr or not tr.Hit or not IsValid(tr.Entity) then
 		return nil, nil, nil, nil
 	end
@@ -253,11 +288,37 @@ function hg.GetMedicalAimTarget(owner, dist)
 		return nil, nil, nil, nil
 	end
 
-	local physBone = tr.PhysicsBone or 0
-	local boneId = ent:TranslatePhysBoneToBone(physBone)
-	local boneName = (boneId and boneId >= 0) and ent:GetBoneName(boneId) or nil
-	local partKey = (boneName and MED_BONE_GROUP[boneName]) or "med.part.body"
+	local boneName, partKey
+	if ent:IsPlayer() then
+		if tr.HitBox and tr.HitBox >= 0 and ent.GetHitBoxBone then
+			local hbBone = ent:GetHitBoxBone(tr.HitBox, 0)
+			if hbBone and hbBone >= 0 then
+				local candidate = ent:GetBoneName(hbBone)
+				if candidate and MED_BONE_GROUP[candidate] then
+					boneName = candidate
+					partKey = MED_BONE_GROUP[candidate]
+				end
+			end
+		end
+		if not partKey then
+			boneName, partKey = GetClosestMedicalBone(ent, tr.HitPos)
+		end
+	else
+		local physBone = tr.PhysicsBone or 0
+		local boneId = ent:TranslatePhysBoneToBone(physBone)
+		if boneId and boneId >= 0 then
+			local candidate = ent:GetBoneName(boneId)
+			if candidate and MED_BONE_GROUP[candidate] then
+				boneName = candidate
+				partKey = MED_BONE_GROUP[candidate]
+			end
+		end
+		if not partKey then
+			boneName, partKey = GetClosestMedicalBone(ent, tr.HitPos)
+		end
+	end
 
+	partKey = partKey or "med.part.body"
 	return ent, boneName, partKey, tr.HitPos
 end
 
@@ -283,8 +344,8 @@ end
 			local tName = (targetEnt.GetPlayerName and targetEnt:GetPlayerName()) or ""
 			local partLabel = (hg and hg.Lang and hg.Lang.Exists(partKey)) and hg.L(partKey) or string.gsub(partKey, "med%.part%.", "")
 			local label = (tName ~= "") and (tName .. " [" .. partLabel .. "]") or ("[" .. partLabel .. "]")
-			draw.DrawText(label, "HomigradFontLarge", x + 1, y + 21, coloutline, TEXT_ALIGN_CENTER)
-			draw.DrawText(label, "HomigradFontLarge", x, y + 20, col, TEXT_ALIGN_CENTER)
+			draw.DrawText(label, "HomigradFontLarge", x + 1, y + 25, coloutline, TEXT_ALIGN_CENTER)
+			draw.DrawText(label, "HomigradFontLarge", x, y + 24, col, TEXT_ALIGN_CENTER)
 		else
 			lerpthing = Lerp(0.15, lerpthing, 0)
 		end

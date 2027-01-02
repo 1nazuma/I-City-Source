@@ -1036,6 +1036,14 @@ hook.Add("HUDPaint","Identifier",function()
 		if trace.Entity.PlayerClassName == "sc_infiltrator" then return end
 		if trace.Entity:GetNetVar("disappearance", nil) then return end
 
+		if GetViewEntity() == lply and not lply:InVehicle() then
+			local wep = lply:GetActiveWeapon()
+			if IsValid(wep) and wep.DrawMedicalAimHUD and hg.GetMedicalAimTarget then
+				local medTarget = hg.GetMedicalAimTarget(lply, 60)
+				if medTarget == trace.Entity then return end
+			end
+		end
+
 		draw.NoTexture()
 
 		local col = trace.Entity:GetPlayerColor():ToColor()
