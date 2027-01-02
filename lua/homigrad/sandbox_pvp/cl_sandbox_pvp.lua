@@ -234,6 +234,17 @@ local function OpenPVPMenu()
 		end
 	end
 
+	local loadoutsBtn = vgui.Create("DButton", tabBar)
+	loadoutsBtn:SetPos(tabBar:GetWide() - 190, 0)
+	loadoutsBtn:SetSize(190, 28)
+	StyleButton(loadoutsBtn, Color(36, 56, 78, 240), Color(48, 76, 108, 245), colFacA, function()
+		return PVPL("sbpvp.open_loadouts", "Loadout Presets")
+	end)
+	loadoutsBtn.DoClick = function()
+		RunConsoleCommand("hg_loadouts_menu")
+		surface.PlaySound("shitty/tap-resonant.wav")
+	end
+
 	-- === LOBBY TAB ===
 	local cw, ch = contentArea:GetWide(), contentArea:GetTall()
 	local colGap = 10

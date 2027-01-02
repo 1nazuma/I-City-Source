@@ -1062,6 +1062,7 @@ hg.Lang.Register("en", {
     ["sbpvp.state.ended"] = "ROUND ENDED",
     ["sbpvp.tab.lobby"] = "Lobby",
     ["sbpvp.tab.admin"] = "Admin Controls",
+    ["sbpvp.open_loadouts"] = "Loadout Presets",
     ["sbpvp.join_a"] = "Join Faction A",
     ["sbpvp.join_b"] = "Join Faction B",
     ["sbpvp.join_spec"] = "Join Spectator",

@@ -1062,6 +1062,7 @@ hg.Lang.Register("zh-CN", {
     ["sbpvp.state.ended"] = "回合结束",
     ["sbpvp.tab.lobby"] = "对战大厅",
     ["sbpvp.tab.admin"] = "管理员控制台",
+    ["sbpvp.open_loadouts"] = "打开装备预设",
     ["sbpvp.join_a"] = "加入阵营 A",
     ["sbpvp.join_b"] = "加入阵营 B",
     ["sbpvp.join_spec"] = "加入观察者",

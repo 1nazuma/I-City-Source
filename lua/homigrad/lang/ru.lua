@@ -1062,6 +1062,7 @@ hg.Lang.Register("ru", {
     ["sbpvp.state.ended"] = "РАУНД ЗАВЕРШЁН",
     ["sbpvp.tab.lobby"] = "Лобби",
     ["sbpvp.tab.admin"] = "Управление (Админ)",
+    ["sbpvp.open_loadouts"] = "Пресеты снаряжения",
     ["sbpvp.join_a"] = "За фракцию A",
     ["sbpvp.join_b"] = "За фракцию B",
     ["sbpvp.join_spec"] = "В наблюдатели",
