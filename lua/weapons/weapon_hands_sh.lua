@@ -1021,25 +1021,24 @@ function SWEP:ApplyForce()
 			end
 		end
 
+		local doingCPR = false
 		if SERVER then
 			local ply2 = self.CarryEnt
 			local org = ply2.organism
 			if ply:KeyDown(IN_ATTACK) and not ply.organism.superfighter and not ply:IsBerserk() then
 				local bone = self.CarryEnt:GetBoneName(self.CarryEnt:TranslatePhysBoneToBone(self.CarryBone))
+				local isTorsoBone = (self.CarryEnt:GetClass() == "prop_ragdoll") and ((hg.IsRagdollTorsoBone and hg.IsRagdollTorsoBone(bone)) or bone == "ValveBiped.Bip01_Spine2")
 
 				local tr = {}
-				tr.start = TargetPos
-				tr.endpos = TargetPos - vector_up * 32
+				tr.start = TargetPos + vector_up * 6
+				tr.endpos = TargetPos - vector_up * 36
 				tr.mask = MASK_SOLID
 				tr.filter = {self.CarryEnt, self, ply}
 				local trace = util.TraceLine(tr)
-				
-				if bone ~= "ValveBiped.Bip01_Spine2" or not trace.Hit then
-					phys:ApplyForceCenter(ply:GetAimVector() * math.min(5000, phys:GetMass() * 800))
-					self:SetCarrying()
-				end
+				local onGround = trace.Hit or trace.StartSolid
 
-				if org and bone == "ValveBiped.Bip01_Spine2" and trace.Hit then
+				if org and isTorsoBone and onGround then
+					doingCPR = true
 					if self.firstTimePrint then
 						if not ply2.noHead then
 							ply:ChatPrint("You are beginning to perform CPR.")
@@ -1071,10 +1070,20 @@ function SWEP:ApplyForce()
 							if org.pulse > 15 then org.heartstop = false end
 						end
 
-						phys:ApplyForceCenter(-vector_up * 6000)
+						local cprMass = math.max(phys:GetMass(), 4)
+						local cprImpulse = math.Clamp(cprMass * 245, 1100, 6200)
+						local vel = phys:GetVelocity()
+						if vel.z > 25 then
+							phys:SetVelocity(Vector(vel.x * 0.4, vel.y * 0.4, 0))
+						end
+						phys:ApplyForceCenter(-vector_up * cprImpulse)
 
 						--self.CarryEnt:EmitSound("physics/body/body_medium_impact_soft" .. tostring(math.random(7)) .. ".wav")
 					end
+				else
+					phys:ApplyForceCenter(ply:GetAimVector() * math.min(5000, phys:GetMass() * 800))
+					self:SetCarrying()
+					return
 				end
 			else
 				self.firstTimePrint = true
@@ -1084,34 +1093,43 @@ function SWEP:ApplyForce()
 			if ply:KeyDown(IN_ATTACK) and (ply.organism.superfighter or ply:IsBerserk()) then
 				phys:ApplyForceCenter(ply:GetAimVector() * 40000 * self.Penetration * (1 + ply.organism.berserk / 10))
 				self:SetCarrying()
+				return
 			end
 		end
 
-		if self.CarryPos then
-			phys:ApplyForceOffset(Force, TargetPos)
-		else
-			phys:ApplyForceCenter(Force)
-		end
-
-		--[[if IsValid(self.CarryEnt) and self.CarryBone then
-			hg.ShadowControl(self.CarryEnt, self.CarryBone, 0.1, angle_zero, 0, 0, target, 60, 40)
-		end]]
-
-		if ply:KeyDown(IN_USE) then
-			SetAng = SetAng or ply:EyeAngles()
-			local commands = ply:GetCurrentCommand()
-			local x, y = commands:GetMouseX(), commands:GetMouseY()
-			if IsValid(self.CarryEnt) and self.CarryEnt:IsRagdoll() then
-				rotate = Vector(0, -x, -y) / 6
+		if not doingCPR then
+			if self.CarryPos then
+				phys:ApplyForceOffset(Force, TargetPos)
 			else
-				rotate = Vector(0, -x, -y) / 4
+				phys:ApplyForceCenter(Force)
 			end
 
-			-- phys:AddAngleVelocity(rotate * phys:GetMass() / 10)
-		end
+			--[[if IsValid(self.CarryEnt) and self.CarryBone then
+				hg.ShadowControl(self.CarryEnt, self.CarryBone, 0.1, angle_zero, 0, 0, target, 60, 40)
+			end]]
 
-		phys:ApplyForceCenter(Vector(0, 0, mul))
-		phys:AddAngleVelocity(-phys:GetAngleVelocity() / 10)
+			if ply:KeyDown(IN_USE) then
+				SetAng = SetAng or ply:EyeAngles()
+				local commands = ply:GetCurrentCommand()
+				local x, y = commands:GetMouseX(), commands:GetMouseY()
+				if IsValid(self.CarryEnt) and self.CarryEnt:IsRagdoll() then
+					rotate = Vector(0, -x, -y) / 6
+				else
+					rotate = Vector(0, -x, -y) / 4
+				end
+
+				-- phys:AddAngleVelocity(rotate * phys:GetMass() / 10)
+			end
+
+			phys:ApplyForceCenter(Vector(0, 0, mul))
+			phys:AddAngleVelocity(-phys:GetAngleVelocity() / 10)
+		else
+			local vel = phys:GetVelocity()
+			if vel.z > 30 then
+				phys:SetVelocity(Vector(vel.x * 0.5, vel.y * 0.5, 0))
+			end
+			phys:AddAngleVelocity(-phys:GetAngleVelocity() / 6)
+		end
 	end
 end
 
@@ -1136,10 +1154,18 @@ function SWEP:SetCarrying(ent, bone, pos, dist)
 			self.CarryPos = WorldToLocal(pos, angle_zero, phys:GetPos(), phys:GetAngles())
 		end
 
+		local carryMass = phys:GetMass()
+		if ent:GetClass() == "prop_ragdoll" and hg.IsRagdollTorsoBone then
+			local bName = ent:GetBoneName(ent:TranslatePhysBoneToBone(self.CarryBone))
+			if hg.IsRagdollTorsoBone(bName) and carryMass < 20 then
+				carryMass = 24.36
+			end
+		end
+
 		if not IsValid(owner:GetNetVar("carryent")) then
 			owner:SetNetVar("carryent", self.CarryEnt)
 			owner:SetNetVar("carrybone", self.CarryBone)
-			owner:SetNetVar("carrymass", phys:GetMass())
+			owner:SetNetVar("carrymass", carryMass)
 			owner:SetNetVar("carrypos", self.CarryPos)
 		end
 
@@ -1157,7 +1183,7 @@ function SWEP:SetCarrying(ent, bone, pos, dist)
 				owner:SetNetVar("carrypos",nil)
 			end)
 
-			owner:SetNetVar("carrymass",self.CarryEnt:GetPhysicsObjectNum(self.CarryBone):GetMass())
+			owner:SetNetVar("carrymass", carryMass)
 		end
 	else
 		if IsValid(self.CarryEnt) and self.CarryEnt:GetCustomCollisionCheck() then

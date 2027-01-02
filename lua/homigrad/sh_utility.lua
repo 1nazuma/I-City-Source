@@ -1132,8 +1132,12 @@ local IsValid = IsValid
 --\\ Shared custom ragdoll mass
 	hg.IdealMassPlayer = {
 		["ValveBiped.Bip01_Pelvis"] = 12.775918006897,
+		["ValveBiped.Bip01_Spine"] = 24.36336517334,
 		["ValveBiped.Bip01_Spine1"] = 24.36336517334,
 		["ValveBiped.Bip01_Spine2"] = 24.36336517334,
+		["ValveBiped.Bip01_Spine3"] = 24.36336517334,
+		["ValveBiped.Bip01_Spine4"] = 24.36336517334,
+		["ValveBiped.Bip01_Neck1"] = 3.2,
 		["ValveBiped.Bip01_R_UpperArm"] = 3.4941370487213,
 		["ValveBiped.Bip01_L_UpperArm"] = 3.441034078598,
 		["ValveBiped.Bip01_L_Forearm"] = 1.7655730247498,
@@ -1148,6 +1152,46 @@ local IsValid = IsValid
 		["ValveBiped.Bip01_L_Foot"] = 2.3848159313202,
 		["ValveBiped.Bip01_R_Foot"] = 2.3848159313202
 	}
+
+	function hg.IsRagdollTorsoBone(boneName)
+		if not isstring(boneName) or boneName == "" then return false end
+		local b = string.lower(boneName)
+		if string.find(b, "pelvis", 1, true)
+			or string.find(b, "head", 1, true)
+			or string.find(b, "arm", 1, true)
+			or string.find(b, "hand", 1, true)
+			or string.find(b, "thigh", 1, true)
+			or string.find(b, "calf", 1, true)
+			or string.find(b, "foot", 1, true)
+			or string.find(b, "skirt", 1, true)
+			or string.find(b, "hair", 1, true)
+			or string.find(b, "cape", 1, true) then
+			return false
+		end
+		return string.find(b, "spine", 1, true) ~= nil
+			or string.find(b, "chest", 1, true) ~= nil
+			or string.find(b, "torso", 1, true) ~= nil
+			or string.find(b, "upperbody", 1, true) ~= nil
+			or string.find(b, "ribcage", 1, true) ~= nil
+	end
+
+	function hg.GetIdealRagdollBoneMass(boneName)
+		local exact = hg.IdealMassPlayer[boneName]
+		if exact then return exact end
+		if not isstring(boneName) or boneName == "" then return 4 end
+		local b = string.lower(boneName)
+		if hg.IsRagdollTorsoBone(boneName) then return 24.36336517334 end
+		if string.find(b, "pelvis", 1, true) or string.find(b, "hips", 1, true) then return 12.775918006897 end
+		if string.find(b, "head", 1, true) then return 5.169750213623 end
+		if string.find(b, "neck", 1, true) then return 3.2 end
+		if string.find(b, "thigh", 1, true) or string.find(b, "upperleg", 1, true) then return 10.212161064148 end
+		if string.find(b, "calf", 1, true) or string.find(b, "lowerleg", 1, true) or string.find(b, "shin", 1, true) then return 4.97 end
+		if string.find(b, "foot", 1, true) or string.find(b, "ankle", 1, true) then return 2.3848159313202 end
+		if string.find(b, "upperarm", 1, true) or string.find(b, "shoulder", 1, true) or string.find(b, "clavicle", 1, true) then return 3.46 end
+		if string.find(b, "forearm", 1, true) or string.find(b, "lowerarm", 1, true) then return 1.76 end
+		if string.find(b, "hand", 1, true) or string.find(b, "wrist", 1, true) then return 1.05 end
+		return 4
+	end
 --//
 --\\ Taunts edits
 	function TauntCamera()

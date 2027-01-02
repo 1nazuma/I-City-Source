@@ -1533,7 +1533,8 @@ function hg.DragHands(ply,self)
 	local lpos = IsValid(ent) and ply:GetNetVar("carrypos",nil) or ply:GetNetVar("carrypos2",nil)
 	--local twohands = (ply:GetNetVar("carrymass",0) ~= 0 and ply:GetNetVar("carrymass",0) or ply:GetNetVar("carrymass2",0)) > 15
 	local wep = IsValid(ply:GetActiveWeapon()) and ply:GetActiveWeapon()
-	local twohands = ply:GetNetVar("carrymass",0) > 15 or (not hg.CanUseLeftHand(ply) and wep and wep:GetClass() == "weapon_hands_sh")
+	local isRagdollTorso = IsValid(ent) and ent:IsRagdoll() and hg.IsRagdollTorsoBone and hg.IsRagdollTorsoBone(ent:GetBoneName(ent:TranslatePhysBoneToBone(bon)))
+	local twohands = isRagdollTorso or ply:GetNetVar("carrymass", 0) > 15 or (not hg.CanUseLeftHand(ply) and wep and wep:GetClass() == "weapon_hands_sh")
 
 	local norm
     local dist

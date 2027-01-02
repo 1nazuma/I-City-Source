@@ -1165,18 +1165,18 @@ hook.Add("Think", "ICity_TacticalInspect_Think", function()
 
 	-- Gaze-zone auto-pause / resume: watch HUD & left-arm IK drop to exact 0 while looking down
 	local watchTarget = (requested and not lookDownActive) and 1 or 0
-	local watchRate = (watchTarget > watchAlpha) and 8.5 or (combatInterrupted and 13.0 or 10.0)
-	watchAlpha = Lerp(math_Clamp(ft * watchRate, 0, 1), watchAlpha, watchTarget)
-	if watchAlpha <= 0.005 then
+	local watchSpeed = (watchTarget > watchAlpha) and 5.2 or (combatInterrupted and 8.5 or 6.0)
+	watchAlpha = math.Approach(watchAlpha, watchTarget, ft * watchSpeed)
+	if watchAlpha <= 0.002 then
 		watchAlpha = 0
-	elseif watchAlpha >= 0.998 then
+	elseif watchAlpha >= 0.999 then
 		watchAlpha = 1
 	end
 
 	local armCanPlay = requested and (not lookDownActive) and CanPlayInspectAnim(ply)
 	local armTarget = armCanPlay and 1 or 0
-	local armRate = (armTarget > armWeight) and 7.5 or (combatInterrupted and 14.0 or 10.5)
-	armWeight = Lerp(math_Clamp(ft * armRate, 0, 1), armWeight, armTarget)
+	local armSpeed = (armTarget > armWeight) and 4.5 or (combatInterrupted and 7.8 or 5.4)
+	armWeight = math.Approach(armWeight, armTarget, ft * armSpeed)
 	if armWeight <= 0.002 then
 		armWeight = 0
 		if not requested then
@@ -1287,7 +1287,7 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 	local handMat = ent:GetBoneMatrix(lHand)
 	if not (upperMat and foreMat and handMat) then return end
 
-	local w = math.ease.InOutSine(armWeight)
+	local w = math.ease.InOutQuad(armWeight)
 
 	local lUlna = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Ulna")
 	local lWrist = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Wrist")
@@ -1335,7 +1335,15 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 	if headMat and neckMat then
 		local hPos = headMat:GetTranslation()
 		local nPos = neckMat:GetTranslation()
-		eyePos = hPos + (hPos - nPos) * 0.55
+		local neckDelta = hPos - nPos
+		local ndLen = neckDelta:Length()
+		local maxNeckOff = 3.2 * armScale
+		if ndLen > 0.001 then
+			local effOff = math_min(ndLen * 0.55, maxNeckOff)
+			eyePos = hPos + (neckDelta / ndLen) * effOff
+		else
+			eyePos = hPos + Vector(0, 0, 2.5 * armScale)
+		end
 	elseif headMat then
 		eyePos = headMat:GetTranslation() + Vector(0, 0, 3.0 * armScale)
 	else
@@ -1361,13 +1369,14 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 		swayZ = swayZ + tr * 0.65
 	end
 
-	local pRaw = eyePos + fwd * (13.0 * armScale) - right * (7.6 * armScale) - up * (4.8 * armScale) + right * swayX + up * swayZ
+	local fwdDist = math_max(14.5, 16.0 * armScale)
+	local pRaw = eyePos + fwd * fwdDist - right * (5.8 * armScale) - up * (5.6 * armScale) + right * swayX + up * swayZ
 
 	-- Weapon lateral clearance (keep raised wrist clear of rifle/optics/pistol)
 	local rHandMat = rHandIdx and ent:GetBoneMatrix(rHandIdx)
 	if rHandMat then
 		local lat = (pRaw - rHandMat:GetTranslation()):Dot(-right)
-		local minLat = 5.2 * armScale
+		local minLat = 4.8 * armScale
 		if lat < minLat then
 			pRaw = pRaw - right * (minLat - lat)
 		end
@@ -1376,14 +1385,14 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 	-- Head/face clearance sphere (prevents clipping face/helmet in 3P & large-head PMs)
 	local fromEye = pRaw - eyePos
 	local eyeDist = fromEye:Length()
-	local minEyeDist = 9.5 * armScale
+	local minEyeDist = math_max(13.2, 14.0 * armScale)
 	if eyeDist > 0.001 and eyeDist < minEyeDist then
 		pRaw = eyePos + (fromEye / eyeDist) * minEyeDist
 	end
 
 	-- Reach shell clamp around shoulder S
 	local dMin = math_max(math_abs(L1 - L2) + 0.12 * totalLen, 0.38 * totalLen)
-	local dMax = 0.90 * totalLen
+	local dMax = 0.92 * totalLen
 
 	local toTarget = pRaw - S
 	local tDist = toTarget:Length()
@@ -1413,7 +1422,7 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 	else
 		basePoleVec = -up
 	end
-	local inspectPoleVec = (-right * 0.65 - up * 0.72 + fwd * 0.22):GetNormalized()
+	local inspectPoleVec = (-up * 0.86 - right * 0.24 + fwd * 0.44):GetNormalized()
 	local poleVec = LerpVector(w, basePoleVec, inspectPoleVec)
 
 	-- Project pole orthogonal to uDir (zero degeneracy even vertically)
@@ -1617,7 +1626,7 @@ local function ApplyInspectCameraGlance(ply, view)
 	local org = ply.organism or {}
 	local pain = tonumber(org.pain) or 0
 	local blood = tonumber(org.blood) or 5000
-	local ease = math.ease.OutQuad(watchAlpha) * math.ease.InOutSine(armWeight)
+	local ease = math.ease.OutQuad(watchAlpha) * math.ease.InOutQuad(armWeight)
 
 	local swayP = math_sin(breathPhase * 2.0) * 0.35 * ease
 	local swayR = math_cos(breathPhase * 1.15) * 0.32 * ease

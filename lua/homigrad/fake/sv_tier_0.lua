@@ -118,8 +118,8 @@ function hg.Ragdoll_Create(ply)
 	bull.ply = ply
 	bull.rag = ragdoll
 	local eyeatt = ragdoll:GetAttachment(ragdoll:LookupAttachment("eyes"))
-	local bodyphy = ragdoll:GetPhysicsObjectNum(10)
-	if not bodyphy then return end
+	local bodyphy = ragdoll:GetPhysicsObjectNum(10) or ragdoll:GetPhysicsObjectNum(1) or ragdoll:GetPhysicsObject()
+	if not IsValid(bodyphy) then return end
 	bull:SetPos(bodyphy:GetPos()+bodyphy:GetAngles():Right()*7)
 	--bull:SetPos( eyeatt.Pos + eyeatt.Ang:Up() * 3.5 )
 	bull:SetAngles( ragdoll:GetAngles() )
@@ -196,7 +196,8 @@ function hg.Ragdoll_Create(ply)
 		
 		--print(ragdoll:GetBoneName(ragdoll:TranslatePhysBoneToBone(hg.cachedmodels[model][ragdoll:GetBoneName(bone)])),ragdoll:GetBoneName(bone),IdealMassPlayer[ragdoll:GetBoneName(bone)])
 		
-		phys:SetMass(IdealMassPlayer[ragdoll:GetBoneName(bone)] or 4)
+		local bName = ragdoll:GetBoneName(bone)
+		phys:SetMass(hg.GetIdealRagdollBoneMass and hg.GetIdealRagdollBoneMass(bName) or IdealMassPlayer[bName] or 4)
 		phys:SetVelocity(velocity)
 		phys:ApplyForceCenter(vel)
 
@@ -277,7 +278,8 @@ function hg.Ragdoll_Create(ply)
 								for physNum = 0, ragdoll:GetPhysicsObjectCount() - 1 do
 									local phys = ragdoll:GetPhysicsObjectNum(physNum)
 									local bone = ragdoll:TranslatePhysBoneToBone(physNum)
-									phys:SetMass(IdealMassPlayer[ragdoll:GetBoneName(bone)] or 4)
+									local bName = ragdoll:GetBoneName(bone)
+									phys:SetMass(hg.GetIdealRagdollBoneMass and hg.GetIdealRagdollBoneMass(bName) or IdealMassPlayer[bName] or 4)
 								end
 							end
 						end)
