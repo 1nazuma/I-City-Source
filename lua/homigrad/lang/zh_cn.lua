@@ -28,6 +28,7 @@ hg.Lang.Register("zh-CN", {
     ["settings.cat.UI"] = "界面",
     ["settings.cat.Gameplay"] = "玩法",
     ["settings.cat.View"] = "视角",
+    ["settings.cat.NVG"] = "夜视仪",
     ["settings.cat.Weapons"] = "武器",
     ["settings.cat.Sound"] = "音频",
     ["settings.cat.Optimization"] = "性能优化",

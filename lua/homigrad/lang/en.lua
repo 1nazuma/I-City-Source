@@ -28,6 +28,7 @@ hg.Lang.Register("en", {
     ["settings.cat.UI"] = "UI",
     ["settings.cat.Gameplay"] = "Gameplay",
     ["settings.cat.View"] = "View",
+    ["settings.cat.NVG"] = "Night Vision",
     ["settings.cat.Weapons"] = "Weapons",
     ["settings.cat.Sound"] = "Sound",
     ["settings.cat.Optimization"] = "Optimization",

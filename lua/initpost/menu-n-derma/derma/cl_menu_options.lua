@@ -185,46 +185,46 @@ hg.settings:AddOpt("View","hg_realismcam", "settings.opt.hg_realismcam")
 hg.settings:AddOpt("View","hg_gopro", "settings.opt.hg_gopro")
 hg.settings:AddOpt("View","hg_newfakecam", "settings.opt.hg_newfakecam")
 hg.settings:AddOpt("View","hg_leancam_mul", "settings.opt.hg_leancam_mul", true, nil, "int")
-hg.settings:AddOpt("View","hg_nvg_monocular_mode", "settings.opt.hg_nvg_monocular_mode", false, false, "combo", {
+hg.settings:AddOpt("NVG","hg_nvg_monocular_mode", "settings.opt.hg_nvg_monocular_mode", false, false, "combo", {
 	{"dual", "settings.nvg_mono.dual"},
 	{"classic", "settings.nvg_mono.classic"}
 })
-hg.settings:AddOpt("View","hg_nvg_fov_mode", "settings.opt.hg_nvg_fov_mode", false, false, "combo", {
+hg.settings:AddOpt("NVG","hg_nvg_fov_mode", "settings.opt.hg_nvg_fov_mode", false, false, "combo", {
 	{"tube", "settings.nvg_fov_mode.tube"},
 	{"global", "settings.nvg_fov_mode.global"}
 })
-hg.settings:AddOpt("View","hg_nvg_monocular_eye", "settings.opt.hg_nvg_monocular_eye", false, false, "combo", {
+hg.settings:AddOpt("NVG","hg_nvg_monocular_eye", "settings.opt.hg_nvg_monocular_eye", false, false, "combo", {
 	{"right", "settings.nvg_eye.right"},
 	{"left", "settings.nvg_eye.left"},
 	{"center", "settings.nvg_eye.center"}
 })
-hg.settings:AddOpt("View","hg_nvg_phosphor", "settings.opt.hg_nvg_phosphor", false, false, "combo", {
+hg.settings:AddOpt("NVG","hg_nvg_phosphor", "settings.opt.hg_nvg_phosphor", false, false, "combo", {
 	{"device", "settings.nvg_phosphor.device"},
 	{"white", "settings.nvg_phosphor.white"},
 	{"green", "settings.nvg_phosphor.green"},
 	{"amber", "settings.nvg_phosphor.amber"}
 })
-hg.settings:AddOpt("View","hg_nvg_autogate", "settings.opt.hg_nvg_autogate", nil, nil, "bool")
-hg.settings:AddOpt("View","hg_nvg_per_tube_autogate", "settings.opt.hg_nvg_per_tube_autogate", nil, nil, "bool")
-hg.settings:AddOpt("View","hg_nvg_ir_isolation", "settings.opt.hg_nvg_ir_isolation", false, false, "combo", {
+hg.settings:AddOpt("NVG","hg_nvg_autogate", "settings.opt.hg_nvg_autogate", nil, nil, "bool")
+hg.settings:AddOpt("NVG","hg_nvg_per_tube_autogate", "settings.opt.hg_nvg_per_tube_autogate", nil, nil, "bool")
+hg.settings:AddOpt("NVG","hg_nvg_ir_isolation", "settings.opt.hg_nvg_ir_isolation", false, false, "combo", {
 	{"1", "settings.nvg_ir_iso.full"},
 	{"2", "settings.nvg_ir_iso.half"},
 	{"0", "settings.nvg_ir_iso.off"}
 })
-hg.settings:AddOpt("View","hg_nvg_ir_brightness", "settings.opt.hg_nvg_ir_brightness", true, nil, "int")
-hg.settings:AddOpt("View","hg_nvg_fusion_enabled", "settings.opt.hg_nvg_fusion_enabled", nil, nil, "bool")
-hg.settings:AddOpt("View","hg_nvg_fusion_mode", "settings.opt.hg_nvg_fusion_mode", false, false, "combo", {
+hg.settings:AddOpt("NVG","hg_nvg_ir_brightness", "settings.opt.hg_nvg_ir_brightness", true, nil, "int")
+hg.settings:AddOpt("NVG","hg_nvg_fusion_enabled", "settings.opt.hg_nvg_fusion_enabled", nil, nil, "bool")
+hg.settings:AddOpt("NVG","hg_nvg_fusion_mode", "settings.opt.hg_nvg_fusion_mode", false, false, "combo", {
 	{"outline", "settings.nvg_fusion_mode.outline"},
 	{"highlight", "settings.nvg_fusion_mode.highlight"},
 	{"full", "settings.nvg_fusion_mode.full"}
 })
-hg.settings:AddOpt("View","hg_nvg_fusion_palette", "settings.opt.hg_nvg_fusion_palette", false, false, "combo", {
+hg.settings:AddOpt("NVG","hg_nvg_fusion_palette", "settings.opt.hg_nvg_fusion_palette", false, false, "combo", {
 	{"amber", "settings.nvg_fusion_pal.amber"},
 	{"white", "settings.nvg_fusion_pal.white"},
 	{"red", "settings.nvg_fusion_pal.red"}
 })
-hg.settings:AddOpt("View","hg_nvg_fusion_intensity", "settings.opt.hg_nvg_fusion_intensity", true, nil, "int")
-hg.settings:AddOpt("View","hg_nvg_fusion_eye", "settings.opt.hg_nvg_fusion_eye", false, false, "combo", {
+hg.settings:AddOpt("NVG","hg_nvg_fusion_intensity", "settings.opt.hg_nvg_fusion_intensity", true, nil, "int")
+hg.settings:AddOpt("NVG","hg_nvg_fusion_eye", "settings.opt.hg_nvg_fusion_eye", false, false, "combo", {
 	{"right", "settings.nvg_fusion_eye.right"},
 	{"left", "settings.nvg_fusion_eye.left"},
 	{"right_fixed", "settings.nvg_fusion_eye.right_fixed"},
@@ -232,8 +232,8 @@ hg.settings:AddOpt("View","hg_nvg_fusion_eye", "settings.opt.hg_nvg_fusion_eye",
 	{"center", "settings.nvg_fusion_eye.center"},
 	{"full", "settings.nvg_fusion_eye.full"}
 })
-hg.settings:AddOpt("View","hg_nvg_fusion_radius", "settings.opt.hg_nvg_fusion_radius", true, nil, "int")
-hg.settings:AddOpt("View","hg_nvg_fusion_ring", "settings.opt.hg_nvg_fusion_ring", false, false, "combo", {
+hg.settings:AddOpt("NVG","hg_nvg_fusion_radius", "settings.opt.hg_nvg_fusion_radius", true, nil, "int")
+hg.settings:AddOpt("NVG","hg_nvg_fusion_ring", "settings.opt.hg_nvg_fusion_ring", false, false, "combo", {
 	{"reticle", "settings.nvg_fusion_ring.reticle"},
 	{"thin", "settings.nvg_fusion_ring.thin"},
 	{"off", "settings.nvg_fusion_ring.off"}
@@ -249,9 +249,10 @@ hg.settings:AddOpt("Sound","hg_distortedsounds", "settings.opt.hg_distortedsound
 
 function hg.CreateCategory(ctgName, ParentPanel, yPos)
     local catH = math.max(math.floor(ParentPanel:GetTall() * 0.07), ((hg.MeasureFontHeight and hg.MeasureFontHeight("ZCity_setiings_category")) or 30) + 14)
+    local contentW = math.max(240, ParentPanel:GetWide() - 26)
     local pppanel = vgui.Create('DPanel', ParentPanel)
-    pppanel:SetSize(ParentPanel:GetWide() / 1.05, catH)
-    pppanel:SetPos(ParentPanel:GetWide() / 2 - pppanel:GetWide() / 2, yPos)
+    pppanel:SetSize(contentW, catH)
+    pppanel:SetPos(6, yPos)
     local catKey = "settings.cat." .. ctgName
     pppanel.Paint = function(self,w,h)
         surface.SetDrawColor(60,60,60,145)
@@ -311,6 +312,15 @@ local clr_5 = Color(30, 29, 29, 30)
 local clr_6 = Color(255, 255, 255, 100)
 local clr_7 = Color(255, 255, 255, 200)
 local clr_8 = Color(70, 130, 180)
+local function parseBoolValue(v)
+    if isbool(v) then return v end
+    local num = tonumber(v)
+    if num ~= nil then
+        return num ~= 0
+    end
+    return string.lower(tostring(v or "")) == "true"
+end
+
 function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
     local convar = GetConVar(convarName)
 
@@ -321,10 +331,11 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
     local subH = (hg.MeasureFontHeight and hg.MeasureFontHeight("ZCity_setiings_tiny")) or 16
     local tinyH = (hg.MeasureFontHeight and hg.MeasureFontHeight("ZCity_Tiny")) or 20
     local rowH = math.max(math.floor(ParentPanel:GetTall() / 15), fineH + subH + 16)
+    local contentW = math.max(240, ParentPanel:GetWide() - 26)
 
     local pppanel = vgui.Create('DPanel', ParentPanel)
-    pppanel:SetSize(ParentPanel:GetWide() / 1.05, rowH)
-    pppanel:SetPos(ParentPanel:GetWide() / 2 - pppanel:GetWide() / 2, yPos)
+    pppanel:SetSize(contentW, rowH)
+    pppanel:SetPos(6, yPos)
 
     local pw, ph = pppanel:GetWide(), pppanel:GetTall()
     local rSize = math.max(22, math.floor(subH + 4))
@@ -332,7 +343,7 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
 
     local titleKey = buttonData[3]
     local helpKey = "settings.help." .. convarName
-    convarType = buttonData[6] or hg.GetConVarType(convar)
+    local convarType = buttonData[6] or hg.GetConVarType(convar)
     pppanel.Paint = function(self,w,h)
         surface.SetDrawColor(43, 43, 43,145)
         surface.DrawRect(0, 0, w, h)
@@ -341,9 +352,11 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
 
         local titleText = (hg.Lang and hg.Lang.Exists(titleKey)) and hg.L(titleKey) or titleKey
         local helpText = (hg.Lang and hg.Lang.Exists(helpKey)) and hg.L(helpKey) or convar:GetHelpText()
-        draw.SimpleText(titleText, 'ZCity_setiings_fine', 30, math.floor(h * 0.5 - subH * 0.52), clr_1, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-        draw.SimpleText(helpText, 'ZCity_setiings_tiny', 30, math.floor(h * 0.5 + fineH * 0.46), clr_2, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(titleText, 'ZCity_setiings_fine', 18, math.floor(h * 0.5 - subH * 0.52), clr_1, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(helpText, 'ZCity_setiings_tiny', 18, math.floor(h * 0.5 + fineH * 0.46), clr_2, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
+
+    local syncControl = nil
 
     local resetBtn = vgui.Create("DButton", pppanel)
     resetBtn:SetSize(rSize, rSize)
@@ -356,10 +369,14 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
         draw.SimpleText("↺", "ZCity_Tiny", w * 0.5, h * 0.5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     resetBtn.DoClick = function()
-        if convar and convar:GetDefault() then
-            RunConsoleCommand(convarName, convar:GetDefault())
-            surface.PlaySound("shitty/tap-resonant.wav")
+        if not convar then return end
+        local defVal = convar:GetDefault()
+        if defVal == nil then return end
+        RunConsoleCommand(convarName, defVal)
+        if syncControl then
+            syncControl(defVal)
         end
+        surface.PlaySound("shitty/tap-resonant.wav")
     end
 
     if convarType == 'bool' then
@@ -372,9 +389,30 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
         
         local animProgress = convar:GetBool() and 1 or 0
         local targetProgress = animProgress
+        local pendingBool = nil
+        local pendingUntil = 0
+
+        syncControl = function(val)
+            local b = parseBoolValue(val)
+            targetProgress = b and 1 or 0
+            pendingBool = b
+            pendingUntil = CurTime() + 0.15
+        end
         
         function toggle:Paint(w, h)
-            if animProgress ~= targetProgress then
+            if convar then
+                local actual = convar:GetBool()
+                if pendingBool ~= nil and (actual == pendingBool or CurTime() >= pendingUntil) then
+                    pendingBool = nil
+                end
+                if pendingBool == nil then
+                    targetProgress = actual and 1 or 0
+                end
+            end
+
+            if math.abs(animProgress - targetProgress) < 0.005 then
+                animProgress = targetProgress
+            elseif animProgress ~= targetProgress then
                 animProgress = Lerp(FrameTime() * 8, animProgress, targetProgress)
             end
             
@@ -408,11 +446,13 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
 
                 surface.PlaySound('glide/headlights_on.wav')
                 targetProgress = newValue and 1 or 0
+                pendingBool = newValue
+                pendingUntil = CurTime() + 0.15
             end
         end
         
     elseif convarType == 'int' then
-        local sliderW = math.Clamp(math.floor(pw * 0.24), 200, 360)
+        local sliderW = math.Clamp(math.floor(pw * 0.24), 165, 320)
         local sliderH = math.max(30, subH + 8)
         local slider = vgui.Create('DNumSlider', pppanel)
         slider:SetSize(sliderW, sliderH)
@@ -422,17 +462,14 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
         local min = convar:GetMin() or 0
         local max = convar:GetMax() or 100
         local decimals = buttonData[4] and 2 or 0
+        local syncing = false
+        local pendingVal = nil
+        local pendingUntil = 0
         
         slider:SetMin(min)
         slider:SetMax(max)
         slider:SetDecimals(decimals)
         slider:SetValue(decimals > 0 and convar:GetFloat() or convar:GetInt())
-        
-        function slider:OnValueChanged(val)
-            if convar then
-                SetConVarValue(convar, decimals > 0 and math.Round(val, decimals) or math.Round(val))
-            end
-        end
         
         local function formatVal()
             if decimals > 0 then
@@ -451,15 +488,55 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
         valueLabel:SetText(formatVal())
         valueLabel:SetTextColor(clr_7)
         valueLabel:SetFont('ZCity_setiings_tiny')
+
+        function slider:OnValueChanged(val)
+            if syncing then return end
+            if convar then
+                local rounded = decimals > 0 and math.Round(val, decimals) or math.Round(val)
+                SetConVarValue(convar, rounded)
+                pendingVal = rounded
+                pendingUntil = CurTime() + 0.15
+                valueLabel:SetText(tostring(rounded))
+            end
+        end
+
+        syncControl = function(val)
+            local num = tonumber(val)
+            if num == nil then
+                num = decimals > 0 and convar:GetFloat() or convar:GetInt()
+            end
+            local rounded = decimals > 0 and math.Round(num, decimals) or math.Round(num)
+            syncing = true
+            slider:SetValue(num)
+            syncing = false
+            valueLabel:SetText(tostring(rounded))
+            pendingVal = rounded
+            pendingUntil = CurTime() + 0.15
+        end
         
         slider.Think = function()
-            if convar then
+            if not convar then return end
+            local isEditing = slider.IsEditing and slider:IsEditing()
+            if isEditing then return end
+
+            local actual = decimals > 0 and math.Round(convar:GetFloat(), decimals) or convar:GetInt()
+            if pendingVal ~= nil and (actual == pendingVal or CurTime() >= pendingUntil) then
+                pendingVal = nil
+            end
+
+            if pendingVal == nil then
                 valueLabel:SetText(formatVal())
+                local tol = decimals > 0 and 0.005 or 0.5
+                if math.abs(slider:GetValue() - actual) > tol then
+                    syncing = true
+                    slider:SetValue(actual)
+                    syncing = false
+                end
             end
         end
         
     elseif convarType == 'combo' then
-        local comboW = math.max(150, math.floor(pw / 5.5))
+        local comboW = math.Clamp(math.floor(pw * 0.22), 145, 240)
         local comboH = math.max(math.floor(ph * 0.52), tinyH + 6)
         local combo = vgui.Create('DComboBox', pppanel)
         combo:SetSize(comboW, comboH)
@@ -469,23 +546,53 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
         combo:SetTextColor(color_white)
 
         local choices = buttonData[7] or {}
+        local syncing = false
+        local lastSyncedVal = nil
+        local pendingVal = nil
+        local pendingUntil = 0
 
-        local function populateChoices()
-            combo:Clear()
-            local currentVal = convar:GetString()
+        local function selectChoiceByValue(targetVal)
+            local targetStr = tostring(targetVal or "")
+            local targetLower = string.lower(targetStr)
             local selectedIdx = 1
+            local matched = false
 
             for idx, entry in ipairs(choices) do
-                local val = entry[1]
-                local label = (hg.Lang and hg.Lang.Exists(entry[2])) and hg.L(entry[2]) or entry[2]
-                combo:AddChoice(label, val, val == currentVal)
-
-                if val == currentVal then
+                local valStr = tostring(entry[1] or "")
+                if valStr == targetStr then
                     selectedIdx = idx
+                    matched = true
+                    break
                 end
             end
 
+            if not matched then
+                for idx, entry in ipairs(choices) do
+                    local valStr = tostring(entry[1] or "")
+                    if string.lower(valStr) == targetLower then
+                        selectedIdx = idx
+                        break
+                    end
+                end
+            end
+
+            syncing = true
             combo:ChooseOptionID(selectedIdx)
+            syncing = false
+            lastSyncedVal = targetStr
+        end
+
+        local function populateChoices(overrideVal)
+            combo:Clear()
+            local currentVal = overrideVal ~= nil and tostring(overrideVal) or convar:GetString()
+
+            for _, entry in ipairs(choices) do
+                local val = entry[1]
+                local label = (hg.Lang and hg.Lang.Exists(entry[2])) and hg.L(entry[2]) or entry[2]
+                combo:AddChoice(label, val, tostring(val or "") == currentVal)
+            end
+
+            selectChoiceByValue(currentVal)
         end
 
         combo.Paint = function(self, w, h)
@@ -495,27 +602,42 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
             surface.DrawOutlinedRect(0, 0, w, h)
         end
 
-        local syncing = false
+        syncControl = function(val)
+            local str = tostring(val or "")
+            selectChoiceByValue(str)
+            pendingVal = str
+            pendingUntil = CurTime() + 0.15
+        end
 
         function combo:OnSelect(_, _, data)
             if syncing then return end
 
             if convar and data ~= nil then
+                local str = tostring(data)
+                lastSyncedVal = str
+                pendingVal = str
+                pendingUntil = CurTime() + 0.15
                 SetConVarValue(convar, data)
                 surface.PlaySound('glide/headlights_on.wav')
             end
         end
 
-        syncing = true
+        combo.Think = function()
+            if not convar or combo:IsMenuOpen() then return end
+            local actual = convar:GetString()
+            if pendingVal ~= nil and (actual == pendingVal or CurTime() >= pendingUntil) then
+                pendingVal = nil
+            end
+            if pendingVal == nil and actual ~= lastSyncedVal then
+                selectChoiceByValue(actual)
+            end
+        end
+
         populateChoices()
-        syncing = false
 
         hook.Add("HG_LanguageChanged", combo, function(pnl)
             if not IsValid(pnl) then return end
-
-            syncing = true
-            populateChoices()
-            syncing = false
+            populateChoices(pendingVal)
         end)
 
     elseif convarType == 'string' then
@@ -527,7 +649,7 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
         textEntry:SetText(convar:GetString())
         textEntry:SetUpdateOnType(true) 
         textEntry:SetFont('ZCity_Tiny')
-        
+        local syncing = false
     
         textEntry.Paint = function(self, w, h)
             surface.SetDrawColor(30, 30, 30, 255)
@@ -537,8 +659,15 @@ function hg.CreateButton(buttonData, convarName, ParentPanel, yPos)
             
             self:DrawTextEntryText(color_white, clr_8, color_white)
         end
+
+        syncControl = function(val)
+            syncing = true
+            textEntry:SetText(tostring(val or ""))
+            syncing = false
+        end
         
         function textEntry:OnValueChange(val)
+            if syncing then return end
             if convar then
                 SetConVarValue(convar, val)
             end
@@ -580,8 +709,8 @@ function hg.DrawSettings(ParentPanel)
     local tinyH = (hg.MeasureFontHeight and hg.MeasureFontHeight("ZCity_Tiny")) or 20
     local searchH = math.max(tinyH + 8, ScreenScaleH(15), 28)
     local searchBar = vgui.Create('DTextEntry', ParentPanel)
-    searchBar:SetSize(ParentPanel:GetWide() / 1.05, searchH)
-    searchBar:SetPos(ParentPanel:GetWide() / 2 - searchBar:GetWide() / 2, 10)
+    searchBar:SetSize(ParentPanel:GetWide() - 20, searchH)
+    searchBar:SetPos(10, 10)
     searchBar:SetFont('ZCity_Tiny')
     searchBar:SetPlaceholderText((hg.Lang and hg.Lang.Exists("settings.search_placeholder")) and hg.L("settings.search_placeholder") or "Search settings or ConVar...")
     searchBar:SetUpdateOnType(true)
@@ -593,13 +722,66 @@ function hg.DrawSettings(ParentPanel)
         self:DrawTextEntryText(color_white, clr_8, color_white)
     end
 
+    local bodyY = searchH + 18
+    local bodyH = math.max(120, ParentPanel:GetTall() - bodyY - 8)
+    local navW = math.Clamp(math.floor(ParentPanel:GetWide() * 0.19), 155, 225)
+    local listX = 10 + navW + 10
+    local listW = math.max(300, ParentPanel:GetWide() - listX - 8)
+
+    local navPanel = vgui.Create('DScrollPanel', ParentPanel)
+    navPanel:SetPos(10, bodyY)
+    navPanel:SetSize(navW, bodyH)
+    navPanel.Paint = function(self, w, h)
+        surface.SetDrawColor(22, 22, 26, 195)
+        surface.DrawRect(0, 0, w, h)
+        surface.SetDrawColor(75, 75, 82, 160)
+        surface.DrawRect(w - 1, 0, 1, h)
+    end
+    local navVBar = navPanel:GetVBar()
+    if IsValid(navVBar) then
+        navVBar:SetWide(6)
+    end
+
     local pppanel3 = vgui.Create('DScrollPanel', ParentPanel)
-    pppanel3:SetSize(ParentPanel:GetWide(), ParentPanel:GetTall() - (searchH + 20))
-    pppanel3:SetPos(0, searchH + 16)
-    pppanel3.Paint = function()end
+    pppanel3:SetPos(listX, bodyY)
+    pppanel3:SetSize(listW, bodyH)
+    pppanel3.Paint = function() end
+
+    local categoryAnchors = {}
+    local activeCategory = nil
+    local scrollTargetY = nil
+    local scrollLockCategory = nil
+
+    local origMouseWheeled = pppanel3.OnMouseWheeled
+    pppanel3.OnMouseWheeled = function(self, dlta)
+        scrollTargetY = nil
+        scrollLockCategory = nil
+        if origMouseWheeled then
+            return origMouseWheeled(self, dlta)
+        end
+    end
+
+    local clrNavActiveBg = Color(72, 30, 34, 215)
+    local clrNavHoverBg = Color(52, 52, 58, 190)
+    local clrNavDefaultBg = Color(34, 34, 38, 140)
+    local clrNavAccent = Color(205, 45, 45, 255)
+    local clrNavCountDim = Color(150, 150, 158, 190)
+    local clrNavCountActive = Color(235, 215, 215, 235)
+    local clrNavTextIdle = Color(215, 215, 222, 225)
 
     local function PopulateSettings(filter)
         pppanel3:Clear()
+        navPanel:Clear()
+        categoryAnchors = {}
+        activeCategory = nil
+        scrollTargetY = nil
+        scrollLockCategory = nil
+
+        local vbar = pppanel3:GetVBar()
+        if IsValid(vbar) then
+            vbar:SetScroll(0)
+        end
+
         local q = string.lower(string.Trim(filter or ""))
         local yOffset = pppanel3:GetTall() / 100
         local catList = (hg.settings.order and #hg.settings.order > 0) and hg.settings.order or table.GetKeys(hg.settings.tbl)
@@ -608,6 +790,8 @@ function hg.DrawSettings(ParentPanel)
             local categoryTable = hg.settings.tbl[categoryName]
             if not categoryTable then continue end
 
+            local catKey = "settings.cat." .. categoryName
+            local catLabel = (hg.Lang and hg.Lang.Exists(catKey)) and hg.L(catKey) or categoryName
             local keys = (hg.settings.itemOrder and hg.settings.itemOrder[categoryName]) or table.GetKeys(categoryTable)
             local matchedKeys = {}
             for _, convarName in ipairs(keys) do
@@ -616,13 +800,19 @@ function hg.DrawSettings(ParentPanel)
                 if q ~= "" then
                     local titleKey = settingData[3]
                     local titleText = (hg.Lang and hg.Lang.Exists(titleKey)) and hg.L(titleKey) or titleKey
-                    local hay = string.lower(titleText .. " " .. convarName .. " " .. categoryName)
+                    local hay = string.lower(titleText .. " " .. convarName .. " " .. categoryName .. " " .. catLabel)
                     if not string.find(hay, q, 1, true) then continue end
                 end
                 matchedKeys[#matchedKeys + 1] = convarName
             end
 
             if #matchedKeys == 0 then continue end
+
+            categoryAnchors[#categoryAnchors + 1] = {
+                name = categoryName,
+                y = yOffset,
+                count = #matchedKeys,
+            }
 
             local category = hg.CreateCategory(categoryName, pppanel3, yOffset)
             yOffset = yOffset + category:GetTall() + 12
@@ -636,9 +826,90 @@ function hg.DrawSettings(ParentPanel)
             end
         end
 
+        local navBtnH = math.max(tinyH + 14, 32)
+        local navBtnW = math.max(100, navPanel:GetWide() - 14)
+        local navY = 6
+        for _, entry in ipairs(categoryAnchors) do
+            local btn = vgui.Create("DButton", navPanel)
+            btn:SetPos(6, navY)
+            btn:SetSize(navBtnW, navBtnH)
+            btn:SetText("")
+            btn.Paint = function(self, w, h)
+                local isActive = (activeCategory == entry.name)
+                if isActive then
+                    surface.SetDrawColor(clrNavActiveBg)
+                    surface.DrawRect(0, 0, w, h)
+                    surface.SetDrawColor(clrNavAccent)
+                    surface.DrawRect(0, 0, 3, h)
+                elseif self:IsHovered() then
+                    surface.SetDrawColor(clrNavHoverBg)
+                    surface.DrawRect(0, 0, w, h)
+                else
+                    surface.SetDrawColor(clrNavDefaultBg)
+                    surface.DrawRect(0, 0, w, h)
+                end
+
+                local labelKey = "settings.cat." .. entry.name
+                local labelText = (hg.Lang and hg.Lang.Exists(labelKey)) and hg.L(labelKey) or entry.name
+                draw.SimpleText(labelText, "ZCity_Tiny", 12, h * 0.5, isActive and color_white or clrNavTextIdle, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                draw.SimpleText(tostring(entry.count), "ZCity_Tiny", w - 8, h * 0.5, isActive and clrNavCountActive or clrNavCountDim, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+            end
+            btn.DoClick = function()
+                activeCategory = entry.name
+                scrollLockCategory = entry.name
+                scrollTargetY = math.max(0, entry.y - 6)
+                surface.PlaySound("shitty/tap-resonant.wav")
+            end
+            navY = navY + navBtnH + 4
+        end
+
+        activeCategory = categoryAnchors[1] and categoryAnchors[1].name or nil
+
         local pppanel23 = vgui.Create('DPanel', pppanel3)
         pppanel23:SetSize(0, 0)
         pppanel23:SetPos(0, yOffset + 12)
+    end
+
+    pppanel3.Think = function()
+        local vbar = pppanel3:GetVBar()
+        if not IsValid(vbar) then return end
+
+        if vbar.Dragging then
+            scrollTargetY = nil
+            scrollLockCategory = nil
+        end
+
+        local curScroll = vbar:GetScroll()
+        local maxScroll = math.max(0, vbar.CanvasSize or 0)
+
+        if scrollTargetY ~= nil then
+            local clampedTarget = math.Clamp(scrollTargetY, 0, maxScroll)
+            local nextScroll = LerpFT(0.28, curScroll, clampedTarget)
+            if math.abs(nextScroll - clampedTarget) <= 1.5 then
+                vbar:SetScroll(clampedTarget)
+                curScroll = clampedTarget
+                scrollTargetY = nil
+                scrollLockCategory = nil
+            else
+                vbar:SetScroll(nextScroll)
+                curScroll = nextScroll
+            end
+        end
+
+        if scrollLockCategory == nil and #categoryAnchors > 0 then
+            local found = categoryAnchors[1].name
+            for i = 1, #categoryAnchors do
+                if categoryAnchors[i].y <= curScroll + 28 then
+                    found = categoryAnchors[i].name
+                else
+                    break
+                end
+            end
+            if maxScroll > 0 and curScroll >= maxScroll - 6 then
+                found = categoryAnchors[#categoryAnchors].name
+            end
+            activeCategory = found
+        end
     end
 
     searchBar.OnValueChange = function(_, val)

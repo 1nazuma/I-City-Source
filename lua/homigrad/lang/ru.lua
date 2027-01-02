@@ -28,6 +28,7 @@ hg.Lang.Register("ru", {
     ["settings.cat.UI"] = "Интерфейс",
     ["settings.cat.Gameplay"] = "Геймплей",
     ["settings.cat.View"] = "Камера",
+    ["settings.cat.NVG"] = "ПНВ",
     ["settings.cat.Weapons"] = "Оружие",
     ["settings.cat.Sound"] = "Звук",
     ["settings.cat.Optimization"] = "Оптимизация",
