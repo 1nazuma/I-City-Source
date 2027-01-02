@@ -756,6 +756,9 @@ function hg.MainTPIKFunction(ent, ply, wpn)
         end
         -- local systime = SysTime()
         hg.DoTPIK(ply, ent, pass)
+        if hg.TacticalInspect and hg.TacticalInspect.PostLeftArmIK then
+            hg.TacticalInspect.PostLeftArmIK(ent, ply, wpn, pass)
+        end
         --hg._DeprecatedDoTPIK(ply, ent)
         -- print("DoTPIK: ", SysTime() - systime)
     end

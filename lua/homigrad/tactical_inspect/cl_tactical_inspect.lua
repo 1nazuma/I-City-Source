@@ -7,7 +7,7 @@ local TI = hg.TacticalInspect
 -- ============================================================================
 -- Client ConVars
 -- ============================================================================
-local cv_hud = CreateClientConVar("hg_tactical_inspect_hud", "1", true, false, "Replace vanilla magazine check HUD with tactical card", 0, 1)
+local cv_mag_card = CreateClientConVar("hg_tactical_mag_card", "0", true, false, "Replace vanilla magazine check HUD on R with tactical card (0 = vanilla Z-City)", 0, 1)
 local cv_theme = CreateClientConVar("hg_tactical_inspect_theme", "0", true, false, "Tactical inspect UI color theme (0-5)", 0, 5)
 local cv_anim = CreateClientConVar("hg_tactical_inspect_anim", "1", true, false, "Enable native left-arm TPIK wrist raise & camera glance during self-pulse inspect", 0, 1)
 local cv_ecg = CreateClientConVar("hg_tactical_inspect_ecg", "1", true, false, "Show live P-QRS-T ECG curve on tactical watch card", 0, 1)
@@ -138,11 +138,11 @@ end
 
 local function CreateTIFonts()
 	local fam = GetFontFamily()
-	surface.CreateFont("TI_Title", { font = fam, size = math_max(20, S(26)), weight = 700, antialias = true, extended = true })
-	surface.CreateFont("TI_Main",  { font = fam, size = math_max(22, S(30)), weight = 700, antialias = true, extended = true })
-	surface.CreateFont("TI_Sub",   { font = fam, size = math_max(17, S(21)), weight = 600, antialias = true, extended = true })
-	surface.CreateFont("TI_Micro", { font = fam, size = math_max(14, S(17)), weight = 500, antialias = true, extended = true })
-	surface.CreateFont("TI_Watch", { font = fam, size = math_max(28, S(38)), weight = 700, antialias = true, extended = true })
+	surface.CreateFont("TI_Title", { font = fam, size = math_max(15, S(19)), weight = 700, antialias = true, extended = true })
+	surface.CreateFont("TI_Main",  { font = fam, size = math_max(16, S(21)), weight = 700, antialias = true, extended = true })
+	surface.CreateFont("TI_Sub",   { font = fam, size = math_max(13, S(16)), weight = 600, antialias = true, extended = true })
+	surface.CreateFont("TI_Micro", { font = fam, size = math_max(11, S(13)), weight = 500, antialias = true, extended = true })
+	surface.CreateFont("TI_Watch", { font = fam, size = math_max(20, S(26)), weight = 700, antialias = true, extended = true })
 end
 
 CreateTIFonts()
@@ -219,7 +219,7 @@ end
 -- PART A: Tactical Magazine Check HUD
 -- ============================================================================
 function TI.IsMagHUDEnabled()
-	return cv_hud:GetBool()
+	return cv_mag_card:GetBool()
 end
 
 local function GetMagFillLabel(ratio, clip, maxClip)
@@ -294,21 +294,21 @@ local function DrawTacticalMagCard(wep, x, y, alpha, longMul, theme, headerOverr
 	end
 
 	local hasHeader = isstring(headerOverride) and headerOverride ~= ""
-	local cardW = S(368)
-	local cardH = hasHeader and S(194) or S(168)
-	local pad = S(18)
+	local cardW = S(276)
+	local cardH = hasHeader and S(138) or S(118)
+	local pad = S(12)
 
 	DrawTacticalCard(x, y, cardW, cardH, alpha * (0.88 + 0.12 * longMul), theme, statusCol)
 
 	local tx = x + pad
-	local ty = y + S(14)
+	local ty = y + S(10)
 
 	if hasHeader then
 		draw_SimpleText(headerOverride, "TI_Micro", tx, ty, ColAlpha(theme.muted, 232 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-		ty = ty + S(22)
+		ty = ty + S(16)
 		surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(52 * alpha))
-		surface_DrawRect(tx, ty - S(2), cardW - pad * 2, 1)
-		ty = ty + S(4)
+		surface_DrawRect(tx, ty, cardW - pad * 2, 1)
+		ty = ty + S(5)
 	end
 
 	-- Row 1: Fuzzy fill state + optional +1 chamber tag
@@ -319,28 +319,28 @@ local function DrawTacticalMagCard(wep, x, y, alpha, longMul, theme, headerOverr
 		local chText = L("ti.chamber_plus_one")
 		surface.SetFont("TI_Micro")
 		local cw, ch = surface.GetTextSize(chText)
-		local bx = x + cardW - pad - cw - S(12)
-		local by = ty + S(4)
+		local bx = x + cardW - pad - cw - S(8)
+		local by = ty + S(2)
 		surface_SetDrawColor(theme.text.r, theme.text.g, theme.text.b, math_floor(28 * alpha))
-		surface_DrawRect(bx, by, cw + S(12), ch + S(6))
+		surface_DrawRect(bx, by, cw + S(8), ch + S(4))
 		surface_SetDrawColor(theme.text.r, theme.text.g, theme.text.b, math_floor(120 * alpha))
-		surface_DrawOutlinedRect(bx, by, cw + S(12), ch + S(6), 1)
-		draw_SimpleText(chText, "TI_Micro", bx + (cw + S(12)) * 0.5, by + (ch + S(6)) * 0.5, ColAlpha(theme.text, 235 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		surface_DrawOutlinedRect(bx, by, cw + S(8), ch + S(4), 1)
+		draw_SimpleText(chText, "TI_Micro", bx + (cw + S(8)) * 0.5, by + (ch + S(4)) * 0.5, ColAlpha(theme.text, 235 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
 	-- Row 2: Caliber & Firemode
-	ty = ty + S(36)
+	ty = ty + S(26)
 	if subLine ~= "" then
 		draw_SimpleText(subLine, "TI_Micro", tx, ty, ColAlpha(theme.muted, 225 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 	end
 
 	-- Row 3: 5-segment active mag bar
-	ty = ty + S(26)
+	ty = ty + S(20)
 	local barW = cardW - pad * 2
 	local segCount = 5
-	local segGap = S(5)
+	local segGap = S(4)
 	local segW = (barW - segGap * (segCount - 1)) / segCount
-	local segH = S(12)
+	local segH = S(8)
 	local filledExact = ratio * segCount
 
 	for i = 1, segCount do
@@ -358,22 +358,22 @@ local function DrawTacticalMagCard(wep, x, y, alpha, longMul, theme, headerOverr
 	end
 
 	-- Row 4: Reserve magazines or loose shells
-	ty = ty + segH + S(16)
+	ty = ty + segH + S(12)
 	local summaryText = ""
 
 	if isLoose then
-		local shellW = S(10)
-		local shellH = S(22)
+		local shellW = S(7)
+		local shellH = S(16)
 		local drawn = math_min(ammo, 8)
 		for i = 1, drawn do
-			local ix = tx + (i - 1) * (shellW + S(5))
+			local ix = tx + (i - 1) * (shellW + S(4))
 			surface_SetDrawColor(theme.text.r, theme.text.g, theme.text.b, math_floor(210 * alpha))
-			surface_DrawRect(ix, ty + S(4), shellW, shellH - S(4))
+			surface_DrawRect(ix, ty + S(3), shellW, shellH - S(3))
 			surface_SetDrawColor(theme.half.r, theme.half.g, theme.half.b, math_floor(235 * alpha))
-			surface_DrawRect(ix, ty + shellH - S(4), shellW, S(4))
+			surface_DrawRect(ix, ty + shellH - S(3), shellW, S(3))
 		end
 		if ammo > 8 then
-			draw_SimpleText("+" .. (ammo - 8), "TI_Micro", tx + drawn * (shellW + S(5)) + S(5), ty + shellH * 0.5, ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw_SimpleText("+" .. (ammo - 8), "TI_Micro", tx + drawn * (shellW + S(4)) + S(4), ty + shellH * 0.5, ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 		end
 		summaryText = ammo > 0 and L("ti.shells_count", ammo) or L("ti.reserve_none")
 	else
@@ -383,9 +383,9 @@ local function DrawTacticalMagCard(wep, x, y, alpha, longMul, theme, headerOverr
 		local partialFrac = rem > 0 and (rem / cap) or 0
 		local totalMags = fullMags + (rem > 0 and 1 or 0)
 
-		local magW = S(14)
-		local magH = S(26)
-		local magGap = S(6)
+		local magW = S(10)
+		local magH = S(18)
+		local magGap = S(4)
 		local maxDraw = 8
 		local drawn = math_min(totalMags, maxDraw)
 
@@ -407,7 +407,7 @@ local function DrawTacticalMagCard(wep, x, y, alpha, longMul, theme, headerOverr
 		end
 
 		if totalMags > maxDraw then
-			draw_SimpleText("+" .. (totalMags - maxDraw), "TI_Micro", tx + maxDraw * (magW + magGap) + S(4), ty + magH * 0.5, ColAlpha(theme.muted, 235 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw_SimpleText("+" .. (totalMags - maxDraw), "TI_Micro", tx + maxDraw * (magW + magGap) + S(3), ty + magH * 0.5, ColAlpha(theme.muted, 235 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 		end
 
 		if fullMags > 0 and rem > 0 then
@@ -421,7 +421,7 @@ local function DrawTacticalMagCard(wep, x, y, alpha, longMul, theme, headerOverr
 		end
 	end
 
-	draw_SimpleText(summaryText, "TI_Micro", x + cardW - pad, y + cardH - S(16), ColAlpha(ammo > 0 and theme.muted or COL_CRIT, 230 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
+	draw_SimpleText(summaryText, "TI_Micro", x + cardW - pad, y + cardH - S(11), ColAlpha(ammo > 0 and theme.muted or COL_CRIT, 230 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
 end
 
 function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
@@ -436,11 +436,11 @@ function TI.DrawMagHUD(wep, ammoLongCheck, lerpAmmoCheck)
 	local ease = math.ease.OutExpo(alpha)
 	local longMul = math_Clamp(((ammoLongCheck or 0) - 2.0) / 3.0, 0, 1)
 
-	local cardW = S(368)
-	local cardH = S(168)
-	local slideX = (1 - ease) * S(46)
-	local x = scrW - cardW - S(34) + slideX
-	local y = scrH - cardH - S(42)
+	local cardW = S(276)
+	local cardH = S(118)
+	local slideX = (1 - ease) * S(38)
+	local x = scrW - cardW - S(28) + slideX
+	local y = scrH - cardH - S(34)
 
 	DrawTacticalMagCard(wep, x, y, alpha, longMul, theme, nil)
 end
@@ -454,6 +454,7 @@ local inspectHeld = false
 local inspectToggle = false
 local inspectUntil = 0
 local inspectStartTime = 0
+local waitMouseRelease = false
 local inspectAlpha = 0
 local ecgPhase = 0
 local breathPhase = 0
@@ -490,11 +491,13 @@ local function StartInspect(isToggle)
 	end
 	inspectStartTime = CurTime()
 	inspectUntil = CurTime() + INSPECT_TIMEOUT
+	waitMouseRelease = input.IsMouseDown(MOUSE_LEFT) or input.IsMouseDown(MOUSE_RIGHT)
 end
 
 local function StopInspect()
 	inspectHeld = false
 	inspectToggle = false
+	waitMouseRelease = false
 end
 
 local function IsInspectRequested()
@@ -639,7 +642,12 @@ hook.Add("Think", "ICity_TacticalInspect_Think", function()
 	local requested = IsInspectRequested()
 
 	if requested and valid then
-		if (CurTime() - inspectStartTime) > 0.28 and (ply:KeyDown(IN_ATTACK) or ply:KeyDown(IN_ATTACK2)) then
+		local mouseDown = (not vgui.CursorVisible()) and (input.IsMouseDown(MOUSE_LEFT) or input.IsMouseDown(MOUSE_RIGHT) or ply:KeyDown(IN_ATTACK) or ply:KeyDown(IN_ATTACK2))
+		if waitMouseRelease then
+			if not mouseDown then
+				waitMouseRelease = false
+			end
+		elseif mouseDown then
 			StopInspect()
 			requested = false
 		end
@@ -736,7 +744,7 @@ end)
 
 -- Native Left-Arm TPIK wrist raise & chest-rig glance
 local vecZero = Vector(0, 0, 0)
-local wristOffsetAng = Angle(-18, -56, 118)
+local wristOffsetAng = Angle(-16, -64, -52)
 
 local function CanPlayInspectAnim(ply)
 	if not cv_anim:GetBool() then return false end
@@ -799,7 +807,7 @@ function TI.ApplyLeftArmIK(ent, ply, wpn, pass)
 		swayZ = swayZ + tr * 0.65
 	end
 
-	local wristTargetPos = eyePos + fwd * 12.2 - right * 4.2 - up * 5.6 + right * swayX + up * swayZ
+	local wristTargetPos = eyePos + fwd * 15.0 - right * 3.0 - up * 3.8 + right * swayX + up * swayZ
 	local _, wristTargetAng = LocalToWorld(vecZero, wristOffsetAng, wristTargetPos, armAng)
 
 	local targetPos = wristTargetPos
@@ -845,10 +853,93 @@ hook.Add("IKPoleLeftArm", "ICity_BodyInspect_LPole", function(ply, ent, pos, seg
 
 	local rawEyeAng = ply:EyeAngles()
 	local armAng = Angle(math_Clamp(rawEyeAng.p, -45, 38), rawEyeAng.y, rawEyeAng.r * 0.35)
-	local desiredPole = segments[1].Pos - armAng:Right() * 18 - armAng:Up() * 20 + armAng:Forward() * 5
+	local desiredPole = segments[1].Pos - armAng:Right() * 16 - armAng:Up() * 19 + armAng:Forward() * 6
 	local ease = math.ease.InOutSine(inspectAlpha)
 	return LerpVector(ease, pos, desiredPole)
 end)
+
+-- Relax all 5 left-hand fingers into an open palm after DoTPIK solves L_Hand
+local OPEN_FINGER_FANS = { 5, 1, -3, -8 }
+local THUMB_BASE_ANG = Angle(-34, -22, 42)
+local THUMB_MID_ANG  = Angle(-26, -12, 36)
+local THUMB_TIP_ANG  = Angle(-20, -6, 30)
+
+local function ApplyOpenFingerChain(ent, lhAng, name0, name1, name2, ang0Local, ang1Local, ang2Local, ease)
+	local b0 = hg.LookupBoneCached(ent, name0)
+	local b1 = hg.LookupBoneCached(ent, name1)
+	local b2 = hg.LookupBoneCached(ent, name2)
+	if not b0 or not b1 or not b2 then return end
+
+	local m0 = ent:GetBoneMatrix(b0)
+	local m1 = ent:GetBoneMatrix(b1)
+	local m2 = ent:GetBoneMatrix(b2)
+	if not m0 or not m1 or not m2 then return end
+
+	local p0 = m0:GetTranslation()
+	local len0 = math_Clamp(m1:GetTranslation():Distance(p0), 0.4, 4.0)
+	local len1 = math_Clamp(m2:GetTranslation():Distance(m1:GetTranslation()), 0.4, 4.0)
+
+	local _, a0 = LocalToWorld(vecZero, ang0Local, p0, lhAng)
+	local _, a1 = LocalToWorld(vecZero, ang1Local, p0, lhAng)
+	local _, a2 = LocalToWorld(vecZero, ang2Local, p0, lhAng)
+
+	local p1 = p0 + a0:Forward() * len0
+	local p2 = p1 + a1:Forward() * len1
+
+	m0:SetAngles(LerpAngle(ease, m0:GetAngles(), a0))
+	m1:SetTranslation(LerpVector(ease, m1:GetTranslation(), p1))
+	m1:SetAngles(LerpAngle(ease, m1:GetAngles(), a1))
+	m2:SetTranslation(LerpVector(ease, m2:GetTranslation(), p2))
+	m2:SetAngles(LerpAngle(ease, m2:GetAngles(), a2))
+
+	ent:SetBoneMatrix(b0, m0)
+	ent:SetBoneMatrix(b1, m1)
+	ent:SetBoneMatrix(b2, m2)
+end
+
+function TI.PostLeftArmIK(ent, ply, wpn, pass)
+	if ply ~= LocalPlayer() then return end
+	if not IsValid(ent) or inspectAlpha <= 0.01 then return end
+	if not CanPlayInspectAnim(ply) then return end
+	if ply.zmanipstart then return end
+	if hg and hg.CanUseLeftHand and not hg.CanUseLeftHand(ply) then return end
+	if not (hg and hg.LookupBoneCached) then return end
+
+	local lh = hg.LookupBoneCached(ent, "ValveBiped.Bip01_L_Hand")
+	local lhmat = lh and ent:GetBoneMatrix(lh)
+	if not lhmat then return end
+
+	local lhAng = lhmat:GetAngles()
+	local ease = math.ease.InOutSine(inspectAlpha)
+
+	for f = 1, 4 do
+		local fan = OPEN_FINGER_FANS[f]
+		local c0 = 6 + f * 1.5
+		local c1 = 12 + f * 2.0
+		local c2 = 18 + f * 2.0
+		ApplyOpenFingerChain(
+			ent, lhAng,
+			"ValveBiped.Bip01_L_Finger" .. f,
+			"ValveBiped.Bip01_L_Finger" .. f .. "1",
+			"ValveBiped.Bip01_L_Finger" .. f .. "2",
+			Angle(-fan, -c0, 0),
+			Angle(-fan, -c1, 0),
+			Angle(-fan, -c2, 0),
+			ease
+		)
+	end
+
+	ApplyOpenFingerChain(
+		ent, lhAng,
+		"ValveBiped.Bip01_L_Finger0",
+		"ValveBiped.Bip01_L_Finger01",
+		"ValveBiped.Bip01_L_Finger02",
+		THUMB_BASE_ANG,
+		THUMB_MID_ANG,
+		THUMB_TIP_ANG,
+		ease
+	)
+end
 
 -- Subtle glance-down & breathing sway camera offset
 hook.Add("PostHGCalcView", "ICity_BodyInspect_Cam", function(ply, view)
@@ -919,21 +1010,21 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 		local tempTxt, tempCol = GetZCityTempDiag(org)
 
 		-- ------------------------------------------------------------------------
-		-- SINGLE WRIST CARD: Watch, ECG & Minimalist Z-City Pulse Diagnosis
+		-- SINGLE COMPACT WRIST CARD: Watch, ECG & Z-City Pulse Diagnosis
 		-- ------------------------------------------------------------------------
-		local lw = S(420)
-		local lh = cv_ecg:GetBool() and S(320) or S(232)
-		local pad = S(20)
+		local lw = S(280)
+		local lh = cv_ecg:GetBool() and S(198) or S(138)
+		local pad = S(12)
 
-		local targetLX = S(42) - (1 - ease) * S(48)
+		local targetLX = S(32) - (1 - ease) * S(38)
 		local targetLY = scrH * 0.56 - lh * 0.5
 		local wristScreenX, wristScreenY = nil, nil
 		if TI._wristWorldPos and (CurTime() - (TI._wristPosTime or 0)) < 0.15 then
 			local sp = TI._wristWorldPos:ToScreen()
 			if sp and sp.visible then
 				wristScreenX, wristScreenY = sp.x, sp.y
-				targetLX = math_Clamp(sp.x - lw * 0.72, S(28), math_max(S(28), scrW * 0.38 - lw * 0.25))
-				targetLY = math_Clamp(sp.y + S(18), S(80), math_max(S(80), scrH - lh - S(64)))
+				targetLX = math_Clamp(sp.x - lw * 0.72, S(24), math_max(S(24), scrW * 0.36 - lw * 0.2))
+				targetLY = math_Clamp(sp.y + S(14), S(76), math_max(S(76), scrH - lh - S(52)))
 			end
 		end
 
@@ -950,7 +1041,7 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 
 		-- Subtle hairline callout tick from watch card toward the 3D left wrist
 		if wristScreenX and wristScreenY then
-			local ax = math_Clamp(wristScreenX, lx + S(24), lx + lw - S(24))
+			local ax = math_Clamp(wristScreenX, lx + S(18), lx + lw - S(18))
 			local ay = ly
 			surface_SetDrawColor(theme.watch.r, theme.watch.g, theme.watch.b, math_floor(135 * alpha))
 			surface_DrawLine(wristScreenX, wristScreenY, ax, ay)
@@ -961,26 +1052,26 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 
 		-- Header: Title + compass
 		local dirName, azDeg = GetCompassDir(ply:EyeAngles().y)
-		draw_SimpleText(L("ti.watch_title"), "TI_Micro", lx + pad, ly + S(14), ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-		draw_SimpleText(string.format("%03d° %s", azDeg, dirName), "TI_Micro", lx + lw - pad, ly + S(14), ColAlpha(theme.watch, 235 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
+		draw_SimpleText(L("ti.watch_title"), "TI_Micro", lx + pad, ly + S(10), ColAlpha(theme.muted, 230 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+		draw_SimpleText(string.format("%03d° %s", azDeg, dirName), "TI_Micro", lx + lw - pad, ly + S(10), ColAlpha(theme.watch, 235 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
 
 		-- Live clock
 		local clockStr = os.date("%H:%M:%S")
-		draw_SimpleText(clockStr, "TI_Watch", lx + pad, ly + S(38), ColAlpha(theme.watch, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+		draw_SimpleText(clockStr, "TI_Watch", lx + pad, ly + S(27), ColAlpha(theme.watch, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 
 		-- Date tag on right
 		local dateStr = os.date("%Y.%m.%d")
-		draw_SimpleText(dateStr, "TI_Micro", lx + lw - pad, ly + S(52), ColAlpha(theme.muted, 195 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
+		draw_SimpleText(dateStr, "TI_Micro", lx + lw - pad, ly + S(36), ColAlpha(theme.muted, 195 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
 
-		local curY = ly + S(86)
+		local curY = ly + S(58)
 		surface_SetDrawColor(theme.muted.r, theme.muted.g, theme.muted.b, math_floor(55 * alpha))
 		surface_DrawRect(lx + pad, curY, lw - pad * 2, 1)
-		curY = curY + S(10)
+		curY = curY + S(8)
 
 		-- ECG waveform box
 		if cv_ecg:GetBool() then
 			local ew = lw - pad * 2
-			local eh = S(76)
+			local eh = S(48)
 			local ex = lx + pad
 			local ey = curY
 			local midY = ey + eh * 0.62
@@ -1011,9 +1102,6 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 					local fade = math_Clamp((i / ECG_SAMPLES) ^ 0.9, 0.12, 1.0)
 					surface_SetDrawColor(lineCol.r, lineCol.g, lineCol.b, math_floor(245 * alpha * fade))
 					surface_DrawLine(prevX, prevY, px, py)
-					if fade > 0.72 then
-						surface_DrawLine(prevX, prevY + 1, px, py + 1)
-					end
 				end
 				prevX, prevY = px, py
 			end
@@ -1021,33 +1109,33 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 			-- Sweeping head dot
 			if prevX and prevY then
 				surface_SetDrawColor(lineCol.r, lineCol.g, lineCol.b, math_floor(255 * alpha))
-				surface_DrawRect(prevX - 2, prevY - 2, 5, 5)
+				surface_DrawRect(prevX - 1, prevY - 1, 3, 3)
 			end
 
-			curY = curY + eh + S(12)
+			curY = curY + eh + S(8)
 		end
 
-		-- Minimalist Z-City diagnostic rows (Pulse, Blood Loss, Temperature)
+		-- Single-line minimalist Z-City diagnostic rows (Label left, Value right)
 		local rows = {
 			{ label = L("ti.diag_pulse"), val = pulseTxt, col = pulseCol },
 			{ label = L("ti.diag_blood"), val = bloodTxt, col = bloodCol },
 			{ label = L("ti.diag_temp"),  val = tempTxt,  col = tempCol  }
 		}
 
-		local rowStep = S(48)
+		local rowStep = S(22)
 		for i = 1, #rows do
 			local r = rows[i]
 			surface_SetDrawColor(r.col.r, r.col.g, r.col.b, math_floor(235 * alpha))
-			surface_DrawRect(lx + pad, curY + S(3), S(4), S(32))
+			surface_DrawRect(lx + pad, curY + S(2), S(3), S(14))
 
-			draw_SimpleText(r.label, "TI_Micro", lx + pad + S(13), curY, ColAlpha(theme.muted, 220 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
-			draw_SimpleText(r.val, "TI_Sub", lx + pad + S(13), curY + S(18), ColAlpha(r.col, 245 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+			draw_SimpleText(r.label, "TI_Micro", lx + pad + S(9), curY + S(9), ColAlpha(theme.muted, 225 * alpha), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+			draw_SimpleText(r.val, "TI_Sub", lx + lw - pad, curY + S(9), ColAlpha(r.col, 245 * alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 
 			curY = curY + rowStep
 		end
 
 		-- Bottom subtle dismiss hint
-		draw_SimpleText(L("ti.hint_close"), "TI_Micro", scrW * 0.5, scrH - S(32), ColAlpha(theme.muted, 175 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		draw_SimpleText(L("ti.hint_close"), "TI_Micro", scrW * 0.5, scrH - S(26), ColAlpha(theme.muted, 175 * alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	else
 		smoothWristX, smoothWristY = nil, nil
 	end
@@ -1058,10 +1146,10 @@ hook.Add("HUDPaint", "ICity_BodyInspect_HUD", function()
 	if lookDownAlpha > 0.01 and TI._lastMagHudFrame ~= FrameNumber() then
 		local wep = ply:GetActiveWeapon()
 		if IsValid(wep) then
-			local cw = S(368)
-			local ch = S(194)
+			local cw = S(276)
+			local ch = S(138)
 			local targetCX = scrW * 0.5 - cw * 0.5
-			local targetCY = scrH - ch - S(72)
+			local targetCY = scrH - ch - S(58)
 
 			if inspectAlpha <= 0.25 and TI._chestWorldPos and (CurTime() - (TI._chestPosTime or 0)) < 0.2 then
 				local sp = TI._chestWorldPos:ToScreen()
