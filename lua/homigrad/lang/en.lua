@@ -1041,7 +1041,19 @@ hg.Lang.Register("en", {
     ["radial.nvg_fusion_mode_highlight"] = "Highlight",
     ["radial.nvg_fusion_mode_full"] = "Full",
     ["armor.err.cannot_swap_old"] = "[Armor] Cannot remove the old-system gear on the same slot.",
-    ["armor.err.cannot_swap_new"] = "[Armor] Cannot remove the new-system gear on the same slot."
+    ["armor.err.cannot_swap_new"] = "[Armor] Cannot remove the new-system gear on the same slot.",
+    ["admin_esp.enabled"] = "[Admin View] Enabled (SteamID, UserID & live positions). Use !admesp to toggle.",
+    ["admin_esp.disabled"] = "[Admin View] Disabled.",
+    ["admin_esp.badge"] = "[ADMIN VIEW]  Alive: {1} / {2}",
+    ["admin_esp.hint"] = "!admesp toggle  |  zb_espeye 0/1 rays",
+    ["sbspec.entered"] = "[Observer] Entered Sandbox Observer Mode. Use !spec to return.",
+    ["sbspec.exited"] = "[Observer] Exited Sandbox Observer Mode.",
+    ["sbspec.disabled"] = "[Observer] Sandbox Observer Mode is disabled on this server.",
+    ["sbspec.admin_only"] = "[Observer] Sandbox Observer Mode is restricted to admins.",
+    ["sbspec.freeroam"] = "Free Roam Observer",
+    ["sbspec.observing"] = "Observing: {1}",
+    ["sbspec.waiting"] = "Observer Mode",
+    ["sbspec.hint"] = "[LMB / RMB] Switch Player  |  [R] 1P/3P/Free  |  [Space] Free Roam  |  !spec Exit"
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then

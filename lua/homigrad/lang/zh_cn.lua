@@ -1041,7 +1041,19 @@ hg.Lang.Register("zh-CN", {
     ["radial.nvg_fusion_mode_highlight"] = "高亮",
     ["radial.nvg_fusion_mode_full"] = "完整",
     ["armor.err.cannot_swap_old"] = "[护甲] 无法卸下同部位的旧系统装备。",
-    ["armor.err.cannot_swap_new"] = "[护甲] 无法卸下同部位的新系统装备。"
+    ["armor.err.cannot_swap_new"] = "[护甲] 无法卸下同部位的新系统装备。",
+    ["admin_esp.enabled"] = "[管理员视角] 已开启（显示 SteamID、UserID 与全图实时位置）。输入 !admesp 开关。",
+    ["admin_esp.disabled"] = "[管理员视角] 已关闭。",
+    ["admin_esp.badge"] = "[管理员视角]  存活: {1} / {2}",
+    ["admin_esp.hint"] = "!admesp 开关  |  zb_espeye 0/1 视线",
+    ["sbspec.entered"] = "[观察者] 已进入沙盒观察者模式。输入 !spec 返回游玩。",
+    ["sbspec.exited"] = "[观察者] 已退出沙盒观察者模式。",
+    ["sbspec.disabled"] = "[观察者] 当前服务器已禁用沙盒观察者模式。",
+    ["sbspec.admin_only"] = "[观察者] 当前沙盒观察者模式仅限管理员使用。",
+    ["sbspec.freeroam"] = "自由观察视角",
+    ["sbspec.observing"] = "正在观察：{1}",
+    ["sbspec.waiting"] = "观察者模式",
+    ["sbspec.hint"] = "[左键 / 右键] 切换玩家  |  [R] 切换 1P/3P/自由  |  [空格] 自由视角  |  !spec 退出"
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then

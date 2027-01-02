@@ -1041,7 +1041,19 @@ hg.Lang.Register("ru", {
     ["radial.nvg_fusion_mode_highlight"] = "Подсветка",
     ["radial.nvg_fusion_mode_full"] = "Полный",
     ["armor.err.cannot_swap_old"] = "[Броня] Невозможно снять старое снаряжение на этом слоте.",
-    ["armor.err.cannot_swap_new"] = "[Броня] Невозможно снять новое снаряжение на этом слоте."
+    ["armor.err.cannot_swap_new"] = "[Броня] Невозможно снять новое снаряжение на этом слоте.",
+    ["admin_esp.enabled"] = "[Админ-обзор] Включён (SteamID, UserID и позиции). Команда !admesp.",
+    ["admin_esp.disabled"] = "[Админ-обзор] Выключен.",
+    ["admin_esp.badge"] = "[АДМИН-ОБЗОР]  Живы: {1} / {2}",
+    ["admin_esp.hint"] = "!admesp вкл/выкл  |  zb_espeye 0/1 лучи",
+    ["sbspec.entered"] = "[Наблюдатель] Вход в режим наблюдателя Sandbox. !spec для возврата.",
+    ["sbspec.exited"] = "[Наблюдатель] Выход из режима наблюдателя Sandbox.",
+    ["sbspec.disabled"] = "[Наблюдатель] Режим наблюдателя отключён на сервере.",
+    ["sbspec.admin_only"] = "[Наблюдатель] Режим наблюдателя доступен только администраторам.",
+    ["sbspec.freeroam"] = "Свободная камера наблюдателя",
+    ["sbspec.observing"] = "Наблюдение: {1}",
+    ["sbspec.waiting"] = "Режим наблюдателя",
+    ["sbspec.hint"] = "[ЛКМ / ПКМ] Игрок  |  [R] 1Л/3Л/Свободная  |  [Пробел] Свободная  |  !spec Выход"
 })
 
 if CLIENT and hg.Lang.SyncEnginePhrases then
