@@ -477,6 +477,8 @@ end
         return false
     end
 
+    local equipRenderErrTimes = {}
+
     hook.Add("CoolPostDrawAppearance", "zc_equipmentDraw", function(ent, ply)
         if not IsValid(ply) then return end
         local Equipment = ply:GetNetVar("zc_equipment", {})
@@ -489,7 +491,16 @@ end
             local Equip = Entity(Equipment[i])
             if not IsValid(Equip) or not Equip.RenderOnBody then continue end
             if hideArmor and IsEquipArmorSlot(Equip) then continue end
-            Equip:RenderOnBody(ent)
+            local ok, err = pcall(Equip.RenderOnBody, Equip, ent)
+            if not ok then
+                local cls = Equip.GetClass and Equip:GetClass() or tostring(Equip)
+                local now = CurTime()
+                local last = equipRenderErrTimes[cls] or 0
+                if now - last >= 10 then
+                    equipRenderErrTimes[cls] = now
+                    ErrorNoHalt("[zc_equipmentDraw] RenderOnBody failed for " .. cls .. ": " .. tostring(err) .. "\n")
+                end
+            end
         end
     end)
 --//

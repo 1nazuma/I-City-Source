@@ -551,39 +551,35 @@ end
 			local bones = GetSkeletonCheckBones(ent)
 
 			if not bones then
-				return false
-			end
-
-			local matA = ent:GetBoneMatrix(bones[1])
-
-			if not matA then
 				ent:SetupBones()
-				matA = ent:GetBoneMatrix(bones[1])
+				bones = GetSkeletonCheckBones(ent)
 
-				if not matA then
+				if not bones then
 					return false
 				end
 			end
 
 			local origin = ent:GetPos()
+			local matA = ent:GetBoneMatrix(bones[1])
 
-			if not matA:GetTranslation():IsEqualTol(origin, 0.01) then
+			if not matA or matA:GetTranslation():IsEqualTol(origin, 0.01) then
+				ent:SetupBones()
+				matA = ent:GetBoneMatrix(bones[1])
+			end
+
+			if matA and not matA:GetTranslation():IsEqualTol(origin, 0.01) then
 				return true
 			end
 
 			local boneB = bones[2]
 
 			if not boneB then
-				return false
+				return matA ~= nil and ent:GetBoneCount() <= 1
 			end
 
 			local matB = ent:GetBoneMatrix(boneB)
 
-			if not matB then
-				return false
-			end
-
-			return not matB:GetTranslation():IsEqualTol(origin, 0.01)
+			return matB ~= nil and not matB:GetTranslation():IsEqualTol(origin, 0.01)
 		end
 	end
 

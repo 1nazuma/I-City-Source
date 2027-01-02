@@ -9,6 +9,10 @@ function hg.LookupBoneCached(ent, name)
 	if not isstring(name) then return ent:LookupBone(name) end
 
 	local model = ent:GetModel() or ""
+	if model == "" or (ent.GetBoneCount and ent:GetBoneCount() <= 0) then
+		return ent:LookupBone(name)
+	end
+
 	local cache = hg.bone.lookupCache[model]
 	if not cache then
 		cache = {}

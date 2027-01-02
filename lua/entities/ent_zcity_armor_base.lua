@@ -248,12 +248,18 @@ end
                 model:SetModelScale(data.ModelSize)
             end
             local matBone = entDrawOn:GetBoneMatrix(model.ParentBone)
+            if not matBone then return end
+
             local pos = matBone:GetTranslation()
             local ang = matBone:GetAngles()
 
-            pos,ang = LocalToWorld(model.OffsetPos, model.OffsetAng, pos, ang)
+            if model.OffsetPos and model.OffsetAng then
+                pos, ang = LocalToWorld(model.OffsetPos, model.OffsetAng, pos, ang)
+            end
 
-            self:RenderModifyPosAng(entDrawOn, pos, ang)
+            if self.RenderModifyPosAng then
+                self:RenderModifyPosAng(entDrawOn, pos, ang)
+            end
             model:SetPos(pos)
             model:SetAngles(ang)
 
