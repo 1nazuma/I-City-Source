@@ -790,6 +790,13 @@ local function CanPlayInspectAnim(ply)
 	return true
 end
 
+function TI.IsLeftHandOverridden(ply)
+	if ply ~= LocalPlayer() then return false end
+	if inspectAlpha <= 0.05 then return false end
+	if ply.zmanipstart then return false end
+	return CanPlayInspectAnim(ply)
+end
+
 function TI.ApplyLeftArmIK(ent, ply, wpn, pass)
 	if ply ~= LocalPlayer() then return end
 	if not IsValid(ent) or not ply:Alive() then return end
@@ -853,7 +860,7 @@ function TI.ApplyLeftArmIK(ent, ply, wpn, pass)
 		local flatFwd, flatRight = flatAng:Forward(), flatAng:Right()
 		local chestRef = TI._chestWorldPos or (ply:GetPos() + Vector(0, 0, 46))
 		local chestTargetPos = chestRef + flatFwd * (9.0 * armScale) - flatRight * (3.8 * armScale) + Vector(0, 0, 1.5 * armScale)
-		local _, chestTargetAng = LocalToWorld(vecZero, Angle(-12, -32, 96), chestTargetPos, flatAng)
+		local _, chestTargetAng = LocalToWorld(vecZero, Angle(-10, -40, -35), chestTargetPos, flatAng)
 		targetPos = LerpVector(chestBlend, wristTargetPos, chestTargetPos)
 		targetAng = LerpAngle(chestBlend, wristTargetAng, chestTargetAng)
 	end
@@ -914,45 +921,8 @@ hook.Add("IKPoleLeftArm", "ICity_BodyInspect_LPole", function(ply, ent, pos, seg
 	return LerpVector(ease, pos, desiredPole)
 end)
 
--- Relax all 5 left-hand fingers into an open palm after DoTPIK solves L_Hand
-local OPEN_FINGER_FANS = { 5, 1, -3, -8 }
-local THUMB_BASE_ANG = Angle(-34, -22, 42)
-local THUMB_MID_ANG  = Angle(-26, -12, 36)
-local THUMB_TIP_ANG  = Angle(-20, -6, 30)
-
-local function ApplyOpenFingerChain(ent, lhAng, name0, name1, name2, ang0Local, ang1Local, ang2Local, ease)
-	local b0 = hg.LookupBoneCached(ent, name0)
-	local b1 = hg.LookupBoneCached(ent, name1)
-	local b2 = hg.LookupBoneCached(ent, name2)
-	if not b0 or not b1 or not b2 then return end
-
-	local m0 = ent:GetBoneMatrix(b0)
-	local m1 = ent:GetBoneMatrix(b1)
-	local m2 = ent:GetBoneMatrix(b2)
-	if not m0 or not m1 or not m2 then return end
-
-	local p0 = m0:GetTranslation()
-	local len0 = math_Clamp(m1:GetTranslation():Distance(p0), 0.4, 4.0)
-	local len1 = math_Clamp(m2:GetTranslation():Distance(m1:GetTranslation()), 0.4, 4.0)
-
-	local _, a0 = LocalToWorld(vecZero, ang0Local, p0, lhAng)
-	local _, a1 = LocalToWorld(vecZero, ang1Local, p0, lhAng)
-	local _, a2 = LocalToWorld(vecZero, ang2Local, p0, lhAng)
-
-	local p1 = p0 + a0:Forward() * len0
-	local p2 = p1 + a1:Forward() * len1
-
-	m0:SetAngles(LerpAngle(ease, m0:GetAngles(), a0))
-	m1:SetTranslation(LerpVector(ease, m1:GetTranslation(), p1))
-	m1:SetAngles(LerpAngle(ease, m1:GetAngles(), a1))
-	m2:SetTranslation(LerpVector(ease, m2:GetTranslation(), p2))
-	m2:SetAngles(LerpAngle(ease, m2:GetAngles(), a2))
-
-	ent:SetBoneMatrix(b0, m0)
-	ent:SetBoneMatrix(b1, m1)
-	ent:SetBoneMatrix(b2, m2)
-end
-
+-- Distribute anatomical supination along Forearm -> Ulna -> Wrist & straighten L_Hand
+-- Native model fingers are preserved (weapon LH finger copy is skipped via IsLeftHandOverridden).
 function TI.PostLeftArmIK(ent, ply, wpn, pass)
 	if ply ~= LocalPlayer() then return end
 	if not IsValid(ent) or inspectAlpha <= 0.01 then return end
@@ -973,7 +943,6 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 	local ease = math.ease.InOutSine(inspectAlpha)
 	local lhAng = handMat:GetAngles()
 
-	-- Distribute anatomical supination along Forearm -> Ulna -> Wrist & straighten L_Hand
 	if foreMat then
 		local foreVec = handMat:GetTranslation() - foreMat:GetTranslation()
 		if foreVec:LengthSqr() > 0.01 then
@@ -990,6 +959,15 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 				local cosA = math_Clamp(fUp:Dot(hUp), -1, 1)
 				local sinA = fUp:Cross(hUp):Dot(foreDir)
 				local deltaRoll = math.deg(math.atan2(sinA, cosA))
+
+				local testPos = Angle(foreAng.p, foreAng.y, foreAng.r)
+				testPos:RotateAroundAxis(foreDir, deltaRoll)
+				local testNeg = Angle(foreAng.p, foreAng.y, foreAng.r)
+				testNeg:RotateAroundAxis(foreDir, -deltaRoll)
+				if testNeg:Up():Dot(hUp) > testPos:Up():Dot(hUp) then
+					deltaRoll = -deltaRoll
+				end
+				deltaRoll = math_Clamp(deltaRoll, -135, 135)
 
 				local foreRot = Angle(foreAng.p, foreAng.y, foreAng.r)
 				foreRot:RotateAroundAxis(foreDir, deltaRoll * 0.45 * ease)
@@ -1035,34 +1013,6 @@ function TI.PostLeftArmIK(ent, ply, wpn, pass)
 		TI._wristWorldPos = handMat:GetTranslation()
 		TI._wristPosTime = CurTime()
 	end
-
-	for f = 1, 4 do
-		local fan = OPEN_FINGER_FANS[f]
-		local c0 = 6 + f * 1.5
-		local c1 = 12 + f * 2.0
-		local c2 = 18 + f * 2.0
-		ApplyOpenFingerChain(
-			ent, lhAng,
-			"ValveBiped.Bip01_L_Finger" .. f,
-			"ValveBiped.Bip01_L_Finger" .. f .. "1",
-			"ValveBiped.Bip01_L_Finger" .. f .. "2",
-			Angle(-fan, -c0, 0),
-			Angle(-fan, -c1, 0),
-			Angle(-fan, -c2, 0),
-			ease
-		)
-	end
-
-	ApplyOpenFingerChain(
-		ent, lhAng,
-		"ValveBiped.Bip01_L_Finger0",
-		"ValveBiped.Bip01_L_Finger01",
-		"ValveBiped.Bip01_L_Finger02",
-		THUMB_BASE_ANG,
-		THUMB_MID_ANG,
-		THUMB_TIP_ANG,
-		ease
-	)
 end
 
 -- Subtle glance-down & breathing sway camera offset

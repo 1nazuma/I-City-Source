@@ -2426,7 +2426,8 @@ function SWEP:SetHandPos(noset, pass)
 		local TPIKBonesRHDict = hg.TPIKBonesRHDict
 		local TPIKBonesRHDictTranslate = hg.TPIKBonesRHDictTranslate
 		local canuseright = hg.CanUseRightHand(ply) and wpn.rhandik
-		local canuseleft = hg.CanUseLeftHand(ply) and wpn.lhandik
+		local bodyInspectLH = hg and hg.TacticalInspect and hg.TacticalInspect.IsLeftHandOverridden and hg.TacticalInspect.IsLeftHandOverridden(ply)
+		local canuseleft = hg.CanUseLeftHand(ply) and wpn.lhandik and (not bodyInspectLH)
 
 		local addvec_fem = (ThatPlyIsFemale(ply) and ply:GetAimVector():Angle():Right() * 0.2 or ply:GetAimVector():Angle():Right() * 0)
 		if self.stupidgun then
